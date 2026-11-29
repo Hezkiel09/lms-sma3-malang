@@ -20,8 +20,34 @@ const EditNilaiGuru = ({ studentData, onSimpanPerubahan, onBatal }) => {
   );
   const [showMenuFile, setShowMenuFile] = useState(false);
   const [fileKoreksi, setFileKoreksi] = useState(null);
+  const [fileError, setFileError] = useState('');
   const [loading, setLoading] = useState(false);
   const [fileKoreksiTerhapus, setFileKoreksiTerhapus] = useState(false);
+
+  const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
+
+  const handleFileKoreksiChange = (e, fromGantiMenu = false) => {
+    const selectedFile = e.target.files?.[0];
+    if (!selectedFile) return;
+
+    if (selectedFile.size > MAX_FILE_SIZE_BYTES) {
+      const ukuranMb = (selectedFile.size / (1024 * 1024)).toFixed(2);
+      setFileKoreksi(null);
+      setFileError(`Ukuran file (${ukuranMb} MB) melebihi batas maksimal 5 MB. Silakan pilih file yang lebih kecil.`);
+      if (fromGantiMenu) {
+        setShowMenuFile(false);
+      }
+      e.target.value = '';
+      return;
+    }
+
+    setFileError('');
+    setFileKoreksi(selectedFile);
+    setFileKoreksiTerhapus(false);
+    if (fromGantiMenu) {
+      setShowMenuFile(false);
+    }
+  };
 
   // Data default dengan pengaman jika studentData kosong
   const currentStudent = {
@@ -45,6 +71,12 @@ const EditNilaiGuru = ({ studentData, onSimpanPerubahan, onBatal }) => {
 
   const handleSimpan = async (e) => {
     e.preventDefault();
+
+    if (fileError) {
+      alert(fileError);
+      return;
+    }
+
     const nilaiAngka = Number(nilai);
     if (nilai === '' || isNaN(nilaiAngka) || nilaiAngka < 0 || nilaiAngka > 100) {
       alert('Masukkan nilai yang valid antara 0 sampai 100.');
@@ -136,6 +168,8 @@ const EditNilaiGuru = ({ studentData, onSimpanPerubahan, onBatal }) => {
       }
     }
 
+    setFileKoreksi(null);
+    setFileError('');
     setFileKoreksiTerhapus(true);
     setShowMenuFile(false);
   };
@@ -328,13 +362,7 @@ const EditNilaiGuru = ({ studentData, onSimpanPerubahan, onBatal }) => {
                     id="ganti-file-koreksi"
                     type="file" 
                     className="hidden" 
-                    onChange={(e) => {
-                      if (e.target.files[0]) {
-                        setFileKoreksi(e.target.files[0]);
-                        setFileKoreksiTerhapus(false);
-                        setShowMenuFile(false);
-                      }
-                    }}
+                    onChange={(e) => handleFileKoreksiChange(e, true)}
                   />
                 </div>
               </div>
@@ -342,18 +370,16 @@ const EditNilaiGuru = ({ studentData, onSimpanPerubahan, onBatal }) => {
               <label className="border-2 border-dashed border-cyan-200 hover:border-[#0088A8] bg-cyan-50/30 rounded-2xl p-6 flex flex-col items-center justify-center text-center cursor-pointer transition">
                 <UploadCloud size={24} className="text-[#0088A8] mb-2" />
                 <p className="text-xs font-bold text-[#17242E]">Unggah File Koreksi Baru</p>
-                <p className="text-[10px] text-[#71808D] mt-0.5">PDF, DOC, ZIP (Maks 10MB)</p>
+                <p className="text-[10px] text-[#71808D] mt-0.5"> (Maks 5MB)</p>
                 <input 
                   type="file" 
                   className="hidden" 
-                  onChange={(e) => {
-                    if (e.target.files[0]) {
-                      setFileKoreksi(e.target.files[0]);
-                      setFileKoreksiTerhapus(false);
-                    }
-                  }}
+                  onChange={(e) => handleFileKoreksiChange(e, false)}
                 />
               </label>
+            )}
+            {fileError && (
+              <p className="text-xs text-red-600 font-semibold">{fileError}</p>
             )}
           </div>
 
@@ -396,9 +422,9 @@ const EditNilaiGuru = ({ studentData, onSimpanPerubahan, onBatal }) => {
             <div className="space-y-3 pt-2">
               <button 
                 onClick={handleSimpan}
-                disabled={loading}
-                className={`w-full py-3.5 text-white rounded-2xl text-xs font-bold transition cursor-pointer shadow-md flex items-center justify-center gap-2 ${
-                  loading ? 'bg-gray-400 cursor-not-allowed' : 'bg-[#054C5A] hover:bg-[#033742]'
+                disabled={loading || Boolean(fileError)}
+                className={`w-full py-3.5 text-white rounded-2xl text-xs font-bold transition shadow-md flex items-center justify-center gap-2 ${
+                  loading || Boolean(fileError) ? 'bg-gray-400 cursor-not-allowed' : 'bg-[#054C5A] hover:bg-[#033742] cursor-pointer'
                 }`}
               >
                 {loading ? 'Menyimpan...' : 'Simpan Perubahan'}
