@@ -6,16 +6,21 @@ import {
   Trash2 
 } from 'lucide-react';
 
-const DEFAULT_COURSE_ID = "bf720e90-1886-4c01-9868-249181f900dc";
+const rawApiUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
+const API_BASE_URL = rawApiUrl.replace(/\/api\/v1\/?$/, '');
 
-const TabTugasGuru = ({ searchTerm = '', courseId = DEFAULT_COURSE_ID, onKeEditTugas, onPilihTugas }) => {
+const TabTugasGuru = ({ searchTerm = '', courseId = '', onKeEditTugas, onPilihTugas }) => {
   const [daftarTugas, setDaftarTugas] = useState([]);
 
   useEffect(() => {
     const fetchTugas = async () => {
       try {
-        const id = courseId || DEFAULT_COURSE_ID;
-        const res = await fetch(`http://localhost:5000/api/v1/b5/courses/${id}/assignments`);
+        const id = courseId || localStorage.getItem('teacher_active_course_id');
+        if (!id) {
+          setDaftarTugas([]);
+          return;
+        }
+        const res = await fetch(`${API_BASE_URL}/api/v1/b5/courses/${id}/assignments`);
         if (res.ok) {
           const json = await res.json();
           if (json.data && json.data.length > 0) {

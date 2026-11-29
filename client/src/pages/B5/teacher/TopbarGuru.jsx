@@ -1,6 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { Bell, Search } from 'lucide-react';
 
+const rawApiUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
+const API_BASE_URL = rawApiUrl.replace(/\/api\/v1\/?$/, '');
+
 const TopbarGuru = ({ searchTerm, onSearchChange, placeholder = "Cari informasi...", onKeProfil, onPilihNotif }) => {
   const [isOpenNotif, setIsOpenNotif] = useState(false);
   const [teacherName, setTeacherName] = useState('Karina');
@@ -15,7 +18,7 @@ const TopbarGuru = ({ searchTerm, onSearchChange, placeholder = "Cari informasi.
     // 1. Ambil notifikasi terbaru dari API
     const fetchNotif = async () => {
       try {
-        const res = await fetch('http://localhost:5000/api/v1/b5/notifications');
+        const res = await fetch(`${API_BASE_URL}/api/v1/b5/notifications`);
         if (res.ok) {
           const json = await res.json();
           if (json.data && json.data.length > 0) {
@@ -30,7 +33,7 @@ const TopbarGuru = ({ searchTerm, onSearchChange, placeholder = "Cari informasi.
     // 2. Ambil profil guru dari API
     const fetchProfile = async () => {
       try {
-        const res = await fetch('http://localhost:5000/api/v1/b5/teacher/profile');
+        const res = await fetch(`${API_BASE_URL}/api/v1/b5/teacher/profile`);
         if (res.ok) {
           const json = await res.json();
           if (json.data?.name) {

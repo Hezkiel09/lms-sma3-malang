@@ -6,7 +6,9 @@ import {
 
 import SidebarGuru from './SidebarGuru'; // <--- Komponen Sidebar Terpisah
 
-const BASE_URL = 'http://localhost:5000/api/v1/b5';
+const rawApiUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
+const API_BASE_URL = rawApiUrl.replace(/\/api\/v1\/?$/, '');
+const BASE_URL = `${API_BASE_URL}/api/v1/b5`;
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10 MB
 const MAX_FILES = 5;

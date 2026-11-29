@@ -10,6 +10,7 @@ import {
   Italic,
   Underline,
   List,
+  ExternalLink,
 } from 'lucide-react';
 
 import SidebarGuru from './SidebarGuru'; // <--- Komponen Sidebar Terpisah
@@ -44,6 +45,9 @@ const EditFileGuru = ({ materialId, onKembali, onSaveSuccess, onKeProfil, onPili
   const [existingFiles, setExistingFiles] = useState([]);
   // Lampiran baru yang akan diunggah
   const [newFiles, setNewFiles] = useState([]);
+  const [linkUrl, setLinkUrl] = useState('');
+
+  const isLinkMaterial = existingFiles.some((f) => f.file_type === 'link');
 
   const [isDragging, setIsDragging] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -82,6 +86,8 @@ const EditFileGuru = ({ materialId, onKembali, onSaveSuccess, onKeProfil, onPili
           setDeskripsi(data.description || '');
           setStatusPublikasi(data.status || 'published');
           setExistingFiles(data.material_files || []);
+          const linkFile = (data.material_files || []).find((f) => f.file_type === 'link');
+          setLinkUrl(linkFile?.file_url || '');
           setSectionTitle(data.section?.title || '');
           
           if (editorRef.current) {
@@ -196,21 +202,43 @@ const EditFileGuru = ({ materialId, onKembali, onSaveSuccess, onKeProfil, onPili
       return;
     }
 
-    const formData = new FormData();
-    formData.append('title', judul.trim());
-    formData.append('description', deskripsi.trim());
-    formData.append('status', statusPublikasi);
-
-    newFiles.forEach((file) => {
-      formData.append('files', file);
-    });
+    if (isLinkMaterial) {
+      const cleanUrl = linkUrl.trim();
+      if (!cleanUrl || !/^https?:\/\//i.test(cleanUrl)) {
+        setFormError('URL tautan wajib diisi dan harus diawali dengan http:// atau https://.');
+        return;
+      }
+    }
 
     try {
       setIsSubmitting(true);
-      const res = await fetch(`${API_BASE_URL}/api/v1/b5/materials/${materialId}`, {
-        method: 'PUT',
-        body: formData,
-      });
+      let res;
+      if (isLinkMaterial) {
+        res = await fetch(`${API_BASE_URL}/api/v1/b5/materials/${materialId}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            title: judul.trim(),
+            description: deskripsi.trim(),
+            status: statusPublikasi,
+            url: linkUrl.trim(),
+          }),
+        });
+      } else {
+        const formData = new FormData();
+        formData.append('title', judul.trim());
+        formData.append('description', deskripsi.trim());
+        formData.append('status', statusPublikasi);
+
+        newFiles.forEach((file) => {
+          formData.append('files', file);
+        });
+
+        res = await fetch(`${API_BASE_URL}/api/v1/b5/materials/${materialId}`, {
+          method: 'PUT',
+          body: formData,
+        });
+      }
 
       const result = await res.json().catch(() => null);
 
@@ -418,6 +446,28 @@ const EditFileGuru = ({ materialId, onKembali, onSaveSuccess, onKeProfil, onPili
             </div>
           </div>
 
+          {isLinkMaterial ? (
+            <div className="bg-white p-6 rounded-3xl border border-gray-200 shadow-2xs space-y-2">
+              <label className="block text-xs font-bold text-[#17242E]">
+                External URL <span className="text-red-500">*</span>
+              </label>
+              <div className="relative">
+                <ExternalLink
+                  className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
+                  size={18}
+                />
+                <input
+                  type="text"
+                  value={linkUrl}
+                  onChange={(e) => setLinkUrl(e.target.value)}
+                  placeholder="https://example.com"
+                  className="w-full pl-11 pr-4 py-3 rounded-2xl border border-cyan-100 bg-[#E0F7FA]/20 text-xs text-[#17242E] focus:outline-none focus:border-[#0088A8]"
+                  required
+                />
+              </div>
+            </div>
+          ) : (
+          <>
           {/* LAMPIRAN SAAT INI (EXISTING FILES) */}
           <div className="bg-white p-6 rounded-3xl border border-gray-200 shadow-2xs space-y-3">
             <label className="block text-xs font-bold text-[#17242E]">
@@ -530,6 +580,8 @@ const EditFileGuru = ({ materialId, onKembali, onSaveSuccess, onKeProfil, onPili
 
             {fileError && <p className="text-xs text-red-600 mt-1">{fileError}</p>}
           </div>
+          </>
+          )}
 
           {/* TOMBOL AKSI */}
           <div className="flex justify-end gap-3 pt-4 border-t border-gray-100">

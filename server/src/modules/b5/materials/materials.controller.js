@@ -112,9 +112,12 @@ export const getMaterialById = async (req, res) => {
  */
 export const createMaterial = async (req, res) => {
   try {
-    const { section_id, title, description } = req.body;
+    const { section_id, title, description, type } = req.body;
+    const rawUrl = req.body.url ?? req.body.link_url ?? req.body.external_url;
+    const isLinkPayload = type === 'link' || rawUrl !== undefined;
+
     // Kompatibel dengan nilai radio lama di frontend ('publikasi').
-    const requestedStatus = req.body.status ?? 'draft';
+    const requestedStatus = req.body.status ?? (isLinkPayload ? 'published' : 'draft');
     const status = requestedStatus === 'publikasi' ? 'published' : requestedStatus;
 
     if (!section_id || !isValidUUID(section_id)) {
@@ -138,6 +141,32 @@ export const createMaterial = async (req, res) => {
       });
     }
 
+    let validatedLinkUrl = null;
+    if (isLinkPayload) {
+      if (typeof rawUrl !== 'string' || !rawUrl.trim()) {
+        return res.status(400).json({
+          success: false,
+          message: 'URL tautan wajib diisi.',
+        });
+      }
+      const trimmedUrl = rawUrl.trim();
+      if (!/^https?:\/\//i.test(trimmedUrl)) {
+        return res.status(400).json({
+          success: false,
+          message: 'URL tautan harus diawali dengan http:// atau https://.',
+        });
+      }
+      try {
+        new URL(trimmedUrl);
+      } catch {
+        return res.status(400).json({
+          success: false,
+          message: 'Format URL tautan tidak valid.',
+        });
+      }
+      validatedLinkUrl = trimmedUrl;
+    }
+
     if (description !== undefined && description !== null && typeof description !== 'string') {
       return res.status(400).json({
         success: false,
@@ -158,6 +187,7 @@ export const createMaterial = async (req, res) => {
       description,
       status,
       files: req.files || [],
+      linkUrl: validatedLinkUrl,
     });
 
     return res.status(201).json({
@@ -199,6 +229,7 @@ export const updateMaterial = async (req, res) => {
     }
 
     const { title, description } = req.body;
+    const rawUrl = req.body.url ?? req.body.link_url ?? req.body.external_url;
     let status = req.body.status;
     if (status === 'publikasi') status = 'published';
 
@@ -215,6 +246,32 @@ export const updateMaterial = async (req, res) => {
           message: 'Judul materi maksimal 255 karakter.',
         });
       }
+    }
+
+    let validatedLinkUrl;
+    if (rawUrl !== undefined) {
+      if (typeof rawUrl !== 'string' || !rawUrl.trim()) {
+        return res.status(400).json({
+          success: false,
+          message: 'URL tautan tidak boleh kosong.',
+        });
+      }
+      const trimmedUrl = rawUrl.trim();
+      if (!/^https?:\/\//i.test(trimmedUrl)) {
+        return res.status(400).json({
+          success: false,
+          message: 'URL tautan harus diawali dengan http:// atau https://.',
+        });
+      }
+      try {
+        new URL(trimmedUrl);
+      } catch {
+        return res.status(400).json({
+          success: false,
+          message: 'Format URL tautan tidak valid.',
+        });
+      }
+      validatedLinkUrl = trimmedUrl;
     }
 
     if (description !== undefined && description !== null && typeof description !== 'string') {
@@ -236,6 +293,7 @@ export const updateMaterial = async (req, res) => {
       description,
       status,
       files: req.files || [],
+      linkUrl: validatedLinkUrl,
     });
 
     return res.status(200).json({

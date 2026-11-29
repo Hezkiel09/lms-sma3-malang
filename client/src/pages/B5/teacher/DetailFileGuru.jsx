@@ -1,10 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { 
   ArrowLeft, Trash2, FileText, Download, 
-  Calendar, BookOpen, CheckCircle, Layers 
+  Calendar, BookOpen, CheckCircle, Layers, ExternalLink 
 } from 'lucide-react';
 import SidebarGuru from './SidebarGuru'; // <--- Komponen Sidebar Terpisah
 import TopbarGuru from './TopbarGuru';     // <--- Komponen Topbar Terpisah
+
+const rawApiUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
+const API_BASE_URL = rawApiUrl.replace(/\/api\/v1\/?$/, '');
 
 const terjemahkanStatusMateri = (status) => {
   const statusTerjemahan = {
@@ -31,7 +34,7 @@ const DetailFileGuru = ({ materialId, courseId, onKembali, onDelete, onKeProfil,
       setLoading(true);
       setError(null);
 
-      const response = await fetch(`http://localhost:5000/api/v1/b5/materials/${materialId}`);
+      const response = await fetch(`${API_BASE_URL}/api/v1/b5/materials/${materialId}`);
       
       if (!response.ok) {
         throw new Error('Gagal memuat detail materi dari server');
@@ -51,7 +54,7 @@ const DetailFileGuru = ({ materialId, courseId, onKembali, onDelete, onKeProfil,
   const handleDelete = async () => {
     if (!window.confirm('Apakah Anda yakin ingin menghapus materi ini?')) return;
     try {
-      const res = await fetch(`http://localhost:5000/api/v1/b5/materials/${materialId}`, {
+      const res = await fetch(`${API_BASE_URL}/api/v1/b5/materials/${materialId}`, {
         method: 'DELETE',
       });
       if (!res.ok) {
@@ -190,18 +193,37 @@ const DetailFileGuru = ({ materialId, courseId, onKembali, onDelete, onKeProfil,
                   {material.material_files.map((file) => {
                     const fileLink = file.file_url.startsWith('http') 
                       ? file.file_url 
-                      : `http://localhost:5000/${file.file_url}`;
+                      : `${API_BASE_URL}/${file.file_url}`;
 
                     return (
                       <div key={file.id} className="space-y-3">
                         <p className="text-xs font-bold text-[#0088A8]">{file.file_name}</p>
-                        <div className="border border-gray-200 rounded-2xl overflow-hidden bg-gray-50">
-                          <iframe 
-                            src={fileLink} 
-                            title={file.file_name}
-                            className="w-full h-[500px] border-0"
-                          />
-                        </div>
+                        {file.file_type === 'link' ? (
+                          <div className="p-6 bg-[#E0F7FA]/40 border border-cyan-100 rounded-2xl flex flex-col items-center justify-center text-center space-y-3">
+                            <div className="p-3 bg-white text-[#0088A8] rounded-2xl shadow-xs">
+                              <ExternalLink size={28} />
+                            </div>
+                            <span className="text-[9px] font-bold uppercase tracking-wider bg-cyan-50 text-[#0088A8] px-2 py-0.5 rounded border border-cyan-100 inline-block">
+                              TAUTAN (URL)
+                            </span>
+                            <p className="text-xs text-[#0088A8] break-all max-w-lg">{fileLink}</p>
+                            <button
+                              type="button"
+                              onClick={() => window.open(fileLink, '_blank', 'noopener,noreferrer')}
+                              className="px-5 py-2.5 bg-[#054C5A] hover:bg-[#033742] text-white text-xs font-bold rounded-xl transition flex items-center gap-2 shadow-xs cursor-pointer"
+                            >
+                              <ExternalLink size={14} /> Buka Tautan
+                            </button>
+                          </div>
+                        ) : (
+                          <div className="border border-gray-200 rounded-2xl overflow-hidden bg-gray-50">
+                            <iframe 
+                              src={fileLink} 
+                              title={file.file_name}
+                              className="w-full h-[500px] border-0"
+                            />
+                          </div>
+                        )}
                       </div>
                     );
                   })}
@@ -224,18 +246,20 @@ const DetailFileGuru = ({ materialId, courseId, onKembali, onDelete, onKeProfil,
                 material.material_files.map((file) => {
                   const fileLink = file.file_url.startsWith('http') 
                     ? file.file_url 
-                    : `http://localhost:5000/${file.file_url}`;
+                    : `${API_BASE_URL}/${file.file_url}`;
+
+                  const isLink = file.file_type === 'link';
 
                   return (
                     <div key={file.id} className="flex items-center justify-between p-3.5 bg-[#E0F7FA]/30 border border-cyan-100 rounded-2xl">
                       <div className="flex items-center gap-3 min-w-0">
                         <div className="p-2.5 bg-cyan-100/50 text-[#0088A8] rounded-xl shrink-0">
-                          <FileText size={18} />
+                          {isLink ? <ExternalLink size={18} /> : <FileText size={18} />}
                         </div>
                         <div className="min-w-0">
                           <p className="text-xs font-bold text-[#17242E] truncate">{file.file_name}</p>
                           <p className="text-[10px] text-gray-400">
-                            {file.file_size ? `${Math.round(file.file_size / 1024)} KB` : ''} • PDF
+                            {isLink ? 'TAUTAN (URL)' : `${file.file_size ? `${Math.round(file.file_size / 1024)} KB` : ''} • PDF`}
                           </p>
                         </div>
                       </div>
@@ -244,9 +268,9 @@ const DetailFileGuru = ({ materialId, courseId, onKembali, onDelete, onKeProfil,
                         target="_blank" 
                         rel="noopener noreferrer"
                         className="p-2.5 bg-[#054C5A] hover:bg-[#033742] text-white rounded-xl transition cursor-pointer shadow-xs shrink-0 ml-2"
-                        title="Unduh file"
+                        title={isLink ? 'Buka tautan' : 'Unduh file'}
                       >
-                        <Download size={14} />
+                        {isLink ? <ExternalLink size={14} /> : <Download size={14} />}
                       </a>
                     </div>
                   );

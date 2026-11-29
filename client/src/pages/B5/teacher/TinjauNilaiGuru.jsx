@@ -8,6 +8,9 @@ import {
 // ==========================================
 // HALAMAN TINJAU & NILAI GURU (UC-07)
 // ==========================================
+const rawApiUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
+const API_BASE_URL = rawApiUrl.replace(/\/api\/v1\/?$/, '');
+
 const TinjauNilaiGuru = ({ studentData, onKembali, onSimpanSukses }) => {
   // State untuk input nilai, feedback, dan file koreksi
   const [nilai, setNilai] = useState(studentData?.score ?? '');
@@ -91,12 +94,12 @@ const TinjauNilaiGuru = ({ studentData, onKembali, onSimpanSukses }) => {
           formData.append('score', String(nilaiAngka));
           if (feedback) formData.append('feedback', feedback);
           formData.append('files', fileKoreksi);
-          res = await fetch(`http://localhost:5000/api/v1/b5/submissions/${subId}/grade`, {
+          res = await fetch(`${API_BASE_URL}/api/v1/b5/submissions/${subId}/grade`, {
             method: 'PUT',
             body: formData,
           });
         } else {
-          res = await fetch(`http://localhost:5000/api/v1/b5/submissions/${subId}/grade`, {
+          res = await fetch(`${API_BASE_URL}/api/v1/b5/submissions/${subId}/grade`, {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ score: nilaiAngka, feedback }),

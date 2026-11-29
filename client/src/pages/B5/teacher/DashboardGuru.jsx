@@ -17,7 +17,15 @@ const DashboardGuru = () => {
   const [halamanAktif, setHalamanAktif] = useState('beranda');
   const [selectedMaterialId, setSelectedMaterialId] = useState(null);
   const [selectedAssignmentId, setSelectedAssignmentId] = useState(null);
-  const [kelasTerpilih, setKelasTerpilih] = useState(null);
+  const [kelasTerpilih, setKelasTerpilih] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('teacher_active_course_data') || 'null');
+      return saved || null;
+    } catch {
+      return null;
+    }
+  });
+  const activeCourseId = kelasTerpilih?.id || localStorage.getItem('teacher_active_course_id') || '';
 
   // State untuk pencarian di Beranda
   const [keywordPencarian, setKeywordPencarian] = useState('');
@@ -63,33 +71,51 @@ const DashboardGuru = () => {
   };
 
   useEffect(() => {
-    const handlePopState = () => {
-      if (window.location.pathname === '/kelas') setHalamanAktif('kelas10');
-      else if (window.location.pathname === '/kelas/11') setHalamanAktif('kelas11');
-      else if (window.location.pathname === '/kelas/12') setHalamanAktif('kelas12');
-      else if (window.location.pathname === '/kelas/detail') setHalamanAktif('detailCourse');
-      else if (window.location.pathname === '/kelas/kelola') setHalamanAktif('kelolaCourse');
-      else if (window.location.pathname.startsWith('/kelas/edit-assignment/')) {
-        const id = window.location.pathname.replace('/kelas/edit-assignment/', '');
-        setSelectedAssignmentId(id);
-        setHalamanAktif('editAssignment');
-      }
-      else if (window.location.pathname === '/kelas/edit-assignment') setHalamanAktif('editAssignment');
-      else if (window.location.pathname.startsWith('/kelas/detail/tugas/')) {
-        const id = window.location.pathname.replace('/kelas/detail/tugas/', '');
-        setSelectedAssignmentId(id);
-        setHalamanAktif('detailAssignment');
-      }
-      else if (window.location.pathname.startsWith('/kelas/detail/file/')) {
-        const id = window.location.pathname.replace('/kelas/detail/file/', '');
+    const syncFromPath = () => {
+      const path = window.location.pathname;
+      if (path === '/kelas') setHalamanAktif('kelas10');
+      else if (path === '/kelas/11') setHalamanAktif('kelas11');
+      else if (path === '/kelas/12') setHalamanAktif('kelas12');
+      else if (path.startsWith('/kelas/detail/file/')) {
+        const id = path.replace('/kelas/detail/file/', '');
         setSelectedMaterialId(id);
         setHalamanAktif('detailFile');
       }
-      else if (window.location.pathname === '/profil') setHalamanAktif('profil');
+      else if (path.startsWith('/kelas/detail/tugas/')) {
+        const id = path.replace('/kelas/detail/tugas/', '');
+        setSelectedAssignmentId(id);
+        setHalamanAktif('detailAssignment');
+      }
+      else if (path.startsWith('/kelas/detail/')) {
+        const cId = path.replace('/kelas/detail/', '');
+        if (cId) {
+          localStorage.setItem('teacher_active_course_id', cId);
+          setKelasTerpilih((prev) => (prev && prev.id === cId ? prev : { id: cId }));
+        }
+        setHalamanAktif('detailCourse');
+      }
+      else if (path === '/kelas/detail') setHalamanAktif('detailCourse');
+      else if (path.startsWith('/kelas/kelola/')) {
+        const cId = path.replace('/kelas/kelola/', '');
+        if (cId) {
+          localStorage.setItem('teacher_active_course_id', cId);
+          setKelasTerpilih((prev) => (prev && prev.id === cId ? prev : { id: cId }));
+        }
+        setHalamanAktif('kelolaCourse');
+      }
+      else if (path === '/kelas/kelola') setHalamanAktif('kelolaCourse');
+      else if (path.startsWith('/kelas/edit-assignment/')) {
+        const id = path.replace('/kelas/edit-assignment/', '');
+        setSelectedAssignmentId(id);
+        setHalamanAktif('editAssignment');
+      }
+      else if (path === '/kelas/edit-assignment') setHalamanAktif('editAssignment');
+      else if (path === '/profil') setHalamanAktif('profil');
       else setHalamanAktif('beranda');
     };
-    window.addEventListener('popstate', handlePopState);
-    return () => window.removeEventListener('popstate', handlePopState);
+    syncFromPath();
+    window.addEventListener('popstate', syncFromPath);
+    return () => window.removeEventListener('popstate', syncFromPath);
   }, []);
 
   // Render Halaman Profil Guru
@@ -102,16 +128,24 @@ const DashboardGuru = () => {
     );
   }
 
+  const handlePilihKelas = (dataKelas) => {
+    setKelasTerpilih(dataKelas);
+    if (dataKelas?.id) {
+      localStorage.setItem('teacher_active_course_id', dataKelas.id);
+      localStorage.setItem('teacher_active_course_data', JSON.stringify(dataKelas));
+      ubahHalaman('detailCourse', `/kelas/detail/${dataKelas.id}`);
+    } else {
+      ubahHalaman('detailCourse', '/kelas/detail');
+    }
+  };
+
   // Render Halaman Daftar Kelas 10
   if (halamanAktif === 'kelas10') {
     return (
       <DaftarKelas
         tingkat="10"
         onKembali={() => ubahHalaman('beranda', '/dashboard')}
-        onPilihKelas={(dataKelas) => {
-          setKelasTerpilih(dataKelas);
-          ubahHalaman('detailCourse', '/kelas/detail');
-        }}
+        onPilihKelas={handlePilihKelas}
         onKeProfil={handleKeProfil}
         onPilihNotif={handlePilihNotif}
       />
@@ -124,10 +158,7 @@ const DashboardGuru = () => {
       <DaftarKelas
         tingkat="11"
         onKembali={() => ubahHalaman('beranda', '/dashboard')}
-        onPilihKelas={(dataKelas) => {
-          setKelasTerpilih(dataKelas);
-          ubahHalaman('detailCourse', '/kelas/detail');
-        }}
+        onPilihKelas={handlePilihKelas}
         onKeProfil={handleKeProfil}
         onPilihNotif={handlePilihNotif}
       />
@@ -140,10 +171,7 @@ const DashboardGuru = () => {
       <DaftarKelas
         tingkat="12"
         onKembali={() => ubahHalaman('beranda', '/dashboard')}
-        onPilihKelas={(dataKelas) => {
-          setKelasTerpilih(dataKelas);
-          ubahHalaman('detailCourse', '/kelas/detail');
-        }}
+        onPilihKelas={handlePilihKelas}
         onKeProfil={handleKeProfil}
         onPilihNotif={handlePilihNotif}
       />
@@ -153,13 +181,15 @@ const DashboardGuru = () => {
   // Render Halaman Detail Course
   if (halamanAktif === 'detailCourse') {
     const tingkatValue = kelasTerpilih
-      ? (kelasTerpilih.id.includes('XII') || kelasTerpilih.nama.includes('XII') ? '12'
-        : kelasTerpilih.id.includes('XI') || kelasTerpilih.nama.includes('XI') ? '11'
-          : '10')
+      ? (kelasTerpilih.tingkat ||
+        ((kelasTerpilih.nama || '').includes('XII') ? '12'
+          : (kelasTerpilih.nama || '').includes('XI') ? '11'
+            : '10'))
       : '10';
 
     return (
       <DetailCourseGuru
+        courseId={activeCourseId}
         kelasData={kelasTerpilih}
         tingkatKelas={tingkatValue}
         onKembali={() => {
@@ -167,7 +197,7 @@ const DashboardGuru = () => {
           else if (tingkatValue === '11') ubahHalaman('kelas11', '/kelas/11');
           else ubahHalaman('kelas10', '/kelas');
         }}
-        onKeModeEdit={() => ubahHalaman('kelolaCourse', '/kelas/kelola')}
+        onKeModeEdit={() => ubahHalaman('kelolaCourse', `/kelas/kelola/${activeCourseId}`)}
         onKeEditTugas={(idTugas) => {
           setSelectedAssignmentId(idTugas);
           ubahHalaman('editAssignment', `/kelas/edit-assignment/${idTugas}`);
@@ -191,9 +221,9 @@ const DashboardGuru = () => {
     return (
       <DetailFileGuru
         materialId={selectedMaterialId}
-        courseId="bf720e90-1886-4c01-9868-249181f900dc"
-        onKembali={() => ubahHalaman('detailCourse', '/kelas/detail')}
-        onDelete={() => ubahHalaman('detailCourse', '/kelas/detail')}
+        courseId={activeCourseId}
+        onKembali={() => ubahHalaman('detailCourse', activeCourseId ? `/kelas/detail/${activeCourseId}` : '/kelas/detail')}
+        onDelete={() => ubahHalaman('detailCourse', activeCourseId ? `/kelas/detail/${activeCourseId}` : '/kelas/detail')}
         onKeProfil={handleKeProfil}
         onPilihNotif={handlePilihNotif}
       />
@@ -205,8 +235,8 @@ const DashboardGuru = () => {
     return (
       <DetailTugasGuru
         assignmentId={selectedAssignmentId}
-        courseId="bf720e90-1886-4c01-9868-249181f900dc"
-        onKembali={() => ubahHalaman('detailCourse', '/kelas/detail')}
+        courseId={activeCourseId}
+        onKembali={() => ubahHalaman('detailCourse', activeCourseId ? `/kelas/detail/${activeCourseId}` : '/kelas/detail')}
         onKeProfil={handleKeProfil}
         onPilihNotif={handlePilihNotif}
       />
@@ -217,7 +247,9 @@ const DashboardGuru = () => {
   if (halamanAktif === 'kelolaCourse') {
     return (
       <KelolaCourseGuru
-        onKembali={() => ubahHalaman('detailCourse', '/kelas/detail')}
+        courseId={activeCourseId}
+        kelasData={kelasTerpilih}
+        onKembali={() => ubahHalaman('detailCourse', activeCourseId ? `/kelas/detail/${activeCourseId}` : '/kelas/detail')}
         onKeProfil={handleKeProfil}
         onPilihNotif={handlePilihNotif}
       />
@@ -229,7 +261,7 @@ const DashboardGuru = () => {
     return (
       <EditAssignmentGuru
         assignmentId={selectedAssignmentId}
-        onKembali={() => ubahHalaman('detailCourse', '/kelas/detail')}
+        onKembali={() => ubahHalaman('detailCourse', activeCourseId ? `/kelas/detail/${activeCourseId}` : '/kelas/detail')}
         onSaveSuccess={(id) => {
           setSelectedAssignmentId(id);
           ubahHalaman('detailAssignment', `/kelas/detail/tugas/${id}`);

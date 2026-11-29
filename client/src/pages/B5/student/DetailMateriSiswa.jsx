@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import {
     ArrowLeft, FileText, Download,
-    Calendar, BookOpen, CheckCircle, Layers, Loader2
+    Calendar, BookOpen, CheckCircle, Layers, Loader2, ExternalLink
 } from 'lucide-react';
 import SidebarSiswa from './SidebarSiswa';
 import TopbarSiswa from './TopbarSiswa';
@@ -207,18 +207,35 @@ const DetailMateriSiswa = ({ materialId, onKembali, onKeDashboard, onKeProfil, o
                             {material?.material_files && material.material_files.length > 0 ? (
                                 <div className="space-y-4">
                                     {material.material_files.map((file) => {
-                                        const fileLink = file.file_url.startsWith('http')
-                                            ? file.file_url
+                                        const fileLink = (file.signed_url || file.file_url || '').startsWith('http')
+                                            ? (file.signed_url || file.file_url)
                                             : `http://localhost:5000/${file.file_url}`;
 
-                                        const isWordFile = file.file_name.endsWith('.docx') || file.file_name.endsWith('.doc');
+                                        const isLink = file.file_type === 'link';
+                                        const isWordFile = !isLink && (file.file_name.endsWith('.docx') || file.file_name.endsWith('.doc'));
 
                                         return (
                                             <div key={file.id || 1} className="space-y-3">
                                                 <p className="text-xs font-bold text-[#0088A8]">{file.file_name}</p>
 
-                                                {/* Jika file Word, tampilkan card unduh agar tidak auto-download di iframe */}
-                                                {isWordFile ? (
+                                                {isLink ? (
+                                                    <div className="p-6 bg-[#E0F7FA]/40 border border-cyan-100 rounded-2xl flex flex-col items-center justify-center text-center space-y-3">
+                                                        <div className="p-3 bg-white text-[#0088A8] rounded-2xl shadow-xs">
+                                                            <ExternalLink size={28} />
+                                                        </div>
+                                                        <span className="text-[9px] font-bold uppercase tracking-wider bg-cyan-50 text-[#0088A8] px-2 py-0.5 rounded border border-cyan-100 inline-block">
+                                                            TAUTAN (URL)
+                                                        </span>
+                                                        <p className="text-xs text-[#0088A8] break-all max-w-lg">{fileLink}</p>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => window.open(fileLink, '_blank', 'noopener,noreferrer')}
+                                                            className="px-5 py-2.5 bg-[#054C5A] hover:bg-[#033742] text-white text-xs font-bold rounded-xl transition flex items-center gap-2 shadow-xs cursor-pointer"
+                                                        >
+                                                            <ExternalLink size={14} /> Buka Tautan
+                                                        </button>
+                                                    </div>
+                                                ) : isWordFile ? (
                                                     <div className="p-6 bg-[#E0F7FA]/40 border border-cyan-100 rounded-2xl flex flex-col items-center justify-center text-center space-y-3">
                                                         <div className="p-3 bg-white text-[#0088A8] rounded-2xl shadow-xs">
                                                             <FileText size={32} />
@@ -280,36 +297,48 @@ const DetailMateriSiswa = ({ materialId, onKembali, onKeDashboard, onKeProfil, o
                             <h3 className="text-[11px] font-bold uppercase tracking-wider text-gray-400">Lampiran</h3>
                             {material?.material_files && material.material_files.length > 0 ? (
                                 material.material_files.map((file) => {
-                                    const fileLink = file.file_url.startsWith('http')
-                                        ? file.file_url
+                                    const fileLink = (file.signed_url || file.file_url || '').startsWith('http')
+                                        ? (file.signed_url || file.file_url)
                                         : `http://localhost:5000/${file.file_url}`;
+                                    const isLink = file.file_type === 'link';
 
                                     return (
                                         <div key={file.id || 1} className="flex items-center justify-between p-3.5 bg-[#E0F7FA]/30 border border-cyan-100 rounded-2xl">
                                             <div className="flex items-center gap-3 min-w-0">
                                                 <div className="p-2.5 bg-cyan-100/50 text-[#0088A8] rounded-xl shrink-0">
-                                                    <FileText size={18} />
+                                                    {isLink ? <ExternalLink size={18} /> : <FileText size={18} />}
                                                 </div>
                                                 <div className="min-w-0">
                                                     <p className="text-xs font-bold text-[#17242E] truncate">{file.file_name}</p>
                                                     <p className="text-[10px] text-gray-400">
-                                                        {file.file_size ? `${Math.round(file.file_size / 1024)} KB` : '2.4 MB'} • PDF File
+                                                        {isLink ? 'TAUTAN (URL)' : `${file.file_size ? `${Math.round(file.file_size / 1024)} KB` : '2.4 MB'} • PDF File`}
                                                     </p>
                                                 </div>
                                             </div>
-                                            <button
-                                                type="button"
-                                                disabled={downloadingFile === file.file_name}
-                                                onClick={() => handleDownloadFile(fileLink, file.file_name)}
-                                                className="p-2.5 bg-[#054C5A] hover:bg-[#033742] text-white rounded-xl transition cursor-pointer shadow-xs shrink-0 ml-2 disabled:opacity-60 disabled:cursor-not-allowed inline-flex items-center justify-center"
-                                                title="Unduh file"
-                                            >
-                                                {downloadingFile === file.file_name ? (
-                                                    <Loader2 size={14} className="animate-spin" />
-                                                ) : (
-                                                    <Download size={14} />
-                                                )}
-                                            </button>
+                                            {isLink ? (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => window.open(fileLink, '_blank', 'noopener,noreferrer')}
+                                                    className="p-2.5 bg-[#054C5A] hover:bg-[#033742] text-white rounded-xl transition cursor-pointer shadow-xs shrink-0 ml-2 inline-flex items-center justify-center"
+                                                    title="Buka tautan"
+                                                >
+                                                    <ExternalLink size={14} />
+                                                </button>
+                                            ) : (
+                                                <button
+                                                    type="button"
+                                                    disabled={downloadingFile === file.file_name}
+                                                    onClick={() => handleDownloadFile(fileLink, file.file_name)}
+                                                    className="p-2.5 bg-[#054C5A] hover:bg-[#033742] text-white rounded-xl transition cursor-pointer shadow-xs shrink-0 ml-2 disabled:opacity-60 disabled:cursor-not-allowed inline-flex items-center justify-center"
+                                                    title="Unduh file"
+                                                >
+                                                    {downloadingFile === file.file_name ? (
+                                                        <Loader2 size={14} className="animate-spin" />
+                                                    ) : (
+                                                        <Download size={14} />
+                                                    )}
+                                                </button>
+                                            )}
                                         </div>
                                     );
                                 })

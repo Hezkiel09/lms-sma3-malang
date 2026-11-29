@@ -20,7 +20,9 @@ export const SIGNED_URL_TTL = parseInt(
  * Helper: buat signed URL dari bucket Supabase Storage
  */
 export async function createSignedUrl(storagePath, bucketName) {
-  if (!storagePath || !bucketName) return null;
+  if (!storagePath) return null;
+  if (/^https?:\/\//i.test(storagePath)) return storagePath;
+  if (!bucketName) return null;
   const { data, error } = await supabaseAdmin.storage
     .from(bucketName)
     .createSignedUrl(storagePath, SIGNED_URL_TTL);
@@ -396,7 +398,10 @@ export const getStudentCourseMaterialsService = async (courseId, user) => {
     (materials || []).map(async (m) => {
       const filesWithUrls = await Promise.all(
         (m.material_files || []).map(async (f) => {
-          const signedUrl = await createSignedUrl(f.file_url, MATERIALS_BUCKET);
+          const isLink = f.file_type === 'link' || /^https?:\/\//i.test(f.file_url || '');
+          const signedUrl = isLink
+            ? f.file_url
+            : await createSignedUrl(f.file_url, MATERIALS_BUCKET);
           return {
             ...f,
             signed_url: signedUrl,
@@ -501,7 +506,10 @@ export const getStudentMaterialDetailService = async (materialId, user) => {
   // 4. Buat signed URL untuk setiap lampiran
   const filesWithUrls = await Promise.all(
     (material.material_files || []).map(async (f) => {
-      const signedUrl = await createSignedUrl(f.file_url, MATERIALS_BUCKET);
+      const isLink = f.file_type === 'link' || /^https?:\/\//i.test(f.file_url || '');
+      const signedUrl = isLink
+        ? f.file_url
+        : await createSignedUrl(f.file_url, MATERIALS_BUCKET);
       return {
         ...f,
         signed_url: signedUrl,

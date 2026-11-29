@@ -1,6 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { User, Mail, Phone, MapPin, Building, Shield, ArrowLeft, LogOut, Camera } from 'lucide-react';
 
+const rawApiUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
+const API_BASE_URL = rawApiUrl.replace(/\/api\/v1\/?$/, '');
+
 const ProfilGuru = ({ onKembali, onLogout }) => {
   // State foto profil (jika kosong/null, akan otomatis pakai inisial)
   const [fotoProfil, setFotoProfil] = useState(null); 
@@ -21,7 +24,7 @@ const ProfilGuru = ({ onKembali, onLogout }) => {
     const fetchProfile = async () => {
       try {
         setLoading(true);
-        const res = await fetch('http://localhost:5000/api/v1/b5/teacher/profile');
+        const res = await fetch(`${API_BASE_URL}/api/v1/b5/teacher/profile`);
         if (res.ok) {
           const json = await res.json();
           if (json.data) {
@@ -54,7 +57,7 @@ const ProfilGuru = ({ onKembali, onLogout }) => {
   const handleSimpanProfil = async () => {
     try {
       setSaving(true);
-      const res = await fetch('http://localhost:5000/api/v1/b5/teacher/profile', {
+      const res = await fetch(`${API_BASE_URL}/api/v1/b5/teacher/profile`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ phone }),

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useParams } from 'react-router-dom';
 import {
   MessageSquare,
   FileText,
@@ -29,23 +30,27 @@ import TambahAssignmentGuru from './TambahAssignmentGuru';
 import DetailFileGuru from './DetailFileGuru';
 import DetailTugasGuru from './DetailTugasGuru';
 
-// ID course Matematika X A untuk keperluan demo
-const COURSE_ID = 'bf720e90-1886-4c01-9868-249181f900dc';
+const rawApiUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
+const API_BASE_URL = rawApiUrl.replace(/\/api\/v1\/?$/, '');
 
-const KelolaCourseGuru = ({ onKembali, onKeProfil, onPilihNotif }) => {
+const isLinkMaterial = (materi) =>
+  Array.isArray(materi?.material_files) &&
+  materi.material_files.some((f) => f.file_type === 'link');
+
+const KelolaCourseGuru = ({ courseId: propCourseId, kelasData, onKembali, onKeProfil, onPilihNotif }) => {
+  const { courseId: routeCourseId } = useParams();
+  const activeCourseId =
+    propCourseId ||
+    kelasData?.id ||
+    routeCourseId ||
+    localStorage.getItem('teacher_active_course_id') ||
+    '';
+
   // State API
   const [loadingAPI, setLoadingAPI] = useState(true);
   const [errorAPI, setErrorAPI] = useState('');
   const [daftarMateriAPI, setDaftarMateriAPI] = useState([]);
   const [daftarTugasAPI, setDaftarTugasAPI] = useState([]);
-  const [daftarLink, setDaftarLink] = useState(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem(`links_${COURSE_ID}`) || '[]');
-      return Array.isArray(saved) ? saved : [];
-    } catch {
-      return [];
-    }
-  });
 
   // State halaman
   const [subHalaman, setSubHalaman] = useState(null);
@@ -62,6 +67,8 @@ const KelolaCourseGuru = ({ onKembali, onKeProfil, onPilihNotif }) => {
   const [linkJudul, setLinkJudul] = useState('');
   const [linkURL, setLinkURL] = useState('');
   const [linkDeskripsi, setLinkDeskripsi] = useState('');
+  const [isSavingLink, setIsSavingLink] = useState(false);
+  const [linkError, setLinkError] = useState('');
 
   // State Daftar Bab dan Sub-bagian
   const [daftarBab, setDaftarBab] = useState([]);
@@ -70,6 +77,14 @@ const KelolaCourseGuru = ({ onKembali, onKeProfil, onPilihNotif }) => {
 
   // Mengambil data Section dan Materi dari backend
   useEffect(() => {
+    if (!activeCourseId) {
+      setLoadingAPI(false);
+      setErrorAPI('ID Course tidak ditemukan. Silakan pilih kelas terlebih dahulu.');
+      return;
+    }
+
+    localStorage.setItem('teacher_active_course_id', activeCourseId);
+
     const fetchData = async () => {
       try {
         setLoadingAPI(true);
@@ -77,13 +92,13 @@ const KelolaCourseGuru = ({ onKembali, onKeProfil, onPilihNotif }) => {
 
         const [responseSection, responseMateri, responseTugas] = await Promise.all([
           fetch(
-            `http://localhost:5000/api/v1/b5/courses/${COURSE_ID}/sections`
+            `${API_BASE_URL}/api/v1/b5/courses/${activeCourseId}/sections`
           ),
           fetch(
-            `http://localhost:5000/api/v1/b5/courses/${COURSE_ID}/materials`
+            `${API_BASE_URL}/api/v1/b5/courses/${activeCourseId}/materials`
           ),
           fetch(
-            `http://localhost:5000/api/v1/b5/courses/${COURSE_ID}/assignments`
+            `${API_BASE_URL}/api/v1/b5/courses/${activeCourseId}/assignments`
           )
         ]);
 
@@ -131,13 +146,14 @@ const KelolaCourseGuru = ({ onKembali, onKeProfil, onPilihNotif }) => {
     };
 
     fetchData();
-  }, []);
+  }, [activeCourseId]);
 
   // Fungsi sinkronisasi daftar tugas terbaru dari backend
   const fetchTugas = async () => {
+    if (!activeCourseId) return;
     try {
       const responseTugas = await fetch(
-        `http://localhost:5000/api/v1/b5/courses/${COURSE_ID}/assignments`
+        `${API_BASE_URL}/api/v1/b5/courses/${activeCourseId}/assignments`
       );
       if (responseTugas && responseTugas.ok) {
         const hasilTugas = await responseTugas.json();
@@ -155,7 +171,7 @@ const KelolaCourseGuru = ({ onKembali, onKeProfil, onPilihNotif }) => {
     if (subHalaman === null) {
       fetchTugas();
     }
-  }, [subHalaman]);
+  }, [subHalaman, activeCourseId]);
 
   // State Form Tambah Bab Utama
   const [isAddingBab, setIsAddingBab] = useState(false);
@@ -317,7 +333,7 @@ const KelolaCourseGuru = ({ onKembali, onKeProfil, onPilihNotif }) => {
     return (
       <DetailFileGuru
         materialId={selectedMaterialId}
-        courseId={COURSE_ID}
+        courseId={activeCourseId}
         onKembali={() => setSubHalaman(null)}
         onDelete={() => {
           setDaftarMateriAPI((previousMaterials) =>
@@ -344,7 +360,7 @@ const KelolaCourseGuru = ({ onKembali, onKeProfil, onPilihNotif }) => {
           setSubHalaman(null);
         }}
         sectionId={selectedSectionId}
-        courseId={COURSE_ID}
+        courseId={activeCourseId}
         onSaveSuccess={(newId, newAssignment) => {
           if (newAssignment) {
             setDaftarTugasAPI((prev) => [
@@ -392,7 +408,7 @@ const KelolaCourseGuru = ({ onKembali, onKeProfil, onPilihNotif }) => {
     return (
       <DetailTugasGuru
         assignmentId={selectedAssignmentId}
-        courseId={COURSE_ID}
+        courseId={activeCourseId}
         onKembali={() => {
           fetchTugas();
           setSubHalaman(null);
@@ -464,6 +480,12 @@ const KelolaCourseGuru = ({ onKembali, onKeProfil, onPilihNotif }) => {
           </div>
 
           <div className="bg-white p-8 rounded-3xl border border-gray-200 shadow-2xs space-y-6 w-full max-w-4xl">
+            {linkError && (
+              <div className="p-3.5 rounded-2xl bg-red-50 border border-red-200 text-xs text-red-600 font-medium">
+                {linkError}
+              </div>
+            )}
+
             <div>
               <label className="block text-xs font-bold text-[#17242E] mb-2">
                 Judul Link / Sumber
@@ -515,49 +537,71 @@ const KelolaCourseGuru = ({ onKembali, onKeProfil, onPilihNotif }) => {
 
             <div className="flex justify-end gap-3 pt-4 border-t border-gray-100">
               <button
-                onClick={() => setSubHalaman(null)}
+                type="button"
+                onClick={() => {
+                  setLinkError('');
+                  setSubHalaman(null);
+                }}
                 className="px-6 py-2.5 bg-gray-100 text-gray-600 rounded-xl text-xs font-bold hover:bg-gray-200 cursor-pointer transition"
               >
                 Batal
               </button>
 
               <button
-                onClick={() => {
+                type="button"
+                disabled={isSavingLink}
+                onClick={async () => {
                   const cleanJudul = linkJudul.trim();
                   const cleanURL = linkURL.trim();
+                  setLinkError('');
 
+                  if (!selectedSectionId) {
+                    setLinkError('Section tujuan tidak ditemukan.');
+                    return;
+                  }
                   if (!cleanJudul || !cleanURL) {
-                    alert('Judul link dan URL wajib diisi.');
+                    setLinkError('Judul link dan URL wajib diisi.');
+                    return;
+                  }
+                  if (!/^https?:\/\//i.test(cleanURL)) {
+                    setLinkError('URL harus diawali dengan http:// atau https://.');
                     return;
                   }
 
-                  const formattedURL = /^https?:\/\//i.test(cleanURL)
-                    ? cleanURL
-                    : `https://${cleanURL}`;
+                  try {
+                    setIsSavingLink(true);
+                    const res = await fetch(`${API_BASE_URL}/api/v1/b5/materials`, {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({
+                        section_id: selectedSectionId,
+                        title: cleanJudul,
+                        description: linkDeskripsi.trim(),
+                        url: cleanURL,
+                        status: 'published',
+                      }),
+                    });
 
-                  const newLink = {
-                    id: `link-${Date.now()}`,
-                    section_id: selectedSectionId,
-                    title: cleanJudul,
-                    url: formattedURL,
-                    description: linkDeskripsi.trim(),
-                  };
+                    const result = await res.json().catch(() => null);
+                    if (!res.ok || !result?.success) {
+                      throw new Error(result?.message || `Gagal menyimpan tautan (HTTP ${res.status}).`);
+                    }
 
-                  setDaftarLink((prev) => {
-                    const updated = [newLink, ...prev];
-                    localStorage.setItem(`links_${COURSE_ID}`, JSON.stringify(updated));
-                    return updated;
-                  });
-
-                  setLinkJudul('');
-                  setLinkURL('');
-                  setLinkDeskripsi('');
-                  setSubHalaman(null);
+                    setDaftarMateriAPI((prev) => [result.data, ...prev]);
+                    setLinkJudul('');
+                    setLinkURL('');
+                    setLinkDeskripsi('');
+                    setSubHalaman(null);
+                  } catch (err) {
+                    setLinkError(err.message || 'Terjadi kesalahan saat menyimpan tautan.');
+                  } finally {
+                    setIsSavingLink(false);
+                  }
                 }}
-                className="px-7 py-2.5 bg-[#054C5A] text-white rounded-xl text-xs font-bold hover:bg-[#033742] cursor-pointer transition shadow-xs flex items-center gap-2"
+                className="px-7 py-2.5 bg-[#054C5A] text-white rounded-xl text-xs font-bold hover:bg-[#033742] cursor-pointer transition shadow-xs flex items-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
               >
                 <Save size={14} />
-                Simpan
+                {isSavingLink ? 'Menyimpan...' : 'Simpan'}
               </button>
             </div>
           </div>
@@ -668,13 +712,13 @@ const KelolaCourseGuru = ({ onKembali, onKeProfil, onPilihNotif }) => {
           ) : (
             daftarBab.map((bab) => {
               const materiPerSection = daftarMateriAPI.filter(
-                (materi) => materi.section_id === bab.id
+                (materi) => materi.section_id === bab.id && !isLinkMaterial(materi)
               );
               const tugasPerSection = daftarTugasAPI.filter(
                 (tugas) => tugas.section_id === bab.id
               );
-              const linkPerSection = daftarLink.filter(
-                (link) => link.section_id === bab.id
+              const linkPerSection = daftarMateriAPI.filter(
+                (materi) => materi.section_id === bab.id && isLinkMaterial(materi)
               );
 
               return (
@@ -873,7 +917,7 @@ const KelolaCourseGuru = ({ onKembali, onKeProfil, onPilihNotif }) => {
                                         if (confirm('Apakah Anda yakin ingin menghapus materi ini?')) {
                                           try {
                                             const res = await fetch(
-                                              `http://localhost:5000/api/v1/b5/materials/${materi.id}`,
+                                              `${API_BASE_URL}/api/v1/b5/materials/${materi.id}`,
                                               { method: 'DELETE' }
                                             );
                                             if (!res.ok) {
@@ -904,39 +948,128 @@ const KelolaCourseGuru = ({ onKembali, onKeProfil, onPilihNotif }) => {
                       {/* TAUTAN (URL) TERSIMPAN PER SECTION */}
                       {linkPerSection.length > 0 && (
                         <div className="space-y-3">
-                          {linkPerSection.map((link) => (
-                            <div
-                              key={link.id}
-                              className="bg-white border border-cyan-100/80 p-4 rounded-2xl shadow-2xs flex items-center justify-between gap-3"
-                            >
-                              <div className="flex items-start gap-3 min-w-0">
-                                <div className="w-9 h-9 rounded-xl bg-[#E0F7FA] text-[#0088A8] flex items-center justify-center shrink-0 mt-0.5">
-                                  <ExternalLink size={18} />
+                          {linkPerSection.map((link) => {
+                            const linkFile =
+                              link.material_files?.find((f) => f.file_type === 'link') ||
+                              link.material_files?.[0];
+                            const linkUrl = linkFile?.file_url || '';
+
+                            return (
+                              <div
+                                key={link.id}
+                                onClick={() => {
+                                  setSelectedMaterialId(link.id);
+                                  setSubHalaman('detailFile');
+                                }}
+                                className="bg-white border border-cyan-100/80 p-4 rounded-2xl shadow-2xs flex items-center justify-between gap-3 cursor-pointer hover:border-[#0088A8] transition relative"
+                              >
+                                <div className="flex items-start gap-3 min-w-0 pr-8">
+                                  <div className="w-9 h-9 rounded-xl bg-[#E0F7FA] text-[#0088A8] flex items-center justify-center shrink-0 mt-0.5">
+                                    <ExternalLink size={18} />
+                                  </div>
+                                  <div className="min-w-0">
+                                    <span className="text-[9px] font-bold uppercase tracking-wider bg-cyan-50 text-[#0088A8] px-2 py-0.5 rounded border border-cyan-100 inline-block">
+                                      TAUTAN (URL)
+                                    </span>
+                                    <h4 className="font-bold text-xs text-[#17242E] mt-1">
+                                      {link.title}
+                                    </h4>
+                                    {link.description && (
+                                      <p className="text-xs text-[#71808D] mt-0.5 leading-relaxed">
+                                        {link.description}
+                                      </p>
+                                    )}
+                                    {linkUrl && (
+                                      <a
+                                        href={linkUrl}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        onClick={(e) => e.stopPropagation()}
+                                        className="text-[11px] text-[#0088A8] hover:underline break-all inline-block mt-1"
+                                      >
+                                        {linkUrl}
+                                      </a>
+                                    )}
+                                  </div>
                                 </div>
-                                <div className="min-w-0">
-                                  <span className="text-[9px] font-bold uppercase tracking-wider bg-cyan-50 text-[#0088A8] px-2 py-0.5 rounded border border-cyan-100 inline-block">
-                                    TAUTAN (URL)
-                                  </span>
-                                  <h4 className="font-bold text-xs text-[#17242E] mt-1">
-                                    {link.title}
-                                  </h4>
-                                  {link.description && (
-                                    <p className="text-xs text-[#71808D] mt-0.5 leading-relaxed">
-                                      {link.description}
-                                    </p>
+
+                                <div className="flex items-center gap-2 pr-8 shrink-0">
+                                  {linkUrl && (
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        window.open(linkUrl, '_blank', 'noopener,noreferrer');
+                                      }}
+                                      className="px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer bg-[#054C5A] text-white hover:bg-[#033742]"
+                                    >
+                                      <ExternalLink size={14} /> Buka
+                                    </button>
                                   )}
-                                  <a
-                                    href={link.url}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="text-[11px] text-[#0088A8] hover:underline break-all inline-block mt-1"
+                                </div>
+
+                                {/* Menu Tiga Titik Tautan (Edit & Hapus) */}
+                                <div className="absolute right-3 top-3" onClick={(e) => e.stopPropagation()}>
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setActiveMaterialPopover(
+                                        activeMaterialPopover === link.id ? null : link.id
+                                      );
+                                    }}
+                                    className="p-1.5 text-gray-400 hover:text-gray-600 rounded-lg cursor-pointer bg-white shadow-2xs border border-gray-100"
                                   >
-                                    {link.url}
-                                  </a>
+                                    <MoreHorizontal size={16} />
+                                  </button>
+
+                                  {activeMaterialPopover === link.id && (
+                                    <div className="absolute right-0 top-8 bg-white border border-gray-200 rounded-xl shadow-xl p-1.5 w-28 z-50 space-y-1 text-xs font-medium">
+                                      <button
+                                        type="button"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          setSelectedMaterialId(link.id);
+                                          setSubHalaman('editFile');
+                                          setActiveMaterialPopover(null);
+                                        }}
+                                        className="w-full text-left px-3 py-1.5 text-[#17242E] hover:bg-cyan-50 rounded-lg cursor-pointer"
+                                      >
+                                        Edit
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={async (e) => {
+                                          e.stopPropagation();
+                                          if (confirm('Apakah Anda yakin ingin menghapus tautan ini?')) {
+                                            try {
+                                              const res = await fetch(
+                                                `${API_BASE_URL}/api/v1/b5/materials/${link.id}`,
+                                                { method: 'DELETE' }
+                                              );
+                                              if (!res.ok) {
+                                                const errData = await res.json().catch(() => ({}));
+                                                throw new Error(errData.message || 'Gagal menghapus tautan.');
+                                              }
+                                              setDaftarMateriAPI((prev) =>
+                                                prev.filter((item) => item.id !== link.id)
+                                              );
+                                            } catch (err) {
+                                              alert('Gagal menghapus tautan: ' + err.message);
+                                            }
+                                          }
+                                          setActiveMaterialPopover(null);
+                                        }}
+                                        className="w-full text-left px-3 py-1.5 text-red-500 hover:bg-red-50 rounded-lg cursor-pointer"
+                                      >
+                                        Hapus
+                                      </button>
+                                    </div>
+                                  )}
                                 </div>
                               </div>
-                            </div>
-                          ))}
+                            );
+                          })}
                         </div>
                       )}
 
@@ -1009,7 +1142,7 @@ const KelolaCourseGuru = ({ onKembali, onKeProfil, onPilihNotif }) => {
                                         if (confirm('Apakah Anda yakin ingin menghapus tugas ini beserta seluruh lampirannya?')) {
                                           try {
                                             const res = await fetch(
-                                              `http://localhost:5000/api/v1/b5/assignments/${tugas.id}`,
+                                              `${API_BASE_URL}/api/v1/b5/assignments/${tugas.id}`,
                                               { method: 'DELETE' }
                                             );
                                             if (!res.ok) {

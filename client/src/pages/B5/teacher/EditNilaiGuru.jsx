@@ -7,6 +7,9 @@ import {
 // ==========================================
 // HALAMAN EDIT NILAI GURU (UC-07)
 // ==========================================
+const rawApiUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
+const API_BASE_URL = rawApiUrl.replace(/\/api\/v1\/?$/, '');
+
 const EditNilaiGuru = ({ studentData, onSimpanPerubahan, onBatal }) => {
   const [nilai, setNilai] = useState(
     studentData?.score !== null && studentData?.score !== undefined 
@@ -98,12 +101,12 @@ const EditNilaiGuru = ({ studentData, onSimpanPerubahan, onBatal }) => {
           if (fileKoreksiTerhapus && currentStudent.fileKoreksiId) {
             formData.append('removeCorrectionFileId', currentStudent.fileKoreksiId);
           }
-          res = await fetch(`http://localhost:5000/api/v1/b5/submissions/${subId}/grade`, {
+          res = await fetch(`${API_BASE_URL}/api/v1/b5/submissions/${subId}/grade`, {
             method: 'PUT',
             body: formData,
           });
         } else {
-          res = await fetch(`http://localhost:5000/api/v1/b5/submissions/${subId}/grade`, {
+          res = await fetch(`${API_BASE_URL}/api/v1/b5/submissions/${subId}/grade`, {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ 
@@ -157,7 +160,7 @@ const EditNilaiGuru = ({ studentData, onSimpanPerubahan, onBatal }) => {
 
     if (isUuid && fileId) {
       try {
-        const res = await fetch(`http://localhost:5000/api/v1/b5/submissions/${subId}/correction-files/${fileId}`, {
+        const res = await fetch(`${API_BASE_URL}/api/v1/b5/submissions/${subId}/correction-files/${fileId}`, {
           method: 'DELETE',
         });
         if (res.ok) {

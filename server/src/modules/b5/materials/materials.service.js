@@ -28,7 +28,7 @@ const formatDateIndo = (dateStr) => {
 
 /** Mengubah storage path menjadi signed URL saat data dikirim ke client. */
 const addSignedUrlToFile = async (file) => {
-  if (!file?.file_url || /^https?:\/\//i.test(file.file_url)) return file;
+  if (!file?.file_url || file.file_type === 'link' || /^https?:\/\//i.test(file.file_url)) return file;
 
   if (!MATERIALS_BUCKET) {
     throw new Error('Environment SUPABASE_STORAGE_BUCKET_MATERIALS belum dikonfigurasi.');
@@ -295,6 +295,7 @@ export const createMaterialService = async ({
   description,
   status = 'draft',
   files = [],
+  linkUrl = null,
 }) => {
   // 1. Pastikan Section tersedia dan dapat ditelusuri ke Course.
   const { data: section, error: sectionError } = await supabaseAdmin
@@ -381,8 +382,18 @@ export const createMaterialService = async ({
       if (relationError) throw relationError;
     }
 
-    // 5. Unggah file ke bucket privat. Database menyimpan storage path, bukan URL sementara.
+    // 5. Simpan tautan URL jika bertipe link, atau unggah file ke bucket privat.
     const fileRows = [];
+    if (linkUrl) {
+      fileRows.push({
+        material_id: material.id,
+        file_name: title.trim(),
+        file_url: linkUrl.trim(),
+        file_type: 'link',
+        file_size: 0,
+      });
+    }
+
     for (const file of files) {
       if (!Buffer.isBuffer(file.buffer) || file.buffer.length === 0) {
         throw new Error(`Konten file ${file.originalname || 'lampiran'} tidak valid.`);
@@ -445,7 +456,7 @@ export const createMaterialService = async ({
  */
 export const updateMaterialService = async (
   id,
-  { title, description, status, files = [] }
+  { title, description, status, files = [], linkUrl = undefined }
 ) => {
   // 1. Pastikan materi dengan ID tersebut tersedia
   const { data: existingMaterial, error: findError } = await supabaseAdmin
@@ -500,6 +511,46 @@ export const updateMaterialService = async (
     .single();
 
   if (updateError) throw updateError;
+
+  // 2b. Perbarui tautan URL apabila materi bertipe link atau linkUrl dikirim
+  if (linkUrl !== undefined || title !== undefined) {
+    const { data: existingLinkFile, error: linkFindErr } = await supabaseAdmin
+      .schema('b5')
+      .from('material_files')
+      .select('id, file_name, file_url')
+      .eq('material_id', id)
+      .eq('file_type', 'link')
+      .maybeSingle();
+
+    if (linkFindErr) throw linkFindErr;
+
+    if (existingLinkFile) {
+      const linkUpdate = {
+        file_name: title !== undefined ? title.trim() : existingLinkFile.file_name,
+      };
+      if (linkUrl !== undefined) {
+        linkUpdate.file_url = linkUrl.trim();
+      }
+      const { error: linkUpdateErr } = await supabaseAdmin
+        .schema('b5')
+        .from('material_files')
+        .update(linkUpdate)
+        .eq('id', existingLinkFile.id);
+      if (linkUpdateErr) throw linkUpdateErr;
+    } else if (linkUrl !== undefined) {
+      const { error: linkInsertErr } = await supabaseAdmin
+        .schema('b5')
+        .from('material_files')
+        .insert({
+          material_id: id,
+          file_name: (title !== undefined ? title : existingMaterial.title).trim(),
+          file_url: linkUrl.trim(),
+          file_type: 'link',
+          file_size: 0,
+        });
+      if (linkInsertErr) throw linkInsertErr;
+    }
+  }
 
   // 3. Tambahkan lampiran baru jika ada file yang diunggah
   const newlyUploadedPaths = [];
@@ -618,7 +669,7 @@ export const deleteMaterialFileService = async (materialId, fileId) => {
   const { data: existingFile, error: findError } = await supabaseAdmin
     .schema('b5')
     .from('material_files')
-    .select('id, material_id, file_name, file_url')
+    .select('id, material_id, file_name, file_url, file_type')
     .eq('id', fileId)
     .eq('material_id', materialId)
     .maybeSingle();
@@ -630,14 +681,15 @@ export const deleteMaterialFileService = async (materialId, fileId) => {
     throw error;
   }
 
-  // 2. Hapus file fisik dari Supabase Storage terlebih dahulu
-  if (existingFile.file_url && !MATERIALS_BUCKET) {
+  // 2. Hapus file fisik dari Supabase Storage terlebih dahulu (lewati untuk tautan URL)
+  const isExternalLink = existingFile.file_type === 'link' || /^https?:\/\//i.test(existingFile.file_url || '');
+  if (!isExternalLink && existingFile.file_url && !MATERIALS_BUCKET) {
     const error = new Error('Bucket Storage materi belum dikonfigurasi.');
     error.statusCode = 500;
     throw error;
   }
 
-  if (MATERIALS_BUCKET && existingFile.file_url) {
+  if (!isExternalLink && MATERIALS_BUCKET && existingFile.file_url) {
     const { error: storageError } = await supabaseAdmin.storage
       .from(MATERIALS_BUCKET)
       .remove([existingFile.file_url]);
@@ -690,13 +742,15 @@ export const deleteMaterialService = async (id) => {
   const { data: files, error: filesError } = await supabaseAdmin
     .schema('b5')
     .from('material_files')
-    .select('id, file_url')
+    .select('id, file_url, file_type')
     .eq('material_id', id);
 
   if (filesError) throw filesError;
 
-  // 3. Hapus seluruh file fisik terkait dari Supabase Storage
-  const storagePaths = (files || []).map((f) => f.file_url).filter(Boolean);
+  // 3. Hapus seluruh file fisik terkait dari Supabase Storage (lewati untuk tautan URL)
+  const storagePaths = (files || [])
+    .filter((f) => f.file_type !== 'link' && f.file_url && !/^https?:\/\//i.test(f.file_url))
+    .map((f) => f.file_url);
   if (storagePaths.length > 0 && !MATERIALS_BUCKET) {
     const error = new Error('Bucket Storage materi belum dikonfigurasi.');
     error.statusCode = 500;

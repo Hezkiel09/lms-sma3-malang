@@ -16,6 +16,9 @@ import EditNilaiGuru from "./EditNilaiGuru";
 import SidebarGuru from "./SidebarGuru"; 
 import TopbarGuru from "./TopbarGuru"; // <--- TAMBAHAN IMPORT TOPBAR
 
+const rawApiUrl = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000";
+const API_BASE_URL = rawApiUrl.replace(/\/api\/v1\/?$/, "");
+
 // ==========================================
 // DATA DUMMY TUGAS
 // ==========================================
@@ -269,8 +272,8 @@ const DetailTugasGuru = ({
         setLoading(true);
         setError("");
         const [res, resSubs] = await Promise.all([
-          fetch(`http://localhost:5000/api/v1/b5/assignments/${assignmentId}`),
-          fetch(`http://localhost:5000/api/v1/b5/assignments/${assignmentId}/submissions`)
+          fetch(`${API_BASE_URL}/api/v1/b5/assignments/${assignmentId}`),
+          fetch(`${API_BASE_URL}/api/v1/b5/assignments/${assignmentId}/submissions`)
         ]);
 
         if (res.ok) {

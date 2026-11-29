@@ -2,6 +2,7 @@ import { Router } from 'express';
 import {
   getTeacherProfile,
   updateTeacherProfile,
+  getTeacherCourses,
 } from './teacher.controller.js';
 
 const router = Router();
@@ -16,5 +17,8 @@ router.get('/profile', getTeacherProfile);
 
 // PUT /api/v1/b5/teacher/profile
 router.put('/profile', updateTeacherProfile);
+
+// GET /api/v1/b5/teacher/courses
+router.get('/courses', getTeacherCourses);
 
 export default router;
