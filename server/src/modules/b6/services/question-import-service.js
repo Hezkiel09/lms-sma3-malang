@@ -1,7 +1,7 @@
 import * as XLSX from 'xlsx';
 import { supabase } from '../../../config/supabase.js';
 
-export const QUESTION_IMPORT_HEADERS = [
+export const LEGACY_QUESTION_IMPORT_HEADERS = [
   'Pertanyaan',
   'Pilihan A',
   'Pilihan B',
@@ -9,6 +9,12 @@ export const QUESTION_IMPORT_HEADERS = [
   'Pilihan D',
   'Kunci',
   'Bobot',
+];
+
+export const QUESTION_IMPORT_HEADERS = [
+  ...LEGACY_QUESTION_IMPORT_HEADERS,
+  'Tipe Soal',
+  'Jawaban Acuan',
 ];
 
 const OPTION_LABELS = ['A', 'B', 'C', 'D'];
@@ -23,10 +29,25 @@ export class QuestionImportValidationError extends Error {
 
 const normalizeCell = (value) => String(value ?? '').replace(/^\uFEFF/, '').trim();
 
-const sameHeaders = (row) => {
+const normalizeType = (value) => {
+  const type = normalizeCell(value).toUpperCase().replace(/[\s-]+/g, '_');
+  if (['PG', 'PILIHAN_GANDA', 'MULTIPLE_CHOICE', 'MULTIPLECHOICE', 'MCQ'].includes(type)) {
+    return 'PILIHAN_GANDA';
+  }
+  if (['TRUE_FALSE', 'TRUEFALSE', 'TF', 'BENAR_SALAH', 'BENAR/SALAH'].includes(type)) {
+    return 'BENAR_SALAH';
+  }
+  if (['ESSAY', 'ESAI'].includes(type)) return 'ESAI';
+  return '';
+};
+
+const matchingHeaderType = (row) => {
   const headers = (row || []).map(normalizeCell);
-  return headers.length === QUESTION_IMPORT_HEADERS.length
-    && QUESTION_IMPORT_HEADERS.every((header, index) => headers[index] === header);
+  if (headers.length === LEGACY_QUESTION_IMPORT_HEADERS.length
+    && LEGACY_QUESTION_IMPORT_HEADERS.every((header, index) => headers[index] === header)) return 'legacy';
+  if (headers.length === QUESTION_IMPORT_HEADERS.length
+    && QUESTION_IMPORT_HEADERS.every((header, index) => headers[index] === header)) return 'extended';
+  return '';
 };
 
 const parsePositiveNumber = (value) => {
@@ -50,75 +71,126 @@ export const parseQuestionWorkbook = (buffer) => {
     }]);
   }
 
-  const matchingSheets = (workbook.SheetNames || []).filter((sheetName) => {
+  const matchingSheets = (workbook.SheetNames || []).map((sheetName) => {
     const sheet = workbook.Sheets[sheetName];
     const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, raw: false, defval: '', blankrows: true });
-    return sameHeaders(rows[0]);
-  });
+    const headerType = matchingHeaderType(rows[0]);
+    if (!headerType) return null;
 
-  if (matchingSheets.length !== 1) {
+    const normalizedSheetName = normalizeCell(sheetName).toUpperCase().replace(/[\s-]+/g, '_');
+    const fixedType = ({
+      PILIHAN_GANDA: 'PILIHAN_GANDA',
+      BENAR_SALAH: 'BENAR_SALAH',
+      ESAI: 'ESAI',
+    })[normalizedSheetName] || '';
+    return { sheetName, sheet, rows, headerType, fixedType };
+  }).filter(Boolean);
+
+  if (!matchingSheets.length) {
     throw new QuestionImportValidationError([{
       row: 1,
       field: 'header',
-      message: matchingSheets.length
-        ? 'Workbook memiliki lebih dari satu sheet dengan header template.'
-        : `Header sheet harus persis: ${QUESTION_IMPORT_HEADERS.join(', ')}.`,
+      message: `Header sheet harus persis: ${QUESTION_IMPORT_HEADERS.join(', ')}.`,
     }]);
   }
 
-  const sheet = workbook.Sheets[matchingSheets[0]];
-  const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, raw: false, defval: '', blankrows: true });
   const questions = [];
   const errors = [];
 
-  rows.slice(1).forEach((row, index) => {
-    const rowNumber = index + 2;
-    const values = Array.from({ length: QUESTION_IMPORT_HEADERS.length }, (_, column) => row[column]);
-    if (values.every((value) => normalizeCell(value) === '')) return;
+  matchingSheets.forEach(({ rows, headerType, fixedType }) => {
+    const columnCount = headerType === 'legacy' ? LEGACY_QUESTION_IMPORT_HEADERS.length : QUESTION_IMPORT_HEADERS.length;
 
-    if (row.slice(QUESTION_IMPORT_HEADERS.length).some((value) => normalizeCell(value) !== '')) {
-      errors.push({ row: rowNumber, field: 'row', message: 'Ada nilai pada kolom di luar template.' });
-    }
+    rows.slice(1).forEach((row, index) => {
+      const rowNumber = index + 2;
+      const values = Array.from({ length: columnCount }, (_, column) => row[column]);
+      if (values.every((value) => normalizeCell(value) === '')) return;
 
-    const [questionText, ...remaining] = values.map(normalizeCell);
-    const [optionA, optionB, optionC, optionD, answerKey, rawPoints] = remaining;
-    const fields = [
-      ['Pertanyaan', questionText],
-      ['Pilihan A', optionA],
-      ['Pilihan B', optionB],
-      ['Pilihan C', optionC],
-      ['Pilihan D', optionD],
-      ['Kunci', answerKey],
-      ['Bobot', rawPoints],
-    ];
-    fields.forEach(([field, value]) => {
-      if (!value) errors.push({ row: rowNumber, field, message: `${field} wajib diisi.` });
-    });
+      if (row.slice(columnCount).some((value) => normalizeCell(value) !== '')) {
+        errors.push({ row: rowNumber, field: 'row', message: 'Ada nilai pada kolom di luar template.' });
+      }
 
-    const normalizedAnswer = answerKey.toUpperCase();
-    if (answerKey && !OPTION_LABELS.includes(normalizedAnswer)) {
-      errors.push({ row: rowNumber, field: 'Kunci', message: 'Kunci harus berupa A, B, C, atau D.' });
-    }
+      const normalizedValues = values.map(normalizeCell);
+      const [questionText, ...remaining] = normalizedValues;
+      const [optionA, optionB, optionC, optionD, answerKey, rawPoints] = remaining;
+      const questionTypeValue = fixedType || (headerType === 'legacy' ? 'PG' : normalizedValues[7]);
+      const referenceAnswerCell = headerType === 'extended' ? normalizedValues[8] : '';
+      const questionType = normalizeType(questionTypeValue);
+      const optionValues = [optionA, optionB, optionC, optionD];
+      if (!questionText) errors.push({ row: rowNumber, field: 'Pertanyaan', message: 'Pertanyaan wajib diisi.' });
+      if (headerType === 'extended' && !fixedType && !questionTypeValue) {
+        errors.push({ row: rowNumber, field: 'Tipe Soal', message: 'Tipe soal wajib diisi.' });
+      } else if (questionTypeValue && !questionType) {
+        errors.push({ row: rowNumber, field: 'Tipe Soal', message: `Tipe soal tidak dikenali: ${questionTypeValue}.` });
+      }
 
-    const points = parsePositiveNumber(rawPoints);
-    if (rawPoints && (!Number.isFinite(points) || points <= 0)) {
-      errors.push({ row: rowNumber, field: 'Bobot', message: 'Bobot harus berupa angka lebih dari 0.' });
-    }
-
-    if (fields.every(([, value]) => value)
-      && OPTION_LABELS.includes(normalizedAnswer)
-      && Number.isFinite(points) && points > 0) {
-      questions.push({
-        row: rowNumber,
-        questionText,
-        defaultPoints: points,
-        options: [optionA, optionB, optionC, optionD].map((optionText, optionIndex) => ({
+      const normalizedAnswer = answerKey.toUpperCase();
+      let options = [];
+      let referenceAnswer = null;
+      let answerValid = true;
+      let optionsValid = true;
+      if (questionType === 'PILIHAN_GANDA') {
+        optionValues.forEach((value, optionIndex) => {
+          if (!value) {
+            errors.push({ row: rowNumber, field: `Pilihan ${OPTION_LABELS[optionIndex]}`, message: `Soal PG harus memiliki opsi ${OPTION_LABELS[optionIndex]}.` });
+            optionsValid = false;
+          }
+        });
+        if (!answerKey) {
+          errors.push({ row: rowNumber, field: 'Kunci', message: 'Kunci PG wajib diisi dengan A, B, C, atau D.' });
+          answerValid = false;
+        } else if (!OPTION_LABELS.includes(normalizedAnswer)) {
+          errors.push({ row: rowNumber, field: 'Kunci', message: 'Kunci PG harus berupa A, B, C, atau D.' });
+          answerValid = false;
+        }
+        options = optionValues.map((optionText, optionIndex) => ({
           option_label: OPTION_LABELS[optionIndex],
           option_text: optionText,
           is_correct: OPTION_LABELS[optionIndex] === normalizedAnswer,
-        })),
-      });
-    }
+        }));
+      } else if (questionType === 'BENAR_SALAH') {
+        if (optionValues.some(Boolean)) {
+          errors.push({ row: rowNumber, field: 'Pilihan A-D', message: 'Kosongkan Pilihan A-D untuk soal True/False.' });
+          optionsValid = false;
+        }
+        const trueFalseAnswer = ({ TRUE: 'B', BENAR: 'B', FALSE: 'S', SALAH: 'S' })[normalizedAnswer];
+        if (!trueFalseAnswer) {
+          errors.push({ row: rowNumber, field: 'Kunci', message: 'Soal True/False harus memiliki jawaban TRUE atau FALSE.' });
+          answerValid = false;
+        }
+        options = [
+          { option_label: 'B', option_text: 'Benar', is_correct: trueFalseAnswer === 'B' },
+          { option_label: 'S', option_text: 'Salah', is_correct: trueFalseAnswer === 'S' },
+        ];
+      } else if (questionType === 'ESAI') {
+        if (optionValues.some(Boolean)) {
+          errors.push({ row: rowNumber, field: 'Pilihan A-D', message: 'Kosongkan Pilihan A-D untuk soal Essay.' });
+          optionsValid = false;
+        }
+        referenceAnswer = referenceAnswerCell || answerKey || null;
+      }
+
+      const points = parsePositiveNumber(rawPoints);
+      if (!rawPoints) {
+        errors.push({ row: rowNumber, field: 'Bobot', message: 'Bobot wajib diisi dengan angka lebih dari 0.' });
+      } else if (!Number.isFinite(points) || points <= 0) {
+        errors.push({ row: rowNumber, field: 'Bobot', message: 'Bobot harus berupa angka lebih dari 0.' });
+      } else if (questionType === 'ESAI' && points > 10) {
+        errors.push({ row: rowNumber, field: 'Bobot', message: 'Bobot soal Essay maksimal 10.' });
+      }
+
+      if (questionText && questionType && optionsValid && answerValid
+        && Number.isFinite(points) && points > 0
+        && !(questionType === 'ESAI' && points > 10)) {
+        questions.push({
+          row: rowNumber,
+          questionText,
+          questionType,
+          defaultPoints: points,
+          referenceAnswer,
+          options,
+        });
+      }
+    });
   });
 
   if (!questions.length && !errors.length) {
@@ -149,7 +221,9 @@ export const importQuestionsFromWorkbook = async ({ bankId, user, buffer }) => {
         .insert({
           question_bank_id: bankId,
           question_text: question.questionText,
-          question_type: 'PILIHAN_GANDA',
+          question_type: question.questionType,
+          reference_answer: question.referenceAnswer,
+          grading_rubric: question.gradingRubric || null,
           default_points: question.defaultPoints,
         })
         .select('id')
@@ -157,10 +231,12 @@ export const importQuestionsFromWorkbook = async ({ bankId, user, buffer }) => {
       if (questionError) throw questionError;
 
       insertedQuestionIds.push(inserted.id);
-      const options = question.options.map((option) => ({ ...option, question_id: inserted.id }));
-      const { error: optionsError } = await supabase.schema('b6')
-        .from('question_options').insert(options);
-      if (optionsError) throw optionsError;
+      if (question.options.length) {
+        const options = question.options.map((option) => ({ ...option, question_id: inserted.id }));
+        const { error: optionsError } = await supabase.schema('b6')
+          .from('question_options').insert(options);
+        if (optionsError) throw optionsError;
+      }
     }
   } catch (error) {
     const rollbackError = await rollbackImportedQuestions(insertedQuestionIds);

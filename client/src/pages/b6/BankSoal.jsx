@@ -106,7 +106,6 @@ export default function BankSoalPage() {
   const [selectedJenisSoal, setSelectedJenisSoal] = useState('Semua jenis');
   const [selectedWaktu, setSelectedWaktu] = useState('Semua waktu');
   const [showAddModal, setShowAddModal] = useState(false);
-  const [showImportModal, setShowImportModal] = useState(false);
   const [newQuestion, setNewQuestion] = useState({
     pertanyaan: '',
     tipe: 'Pilihan Ganda',
@@ -1184,10 +1183,27 @@ export default function BankSoalPage() {
                 <div className="pt-2">
                   <button
                     type="button"
-                    onClick={() => setShowImportModal(true)}
+                    onClick={() => {
+                      if (!selectedMapel?.bankId) {
+                        showToast('Pilih bank soal terlebih dahulu untuk mengimpor.', 'error');
+                        return;
+                      }
+                      navigate('/b6/buat-kuis/import', {
+                        state: {
+                          from: 'bank-soal',
+                          bankId: selectedMapel.bankId,
+                          kelas: selectedKelas?.romawi,
+                          mapel: selectedMapel.nama,
+                          materi: selectedMapel.materi,
+                          returnKelas: selectedKelas,
+                          returnMapel: selectedMapel,
+                          hasReachedStepFour: maxUnlockedStep >= 4,
+                        },
+                      });
+                    }}
                     className="w-full rounded-xl bg-[#004d57] py-2.5 text-xs sm:text-sm font-semibold text-white hover:bg-[#003c44] shadow-xs transition-colors"
                   >
-                    Buka Dialog Impor Excel
+                    Buka Form Import Excel
                   </button>
                 </div>
               </div>
@@ -1323,81 +1339,6 @@ export default function BankSoalPage() {
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
-
-      {/* MODAL 2: IMPOR SOAL EXCEL */}
-      {showImportModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl border border-slate-100 space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h3 className="text-base font-bold text-slate-800">Impor Soal dari Excel</h3>
-              <button
-                onClick={() => setShowImportModal(false)}
-                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
-            <div className="space-y-4">
-              <p className="text-xs text-slate-500 leading-relaxed">
-                Unggah file template Excel (.xlsx atau .xls) yang berisi daftar soal beserta kunci jawabannya.
-              </p>
-
-              <div className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-cyan-300 bg-cyan-50/40 p-6 text-center">
-                <FileSpreadsheet className="h-10 w-10 text-[#00838f] mb-2" />
-                <span className="text-xs font-semibold text-slate-700">Klik untuk pilih file atau seret file ke sini</span>
-                <span className="text-[11px] text-slate-400 mt-1">Format yang didukung: .xlsx, .xls (Maks. 5MB)</span>
-              </div>
-
-              <div className="flex items-center justify-between text-xs pt-1">
-                <span className="text-slate-400">Belum punya formatnya?</span>
-                <button
-                  type="button"
-                  onClick={() => showToast('Template Excel belum tersedia untuk diunduh.', 'error')}
-                  className="font-semibold text-[#005b64] hover:underline"
-                >
-                  Unduh Template Excel
-                </button>
-              </div>
-
-              <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
-                <button
-                  type="button"
-                  onClick={() => setShowImportModal(false)}
-                  className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
-                >
-                  Batal
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (!selectedMapel?.bankId) {
-                      showToast('Pilih bank soal terlebih dahulu untuk mengimpor.', 'error');
-                      return;
-                    }
-                    setShowImportModal(false);
-                    navigate('/b6/buat-kuis/import', {
-                      state: {
-                        from: 'bank-soal',
-                        bankId: selectedMapel.bankId,
-                        kelas: selectedKelas?.romawi,
-                        mapel: selectedMapel.nama,
-                        materi: selectedMapel.materi,
-                        returnKelas: selectedKelas,
-                        returnMapel: selectedMapel,
-                        hasReachedStepFour: maxUnlockedStep >= 4,
-                      },
-                    });
-                  }}
-                  className="rounded-xl bg-[#004d57] px-5 py-2 text-xs font-semibold text-white hover:bg-[#003c44]"
-                >
-                  Mulai Impor
-                </button>
-              </div>
-            </div>
           </div>
         </div>
       )}

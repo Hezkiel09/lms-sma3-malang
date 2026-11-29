@@ -174,6 +174,8 @@ const importExcel = async (req, res) => {
                     preview: questions.slice(0, previewLimit).map((question) => ({
                         row: question.row,
                         question_text: question.questionText,
+                        question_type: question.questionType,
+                        reference_answer: question.referenceAnswer,
                         options: question.options,
                         default_points: question.defaultPoints,
                     })),

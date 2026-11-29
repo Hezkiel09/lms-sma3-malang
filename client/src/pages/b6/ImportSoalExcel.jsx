@@ -8,6 +8,12 @@ import {
 import { apiFetch } from '../../lib/api';
 import { getClassLabel, getClassLevel } from './b6-utils';
 
+const getImportTypeLabel = (type) => {
+  if (type === 'BENAR_SALAH') return 'True / False';
+  if (type === 'ESAI') return 'Essay';
+  return 'Pilihan Ganda';
+};
+
 export default function ImportSoalExcelPage() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -98,13 +104,10 @@ export default function ImportSoalExcelPage() {
   }, [fromSource]);
 
   const handleDownloadTemplate = () => {
-    const content = 'Pertanyaan,Pilihan A,Pilihan B,Pilihan C,Pilihan D,Kunci,Bobot\n';
-    const url = URL.createObjectURL(new Blob([content], { type: 'text/csv;charset=utf-8' }));
     const anchor = document.createElement('a');
-    anchor.href = url;
-    anchor.download = 'template_soal_excel.csv';
+    anchor.href = `${import.meta.env.BASE_URL}template_import_soal.xlsx`;
+    anchor.download = 'template_import_soal.xlsx';
     anchor.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 0);
   };
 
   const handleFileChange = (selectedFile) => {
@@ -291,7 +294,7 @@ export default function ImportSoalExcelPage() {
             onClick={handleDownloadTemplate}
             className="rounded-xl border border-cyan-200 bg-[#e0f7fa] px-4 py-2 text-xs font-semibold text-[#006064] hover:bg-[#b2ebf2] transition-colors"
           >
-            Unduh Template CSV
+            Unduh Template Excel
           </button>
         </div>
 
@@ -300,16 +303,19 @@ export default function ImportSoalExcelPage() {
           <div className="space-y-3 rounded-xl bg-slate-50/60 p-4 border border-slate-100 text-xs text-slate-600">
             <h4 className="font-bold text-slate-800">Petunjuk Format</h4>
             <ul className="list-disc list-inside space-y-1.5 text-slate-500">
-              <li>Satu baris untuk satu soal pilihan ganda.</li>
-              <li>Isi pilihan A–D dan kunci A, B, C, atau D.</li>
-              <li>Bobot berupa angka lebih dari 0.</li>
+              <li>Pilih tab Pilihan Ganda, Benar Salah, atau Esai sesuai jenis soal yang ingin dibuat.</li>
+              <li>Guru dapat mengisi satu tab saja atau beberapa tab sekaligus.</li>
+              <li>PG wajib memiliki pilihan A–D dan kunci A/B/C/D.</li>
+              <li>True/False memakai kunci TRUE/FALSE; pilihan A–D dikosongkan.</li>
+              <li>Essay memakai Jawaban Acuan opsional; pilihan A–D dikosongkan.</li>
+              <li>Bobot wajib lebih dari 0; bobot Essay maksimal 10.</li>
               <li>Jangan mengubah nama kolom template.</li>
             </ul>
 
             <div className="pt-2 border-t border-slate-200/60">
               <span className="font-bold text-slate-700 block mb-1">Kolom wajib</span>
               <p className="text-slate-500">
-                Pertanyaan, Pilihan A, Pilihan B, Pilihan C, Pilihan D, Kunci, Bobot
+                Pertanyaan, Pilihan A-D, Kunci, Bobot, Tipe Soal, Jawaban Acuan (kolom Tipe Soal otomatis mengikuti tab pada template)
               </p>
             </div>
           </div>
@@ -390,7 +396,7 @@ export default function ImportSoalExcelPage() {
                 <th className="py-2.5 px-3 w-12">No.</th>
                 <th className="py-2.5 px-3">Pertanyaan</th>
                 <th className="py-2.5 px-3">Jenis Soal</th>
-                <th className="py-2.5 px-3">Kunci</th>
+                <th className="py-2.5 px-3">Kunci / Acuan</th>
                 <th className="py-2.5 px-3">Bobot</th>
                 <th className="py-2.5 px-3 text-right">Status</th>
               </tr>
@@ -400,9 +406,18 @@ export default function ImportSoalExcelPage() {
               {file && !validationResult && <tr><td colSpan="6" className="py-8 text-center text-slate-400">File siap divalidasi oleh server.</td></tr>}
               {validationResult?.preview?.map((question) => <tr key={question.row}>
                 <td className="py-2.5 px-3">{question.row}</td>
-                <td className="py-2.5 px-3">{question.question_text}</td>
-                <td className="py-2.5 px-3">Pilihan Ganda</td>
-                <td className="py-2.5 px-3">{question.options?.find((option) => option.is_correct)?.option_label || '—'}</td>
+                <td className="py-2.5 px-3">
+                  <div>{question.question_text}</div>
+                  {question.question_type === 'PILIHAN_GANDA' && <div className="mt-1 text-[11px] text-slate-500">
+                    {(question.options || []).map((option) => `${option.option_label}. ${option.option_text}`).join(' · ')}
+                  </div>}
+                </td>
+                <td className="py-2.5 px-3">{getImportTypeLabel(question.question_type)}</td>
+                <td className="py-2.5 px-3">{question.question_type === 'ESAI'
+                  ? (question.reference_answer || '—')
+                  : question.question_type === 'BENAR_SALAH'
+                    ? (question.options?.find((option) => option.is_correct)?.option_text || '—')
+                    : (question.options?.find((option) => option.is_correct)?.option_label || '—')}</td>
                 <td className="py-2.5 px-3">{question.default_points}</td>
                 <td className="py-2.5 px-3 text-right text-emerald-700">Valid</td>
               </tr>)}
