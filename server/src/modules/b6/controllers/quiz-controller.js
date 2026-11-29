@@ -128,6 +128,25 @@ const createQuiz = async (req, res) => {
             questions // Array dari [{ question_id, points, question_order }]
         } = req.body;
 
+        let ownerTeacherId = teacher_id;
+        if (req.user?.role !== 'admin') {
+            const { data: teacher, error: teacherError } = await supabase.schema('master')
+                .from('teachers').select('id').eq('user_id', req.user?.id).maybeSingle();
+            if (teacherError) throw teacherError;
+            if (!teacher) throw Object.assign(new Error('Profil Guru tidak ditemukan.'), { status: 403 });
+            ownerTeacherId = teacher.id;
+            if (subject_id || class_id) {
+                if (!subject_id || !class_id) {
+                    return res.status(400).json({ success: false, message: 'Mata pelajaran dan kelas harus dipilih bersama.' });
+                }
+                const { data: matchingCourses, error: courseError } = await supabase.schema('master').from('courses')
+                    .select('id').eq('teacher_id', teacher.id).eq('subject_id', subject_id).eq('class_id', class_id).limit(1);
+                if (courseError) throw courseError;
+                if (!matchingCourses?.length) {
+                    return res.status(403).json({ success: false, message: 'Course yang dipilih tidak tersedia untuk akun Guru.' });
+                }
+            }
+        }
         const essayPointsError = await validateEssayQuizPoints(questions || []);
         if (essayPointsError) return res.status(400).json({ success: false, message: essayPointsError });
 
@@ -148,7 +167,7 @@ const createQuiz = async (req, res) => {
                     description,
                     subject_id,
                     class_id,
-                    teacher_id,
+                    teacher_id: ownerTeacherId,
                     duration_minutes,
                     start_at,
                     end_at,
@@ -193,9 +212,9 @@ const createQuiz = async (req, res) => {
         });
     } catch (error) {
         console.error('Error creating quiz:', error);
-        return res.status(500).json({
+        return res.status(error.status || 500).json({
             success: false,
-            message: 'Gagal membuat kuis',
+            message: error.message || 'Gagal membuat kuis',
             error: error.message
         });
     }
@@ -205,7 +224,32 @@ const createQuiz = async (req, res) => {
 const updateQuiz = async (req, res) => {
     try {
         const { id } = req.params;
-        const updateFields = req.body;
+        const updateFields = { ...req.body };
+        const { data: existingQuiz, error: existingQuizError } = await supabase.schema('b6')
+            .from('quizzes').select('teacher_id').eq('id', id).maybeSingle();
+        if (existingQuizError) throw existingQuizError;
+        if (!existingQuiz) return res.status(404).json({ success: false, message: 'Kuis tidak ditemukan.' });
+        if (req.user?.role !== 'admin') {
+            const { data: teacher, error: teacherError } = await supabase.schema('master')
+                .from('teachers').select('id').eq('user_id', req.user?.id).maybeSingle();
+            if (teacherError) throw teacherError;
+            if (!teacher || String(existingQuiz.teacher_id) !== String(teacher.id)) {
+                return res.status(403).json({ success: false, message: 'Guru hanya dapat mengubah kuis miliknya.' });
+            }
+            delete updateFields.teacher_id;
+            if (updateFields.subject_id || updateFields.class_id) {
+                if (!updateFields.subject_id || !updateFields.class_id) {
+                    return res.status(400).json({ success: false, message: 'Mata pelajaran dan kelas harus dipilih bersama.' });
+                }
+                const { data: matchingCourses, error: courseError } = await supabase.schema('master').from('courses')
+                    .select('id').eq('teacher_id', teacher.id)
+                    .eq('subject_id', updateFields.subject_id).eq('class_id', updateFields.class_id).limit(1);
+                if (courseError) throw courseError;
+                if (!matchingCourses?.length) {
+                    return res.status(403).json({ success: false, message: 'Course yang dipilih tidak tersedia untuk akun Guru.' });
+                }
+            }
+        }
 
         const { data, error } = await supabase
             .schema('b6')
@@ -229,9 +273,9 @@ const updateQuiz = async (req, res) => {
             data: data[0]
         });
     } catch (error) {
-        return res.status(500).json({
+        return res.status(error.status || 500).json({
             success: false,
-            message: 'Gagal memperbarui kuis',
+            message: error.message || 'Gagal memperbarui kuis',
             error: error.message
         });
     }

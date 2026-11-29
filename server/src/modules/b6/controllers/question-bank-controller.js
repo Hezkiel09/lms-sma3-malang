@@ -191,6 +191,27 @@ const createQuestionBank = async (req, res) => {
             });
         }
 
+        let teacherId = teacher_id;
+        if (req.user?.role !== 'admin') {
+            const { data: teacher, error: teacherError } = await supabase.schema('master')
+                .from('teachers').select('id').eq('user_id', req.user?.id).maybeSingle();
+            if (teacherError) throw teacherError;
+            if (!teacher) throw Object.assign(new Error('Profil Guru tidak ditemukan.'), { status: 403 });
+            teacherId = teacher.id;
+
+            const courseIds = [...new Set((course_ids || []).map(String))];
+            if (!courseIds.length) {
+                throw Object.assign(new Error('Pilih course yang menjadi tujuan Bank Soal.'), { status: 400 });
+            }
+            const { data: authorizedCourses, error: courseError } = await supabase.schema('master')
+                .from('courses').select('id, subject_id').in('id', courseIds).eq('teacher_id', teacher.id);
+            if (courseError) throw courseError;
+            if ((authorizedCourses || []).length !== courseIds.length
+                || authorizedCourses.some((course) => String(course.subject_id) !== String(subject_id))) {
+                throw Object.assign(new Error('Course yang dipilih tidak tersedia untuk akun Guru.'), { status: 403 });
+            }
+        }
+
         const { data, error } = await supabase
             .schema('b6')
             .from('question_banks')
@@ -199,7 +220,7 @@ const createQuestionBank = async (req, res) => {
                     name,
                     description,
                     subject_id,
-                    teacher_id,
+                    teacher_id: teacherId,
                     class_level,
                     subject_name,
                     topic_name
@@ -232,9 +253,9 @@ const createQuestionBank = async (req, res) => {
             data: bankWithCourses
         });
     } catch (error) {
-        return res.status(500).json({
+        return res.status(error.status || 500).json({
             success: false,
-            message: 'Gagal membuat bank soal',
+            message: error.message || 'Gagal membuat bank soal',
             error: error.message
         });
     }

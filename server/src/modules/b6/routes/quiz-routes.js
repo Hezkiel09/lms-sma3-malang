@@ -1,15 +1,15 @@
 import { Router } from 'express';
 import * as quizController from '../controllers/quiz-controller.js';
-import { authenticateUser } from '../../../middleware/authMiddleware.js';
+import { authenticateUser, requireRole } from '../../../middleware/authMiddleware.js';
 
 const router = Router();
 
 // CRUD Kuis Utama
 router.get('/', quizController.getAllQuizzes);
 router.get('/:id', authenticateUser, quizController.getQuizById);
-router.post('/', quizController.createQuiz);
-router.put('/:id', quizController.updateQuiz);
-router.patch('/:id', quizController.updateQuiz);
+router.post('/', authenticateUser, requireRole(['teacher', 'admin']), quizController.createQuiz);
+router.put('/:id', authenticateUser, requireRole(['teacher', 'admin']), quizController.updateQuiz);
+router.patch('/:id', authenticateUser, requireRole(['teacher', 'admin']), quizController.updateQuiz);
 router.delete('/:id', quizController.deleteQuiz);
 
 // Manajemen Soal di dalam Kuis

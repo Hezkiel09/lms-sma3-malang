@@ -81,7 +81,6 @@ export default function BuatKuisPage() {
     if (!Number.isFinite(passingGrade) || passingGrade < 0 || passingGrade > 100) {
       throw new Error('KKM harus berada di antara 0 sampai 100.');
     }
-
     const payload = {
       title: formData.judul.trim(),
       description: formData.deskripsi.trim(),

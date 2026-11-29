@@ -1,4 +1,9 @@
 import { supabase } from '../../../config/supabase.js';
+import {
+    importQuestionsFromWorkbook,
+    QuestionImportValidationError,
+    validateQuestionWorkbook,
+} from '../services/question-import-service.js';
 
 const isEssayType = (type) => ['ESAI', 'ESSAY'].includes(String(type || '').trim().toUpperCase());
 
@@ -136,26 +141,71 @@ const createQuestion = async (req, res) => {
     }
 };
 
-// Import soal via Excel (Placeholder) (POST)
 const importExcel = async (req, res) => {
+    if (!req.file || !req.file.buffer?.length) {
+        return res.status(400).json({ success: false, message: 'File Excel wajib diunggah dan tidak boleh kosong.' });
+    }
+
+    const extension = req.file.originalname.split('.').pop()?.toLowerCase();
+    const xlsxSignature = req.file.buffer.subarray(0, 4).equals(Buffer.from([0x50, 0x4b, 0x03, 0x04]));
+    const xlsSignature = req.file.buffer.subarray(0, 8).equals(Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]));
+    if (!['xlsx', 'xls'].includes(extension)
+        || (extension === 'xlsx' && !xlsxSignature)
+        || (extension === 'xls' && !xlsSignature)) {
+        return res.status(400).json({ success: false, message: 'File harus berupa workbook .xlsx atau .xls yang valid.' });
+    }
+
     try {
-        if (!req.file) {
-            return res.status(400).json({
-                success: false,
-                message: 'File Excel wajib diunggah'
+        if (req.query.validateOnly === 'true') {
+            const questions = await validateQuestionWorkbook({
+                bankId: req.params.bankId,
+                user: req.user,
+                buffer: req.file.buffer,
+            });
+            const previewLimit = 10;
+            return res.status(200).json({
+                success: true,
+                message: `Validasi berhasil. ${questions.length} soal siap diimpor.`,
+                data: {
+                    validated: true,
+                    total_valid: questions.length,
+                    total_points: questions.reduce((sum, question) => sum + question.defaultPoints, 0),
+                    preview_limit: previewLimit,
+                    preview: questions.slice(0, previewLimit).map((question) => ({
+                        row: question.row,
+                        question_text: question.questionText,
+                        options: question.options,
+                        default_points: question.defaultPoints,
+                    })),
+                },
             });
         }
 
-        // TODO: Tambahkan logika parsing excel (misal pakai package xlsx/exceljs)
-        return res.status(200).json({
+        const data = await importQuestionsFromWorkbook({
+            bankId: req.params.bankId,
+            user: req.user,
+            buffer: req.file.buffer,
+        });
+        return res.status(201).json({
             success: true,
-            message: 'Fitur import Excel belum diimplementasikan sepenuhnya'
+            message: `${data.total_imported} soal berhasil diimpor.`,
+            data,
         });
     } catch (error) {
+        if (error instanceof QuestionImportValidationError) {
+            return res.status(400).json({
+                success: false,
+                message: error.message,
+                errors: error.errors,
+            });
+        }
+        if (error.status === 403 || error.status === 404) {
+            return res.status(error.status).json({ success: false, message: error.message });
+        }
+        console.error('Question import failed:', error.code || error.message);
         return res.status(500).json({
             success: false,
-            message: 'Gagal mengimpor Excel',
-            error: error.message
+            message: error.message || 'Import soal gagal diproses.',
         });
     }
 };

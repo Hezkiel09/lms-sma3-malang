@@ -122,11 +122,24 @@ export default function BankSoalPage() {
 
   // Modal detail view
   // Notification toast
-  const [toast, setToast] = useState(null);
+  const [toast, setToast] = useState(() => (
+    location.state?.importSuccess
+      ? { message: location.state.importSuccess, type: 'success' }
+      : null
+  ));
   const showToast = (message, type = 'success') => {
     setToast({ message, type });
     setTimeout(() => setToast(null), 3500);
   };
+
+  useEffect(() => {
+    if (!location.state?.importSuccess) return;
+    setTimeout(() => setToast(null), 3500);
+    navigate(location.pathname, {
+      replace: true,
+      state: { ...location.state, importSuccess: null },
+    });
+  }, [location.pathname, location.state, navigate]);
 
   useEffect(() => {
     let active = true;
@@ -161,10 +174,7 @@ export default function BankSoalPage() {
           setMasterClasses(Array.isArray(classResult.value) ? classResult.value : []);
         } else {
           setMasterClasses([]);
-          showToast(
-            `Data kelas master gagal dimuat. ${classResult.reason.message}`,
-            'error',
-          );
+          showToast(`Data kelas gagal dimuat. ${classResult.reason.message}`, 'error');
         }
 
         if (courseResult.status === 'fulfilled') {
