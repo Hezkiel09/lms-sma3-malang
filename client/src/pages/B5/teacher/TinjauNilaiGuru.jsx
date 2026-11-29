@@ -13,7 +13,26 @@ const TinjauNilaiGuru = ({ studentData, onKembali, onSimpanSukses }) => {
   const [nilai, setNilai] = useState(studentData?.score ?? '');
   const [feedback, setFeedback] = useState(studentData?.feedback || '');
   const [fileKoreksi, setFileKoreksi] = useState(null);
+  const [fileError, setFileError] = useState('');
   const [loading, setLoading] = useState(false);
+
+  const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
+
+  const handleFileKoreksiChange = (e) => {
+    const selectedFile = e.target.files?.[0];
+    if (!selectedFile) return;
+
+    if (selectedFile.size > MAX_FILE_SIZE_BYTES) {
+      const ukuranMb = (selectedFile.size / (1024 * 1024)).toFixed(2);
+      setFileKoreksi(null);
+      setFileError(`Ukuran file (${ukuranMb} MB) melebihi batas maksimal 5 MB. Silakan pilih file yang lebih kecil.`);
+      e.target.value = '';
+      return;
+    }
+
+    setFileError('');
+    setFileKoreksi(selectedFile);
+  };
 
   // Data default dengan pengaman jika studentData kosong
   const currentStudent = {
@@ -42,6 +61,11 @@ const TinjauNilaiGuru = ({ studentData, onKembali, onSimpanSukses }) => {
 
   const handleSimpanNilai = async (e) => {
     e.preventDefault();
+
+    if (fileError) {
+      alert(fileError);
+      return;
+    }
 
     const nilaiAngka = Number(nilai);
 
@@ -254,13 +278,16 @@ const TinjauNilaiGuru = ({ studentData, onKembali, onSimpanSukses }) => {
                 <UploadCloud size={24} />
               </div>
               <p className="text-xs font-bold text-[#17242E]">Klik untuk mengunggah atau seret dan lepaskan file ke sini</p>
-              <p className="text-[11px] text-[#71808D] mt-1">PDF, DOC, ZIP, PPTX, XLS, PNG, JPG (Maks. 10 MB)</p>
+              <p className="text-[11px] text-[#71808D] mt-1">PDF, DOC, ZIP, PPTX, XLS, PNG, JPG (Maks. 5 MB)</p>
               <input 
                 type="file" 
                 className="hidden" 
-                onChange={(e) => setFileKoreksi(e.target.files[0])}
+                onChange={handleFileKoreksiChange}
               />
             </label>
+            {fileError && (
+              <p className="text-xs text-red-600 font-semibold">{fileError}</p>
+            )}
             {fileKoreksi && (
               <p className="text-xs text-cyan-800 font-semibold">File terpilih: {fileKoreksi.name} ({(fileKoreksi.size / 1024).toFixed(1)} KB)</p>
             )}
