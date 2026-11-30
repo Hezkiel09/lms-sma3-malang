@@ -5,6 +5,7 @@ import {
   ChevronDown,
 } from 'lucide-react';
 import { apiFetch } from '../../lib/api';
+import { useFeedback } from '../../components/ui/feedback';
 import UserPagination from '../../components/admin/users/UserPagination';
 import SubjectCardGrid from '../../components/admin/academic/SubjectCardGrid';
 import SubjectFormModal from '../../components/admin/academic/SubjectFormModal';
@@ -16,6 +17,7 @@ import CourseTable from '../../components/admin/academic/CourseTable';
 import CourseFormModal from '../../components/admin/academic/CourseFormModal';
 
 export default function AkademikPage() {
+  const showFeedback = useFeedback();
   const [activeTab, setActiveTab] = useState('Mata Pelajaran');
   const tabs = ['Mata Pelajaran', 'Jadwal Pelajaran', 'Kelas', 'Course'];
 
@@ -72,7 +74,7 @@ export default function AkademikPage() {
       setSubjects(Array.isArray(data) ? data : []);
     } catch (error) {
       console.error('Gagal mengambil data mata pelajaran:', error);
-      alert(error.message);
+      showFeedback(error.message, 'error');
     } finally {
       setLoadingSubjects(false);
     }
@@ -93,7 +95,7 @@ export default function AkademikPage() {
     const cleanName = subjectForm.name.trim();
 
     if (!cleanName) {
-      alert('Nama mata pelajaran wajib diisi!');
+      showFeedback('Nama mata pelajaran wajib diisi!', 'error');
       return;
     }
 
@@ -106,12 +108,12 @@ export default function AkademikPage() {
         }),
       });
 
-      alert('Mata pelajaran berhasil ditambahkan!');
+      showFeedback('Mata pelajaran berhasil ditambahkan!', 'success');
       handleCloseSubjectAdd();
       await fetchSubjects();
     } catch (error) {
       console.error('Gagal menambahkan mata pelajaran:', error);
-      alert(error.message);
+      showFeedback(error.message, 'error');
     } finally {
       setSavingSubject(false);
     }
@@ -135,7 +137,7 @@ export default function AkademikPage() {
     const cleanName = subjectForm.name.trim();
 
     if (!cleanName) {
-      alert('Nama mata pelajaran wajib diisi!');
+      showFeedback('Nama mata pelajaran wajib diisi!', 'error');
       return;
     }
 
@@ -148,12 +150,12 @@ export default function AkademikPage() {
         }),
       });
 
-      alert('Mata pelajaran berhasil diperbarui!');
+      showFeedback('Mata pelajaran berhasil diperbarui!', 'success');
       handleCloseSubjectEdit();
       await fetchSubjects();
     } catch (error) {
       console.error('Gagal memperbarui mata pelajaran:', error);
-      alert(error.message);
+      showFeedback(error.message, 'error');
     } finally {
       setSavingSubject(false);
     }
@@ -172,11 +174,11 @@ export default function AkademikPage() {
         method: 'DELETE',
       });
 
-      alert('Mata pelajaran berhasil dihapus.');
+      showFeedback('Mata pelajaran berhasil dihapus.', 'success');
       await fetchSubjects();
     } catch (error) {
       console.error('Gagal menghapus mata pelajaran:', error);
-      alert(error.message);
+      showFeedback(error.message, 'error');
     } finally {
       setDeletingSubjectId(null);
     }
@@ -228,7 +230,7 @@ export default function AkademikPage() {
       setSchedules(Array.isArray(data) ? data : []);
     } catch (error) {
       console.error('Gagal mengambil data jadwal pelajaran:', error);
-      alert(error.message);
+      showFeedback(error.message, 'error');
     } finally {
       setLoadingSchedules(false);
     }
@@ -255,12 +257,12 @@ export default function AkademikPage() {
     const { class_id, subject_id, teacher_id, day, start_time, end_time } = scheduleForm;
 
     if (!class_id || !subject_id || !teacher_id || !day || !start_time || !end_time) {
-      alert('Kelas, Mata Pelajaran, Guru Pengajar, Hari, Waktu Mulai, dan Waktu Selesai wajib diisi!');
+      showFeedback('Kelas, Mata Pelajaran, Guru Pengajar, Hari, Waktu Mulai, dan Waktu Selesai wajib diisi!', 'error');
       return;
     }
 
     if (start_time >= end_time) {
-      alert('Waktu selesai harus lebih besar dari waktu mulai!');
+      showFeedback('Waktu selesai harus lebih besar dari waktu mulai!', 'error');
       return;
     }
 
@@ -278,12 +280,12 @@ export default function AkademikPage() {
         }),
       });
 
-      alert('Jadwal pelajaran berhasil ditambahkan!');
+      showFeedback('Jadwal pelajaran berhasil ditambahkan!', 'success');
       handleCloseScheduleAdd();
       await fetchSchedules();
     } catch (error) {
       console.error('Gagal menambahkan jadwal pelajaran:', error);
-      alert(error.message);
+      showFeedback(error.message, 'error');
     } finally {
       setSavingSchedule(false);
     }
@@ -312,12 +314,12 @@ export default function AkademikPage() {
     const { class_id, subject_id, teacher_id, day, start_time, end_time } = scheduleForm;
 
     if (!class_id || !subject_id || !teacher_id || !day || !start_time || !end_time) {
-      alert('Kelas, Mata Pelajaran, Guru Pengajar, Hari, Waktu Mulai, dan Waktu Selesai wajib diisi!');
+      showFeedback('Kelas, Mata Pelajaran, Guru Pengajar, Hari, Waktu Mulai, dan Waktu Selesai wajib diisi!', 'error');
       return;
     }
 
     if (start_time >= end_time) {
-      alert('Waktu selesai harus lebih besar dari waktu mulai!');
+      showFeedback('Waktu selesai harus lebih besar dari waktu mulai!', 'error');
       return;
     }
 
@@ -335,12 +337,12 @@ export default function AkademikPage() {
         }),
       });
 
-      alert('Jadwal pelajaran berhasil diperbarui!');
+      showFeedback('Jadwal pelajaran berhasil diperbarui!', 'success');
       handleCloseScheduleEdit();
       await fetchSchedules();
     } catch (error) {
       console.error('Gagal memperbarui jadwal pelajaran:', error);
-      alert(error.message);
+      showFeedback(error.message, 'error');
     } finally {
       setSavingSchedule(false);
     }
@@ -359,11 +361,11 @@ export default function AkademikPage() {
         method: 'DELETE',
       });
 
-      alert('Jadwal pelajaran berhasil dihapus.');
+      showFeedback('Jadwal pelajaran berhasil dihapus.', 'success');
       await fetchSchedules();
     } catch (error) {
       console.error('Gagal menghapus jadwal pelajaran:', error);
-      alert(error.message);
+      showFeedback(error.message, 'error');
     } finally {
       setDeletingScheduleId(null);
     }
@@ -421,7 +423,7 @@ export default function AkademikPage() {
     if (e) e.preventDefault();
     const cleanName = classForm.name.trim();
     if (!cleanName) {
-      alert('Nama kelas wajib diisi!');
+      showFeedback('Nama kelas wajib diisi!', 'error');
       return;
     }
 
@@ -437,12 +439,12 @@ export default function AkademikPage() {
         }),
       });
 
-      alert('Kelas berhasil ditambahkan!');
+      showFeedback('Kelas berhasil ditambahkan!', 'success');
       handleCloseClassAdd();
       await fetchClasses();
     } catch (error) {
       console.error('Gagal menambahkan kelas:', error);
-      alert(error.message);
+      showFeedback(error.message, 'error');
     } finally {
       setSavingClass(false);
     }
@@ -468,7 +470,7 @@ export default function AkademikPage() {
     if (e) e.preventDefault();
     const cleanName = classForm.name.trim();
     if (!cleanName) {
-      alert('Nama kelas wajib diisi!');
+      showFeedback('Nama kelas wajib diisi!', 'error');
       return;
     }
 
@@ -484,12 +486,12 @@ export default function AkademikPage() {
         }),
       });
 
-      alert('Data kelas berhasil diperbarui!');
+      showFeedback('Data kelas berhasil diperbarui!', 'success');
       handleCloseClassEdit();
       await fetchClasses();
     } catch (error) {
       console.error('Gagal memperbarui kelas:', error);
-      alert(error.message);
+      showFeedback(error.message, 'error');
     } finally {
       setSavingClass(false);
     }
@@ -508,11 +510,11 @@ export default function AkademikPage() {
         method: 'DELETE',
       });
 
-      alert('Kelas berhasil dihapus.');
+      showFeedback('Kelas berhasil dihapus.', 'success');
       await fetchClasses();
     } catch (error) {
       console.error('Gagal menghapus kelas:', error);
-      alert(error.message);
+      showFeedback(error.message, 'error');
     } finally {
       setDeletingClassId(null);
     }
@@ -550,7 +552,7 @@ export default function AkademikPage() {
       setCourses(Array.isArray(data) ? data : []);
     } catch (error) {
       console.error('Gagal mengambil data course:', error);
-      alert(error.message);
+      showFeedback(error.message, 'error');
     } finally {
       setLoadingCourses(false);
     }
@@ -574,7 +576,7 @@ export default function AkademikPage() {
   const handleSaveCourseAdd = async (e) => {
     if (e) e.preventDefault();
     if (!courseForm.class_id || !courseForm.subject_id || !courseForm.teacher_id) {
-      alert('Mata pelajaran, kelas, dan guru pengampu wajib dipilih!');
+      showFeedback('Mata pelajaran, kelas, dan guru pengampu wajib dipilih!', 'error');
       return;
     }
 
@@ -591,12 +593,12 @@ export default function AkademikPage() {
         }),
       });
 
-      alert('Course baru berhasil ditambahkan!');
+      showFeedback('Course baru berhasil ditambahkan!', 'success');
       handleCloseCourseAdd();
       await fetchCourses();
     } catch (error) {
       console.error('Gagal menambahkan course:', error);
-      alert(error.message);
+      showFeedback(error.message, 'error');
     } finally {
       setSavingCourse(false);
     }
@@ -622,7 +624,7 @@ export default function AkademikPage() {
   const handleSaveCourseEdit = async (e) => {
     if (e) e.preventDefault();
     if (!courseForm.class_id || !courseForm.subject_id || !courseForm.teacher_id) {
-      alert('Mata pelajaran, kelas, dan guru pengampu wajib dipilih!');
+      showFeedback('Mata pelajaran, kelas, dan guru pengampu wajib dipilih!', 'error');
       return;
     }
 
@@ -639,12 +641,12 @@ export default function AkademikPage() {
         }),
       });
 
-      alert('Data course berhasil diperbarui!');
+      showFeedback('Data course berhasil diperbarui!', 'success');
       handleCloseCourseEdit();
       await fetchCourses();
     } catch (error) {
       console.error('Gagal memperbarui course:', error);
-      alert(error.message);
+      showFeedback(error.message, 'error');
     } finally {
       setSavingCourse(false);
     }
@@ -665,11 +667,11 @@ export default function AkademikPage() {
         method: 'DELETE',
       });
 
-      alert('Course berhasil dihapus.');
+      showFeedback('Course berhasil dihapus.', 'success');
       await fetchCourses();
     } catch (error) {
       console.error('Gagal menghapus course:', error);
-      alert(error.message);
+      showFeedback(error.message, 'error');
     } finally {
       setDeletingCourseId(null);
     }

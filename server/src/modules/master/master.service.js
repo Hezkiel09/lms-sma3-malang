@@ -915,7 +915,7 @@ const formatCourseRow = (item, studentCountMap = null, sectionCountMap = null) =
 };
 
 export const getAllCoursesService = async (filters = {}) => {
-  const { search, class_id, semester, academic_year } = filters;
+  const { search, class_id, semester, academic_year, teacher_id } = filters;
 
   const courseSelect = `
     id,
@@ -945,6 +945,9 @@ export const getAllCoursesService = async (filters = {}) => {
   }
   if (academic_year && academic_year.trim()) {
     query = query.eq('academic_year', academic_year.trim());
+  }
+  if (teacher_id) {
+    query = query.eq('teacher_id', teacher_id);
   }
 
   let { data, error } = await query;
@@ -977,6 +980,9 @@ export const getAllCoursesService = async (filters = {}) => {
     }
     if (academic_year && academic_year.trim()) {
       fallbackQuery = fallbackQuery.eq('academic_year', academic_year.trim());
+    }
+    if (teacher_id) {
+      fallbackQuery = fallbackQuery.eq('teacher_id', teacher_id);
     }
 
     const { data: fbData, error: fbError } = await fallbackQuery;
@@ -1027,6 +1033,24 @@ export const getAllCoursesService = async (filters = {}) => {
   }
 
   return coursesList;
+};
+
+export const getTeacherForUserService = async (userId) => {
+  const { data, error } = await supabase
+    .schema('master')
+    .from('teachers')
+    .select('id')
+    .eq('user_id', userId)
+    .maybeSingle();
+
+  if (error) throw error;
+  if (!data) {
+    const notFoundError = new Error('Profil guru tidak ditemukan.');
+    notFoundError.status = 403;
+    throw notFoundError;
+  }
+
+  return data;
 };
 
 export const getCourseByIdService = async (id) => {

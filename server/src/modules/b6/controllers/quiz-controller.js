@@ -103,10 +103,15 @@ const validateEssayQuizPoints = async (questions = []) => {
 // 1. Ambil semua kuis
 const getAllQuizzes = async (req, res) => {
     try {
-        const { data, error } = await supabase
+        let query = supabase
             .schema('b6')
             .from('quizzes')
-            .select('*');
+            .select(req.user?.role === 'teacher' ? '*, quiz_questions(count)' : '*');
+        if (req.user?.role === 'teacher') {
+            const teacherId = await getTeacherIdForUser(req.user.id);
+            query = query.eq('teacher_id', teacherId);
+        }
+        const { data, error } = await query;
 
         if (error) throw error;
 
@@ -116,6 +121,13 @@ const getAllQuizzes = async (req, res) => {
             quizzes = context
                 ? quizzes.filter((quiz) => quizIsVisibleToStudent(quiz, context))
                 : [];
+        }
+
+        if (req.user?.role === 'teacher') {
+            quizzes = quizzes.map(({ quiz_questions: questionCounts, ...quiz }) => ({
+                ...quiz,
+                question_count: Number(questionCounts?.[0]?.count || 0),
+            }));
         }
 
         return res.status(200).json({

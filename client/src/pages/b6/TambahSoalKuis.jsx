@@ -9,6 +9,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { b6ApiFetch } from './b6-api';
+import { useFeedback } from '../../components/ui/feedback';
 
 function resolveQuestionBank(banks, quiz) {
   if (quiz.class_id || quiz.subject_id) {
@@ -35,6 +36,7 @@ function resolveQuestionBank(banks, quiz) {
 export default function TambahSoalKuisPage() {
   const navigate = useNavigate();
   const location = useLocation();
+  const showFeedback = useFeedback();
   const initialType = location.state?.initialType || 'Benar / Salah';
   const fromSource = location.state?.from || 'buat-kuis';
   const customKelas = location.state?.kelas;
@@ -90,7 +92,11 @@ export default function TambahSoalKuisPage() {
 
   const navigateToQuiz = () => {
     navigate('/b6/buat-kuis', {
-      state: { quizId, bankId: preferredBankId || questionBankId },
+      state: {
+        quizId,
+        bankId: preferredBankId || questionBankId,
+        returnKelas: location.state?.returnKelas,
+      },
     });
   };
 
@@ -194,31 +200,31 @@ export default function TambahSoalKuisPage() {
     if (isLoading || isSaving) return;
     const bankOnlyMode = fromSource === 'bank-soal';
     if ((!quizId || !quiz) && !bankOnlyMode) {
-      window.alert(loadError || 'Draft kuis belum tersedia.');
+      showFeedback(loadError || 'Draft kuis belum tersedia.', 'error');
       return;
     }
     if (!questionBankId) {
-      window.alert('Bank soal untuk kuis ini tidak dapat ditentukan dari data mapel/kelas. Simpan kuis dengan mata pelajaran dan kelas yang sesuai sebelum menambah soal.');
+      showFeedback('Bank soal untuk kuis ini tidak dapat ditentukan dari data mapel/kelas. Simpan kuis dengan mata pelajaran dan kelas yang sesuai sebelum menambah soal.', 'error');
       return;
     }
     if (!pertanyaan.trim()) {
-      window.alert('Pertanyaan wajib diisi.');
+      showFeedback('Pertanyaan wajib diisi.', 'error');
       return;
     }
     if (!Number.isFinite(bobot) || bobot <= 0 || (jenisSoal === 'Esai' && bobot > 10)) {
-      window.alert(jenisSoal === 'Esai'
+      showFeedback(jenisSoal === 'Esai'
         ? 'Bobot nilai esai harus di antara 0 dan 10.'
-        : 'Bobot nilai harus lebih dari 0.');
+        : 'Bobot nilai harus lebih dari 0.', 'error');
       return;
     }
     if (jenisSoal === 'Esai' && rubric.some((item) => (
       !item.text.trim() || !Number.isFinite(Number(item.points)) || Number(item.points) < 0 || Number(item.points) > 10
     ))) {
-      window.alert('Lengkapi kriteria esai dengan poin antara 0 dan 10.');
+      showFeedback('Lengkapi kriteria esai dengan poin antara 0 dan 10.', 'error');
       return;
     }
     if (jenisSoal === 'Esai' && rubric.reduce((sum, item) => sum + Number(item.points), 0) > bobot) {
-      window.alert('Jumlah poin kriteria tidak boleh melebihi bobot maksimal soal.');
+      showFeedback('Jumlah poin kriteria tidak boleh melebihi bobot maksimal soal.', 'error');
       return;
     }
 
@@ -236,7 +242,7 @@ export default function TambahSoalKuisPage() {
         : undefined;
 
     if (options?.some((option) => !option.option_text)) {
-      window.alert('Lengkapi semua pilihan jawaban sebelum menyimpan.');
+      showFeedback('Lengkapi semua pilihan jawaban sebelum menyimpan.', 'error');
       return;
     }
 
@@ -294,6 +300,7 @@ export default function TambahSoalKuisPage() {
           bankId: preferredBankId || questionBankId,
           addedFromBank: true,
           addedQuestionCount: 1,
+          returnKelas: location.state?.returnKelas,
         },
       });
     } catch (error) {
@@ -311,12 +318,13 @@ export default function TambahSoalKuisPage() {
                   bankId: preferredBankId || questionBankId,
                   addedFromBank: true,
                   addedQuestionCount: 1,
+                  returnKelas: location.state?.returnKelas,
                 },
               });
               return;
             }
           } catch (verificationError) {
-            window.alert(`Tidak dapat memastikan apakah soal berhasil ditautkan ke kuis (${error.message}). Soal tetap tersimpan di bank; periksa kuis sebelum mencoba lagi. ${verificationError.message}`);
+            showFeedback(`Tidak dapat memastikan apakah soal berhasil ditautkan ke kuis (${error.message}). Soal tetap tersimpan di bank; periksa kuis sebelum mencoba lagi. ${verificationError.message}`, 'error');
             return;
           }
         }
@@ -327,11 +335,11 @@ export default function TambahSoalKuisPage() {
             { method: 'DELETE' },
           );
         } catch (cleanupError) {
-          window.alert(`Soal tersimpan di bank, tetapi gagal ditambahkan ke kuis. Penghapusan otomatis juga gagal: ${cleanupError.message}`);
+          showFeedback(`Soal tersimpan di bank, tetapi gagal ditambahkan ke kuis. Penghapusan otomatis juga gagal: ${cleanupError.message}`, 'error');
           return;
         }
       }
-      window.alert(error.message);
+      showFeedback(error.message, 'error');
     } finally {
       setIsSaving(false);
     }
@@ -502,7 +510,7 @@ export default function TambahSoalKuisPage() {
               </p>
               <button
                 type="button"
-                onClick={() => alert('Pilih gambar dari file picker')}
+                onClick={() => showFeedback('Pilih gambar dari file picker.', 'info')}
                 className="mt-3 rounded-xl bg-[#004d57] px-4 py-2 text-xs font-semibold text-white hover:bg-[#003c44] transition-colors"
               >
                 Pilih Gambar

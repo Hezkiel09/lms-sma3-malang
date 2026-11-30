@@ -9,10 +9,12 @@ import {
 } from 'lucide-react';
 import { b6ApiFetch } from './b6-api';
 import { getClassLabel, toQuestionViewModel } from './b6-utils';
+import { useFeedback } from '../../components/ui/feedback';
 
 export default function AmbilDariBankSoalPage() {
   const navigate = useNavigate();
   const location = useLocation();
+  const showFeedback = useFeedback();
   const quizId = location.state?.quizId || sessionStorage.getItem('b6.currentQuizId');
 
   // Dropdowns source selection
@@ -61,7 +63,7 @@ export default function AmbilDariBankSoalPage() {
           setSelectedMapel(firstCourse.subject_id);
         }
       })
-      .catch((error) => window.alert(error.message))
+      .catch((error) => showFeedback(error.message, 'error'))
       .finally(() => {
         if (active) setIsLoading(false);
       });
@@ -69,7 +71,7 @@ export default function AmbilDariBankSoalPage() {
     return () => {
       active = false;
     };
-  }, [quizId]);
+  }, [quizId, showFeedback]);
 
   useEffect(() => {
     if (!selectedBankId) {
@@ -89,13 +91,13 @@ export default function AmbilDariBankSoalPage() {
         }
       })
       .catch((error) => {
-        if (active) window.alert(error.message);
+        if (active) showFeedback(error.message, 'error');
       });
 
     return () => {
       active = false;
     };
-  }, [banks, selectedBankId]);
+  }, [banks, selectedBankId, showFeedback]);
 
   const bankCourseLinks = useMemo(
     () => banks.flatMap((bank) => (bank.courses || [])
@@ -182,7 +184,7 @@ export default function AmbilDariBankSoalPage() {
 
   const handleTambahkanKeKuis = async () => {
     if (!quizId) {
-      window.alert('Simpan draft kuis terlebih dahulu sebelum menambahkan soal.');
+      showFeedback('Simpan draft kuis terlebih dahulu sebelum menambahkan soal.', 'error');
       return;
     }
 
@@ -196,7 +198,7 @@ export default function AmbilDariBankSoalPage() {
             && (!quiz.subject_id || String(course.subject_id) === String(quiz.subject_id))
         )));
       if (!bankMatchesQuiz) {
-        window.alert('Bank soal yang dipilih tidak sesuai dengan kelas atau mata pelajaran kuis.');
+        showFeedback('Bank soal yang dipilih tidak sesuai dengan kelas atau mata pelajaran kuis.', 'error');
         return;
       }
 
@@ -209,7 +211,7 @@ export default function AmbilDariBankSoalPage() {
       );
 
       if (questionsToAdd.length === 0) {
-        window.alert('Semua soal yang dipilih sudah ada di kuis.');
+        showFeedback('Semua soal yang dipilih sudah ada di kuis.', 'error');
         return;
       }
 
@@ -228,10 +230,15 @@ export default function AmbilDariBankSoalPage() {
         }),
       });
       navigate('/b6/buat-kuis', {
-        state: { quizId, addedFromBank: true, addedQuestionCount: questionsToAdd.length },
+        state: {
+          quizId,
+          addedFromBank: true,
+          addedQuestionCount: questionsToAdd.length,
+          returnKelas: location.state?.returnKelas,
+        },
       });
     } catch (error) {
-      window.alert(error.message);
+      showFeedback(error.message, 'error');
     }
   };
 
@@ -262,7 +269,7 @@ export default function AmbilDariBankSoalPage() {
         </div>
         <div>
           <button
-            onClick={() => navigate('/b6/buat-kuis', { state: { quizId, formData: location.state?.formData } })}
+            onClick={() => navigate('/b6/buat-kuis', { state: { quizId, formData: location.state?.formData, returnKelas: location.state?.returnKelas } })}
             className="rounded-xl bg-[#e6f7f8] px-4 py-2.5 text-xs sm:text-sm font-semibold text-[#005b64] hover:bg-[#d5f0f2] transition-colors"
           >
             Kembali ke Kuis
@@ -499,7 +506,7 @@ export default function AmbilDariBankSoalPage() {
 
           <div className="flex items-center gap-2.5">
             <button
-              onClick={() => navigate('/b6/buat-kuis', { state: { quizId, formData: location.state?.formData } })}
+              onClick={() => navigate('/b6/buat-kuis', { state: { quizId, formData: location.state?.formData, returnKelas: location.state?.returnKelas } })}
               className="rounded-xl bg-[#e6f7f8] px-4 py-2.5 text-xs sm:text-sm font-semibold text-[#005b64] hover:bg-[#d5f0f2] transition-colors"
             >
               Batal

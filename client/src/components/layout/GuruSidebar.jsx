@@ -16,7 +16,7 @@ const menuItems = [
     name: 'Bank Soal',
     path: '/b6/bank-soal',
     icon: BookOpen,
-    relatedPaths: ['/b6/bank-soal', '/b6/buat-kuis'],
+    relatedPaths: ['/b6/bank-soal', '/b6/lihat-kuis', '/b6/buat-kuis'],
   },
   {
     name: 'Rekap Nilai',

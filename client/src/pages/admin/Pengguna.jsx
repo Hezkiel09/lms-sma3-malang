@@ -7,12 +7,14 @@ import {
   Download,
 } from 'lucide-react';
 import { apiFetch } from '../../lib/api';
+import { useFeedback } from '../../components/ui/feedback';
 import UserTable from '../../components/admin/users/UserTable';
 import UserPagination from '../../components/admin/users/UserPagination';
 import UserDetailModal from '../../components/admin/users/UserDetailModal';
 import UserFormModal from '../../components/admin/users/UserFormModal';
 
 export default function PenggunaPage() {
+  const showFeedback = useFeedback();
   const [activeTab, setActiveTab] = useState('Siswa');
   const tabs = ['Siswa', 'Guru', 'Orang Tua/Wali', 'Akun Pengguna'];
 
@@ -69,7 +71,7 @@ export default function PenggunaPage() {
       setStudents(Array.isArray(data) ? data : []);
     } catch (error) {
       console.error('Gagal mengambil data siswa:', error);
-      alert(error.message);
+      showFeedback(error.message, 'error');
     } finally {
       setLoadingStudents(false);
     }
@@ -106,7 +108,7 @@ export default function PenggunaPage() {
   const handleSaveStudentEdit = async (e) => {
     if (e) e.preventDefault();
     if (!studentEditForm.name.trim() || !studentEditForm.nis.trim()) {
-      alert('Nama dan NIS wajib diisi!');
+      showFeedback('Nama dan NIS wajib diisi!', 'error');
       return;
     }
 
@@ -122,13 +124,13 @@ export default function PenggunaPage() {
         }),
       });
 
-      alert('Data siswa berhasil diperbarui.');
+      showFeedback('Data siswa berhasil diperbarui.', 'success');
       setShowStudentEditModal(false);
       setSelectedStudent(null);
       await fetchStudents();
     } catch (error) {
       console.error('Gagal memperbarui data siswa:', error);
-      alert(error.message);
+      showFeedback(error.message, 'error');
     } finally {
       setSavingStudentEdit(false);
     }
@@ -147,13 +149,13 @@ export default function PenggunaPage() {
         method: 'DELETE',
       });
 
-      alert('Data siswa berhasil dihapus.');
+      showFeedback('Data siswa berhasil dihapus.', 'success');
       setShowStudentDetailModal(false);
       setSelectedStudent(null);
       await fetchStudents();
     } catch (error) {
       console.error('Gagal menghapus data siswa:', error);
-      alert(error.message);
+      showFeedback(error.message, 'error');
     } finally {
       setDeletingStudent(false);
     }
@@ -191,28 +193,28 @@ export default function PenggunaPage() {
     const classId = studentAddForm.class_id;
 
     if (!cleanName || !cleanNis || !cleanEmail || !password) {
-      alert('Nama, NIS, Email, dan Password wajib diisi!');
+      showFeedback('Nama, NIS, Email, dan Password wajib diisi!', 'error');
       return;
     }
 
     if (cleanNis.length < 5 || cleanNis.length > 10) {
-      alert('NIS harus berupa 5 - 10 digit angka!');
+      showFeedback('NIS harus berupa 5 - 10 digit angka!', 'error');
       return;
     }
 
     const isValidEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
     if (!isValidEmail(cleanEmail)) {
-      alert('Format email tidak valid! Contoh: siswa@sman3malang.sch.id');
+      showFeedback('Format email tidak valid! Contoh: siswa@sman3malang.sch.id', 'error');
       return;
     }
 
     if (password.length < 6 || password.length > 50) {
-      alert('Password harus antara 6 - 50 karakter!');
+      showFeedback('Password harus antara 6 - 50 karakter!', 'error');
       return;
     }
 
     if (!classId) {
-      alert('Silakan pilih kelas terlebih dahulu!');
+      showFeedback('Silakan pilih kelas terlebih dahulu!', 'error');
       return;
     }
 
@@ -229,7 +231,7 @@ export default function PenggunaPage() {
         }),
       });
 
-      alert('Siswa baru berhasil ditambahkan!');
+      showFeedback('Siswa baru berhasil ditambahkan!', 'success');
       setShowStudentAddModal(false);
       setStudentAddForm({
         name: '',
@@ -242,7 +244,7 @@ export default function PenggunaPage() {
       await fetchStudents();
     } catch (error) {
       console.error('Gagal menambahkan siswa:', error);
-      alert(error.message);
+      showFeedback(error.message, 'error');
     } finally {
       setSavingStudentAdd(false);
     }
@@ -372,7 +374,7 @@ export default function PenggunaPage() {
       setTeachers(Array.isArray(data) ? data : []);
     } catch (error) {
       console.error('Gagal mengambil data guru:', error);
-      alert(error.message);
+      showFeedback(error.message, 'error');
     } finally {
       setLoadingTeachers(false);
     }
@@ -408,7 +410,7 @@ export default function PenggunaPage() {
   const handleSaveTeacherEdit = async (e) => {
     if (e) e.preventDefault();
     if (!teacherEditForm.name.trim() || !teacherEditForm.nip.trim()) {
-      alert('Nama dan NIP wajib diisi!');
+      showFeedback('Nama dan NIP wajib diisi!', 'error');
       return;
     }
 
@@ -423,13 +425,13 @@ export default function PenggunaPage() {
         }),
       });
 
-      alert('Data guru berhasil diperbarui.');
+      showFeedback('Data guru berhasil diperbarui.', 'success');
       setShowTeacherEditModal(false);
       setSelectedTeacher(null);
       await fetchTeachers();
     } catch (error) {
       console.error('Gagal memperbarui data guru:', error);
-      alert(error.message);
+      showFeedback(error.message, 'error');
     } finally {
       setSavingTeacherEdit(false);
     }
@@ -448,13 +450,13 @@ export default function PenggunaPage() {
         method: 'DELETE',
       });
 
-      alert('Data guru berhasil dihapus.');
+      showFeedback('Data guru berhasil dihapus.', 'success');
       setShowTeacherDetailModal(false);
       setSelectedTeacher(null);
       await fetchTeachers();
     } catch (error) {
       console.error('Gagal menghapus data guru:', error);
-      alert(error.message);
+      showFeedback(error.message, 'error');
     } finally {
       setDeletingTeacher(false);
     }
@@ -492,23 +494,23 @@ export default function PenggunaPage() {
     const cleanPhone = teacherAddForm.phone.trim();
 
     if (!cleanName || !cleanNip || !cleanEmail || !password) {
-      alert('Nama, NIP, Email, dan Password wajib diisi!');
+      showFeedback('Nama, NIP, Email, dan Password wajib diisi!', 'error');
       return;
     }
 
     if (cleanNip.length < 5 || cleanNip.length > 20) {
-      alert('NIP harus antara 5 - 20 digit angka!');
+      showFeedback('NIP harus antara 5 - 20 digit angka!', 'error');
       return;
     }
 
     const isValidEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
     if (!isValidEmail(cleanEmail)) {
-      alert('Format email tidak valid! Contoh: guru@sman3malang.sch.id');
+      showFeedback('Format email tidak valid! Contoh: guru@sman3malang.sch.id', 'error');
       return;
     }
 
     if (password.length < 6 || password.length > 50) {
-      alert('Password harus antara 6 - 50 karakter!');
+      showFeedback('Password harus antara 6 - 50 karakter!', 'error');
       return;
     }
 
@@ -525,7 +527,7 @@ export default function PenggunaPage() {
         }),
       });
 
-      alert('Guru baru berhasil didaftarkan!');
+      showFeedback('Guru baru berhasil didaftarkan!', 'success');
       setShowTeacherAddModal(false);
       setTeacherAddForm({
         name: '',
@@ -538,7 +540,7 @@ export default function PenggunaPage() {
       await fetchTeachers();
     } catch (error) {
       console.error('Gagal menambahkan guru:', error);
-      alert(error.message);
+      showFeedback(error.message, 'error');
     } finally {
       setSavingTeacherAdd(false);
     }
@@ -642,7 +644,7 @@ export default function PenggunaPage() {
       setParents(Array.isArray(data) ? data : []);
     } catch (error) {
       console.error('Gagal mengambil data orang tua:', error);
-      alert(error.message);
+      showFeedback(error.message, 'error');
     } finally {
       setLoadingParents(false);
     }
@@ -678,7 +680,7 @@ export default function PenggunaPage() {
   const handleSaveParentEdit = async (e) => {
     if (e) e.preventDefault();
     if (!parentEditForm.name.trim()) {
-      alert('Nama orang tua/wali wajib diisi!');
+      showFeedback('Nama orang tua/wali wajib diisi!', 'error');
       return;
     }
 
@@ -693,14 +695,14 @@ export default function PenggunaPage() {
         }),
       });
 
-      alert('Data orang tua/wali berhasil diperbarui.');
+      showFeedback('Data orang tua/wali berhasil diperbarui.', 'success');
       setShowParentEditModal(false);
       setSelectedParent(null);
       await fetchParents();
       await fetchStudents();
     } catch (error) {
       console.error('Gagal memperbarui data orang tua:', error);
-      alert(error.message);
+      showFeedback(error.message, 'error');
     } finally {
       setSavingParentEdit(false);
     }
@@ -719,14 +721,14 @@ export default function PenggunaPage() {
         method: 'DELETE',
       });
 
-      alert('Data orang tua/wali berhasil dihapus.');
+      showFeedback('Data orang tua/wali berhasil dihapus.', 'success');
       setShowParentDetailModal(false);
       setSelectedParent(null);
       await fetchParents();
       await fetchStudents();
     } catch (error) {
       console.error('Gagal menghapus data orang tua:', error);
-      alert(error.message);
+      showFeedback(error.message, 'error');
     } finally {
       setDeletingParent(false);
     }
@@ -761,17 +763,17 @@ export default function PenggunaPage() {
     const cleanPhone = parentAddForm.phone.trim();
 
     if (!cleanName || !cleanNis || !password) {
-      alert('Nama wali, NIS anak, dan Password wajib diisi!');
+      showFeedback('Nama wali, NIS anak, dan Password wajib diisi!', 'error');
       return;
     }
 
     if (cleanNis.length < 5 || cleanNis.length > 10) {
-      alert('NIS anak harus berupa 5 - 10 digit angka!');
+      showFeedback('NIS anak harus berupa 5 - 10 digit angka!', 'error');
       return;
     }
 
     if (password.length < 6 || password.length > 50) {
-      alert('Password harus antara 6 - 50 karakter!');
+      showFeedback('Password harus antara 6 - 50 karakter!', 'error');
       return;
     }
 
@@ -787,7 +789,7 @@ export default function PenggunaPage() {
         }),
       });
 
-      alert('Data orang tua/wali baru berhasil ditambahkan!');
+      showFeedback('Data orang tua/wali baru berhasil ditambahkan!', 'success');
       setShowParentAddModal(false);
       setParentAddForm({
         name: '',
@@ -800,7 +802,7 @@ export default function PenggunaPage() {
       await fetchStudents();
     } catch (error) {
       console.error('Gagal menambahkan orang tua/wali:', error);
-      alert(error.message);
+      showFeedback(error.message, 'error');
     } finally {
       setSavingParentAdd(false);
     }

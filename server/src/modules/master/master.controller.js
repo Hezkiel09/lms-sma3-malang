@@ -449,12 +449,17 @@ const isValidAcademicYear = (value) => value === undefined || (
 export const getAllCourses = async (req, res) => {
   try {
     const { search, class_id, semester, academic_year } = req.query;
-    const courses = await masterService.getAllCoursesService({
+    const filters = {
       search,
       class_id,
       semester,
       academic_year,
-    });
+    };
+    if (req.user?.role === 'teacher') {
+      const teacher = await masterService.getTeacherForUserService(req.user.id);
+      filters.teacher_id = teacher.id;
+    }
+    const courses = await masterService.getAllCoursesService(filters);
     return res.status(200).json({
       success: true,
       message: 'Berhasil mengambil data course',

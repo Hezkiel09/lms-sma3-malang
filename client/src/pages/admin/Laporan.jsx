@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ChevronDown, FileText, Download, CheckCircle2, AlertCircle } from 'lucide-react';
 import {
   mockLaporanJenis,
@@ -30,11 +30,20 @@ export default function LaporanPage() {
   const [selectedFormat, setSelectedFormat] = useState(mockLaporanFormat[0].value);
   const [isProcessing, setIsProcessing] = useState(false);
   const [notif, setNotif] = useState(null); // { type: 'success' | 'error', message: string }
+  const notifTimeoutRef = useRef(null);
 
   const showNotification = (type, message) => {
+    if (notifTimeoutRef.current) window.clearTimeout(notifTimeoutRef.current);
     setNotif({ type, message });
-    setTimeout(() => setNotif(null), 4000);
+    notifTimeoutRef.current = window.setTimeout(
+      () => setNotif(null),
+      type === 'success' ? 3500 : 6000,
+    );
   };
+
+  useEffect(() => () => {
+    if (notifTimeoutRef.current) window.clearTimeout(notifTimeoutRef.current);
+  }, []);
 
   // Unduh laporan berdasarkan jenis
   const handleDownloadReport = async (reportType) => {

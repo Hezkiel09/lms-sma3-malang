@@ -122,7 +122,7 @@ export default function ImportSoalExcelPage() {
             )}
           </>
         ) : (
-          <button type="button" onClick={() => navigate('/b6/buat-kuis', { state: { quizId: location.state?.quizId } })} className="hover:text-slate-600 transition-colors">
+          <button type="button" onClick={() => navigate('/b6/buat-kuis', { state: { quizId: location.state?.quizId, returnKelas: location.state?.returnKelas } })} className="hover:text-slate-600 transition-colors">
             Buat Kuis
           </button>
         )}
@@ -315,7 +315,7 @@ export default function ImportSoalExcelPage() {
             if (fromSource === 'bank-soal') {
               navigateToBankStep(4);
             } else {
-              navigate('/b6/buat-kuis', { state: { selectedQuestions: location.state?.selectedQuestions, formData: location.state?.formData } });
+              navigate('/b6/buat-kuis', { state: { selectedQuestions: location.state?.selectedQuestions, formData: location.state?.formData, returnKelas: location.state?.returnKelas } });
             }
           }}
           className="rounded-xl bg-[#e6f7f8] px-5 py-2.5 text-xs sm:text-sm font-semibold text-[#005b64] hover:bg-[#d5f0f2] transition-colors"

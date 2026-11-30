@@ -4,6 +4,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import "./EditSoal.css";
 import { b6ApiFetch } from "./b6-api";
 import { getQuestionTypeLabel } from "./b6-utils";
+import { useFeedback } from "../../components/ui/feedback";
 
 const EMPTY_FORM = {
   kelas: "",
@@ -51,6 +52,7 @@ function toEditForm(question, bank = {}, classId) {
 export default function EditSoal() {
   const navigate = useNavigate();
   const location = useLocation();
+  const showFeedback = useFeedback();
   const search = new URLSearchParams(location.search);
   const bankId = location.state?.bankId || search.get("bankId");
   const questionId = location.state?.questionId || search.get("questionId");
@@ -176,12 +178,12 @@ export default function EditSoal() {
     const formatValid = ["image/png", "image/jpeg"];
 
     if (!formatValid.includes(file.type)) {
-      alert("Format gambar harus PNG atau JPG.");
+      showFeedback("Format gambar harus PNG atau JPG.", 'error');
       return;
     }
 
     if (file.size > 5 * 1024 * 1024) {
-      alert("Ukuran gambar maksimal 5 MB.");
+      showFeedback("Ukuran gambar maksimal 5 MB.", 'error');
       return;
     }
 
@@ -202,7 +204,7 @@ export default function EditSoal() {
     e.preventDefault();
 
     if (!form.pertanyaan.trim()) {
-      alert("Pertanyaan tidak boleh kosong.");
+      showFeedback("Pertanyaan tidak boleh kosong.", 'error');
       return;
     }
 
@@ -210,7 +212,7 @@ export default function EditSoal() {
       form.jenis === "Pilihan Ganda" &&
       form.pilihan.some((item) => !item.trim())
     ) {
-      alert("Semua pilihan jawaban harus diisi.");
+      showFeedback("Semua pilihan jawaban harus diisi.", 'error');
       return;
     }
 
@@ -218,7 +220,7 @@ export default function EditSoal() {
       form.jenis !== "Esai" &&
       form.kunci < 0
     ) {
-      alert("Silakan tentukan kunci jawaban.");
+      showFeedback("Silakan tentukan kunci jawaban.", 'error');
       return;
     }
 

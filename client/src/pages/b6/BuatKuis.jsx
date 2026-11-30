@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { b6ApiFetch } from './b6-api';
 import { getQuestionTypeLabel } from './b6-utils';
+import { useFeedback } from '../../components/ui/feedback';
 
 const toDateTimeInputValue = (value) => {
   if (!value) return '';
@@ -31,6 +32,7 @@ const toIsoDateTime = (value, label) => {
 export default function BuatKuisPage() {
   const navigate = useNavigate();
   const location = useLocation();
+  const showFeedback = useFeedback();
   const [quiz, setQuiz] = useState(null);
   const [attachedQuestions, setAttachedQuestions] = useState([]);
   const [isSaving, setIsSaving] = useState(false);
@@ -45,9 +47,14 @@ export default function BuatKuisPage() {
   ));
   const [quizContext, setQuizContext] = useState(() => ({
     classId: location.state?.classId || null,
+    className: location.state?.className || null,
+    classLevel: location.state?.classLevel || null,
     subjectId: location.state?.subjectId || null,
+    subjectName: location.state?.subjectName || null,
     teacherId: location.state?.teacherId || null,
     bankId: location.state?.bankId || sessionStorage.getItem('b6.currentQuizBankId') || null,
+    materi: location.state?.materi || null,
+    returnKelas: location.state?.returnKelas || null,
   }));
   const [notice, setNotice] = useState(() => (
     location.state?.addedFromBank
@@ -58,8 +65,8 @@ export default function BuatKuisPage() {
   // Form details
   const [formData, setFormData] = useState({
     judul: '',
-    kkm: 75,
-    durasi: '75 menit',
+    kkm: '',
+    durasi: '',
     deskripsi: '',
     mulai: '',
     selesai: '',
@@ -96,21 +103,21 @@ export default function BuatKuisPage() {
         setAttachedQuestions(questions);
         setFormData({
           judul: data.title || '',
-          kkm: data.passing_grade ?? 75,
-          durasi: data.duration_minutes ? `${data.duration_minutes} menit` : '75 menit',
+          kkm: data.passing_grade ?? '',
+          durasi: data.duration_minutes ? `${data.duration_minutes} menit` : '',
           deskripsi: data.description || '',
           mulai: toDateTimeInputValue(data.start_at),
           selesai: toDateTimeInputValue(data.end_at),
         });
         setQuizContext((current) => ({
+          ...current,
           classId: data.class_id || current.classId,
           subjectId: data.subject_id || current.subjectId,
           teacherId: data.teacher_id || current.teacherId,
-          bankId: current.bankId,
         }));
         sessionStorage.setItem('b6.currentQuizId', data.id);
       })
-      .catch((error) => window.alert(error.message))
+      .catch((error) => showFeedback(error.message, 'error'))
       .finally(() => {
         if (active) setIsLoadingQuiz(false);
       });
@@ -118,7 +125,7 @@ export default function BuatKuisPage() {
     return () => {
       active = false;
     };
-  }, [quizId]);
+  }, [quizId, showFeedback]);
 
   const saveDraft = async () => {
     if (isLoadingQuiz) {
@@ -136,7 +143,12 @@ export default function BuatKuisPage() {
     if (!Number.isFinite(duration) || duration <= 0) {
       throw new Error('Durasi kuis harus berupa jumlah menit lebih dari 0.');
     }
-    if (!Number.isFinite(passingGrade) || passingGrade < 0 || passingGrade > 100) {
+    if (
+      String(formData.kkm).trim() === ''
+      || !Number.isFinite(passingGrade)
+      || passingGrade < 0
+      || passingGrade > 100
+    ) {
       throw new Error('KKM harus berada di antara 0 sampai 100.');
     }
     const startAt = toIsoDateTime(formData.mulai, 'Waktu mulai');
@@ -186,7 +198,7 @@ export default function BuatKuisPage() {
         ? 'Perubahan kuis berhasil disimpan.'
         : 'Draft kuis berhasil disimpan.');
     } catch (error) {
-      window.alert(error.message);
+      showFeedback(error.message, 'error');
     }
   };
 
@@ -213,7 +225,7 @@ export default function BuatKuisPage() {
         ? 'Kuis berhasil dijadwalkan.'
         : 'Kuis berhasil dipublikasikan.');
     } catch (error) {
-      window.alert(error.message);
+      showFeedback(error.message, 'error');
     } finally {
       setIsPublishing(false);
     }
@@ -223,15 +235,22 @@ export default function BuatKuisPage() {
     try {
       const savedQuiz = await saveDraft();
       navigate(path, {
-        state: { quizId: savedQuiz.id, bankId: quizContext.bankId },
+        state: {
+          quizId: savedQuiz.id,
+          bankId: quizContext.bankId,
+          returnKelas: quizContext.returnKelas,
+        },
       });
     } catch (error) {
-      window.alert(error.message);
+      showFeedback(error.message, 'error');
     }
   };
 
   const totalQuestions = attachedQuestions.length;
   const numbersList = Array.from({ length: totalQuestions }, (_, i) => i + 1);
+  const handleBack = () => {
+    navigate('/b6/lihat-kuis', { state: { quizContext } });
+  };
 
   return (
     <div className="space-y-6 max-w-6xl mx-auto">
@@ -240,7 +259,13 @@ export default function BuatKuisPage() {
         <h1 className="text-2xl font-bold tracking-tight text-slate-800 sm:text-3xl">
           Buat Kuis
         </h1>
-
+        <button
+          type="button"
+          onClick={handleBack}
+          className="self-start rounded-xl bg-[#e6f7f8] px-5 py-2.5 text-xs font-semibold text-[#005b64] transition-colors hover:bg-[#d5f0f2] sm:self-auto sm:text-sm"
+        >
+          Kembali
+        </button>
       </div>
 
       {!hasQuizContext && (
@@ -270,11 +295,11 @@ export default function BuatKuisPage() {
           <div>
             <h2 className="text-base font-bold text-slate-800">Detail Kuis</h2>
             <p className="text-xs text-slate-400 mt-0.5">
-              Atur judul, durasi, dan jumlah soal untuk kuis ini.
+              Atur judul, KKM, dan durasi untuk kuis ini.
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            {quiz?.status !== 'PUBLISHED' && (
+            {!isLoadingQuiz && quiz?.status !== 'PUBLISHED' && (
               <button
                 onClick={handlePublish}
                 disabled={isSaving || isPublishing || isLoadingQuiz || !hasQuizContext}
@@ -288,7 +313,7 @@ export default function BuatKuisPage() {
               disabled={isSaving || isPublishing || isLoadingQuiz || !hasQuizContext}
               className="rounded-xl bg-[#004d57] px-6 py-2.5 text-xs sm:text-sm font-semibold text-white hover:bg-[#003c44] transition-colors disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {isSaving ? 'Menyimpan...' : quiz?.status === 'PUBLISHED' ? 'Simpan Perubahan' : 'Simpan Draft'}
+              {isLoadingQuiz ? 'Memuat Kuis...' : isSaving ? 'Menyimpan...' : quiz?.status === 'PUBLISHED' ? 'Simpan' : 'Simpan Draft'}
             </button>
           </div>
         </div>
@@ -308,29 +333,18 @@ export default function BuatKuisPage() {
             />
           </div>
 
-          {/* Row: KKM, Jumlah Soal, Durasi */}
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          {/* Row: KKM and Durasi */}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label className="block text-xs font-medium text-slate-500 mb-1.5">
                 KKM
               </label>
               <input
                 type="number"
+                placeholder="Contoh: 75"
                 value={formData.kkm}
-                onChange={(e) => setFormData({ ...formData, kkm: Number(e.target.value) })}
-                className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-xs sm:text-sm text-slate-800 focus:border-[#004d57] focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-medium text-slate-500 mb-1.5">
-                Jumlah Soal
-              </label>
-              <input
-                type="number"
-                value={totalQuestions}
-                readOnly
-                className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-4 py-2.5 text-xs sm:text-sm font-semibold text-slate-800 focus:outline-none"
+                onChange={(e) => setFormData({ ...formData, kkm: e.target.value })}
+                className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:border-[#004d57] focus:outline-none"
               />
             </div>
 
@@ -341,9 +355,10 @@ export default function BuatKuisPage() {
               <div className="relative">
                 <input
                   type="text"
+                  placeholder="Contoh: 75 menit"
                   value={formData.durasi}
                   onChange={(e) => setFormData({ ...formData, durasi: e.target.value })}
-                  className="w-full rounded-xl border border-slate-200 px-4 py-2.5 pr-10 text-xs sm:text-sm text-slate-800 focus:border-[#004d57] focus:outline-none"
+                  className="w-full rounded-xl border border-slate-200 px-4 py-2.5 pr-10 text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:border-[#004d57] focus:outline-none"
                 />
                 <Clock className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
               </div>

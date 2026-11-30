@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
 import {
   BarChart2,
   Edit3,
@@ -22,6 +23,7 @@ import { getClassLabel, getClassLevel, toQuestionViewModel } from './b6-utils';
 export default function BankSoalPage() {
   const navigate = useNavigate();
   const location = useLocation();
+  const { isTeacher } = useAuth();
 
   // Navigation State:
   // step 1 = Pilih Kelas | step 2 = Pilih Mapel | step 3 = Lihat Soal | step 4 = Tambah/Impor Soal
@@ -52,6 +54,13 @@ export default function BankSoalPage() {
   const [selectedMapel, setSelectedMapel] = useState(
     savedNavigation?.selectedMapel ?? location.state?.restoreMapel ?? null,
   );
+  const initialBankSoalContext = useRef({
+    currentStep,
+    selectedKelas,
+    selectedMapel,
+    pathname: location.pathname,
+    locationState: location.state,
+  });
 
   useEffect(() => {
     const restoreFromHistory = () => {
@@ -117,21 +126,28 @@ export default function BankSoalPage() {
     kunci: 'A',
   });
 
-  // Toggle for testing Empty State
-  const [showEmptyMapel, setShowEmptyMapel] = useState(false);
-
   // Modal detail view
   // Notification toast
   const [toast, setToast] = useState(null);
+  const toastTimeoutRef = useRef(null);
   const showToast = (message, type = 'success') => {
+    if (toastTimeoutRef.current) window.clearTimeout(toastTimeoutRef.current);
     setToast({ message, type });
-    setTimeout(() => setToast(null), 3500);
+    toastTimeoutRef.current = window.setTimeout(
+      () => setToast(null),
+      type === 'success' ? 3500 : 6000,
+    );
   };
+
+  useEffect(() => () => {
+    if (toastTimeoutRef.current) window.clearTimeout(toastTimeoutRef.current);
+  }, []);
 
   useEffect(() => {
     let active = true;
 
     const loadBanks = async () => {
+      const initialContext = initialBankSoalContext.current;
       try {
         const [bankResult, importResult, subjectResult, classResult, courseResult] = await Promise.allSettled([
           b6ApiFetch('/banks'),
@@ -146,16 +162,27 @@ export default function BankSoalPage() {
         const subjectList = subjectResult.status === 'fulfilled' && Array.isArray(subjectResult.value)
           ? subjectResult.value
           : [];
+        const courseList = courseResult.status === 'fulfilled' && Array.isArray(courseResult.value)
+          ? courseResult.value
+          : [];
+        const teacherCourseIds = new Set(courseList.map((course) => String(course.id)));
         const subjectById = new Map(
           subjectList.map((subject) => [String(subject.id), subject.name]),
         );
-        const bankList = (Array.isArray(bankResult.value) ? bankResult.value : []).map((bank) => ({
-          ...bank,
-          subject_name: subjectById.get(String(bank.subject_id))
-            || (bank.subject_id
-              ? 'Mapel tidak ditemukan di data master'
-              : 'Mapel belum terhubung ke data master'),
-        }));
+        const bankList = (Array.isArray(bankResult.value) ? bankResult.value : [])
+          .map((bank) => ({
+            ...bank,
+            courses: isTeacher
+              ? (bank.courses || []).filter(
+                  (course) => teacherCourseIds.has(String(course.id)),
+                )
+              : bank.courses,
+            subject_name: subjectById.get(String(bank.subject_id))
+              || (bank.subject_id
+                ? 'Mapel tidak ditemukan di data master'
+                : 'Mapel belum terhubung ke data master'),
+          }))
+          .filter((bank) => !isTeacher || bank.courses.length > 0);
         setBanks(bankList);
         if (classResult.status === 'fulfilled') {
           setMasterClasses(Array.isArray(classResult.value) ? classResult.value : []);
@@ -168,7 +195,7 @@ export default function BankSoalPage() {
         }
 
         if (courseResult.status === 'fulfilled') {
-          setMasterCourses(Array.isArray(courseResult.value) ? courseResult.value : []);
+          setMasterCourses(courseList);
         } else {
           setMasterCourses([]);
           showToast(`Data Course gagal dimuat. ${courseResult.reason.message}`, 'error');
@@ -181,8 +208,14 @@ export default function BankSoalPage() {
           );
         }
         if (importResult.status === 'fulfilled') {
+          const teacherId = courseList[0]?.teacher_id;
+          const importList = Array.isArray(importResult.value) ? importResult.value : [];
           setImportedQuestionCount(
-            (Array.isArray(importResult.value) ? importResult.value : []).reduce(
+            (isTeacher
+              ? importList.filter((entry) => (
+                  teacherId && String(entry.teacher_id) === String(teacherId)
+                ))
+              : importList).reduce(
               (total, entry) => total + Number(entry.total_valid || 0),
               0,
             ),
@@ -198,7 +231,7 @@ export default function BankSoalPage() {
           ]),
         );
         if (active) {
-          setQuestionsByBank(Object.fromEntries(
+          const questionMap = Object.fromEntries(
             questionEntries.map(([bankId, data]) => [
               bankId,
               (Array.isArray(data) ? data : []).map((question) => toQuestionViewModel(
@@ -206,7 +239,58 @@ export default function BankSoalPage() {
                 bankList.find((item) => item.id === bankId) || {},
               )),
             ]),
-          ));
+          );
+          setQuestionsByBank(questionMap);
+
+          if (isTeacher && initialContext.selectedKelas) {
+            const assignedCourses = courseList.filter(
+              (course) => String(course.class_id) === String(initialContext.selectedKelas.classId),
+            );
+            if (!assignedCourses.length) {
+              const navigation = {
+                step: 1,
+                selectedKelas: null,
+                selectedMapel: null,
+                maxUnlockedStep: 1,
+              };
+              setCurrentStep(1);
+              setMaxUnlockedStep(1);
+              setSelectedKelas(null);
+              setSelectedMapel(null);
+              navigate(initialContext.pathname, {
+                state: { ...initialContext.locationState, bankSoalNavigation: navigation },
+                preventScrollReset: true,
+              });
+            } else {
+              const assignedCourseIds = new Set(
+                assignedCourses.map((course) => String(course.id)),
+              );
+              const mapelList = initialContext.selectedKelas.mapelList.filter(
+                (mapel) => assignedCourseIds.has(String(mapel.courseId)),
+              );
+              const restoredKelas = {
+                ...initialContext.selectedKelas,
+                mapelList,
+                jumlahMapel: new Set(mapelList.map((mapel) => mapel.subjectId)).size,
+                totalSoal: mapelList.reduce((total, mapel) => total + mapel.totalSoal, 0),
+                materiPreview: mapelList.length
+                  ? mapelList.map((mapel) => `${mapel.nama} • ${mapel.materi}`).join(', ')
+                  : 'Belum ada bank soal',
+              };
+              const restoredMapel = initialContext.selectedMapel && mapelList.find((mapel) => (
+                String(mapel.courseId) === String(initialContext.selectedMapel.courseId)
+                  || (mapel.bankId && String(mapel.bankId) === String(initialContext.selectedMapel.bankId))
+              ));
+              setSelectedKelas(restoredKelas);
+              if (initialContext.currentStep >= 3 && !restoredMapel) {
+                setCurrentStep(2);
+                setMaxUnlockedStep(2);
+                setSelectedMapel(null);
+              } else if (restoredMapel) {
+                setSelectedMapel(restoredMapel);
+              }
+            }
+          }
         }
       } catch (error) {
         if (active) showToast(error.message, 'error');
@@ -219,11 +303,13 @@ export default function BankSoalPage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [isTeacher, navigate]);
 
   const kelasList = useMemo(() => {
     const grouped = new Map();
+    const assignedClassIds = new Set(masterCourses.map((course) => String(course.class_id)));
     masterClasses.forEach((masterClass) => {
+      if (isTeacher && !assignedClassIds.has(String(masterClass.id))) return;
       const classValue = masterClass.level || masterClass.name;
       if (!masterClass.id) return;
 
@@ -292,7 +378,7 @@ export default function BankSoalPage() {
     });
 
     return Array.from(grouped.values());
-  }, [banks, masterClasses, masterCourses, questionsByBank]);
+  }, [banks, isTeacher, masterClasses, masterCourses, questionsByBank]);
 
   const questions = selectedMapel
     ? questionsByBank[selectedMapel.bankId] || []
@@ -390,22 +476,26 @@ export default function BankSoalPage() {
     navigateToStep(4);
   };
 
-  const handleCreateQuiz = () => {
-    const course = selectedMapel?.course;
-    if (!selectedKelas?.classId || !selectedMapel?.subjectId || !selectedMapel?.bankId || !course?.teacher_id) {
-      showToast('Data kelas, mata pelajaran, bank soal, atau guru pengampu belum lengkap.', 'error');
+  const handleViewQuizzes = (mapel) => {
+    const course = mapel?.course;
+    if (!selectedKelas?.classId || !mapel?.subjectId || !course?.teacher_id) {
+      showToast('Data kelas, mata pelajaran, atau guru pengampu belum lengkap.', 'error');
       return;
     }
 
-    sessionStorage.removeItem('b6.currentQuizId');
-    sessionStorage.setItem('b6.currentQuizBankId', String(selectedMapel.bankId));
-    navigate('/b6/buat-kuis', {
+    navigate('/b6/lihat-kuis', {
       state: {
-        startNewQuiz: true,
-        classId: selectedKelas.classId,
-        subjectId: selectedMapel.subjectId,
-        teacherId: course.teacher_id,
-        bankId: selectedMapel.bankId,
+        quizContext: {
+          classId: selectedKelas.classId,
+          className: selectedKelas.nama,
+          classLevel: selectedKelas.romawi,
+          subjectId: mapel.subjectId,
+          subjectName: mapel.nama,
+          materi: mapel.materi,
+          teacherId: course.teacher_id,
+          bankId: mapel.bankId || null,
+          returnKelas: selectedKelas,
+        },
       },
     });
   };
@@ -744,7 +834,7 @@ export default function BankSoalPage() {
                 onClick={() => navigateToStep(3)}
                 className="rounded-xl bg-[#e0f7fa] px-4 py-2.5 text-xs sm:text-sm font-semibold text-[#006064] hover:bg-[#b2ebf2] transition-colors"
               >
-                Kembali ke Kelas Mapel
+                Kembali ke Lihat Soal
               </button>
             </div>
           </div>
@@ -776,12 +866,6 @@ export default function BankSoalPage() {
                 className="rounded-xl bg-[#004d57] px-5 py-2 text-xs sm:text-sm font-semibold text-white hover:bg-[#003c44] transition-colors"
               >
                 Buat Soal
-              </button>
-              <button
-                onClick={handleCreateQuiz}
-                className="rounded-xl bg-[#004d57] px-5 py-2 text-xs sm:text-sm font-semibold text-white hover:bg-[#003c44] transition-colors"
-              >
-                Buat Kuis
               </button>
             </div>
           )}
@@ -838,7 +922,9 @@ export default function BankSoalPage() {
               </div>
             ) : kelasList.length === 0 ? (
               <div className="col-span-full rounded-xl border border-amber-300 bg-amber-50/50 p-6 text-center text-xs font-medium text-amber-800">
-                Belum ada data kelas pada tabel master.
+                {isTeacher
+                  ? 'Akun ini belum memiliki kelas dan mata pelajaran yang diampu.'
+                  : 'Belum ada data kelas pada tabel master.'}
               </div>
             ) : (
               kelasList.map((kelas) => (
@@ -887,16 +973,7 @@ export default function BankSoalPage() {
         {/* STEP 2 CONTENT */}
         {currentStep === 2 && selectedKelas && (
           <div className="space-y-4 pt-2">
-            <div className="flex justify-end">
-              <button
-                onClick={() => setShowEmptyMapel(!showEmptyMapel)}
-                className="text-[11px] text-slate-400 hover:text-slate-600 underline"
-              >
-                [Demo: {showEmptyMapel ? 'Tampilkan Ada Data' : 'Tampilkan Kondisi Kosong'}]
-              </button>
-            </div>
-
-            {showEmptyMapel || selectedKelas.mapelList.length === 0 ? (
+            {selectedKelas.mapelList.length === 0 ? (
               <div className="rounded-xl border border-amber-300 bg-amber-50/50 p-4 text-center text-xs font-medium text-amber-800">
                 Belum ada mapel yang diinput, silahkan hubungi admin.
               </div>
@@ -929,15 +1006,24 @@ export default function BankSoalPage() {
                       <span className="text-xs text-slate-500">
                         Lihat dan kelola soal {mapel.nama} untuk Kelas {selectedKelas.romawi}.
                       </span>
-                      <button
-                        onClick={() => handlePilihMapel(mapel)}
-                        disabled={provisioningCourseId === String(mapel.courseId)}
-                        className="rounded-xl bg-[#004d57] px-5 py-2.5 text-xs sm:text-sm font-semibold text-white hover:bg-[#003c44] transition-colors"
-                      >
-                        {provisioningCourseId === String(mapel.courseId)
-                          ? 'Menyiapkan Bank Soal...'
-                          : `Lihat Soal ${mapel.nama}`}
-                      </button>
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          onClick={() => handlePilihMapel(mapel)}
+                          disabled={provisioningCourseId === String(mapel.courseId)}
+                          className="rounded-xl bg-[#004d57] px-5 py-2.5 text-xs sm:text-sm font-semibold text-white hover:bg-[#003c44] transition-colors"
+                        >
+                          {provisioningCourseId === String(mapel.courseId)
+                            ? 'Menyiapkan Bank Soal...'
+                            : 'Lihat Soal'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleViewQuizzes(mapel)}
+                          className="rounded-xl bg-[#e0f7fa] px-5 py-2.5 text-xs sm:text-sm font-semibold text-[#006064] hover:bg-[#b2ebf2] transition-colors"
+                        >
+                          Lihat Kuis
+                        </button>
+                      </div>
                     </div>
                   </div>
                 ))}

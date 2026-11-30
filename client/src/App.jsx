@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import ProtectedRoute from './components/auth/ProtectedRoute';
+import FeedbackProvider from './components/ui/FeedbackProvider';
 
 import AdminLayout from './layouts/AdminLayout';
 import AdminDashboard from './pages/admin/Dashboard';
@@ -14,6 +15,7 @@ import LoginPage from './pages/auth/Login';
 
 import GuruLayout from './layouts/GuruLayout';
 import BankSoalPage from './pages/b6/BankSoal';
+import LihatKuisPage from './pages/b6/LihatKuis';
 import BuatKuisPage from './pages/b6/BuatKuis';
 import ImportSoalExcelPage from './pages/b6/ImportSoalExcel';
 import AmbilDariBankSoalPage from './pages/b6/AmbilDariBankSoal';
@@ -62,8 +64,9 @@ function RootRedirect() {
 export default function App() {
   return (
     <BrowserRouter>
-      <AuthProvider>
-        <Routes>
+      <FeedbackProvider>
+        <AuthProvider>
+          <Routes>
           <Route path="/login" element={<LoginPage />} />
           <Route path="/login/:audience" element={<LoginPage />} />
           <Route path="/lupa-kata-sandi/:audience" element={<LoginPage />} />
@@ -72,6 +75,7 @@ export default function App() {
             <Route index element={<Navigate to="/b6/bank-soal" replace />} />
             <Route path="beranda" element={<GuruPlaceholder title="Beranda Guru" />} />
             <Route path="bank-soal" element={<BankSoalPage />} />
+            <Route path="lihat-kuis" element={<LihatKuisPage />} />
             <Route path="bank-soal/edit-soal" element={<EditSoalPage />} />
             <Route path="bank-soal/lihat-soal" element={<LihatSoalPage />} />
             <Route path="buat-soal" element={<BuatSoal />} />
@@ -120,8 +124,9 @@ export default function App() {
           <Route path="/guru/*" element={<Navigate to="/b6/bank-soal" replace />} />
           <Route path="/" element={<RootRedirect />} />
           <Route path="*" element={<RootRedirect />} />
-        </Routes>
-      </AuthProvider>
+          </Routes>
+        </AuthProvider>
+      </FeedbackProvider>
     </BrowserRouter>
   );
 }

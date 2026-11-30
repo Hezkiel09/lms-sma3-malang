@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import {
   ChevronRight,
   Download,
@@ -11,8 +11,11 @@ import {
   X,
 } from 'lucide-react';
 import { b6ApiFetch } from './b6-api';
+import { useFeedback } from '../../components/ui/feedback';
 
 export default function RekapHasilPage() {
+  const location = useLocation();
+  const showFeedback = useFeedback();
   // Filters & Search
   const [selectedAsesmen, setSelectedAsesmen] = useState('');
   const [selectedJenis, setSelectedJenis] = useState('Ulangan Harian');
@@ -51,7 +54,11 @@ export default function RekapHasilPage() {
         const quizList = Array.isArray(quizData) ? quizData : [];
         setQuizzes(quizList);
         setClasses(Array.isArray(classData) ? classData : []);
-        if (quizList.length > 0) setSelectedAsesmen(String(quizList[0].id));
+        if (quizList.length > 0) {
+          const requestedQuizId = String(location.state?.quizId || '');
+          const requestedQuizExists = quizList.some((quiz) => String(quiz.id) === requestedQuizId);
+          setSelectedAsesmen(requestedQuizExists ? requestedQuizId : String(quizList[0].id));
+        }
       })
       .catch((error) => {
         if (active) setErrorMessage(error.message);
@@ -63,7 +70,7 @@ export default function RekapHasilPage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [location.state]);
 
   useEffect(() => {
     if (!selectedAsesmen) {
@@ -197,7 +204,7 @@ export default function RekapHasilPage() {
   const quizStatus = selectedQuiz?.status || '—';
 
   const handleExport = () => {
-    alert('Rekap hasil berhasil diekspor dalam format Excel (.xlsx)!');
+    showFeedback('Rekap hasil berhasil diekspor dalam format Excel (.xlsx)!', 'success');
   };
 
   const handleAutoGrade = async (attemptId) => {
