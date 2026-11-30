@@ -16,13 +16,53 @@ export const getStudentIdForUser = async (userId) => {
   return profile.id;
 };
 
+const attachQuizMetadataToAttempts = async (attempts) => {
+  if (!attempts?.length) return [];
+
+  const quizIds = [...new Set(attempts.map((attempt) => attempt.quiz_id).filter(Boolean))];
+  if (!quizIds.length) return attempts;
+
+  const { data: quizzes, error: quizError } = await supabase
+    .schema('b6')
+    .from('quizzes')
+    .select('id, title, description, subject_id, class_id, duration_minutes, passing_grade, status, start_at, end_at, quiz_questions(count)')
+    .in('id', quizIds);
+  if (quizError) throw quizError;
+
+  const subjectIds = [...new Set((quizzes || []).map((quiz) => quiz.subject_id).filter(Boolean))];
+  let subjectById = new Map();
+  if (subjectIds.length) {
+    const { data: subjects, error: subjectError } = await supabase
+      .schema('master')
+      .from('subjects')
+      .select('id, name')
+      .in('id', subjectIds);
+    if (subjectError) throw subjectError;
+    subjectById = new Map((subjects || []).map((subject) => [String(subject.id), subject.name]));
+  }
+
+  const quizById = new Map((quizzes || []).map(({ quiz_questions: questionCounts, ...quiz }) => [
+    String(quiz.id),
+    {
+      ...quiz,
+      subject_name: subjectById.get(String(quiz.subject_id)) || null,
+      question_count: Number(questionCounts?.[0]?.count || 0),
+    },
+  ]));
+
+  return attempts.map((attempt) => ({
+    ...attempt,
+    quiz: quizById.get(String(attempt.quiz_id)) || null,
+  }));
+};
+
 export const getAllAttempts = async ({ studentId, quizId }) => {
   let query = supabase.schema('b6').from('quiz_attempts').select('*')
     .eq('student_id', studentId).order('started_at', { ascending: false });
   if (quizId) query = query.eq('quiz_id', quizId);
   const { data, error } = await query;
   if (error) throw error;
-  return data;
+  return attachQuizMetadataToAttempts(data || []);
 };
 
 export const getAttemptById = async (id, studentId) => {
@@ -30,7 +70,8 @@ export const getAttemptById = async (id, studentId) => {
     .select('*').eq('id', id).eq('student_id', studentId).maybeSingle();
   if (error) throw error;
   if (!data) throw new AttemptError(404, 'Percobaan kuis tidak ditemukan.');
-  return data;
+  const [enriched] = await attachQuizMetadataToAttempts([data]);
+  return enriched;
 };
 
 export const createAttempt = async ({ quizId, studentId }) => {
@@ -62,6 +103,21 @@ export const createAttempt = async ({ quizId, studentId }) => {
     .maybeSingle();
   if (courseError) throw courseError;
   if (!course) throw new AttemptError(403, 'Mata pelajaran kuis tidak terdaftar untuk kelas siswa.');
+
+  const { data: existingAttempts, error: existingError } = await supabase.schema('b6').from('quiz_attempts')
+    .select('*')
+    .eq('quiz_id', quizId)
+    .eq('student_id', studentId)
+    .order('started_at', { ascending: false });
+  if (existingError) throw existingError;
+
+  const activeAttempt = (existingAttempts || []).find((item) => item.status === 'SEDANG_MENGERJAKAN');
+  if (activeAttempt) return activeAttempt;
+
+  const finishedAttempt = (existingAttempts || []).find((item) => item.status === 'SELESAI');
+  if (finishedAttempt) {
+    throw new AttemptError(409, 'Kuis ini sudah diselesaikan sebelumnya.');
+  }
 
   const { data, error } = await supabase.schema('b6').from('quiz_attempts')
     .insert({ quiz_id: quizId, student_id: studentId, status: 'SEDANG_MENGERJAKAN', grading_status: 'BELUM_MULAI' })

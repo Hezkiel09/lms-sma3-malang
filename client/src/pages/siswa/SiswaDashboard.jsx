@@ -44,6 +44,10 @@ export default function SiswaDashboard() {
   attempts.forEach((attempt) => {
     if (!attemptByQuiz.has(String(attempt.quiz_id))) attemptByQuiz.set(String(attempt.quiz_id), attempt);
   });
+  const subjectNameById = new Map(
+    courses.filter((course) => course.subject_id).map((course) => [String(course.subject_id), course.subjects?.name || 'Mata Pelajaran']),
+  );
+  const latestFinishedAttempt = attempts.find((attempt) => attempt.status === 'SELESAI') || null;
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
@@ -68,16 +72,31 @@ export default function SiswaDashboard() {
       </section>
 
       <section id="asesmen" className="rounded-2xl border border-slate-100 bg-white p-6 shadow-xs">
-        <div className="mb-5"><h2 className="text-lg font-bold text-slate-800">Kuis & Asesmen</h2><p className="mt-1 text-sm text-slate-500">Pilih kuis untuk mulai atau lanjutkan pengerjaan.</p></div>
+        <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="text-lg font-bold text-slate-800">Kuis & Asesmen</h2>
+            <p className="mt-1 text-sm text-slate-500">Pilih kuis untuk mulai atau lanjutkan pengerjaan.</p>
+          </div>
+          {latestFinishedAttempt && (
+            <button
+              type="button"
+              onClick={() => navigate(`/siswa/hasil-akhir?attemptId=${encodeURIComponent(latestFinishedAttempt.id)}`)}
+              className="self-start rounded-xl border border-[#008994]/30 bg-[#e6f7f8] px-4 py-2 text-xs font-semibold text-[#005b64] hover:bg-[#d5f0f2] transition-colors sm:self-auto"
+            >
+              Rekap Nilai Terakhir
+            </button>
+          )}
+        </div>
         {loading ? <div className="flex items-center gap-2 py-8 text-sm text-slate-500"><Loader2 className="h-5 w-5 animate-spin" />Memuat daftar kuis...</div>
         : error ? <div role="alert" className="rounded-xl bg-red-50 p-4 text-sm text-red-700">{error}</div>
             : quizzes.length === 0 ? <p className="rounded-xl border border-dashed border-slate-200 p-6 text-center text-sm text-slate-500">{profile.class_id ? 'Belum ada kuis yang tersedia untuk kelas ini.' : 'Data kelas akun siswa belum tersedia. Hubungi administrator untuk melengkapi profil kelas.'}</p>
               : <div className="grid gap-4 md:grid-cols-2">{quizzes.map((quiz) => {
                 const attempt = attemptByQuiz.get(String(quiz.id));
                 const isFinished = attempt?.status === 'SELESAI';
+                const subjectName = subjectNameById.get(String(quiz.subject_id));
                 return <article key={quiz.id} className="rounded-xl border border-slate-200 p-5">
-                  <div className="flex items-start justify-between gap-3"><div><h3 className="font-bold text-slate-800">{quiz.title}</h3><p className="mt-1 text-sm text-slate-500">{quiz.description || 'Asesmen'}</p></div><span className="shrink-0 rounded-full bg-cyan-50 px-3 py-1 text-xs font-semibold text-cyan-800">{quiz.status || '—'}</span></div>
-                  <p className="mt-3 text-xs text-slate-500">Durasi: {quiz.duration_minutes || '—'} menit</p>
+                  <div className="flex items-start justify-between gap-3"><div><h3 className="font-bold text-slate-800">{quiz.title}</h3><p className="mt-1 text-sm text-slate-500">{quiz.description || 'Asesmen'}</p></div><span className="shrink-0 rounded-full bg-cyan-50 px-3 py-1 text-xs font-semibold text-cyan-800">{subjectName || quiz.status || '—'}</span></div>
+                  <p className="mt-3 text-xs text-slate-500">Durasi: {quiz.duration_minutes || '—'} menit{isFinished && attempt?.total_score != null ? ` · Nilai: ${attempt.total_score}` : ''}</p>
                   <button type="button" onClick={() => navigate(isFinished
                     ? `/siswa/hasil-akhir?attemptId=${encodeURIComponent(attempt.id)}`
                     : `/siswa/mengerjakan-kuis?quizId=${encodeURIComponent(quiz.id)}`)} className="mt-4 w-full rounded-xl bg-[#004d57] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#003c44]">

@@ -3,13 +3,13 @@ import * as quizQuestionService from '../services/quiz-question-service.js';
 export const getQuestionsByQuizId = async (req, res) => {
   try {
     const { quizId } = req.params;
-    const data = await quizQuestionService.getQuestionsByQuizId(quizId);
+    const data = await quizQuestionService.getQuestionsByQuizId(quizId, req.user);
     return res.status(200).json({ success: true, data });
   } catch (error) {
-    return res.status(500).json({
+    return res.status(error.status || 500).json({
       success: false,
-      message: 'Gagal mengambil daftar soal kuis',
-      error: error.message,
+      message: error.status ? error.message : 'Gagal mengambil daftar soal kuis',
+      error: error.status ? undefined : error.message,
     });
   }
 };
