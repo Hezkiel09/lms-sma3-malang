@@ -5,6 +5,7 @@ import "./LihatSoal.css";
 import { BookOpen, Eye } from "lucide-react";
 import { b6ApiFetch } from "./b6-api";
 import { getQuestionTypeLabel } from "./b6-utils";
+import { useFeedback } from "../../components/ui/feedback";
 
 function toQuestionDetails(question, bank = {}, className) {
   const options = question.pilihan || question.question_options || question.options || [];
@@ -56,6 +57,7 @@ function getBankClassName(bank, classId, fallback) {
 export default function LihatSoal() {
   const navigate = useNavigate();
   const location = useLocation();
+  const showFeedback = useFeedback();
   const bankId = location.state?.bankId || new URLSearchParams(location.search).get("bankId");
   const questionId = location.state?.questionId || new URLSearchParams(location.search).get("questionId");
   const returnKelas = location.state?.returnKelas;
@@ -69,6 +71,7 @@ export default function LihatSoal() {
   const [loadError, setLoadError] = useState("");
   const [isLoading, setIsLoading] = useState(Boolean(bankId && questionId && !initialQuestion));
   const [showDelete, setShowDelete] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const navigateToBankStep = (step, replace = false) => {
     navigate("/b6/bank-soal", {
@@ -120,9 +123,26 @@ export default function LihatSoal() {
     };
   }, [bankId, questionId, location.state?.className, location.state?.classId]);
 
-  const handleDelete = () => {
-    setShowDelete(false);
-    navigate("/bank-soal");
+  const handleDelete = async () => {
+    if (!bankId || !questionId || isDeleting) {
+      showFeedback("Bank soal atau soal yang akan dihapus tidak ditemukan.", "error");
+      return;
+    }
+
+    setIsDeleting(true);
+    try {
+      await b6ApiFetch(
+        `/banks/${encodeURIComponent(bankId)}/questions/${encodeURIComponent(questionId)}`,
+        { method: "DELETE" },
+      );
+      setShowDelete(false);
+      showFeedback("Soal berhasil dihapus.", "success");
+      handleBack();
+    } catch (error) {
+      showFeedback(error.message, "error");
+    } finally {
+      setIsDeleting(false);
+    }
   };
 
   const handleEdit = () => {
@@ -143,7 +163,13 @@ export default function LihatSoal() {
   };
 
   const handleBack = () => {
-    navigateToBankStep(3, true);
+    if (returnKelas && returnMapel) {
+      navigateToBankStep(3, true);
+    } else if (location.key !== "default") {
+      navigate(-1);
+    } else {
+      navigate("/b6/bank-soal", { replace: true });
+    }
   };
 
   return (
@@ -390,7 +416,9 @@ export default function LihatSoal() {
         {showDelete && (
           <div
             className="delete-overlay"
-            onClick={() => setShowDelete(false)}
+            onClick={() => {
+              if (!isDeleting) setShowDelete(false);
+            }}
           >
             <div
               className="delete-modal"
@@ -411,6 +439,8 @@ export default function LihatSoal() {
               <div className="delete-actions">
 
                 <button
+                  type="button"
+                  disabled={isDeleting}
                   className="delete-cancel"
                   onClick={() => setShowDelete(false)}
                 >
@@ -418,10 +448,12 @@ export default function LihatSoal() {
                 </button>
 
                 <button
+                  type="button"
+                  disabled={isDeleting}
                   className="delete-confirm"
                   onClick={handleDelete}
                 >
-                  Ya, Hapus
+                  {isDeleting ? "Menghapus..." : "Ya, Hapus"}
                 </button>
 
               </div>

@@ -4,7 +4,6 @@ import {
   Upload,
   Clock,
   FileText,
-  CheckCircle2,
   Info,
 } from 'lucide-react';
 import { b6ApiFetch } from './b6-api';
@@ -56,12 +55,6 @@ export default function BuatKuisPage() {
     materi: location.state?.materi || null,
     returnKelas: location.state?.returnKelas || null,
   }));
-  const [notice, setNotice] = useState(() => (
-    location.state?.addedFromBank
-      ? `${location.state.addedQuestionCount || 0} soal berhasil ditambahkan dari Bank Soal.`
-      : ''
-  ));
-
   // Form details
   const [formData, setFormData] = useState({
     judul: '',
@@ -76,6 +69,18 @@ export default function BuatKuisPage() {
   useEffect(() => {
     if (!location.state) return;
 
+    if (location.state.addedFromImport) {
+      showFeedback(
+        `${location.state.addedQuestionCount || 0} soal hasil impor berhasil ditambahkan ke kuis.`,
+        'success',
+      );
+    } else if (location.state.addedFromBank) {
+      showFeedback(
+        `${location.state.addedQuestionCount || 0} soal berhasil ditambahkan dari Bank Soal.`,
+        'success',
+      );
+    }
+
     if (location.state.startNewQuiz) {
       sessionStorage.removeItem('b6.currentQuizId');
     } else if (location.state.quizId) {
@@ -87,7 +92,7 @@ export default function BuatKuisPage() {
     }
 
     navigate(location.pathname, { replace: true, state: null });
-  }, [location.key, location.pathname, location.state, navigate]);
+  }, [location.key, location.pathname, location.state, navigate, showFeedback]);
 
   useEffect(() => {
     if (!quizId) return undefined;
@@ -194,9 +199,9 @@ export default function BuatKuisPage() {
   const handleSaveDraft = async () => {
     try {
       const savedQuiz = await saveDraft();
-      setNotice(savedQuiz.status === 'PUBLISHED'
+      showFeedback(savedQuiz.status === 'PUBLISHED'
         ? 'Perubahan kuis berhasil disimpan.'
-        : 'Draft kuis berhasil disimpan.');
+        : 'Draft kuis berhasil disimpan.', 'success');
     } catch (error) {
       showFeedback(error.message, 'error');
     }
@@ -221,9 +226,9 @@ export default function BuatKuisPage() {
         mulai: toDateTimeInputValue(publishedQuiz.start_at),
         selesai: toDateTimeInputValue(publishedQuiz.end_at),
       }));
-      setNotice(Date.parse(publishedQuiz.start_at) > Date.now()
+      showFeedback(Date.parse(publishedQuiz.start_at) > Date.now()
         ? 'Kuis berhasil dijadwalkan.'
-        : 'Kuis berhasil dipublikasikan.');
+        : 'Kuis berhasil dipublikasikan.', 'success');
     } catch (error) {
       showFeedback(error.message, 'error');
     } finally {
@@ -239,6 +244,9 @@ export default function BuatKuisPage() {
           quizId: savedQuiz.id,
           bankId: quizContext.bankId,
           returnKelas: quizContext.returnKelas,
+          ...(path === '/b6/buat-kuis/import'
+            ? { from: 'buat-kuis', quizContext }
+            : {}),
         },
       });
     } catch (error) {
@@ -278,14 +286,6 @@ export default function BuatKuisPage() {
           >
             Kembali ke Bank Soal
           </button>
-        </div>
-      )}
-
-      {/* 2. Success Alert Banner (Hanya muncul jika soal ditambahkan - Gambar 4) */}
-      {notice && (
-        <div className="flex items-center gap-2.5 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 text-xs sm:text-sm font-semibold text-emerald-800">
-          <CheckCircle2 className="h-5 w-5 text-emerald-600 flex-shrink-0" />
-          <span>{notice}</span>
         </div>
       )}
 

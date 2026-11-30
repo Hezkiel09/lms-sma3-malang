@@ -12,18 +12,18 @@ import {
   ChevronDown,
   ChevronRight,
   X,
-  CheckCircle2,
-  AlertCircle,
   FileSpreadsheet,
   Info,
 } from 'lucide-react';
 import { b6ApiFetch } from './b6-api';
 import { getClassLabel, getClassLevel, toQuestionViewModel } from './b6-utils';
+import { useFeedback } from '../../components/ui/feedback';
 
 export default function BankSoalPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const { isTeacher } = useAuth();
+  const showFeedback = useFeedback();
 
   // Navigation State:
   // step 1 = Pilih Kelas | step 2 = Pilih Mapel | step 3 = Lihat Soal | step 4 = Tambah/Impor Soal
@@ -115,7 +115,8 @@ export default function BankSoalPage() {
   const [selectedJenisSoal, setSelectedJenisSoal] = useState('Semua jenis');
   const [selectedWaktu, setSelectedWaktu] = useState('Semua waktu');
   const [showAddModal, setShowAddModal] = useState(false);
-  const [showImportModal, setShowImportModal] = useState(false);
+  const [questionToDelete, setQuestionToDelete] = useState(null);
+  const [isDeletingQuestion, setIsDeletingQuestion] = useState(false);
   const [newQuestion, setNewQuestion] = useState({
     pertanyaan: '',
     tipe: 'Pilihan Ganda',
@@ -126,22 +127,14 @@ export default function BankSoalPage() {
     kunci: 'A',
   });
 
-  // Modal detail view
-  // Notification toast
-  const [toast, setToast] = useState(null);
-  const toastTimeoutRef = useRef(null);
-  const showToast = (message, type = 'success') => {
-    if (toastTimeoutRef.current) window.clearTimeout(toastTimeoutRef.current);
-    setToast({ message, type });
-    toastTimeoutRef.current = window.setTimeout(
-      () => setToast(null),
-      type === 'success' ? 3500 : 6000,
-    );
-  };
-
-  useEffect(() => () => {
-    if (toastTimeoutRef.current) window.clearTimeout(toastTimeoutRef.current);
-  }, []);
+  useEffect(() => {
+    if (!location.state?.importSuccess) return;
+    showFeedback(location.state.importSuccess, 'success');
+    navigate(location.pathname, {
+      replace: true,
+      state: { ...location.state, importSuccess: null },
+    });
+  }, [location.pathname, location.state, navigate, showFeedback]);
 
   useEffect(() => {
     let active = true;
@@ -188,21 +181,18 @@ export default function BankSoalPage() {
           setMasterClasses(Array.isArray(classResult.value) ? classResult.value : []);
         } else {
           setMasterClasses([]);
-          showToast(
-            `Data kelas master gagal dimuat. ${classResult.reason.message}`,
-            'error',
-          );
+          showFeedback(`Data kelas gagal dimuat. ${classResult.reason.message}`, 'error');
         }
 
         if (courseResult.status === 'fulfilled') {
           setMasterCourses(courseList);
         } else {
           setMasterCourses([]);
-          showToast(`Data Course gagal dimuat. ${courseResult.reason.message}`, 'error');
+          showFeedback(`Data Course gagal dimuat. ${courseResult.reason.message}`, 'error');
         }
 
         if (subjectResult.status === 'rejected') {
-          showToast(
+          showFeedback(
             `Data mata pelajaran master gagal dimuat. ${subjectResult.reason.message}`,
             'error',
           );
@@ -221,7 +211,7 @@ export default function BankSoalPage() {
             ),
           );
         } else {
-          showToast(importResult.reason.message, 'error');
+          showFeedback(importResult.reason.message, 'error');
         }
 
         const questionEntries = await Promise.all(
@@ -293,7 +283,7 @@ export default function BankSoalPage() {
           }
         }
       } catch (error) {
-        if (active) showToast(error.message, 'error');
+        if (active) showFeedback(error.message, 'error');
       } finally {
         if (active) setIsLoading(false);
       }
@@ -303,7 +293,7 @@ export default function BankSoalPage() {
     return () => {
       active = false;
     };
-  }, [isTeacher, navigate]);
+  }, [isTeacher, navigate, showFeedback]);
 
   const kelasList = useMemo(() => {
     const grouped = new Map();
@@ -424,7 +414,7 @@ export default function BankSoalPage() {
 
     const course = mapel.course;
     if (!course?.id || !course.subject_id) {
-      showToast('Data Course tidak lengkap untuk menyiapkan bank soal.', 'error');
+      showFeedback('Data Course tidak lengkap untuk menyiapkan bank soal.', 'error');
       return;
     }
 
@@ -466,7 +456,7 @@ export default function BankSoalPage() {
         materi: bank.topic_name || bank.name || mapel.materi,
       });
     } catch (error) {
-      showToast(error.message, 'error');
+      showFeedback(error.message, 'error');
     } finally {
       setProvisioningCourseId('');
     }
@@ -479,7 +469,7 @@ export default function BankSoalPage() {
   const handleViewQuizzes = (mapel) => {
     const course = mapel?.course;
     if (!selectedKelas?.classId || !mapel?.subjectId || !course?.teacher_id) {
-      showToast('Data kelas, mata pelajaran, atau guru pengampu belum lengkap.', 'error');
+      showFeedback('Data kelas, mata pelajaran, atau guru pengampu belum lengkap.', 'error');
       return;
     }
 
@@ -502,7 +492,7 @@ export default function BankSoalPage() {
 
   const handleOpenQuestionForm = (initialType) => {
     if (!selectedKelas || !selectedMapel?.bankId) {
-      showToast('Pilih kelas dan mata pelajaran terlebih dahulu.', 'error');
+      showFeedback('Pilih kelas dan mata pelajaran terlebih dahulu.', 'error');
       return;
     }
 
@@ -521,20 +511,29 @@ export default function BankSoalPage() {
   };
 
   // Handler Hapus Soal
-  const handleDeleteQuestion = async (id) => {
-    if (window.confirm('Apakah Anda yakin ingin menghapus soal ini?')) {
-      try {
-        await b6ApiFetch(`/banks/${encodeURIComponent(selectedMapel.bankId)}/questions/${encodeURIComponent(id)}`, {
-          method: 'DELETE',
-        });
-        setQuestionsByBank((prev) => ({
-          ...prev,
-          [selectedMapel.bankId]: prev[selectedMapel.bankId].filter((question) => question.id !== id),
-        }));
-        showToast('Soal berhasil dihapus.');
-      } catch (error) {
-        showToast(error.message, 'error');
-      }
+  const handleDeleteQuestion = (question) => {
+    setQuestionToDelete(question);
+  };
+
+  const confirmDeleteQuestion = async () => {
+    if (!questionToDelete || !selectedMapel?.bankId || isDeletingQuestion) return;
+    setIsDeletingQuestion(true);
+    try {
+      await b6ApiFetch(`/banks/${encodeURIComponent(selectedMapel.bankId)}/questions/${encodeURIComponent(questionToDelete.id)}`, {
+        method: 'DELETE',
+      });
+      setQuestionsByBank((prev) => ({
+        ...prev,
+        [selectedMapel.bankId]: prev[selectedMapel.bankId].filter(
+          (question) => String(question.id) !== String(questionToDelete.id),
+        ),
+      }));
+      setQuestionToDelete(null);
+      showFeedback('Soal berhasil dihapus.', 'success');
+    } catch (error) {
+      showFeedback(error.message, 'error');
+    } finally {
+      setIsDeletingQuestion(false);
     }
   };
 
@@ -542,12 +541,12 @@ export default function BankSoalPage() {
   const handleCreateQuestionSubmit = async (e) => {
     e.preventDefault();
     if (!newQuestion.pertanyaan.trim()) {
-      showToast('Pertanyaan wajib diisi!', 'error');
+      showFeedback('Pertanyaan wajib diisi!', 'error');
       return;
     }
 
     if (!selectedMapel?.bankId) {
-      showToast('Pilih bank soal terlebih dahulu.', 'error');
+      showFeedback('Pilih bank soal terlebih dahulu.', 'error');
       return;
     }
 
@@ -563,7 +562,7 @@ export default function BankSoalPage() {
         ];
 
     if (options.some((option) => !option.option_text)) {
-      showToast('Lengkapi semua pilihan jawaban sebelum menyimpan.', 'error');
+      showFeedback('Lengkapi semua pilihan jawaban sebelum menyimpan.', 'error');
       return;
     }
 
@@ -600,9 +599,9 @@ export default function BankSoalPage() {
         pilihanD: '',
         kunci: 'A',
       });
-      showToast(editingQuestionId ? 'Soal berhasil diperbarui.' : 'Soal baru berhasil ditambahkan!');
+      showFeedback(editingQuestionId ? 'Soal berhasil diperbarui.' : 'Soal baru berhasil ditambahkan!', 'success');
     } catch (error) {
-      showToast(error.message, 'error');
+      showFeedback(error.message, 'error');
     } finally {
       setIsSavingQuestion(false);
     }
@@ -650,22 +649,6 @@ export default function BankSoalPage() {
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto pb-12">
-      {/* Toast Notification */}
-      {toast && (
-        <div
-          className={`fixed bottom-6 right-6 z-50 flex items-center gap-3 rounded-2xl px-5 py-3.5 shadow-lg text-sm font-semibold transition-all ${
-            toast.type === 'success' ? 'bg-[#004d57] text-white' : 'bg-red-600 text-white'
-          }`}
-        >
-          {toast.type === 'success' ? (
-            <CheckCircle2 className="h-5 w-5 text-cyan-300" />
-          ) : (
-            <AlertCircle className="h-5 w-5 text-red-200" />
-          )}
-          <span>{toast.message}</span>
-        </div>
-      )}
-
       {/* BREADCRUMBS & HEADER STEP 1 */}
       {currentStep === 1 && (
         <>
@@ -1207,7 +1190,7 @@ export default function BankSoalPage() {
                           Edit
                         </button>
                         <button
-                          onClick={() => handleDeleteQuestion(q.id)}
+                          onClick={() => handleDeleteQuestion(q)}
                           className="rounded-xl border border-red-200 bg-red-50/50 px-3.5 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-100/50 transition-colors"
                         >
                           Hapus
@@ -1286,10 +1269,27 @@ export default function BankSoalPage() {
                 <div className="pt-2">
                   <button
                     type="button"
-                    onClick={() => setShowImportModal(true)}
+                    onClick={() => {
+                      if (!selectedMapel?.bankId) {
+                        showFeedback('Pilih bank soal terlebih dahulu untuk mengimpor.', 'error');
+                        return;
+                      }
+                      navigate('/b6/buat-kuis/import', {
+                        state: {
+                          from: 'bank-soal',
+                          bankId: selectedMapel.bankId,
+                          kelas: selectedKelas?.romawi,
+                          mapel: selectedMapel.nama,
+                          materi: selectedMapel.materi,
+                          returnKelas: selectedKelas,
+                          returnMapel: selectedMapel,
+                          hasReachedStepFour: maxUnlockedStep >= 4,
+                        },
+                      });
+                    }}
                     className="w-full rounded-xl bg-[#004d57] py-2.5 text-xs sm:text-sm font-semibold text-white hover:bg-[#003c44] shadow-xs transition-colors"
                   >
-                    Buka Dialog Impor Excel
+                    Buka Form Import Excel
                   </button>
                 </div>
               </div>
@@ -1429,76 +1429,47 @@ export default function BankSoalPage() {
         </div>
       )}
 
-      {/* MODAL 2: IMPOR SOAL EXCEL */}
-      {showImportModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl border border-slate-100 space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h3 className="text-base font-bold text-slate-800">Impor Soal dari Excel</h3>
-              <button
-                onClick={() => setShowImportModal(false)}
-                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100"
-              >
-                <X className="h-5 w-5" />
-              </button>
+      {questionToDelete && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/40 p-5"
+          onClick={(event) => {
+            if (event.target === event.currentTarget && !isDeletingQuestion) {
+              setQuestionToDelete(null);
+            }
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-question-title"
+            className="w-full max-w-[420px] rounded-2xl bg-white p-7 text-center shadow-xl"
+          >
+            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-red-50 text-2xl text-red-600">
+              !
             </div>
-
-            <div className="space-y-4">
-              <p className="text-xs text-slate-500 leading-relaxed">
-                Unggah file template Excel (.xlsx atau .xls) yang berisi daftar soal beserta kunci jawabannya.
-              </p>
-
-              <div className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-cyan-300 bg-cyan-50/40 p-6 text-center">
-                <FileSpreadsheet className="h-10 w-10 text-[#00838f] mb-2" />
-                <span className="text-xs font-semibold text-slate-700">Klik untuk pilih file atau seret file ke sini</span>
-                <span className="text-[11px] text-slate-400 mt-1">Format yang didukung: .xlsx, .xls (Maks. 5MB)</span>
-              </div>
-
-              <div className="flex items-center justify-between text-xs pt-1">
-                <span className="text-slate-400">Belum punya formatnya?</span>
-                <button
-                  type="button"
-                  onClick={() => showToast('Template Excel belum tersedia untuk diunduh.', 'error')}
-                  className="font-semibold text-[#005b64] hover:underline"
-                >
-                  Unduh Template Excel
-                </button>
-              </div>
-
-              <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
-                <button
-                  type="button"
-                  onClick={() => setShowImportModal(false)}
-                  className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
-                >
-                  Batal
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (!selectedMapel?.bankId) {
-                      showToast('Pilih bank soal terlebih dahulu untuk mengimpor.', 'error');
-                      return;
-                    }
-                    setShowImportModal(false);
-                    navigate('/b6/buat-kuis/import', {
-                      state: {
-                        from: 'bank-soal',
-                        bankId: selectedMapel.bankId,
-                        kelas: selectedKelas?.romawi,
-                        mapel: selectedMapel.nama,
-                        materi: selectedMapel.materi,
-                        returnKelas: selectedKelas,
-                        returnMapel: selectedMapel,
-                        hasReachedStepFour: maxUnlockedStep >= 4,
-                      },
-                    });
-                  }}
-                  className="rounded-xl bg-[#004d57] px-5 py-2 text-xs font-semibold text-white hover:bg-[#003c44]"
-                >
-                  Mulai Impor
-                </button>
-              </div>
+            <h2 id="delete-question-title" className="mb-3 text-lg font-bold text-slate-800">
+              Hapus Soal?
+            </h2>
+            <p className="mb-6 text-sm leading-relaxed text-slate-500">
+              Apakah Anda yakin ingin menghapus soal ini? Tindakan ini tidak dapat dibatalkan.
+            </p>
+            <div className="flex justify-center gap-3">
+              <button
+                type="button"
+                disabled={isDeletingQuestion}
+                onClick={() => setQuestionToDelete(null)}
+                className="rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-60"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                disabled={isDeletingQuestion}
+                onClick={confirmDeleteQuestion}
+                className="rounded-xl bg-red-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {isDeletingQuestion ? 'Menghapus...' : 'Ya, Hapus'}
+              </button>
             </div>
           </div>
         </div>

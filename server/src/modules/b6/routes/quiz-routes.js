@@ -14,7 +14,7 @@ router.patch('/:id', authenticateUser, requireRole(['teacher']), quizController.
 router.delete('/:id', quizController.deleteQuiz);
 
 // Manajemen Soal di dalam Kuis
-router.post('/:id/questions', quizController.addQuestionsToQuiz);
+router.post('/:id/questions', authenticateUser, requireRole(['teacher']), quizController.addQuestionsToQuiz);
 router.delete('/:id/questions/:questionId', quizController.removeQuestionFromQuiz);
 
 export default router;

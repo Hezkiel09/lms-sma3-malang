@@ -13,8 +13,7 @@ export default function FeedbackProvider({ children }) {
 
   useEffect(() => {
     if (!notice) return undefined;
-    const duration = notice.type === 'success' ? 3500 : 6000;
-    const timeoutId = window.setTimeout(() => setNotice(null), duration);
+    const timeoutId = window.setTimeout(() => setNotice(null), 6000);
     return () => window.clearTimeout(timeoutId);
   }, [notice]);
 

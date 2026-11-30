@@ -7,12 +7,11 @@ import {
   Clock,
   Edit2,
   Calendar,
-  CheckCircle2,
-  AlertCircle,
   X,
   Loader2,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { useFeedback } from '../../components/ui/feedback';
 
 function InfoRow({ icon: Icon, label, value }) {
   return (
@@ -30,6 +29,7 @@ function InfoRow({ icon: Icon, label, value }) {
 
 export default function ProfilPage() {
   const { user, updateProfile, updatePassword } = useAuth();
+  const showFeedback = useFeedback();
 
   // Edit Profil State
   const [showEditProfileModal, setShowEditProfileModal] = useState(false);
@@ -44,14 +44,8 @@ export default function ProfilPage() {
   });
   const [savingPassword, setSavingPassword] = useState(false);
 
-  // Feedback Notification
-  const [feedback, setFeedback] = useState(null);
-
   const showNotification = (type, message) => {
-    setFeedback({ type, message });
-    setTimeout(() => {
-      setFeedback(null);
-    }, 4000);
+    showFeedback(message, type);
   };
 
   const handleOpenEditProfile = () => {
@@ -129,31 +123,6 @@ export default function ProfilPage() {
           Kelola informasi akun dan pengaturan profil administrator SMANTI Connect.
         </p>
       </div>
-
-      {/* Floating Notification */}
-      {feedback && (
-        <div
-          className={`flex items-center gap-3 rounded-2xl p-4 text-xs sm:text-sm font-semibold transition-all ${
-            feedback.type === 'success'
-              ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-              : 'bg-red-50 text-red-800 border border-red-200'
-          }`}
-        >
-          {feedback.type === 'success' ? (
-            <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0" />
-          ) : (
-            <AlertCircle className="h-5 w-5 text-red-600 shrink-0" />
-          )}
-          <span className="flex-1">{feedback.message}</span>
-          <button
-            type="button"
-            onClick={() => setFeedback(null)}
-            className="text-slate-400 hover:text-slate-600"
-          >
-            <X size={16} />
-          </button>
-        </div>
-      )}
 
       {/* Two-column layout */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">

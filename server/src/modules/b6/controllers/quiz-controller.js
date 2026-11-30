@@ -456,14 +456,50 @@ const addQuestionsToQuiz = async (req, res) => {
             });
         }
 
-        const essayPointsError = await validateEssayQuizPoints(questions);
+        const teacherId = await getTeacherIdForUser(req.user.id);
+        const { data: quiz, error: quizReadError } = await supabase.schema('b6').from('quizzes')
+            .select('id').eq('id', id).eq('teacher_id', teacherId).maybeSingle();
+        if (quizReadError) throw quizReadError;
+        if (!quiz) throw quizError(404, 'Kuis tidak ditemukan.');
+
+        const uniqueQuestions = [...new Map(
+            questions.filter((question) => question?.question_id)
+                .map((question) => [String(question.question_id), question]),
+        ).values()];
+        if (!uniqueQuestions.length) {
+            return res.status(400).json({
+                success: false,
+                message: 'Daftar soal tidak berisi ID soal yang valid.'
+            });
+        }
+
+        const essayPointsError = await validateEssayQuizPoints(uniqueQuestions);
         if (essayPointsError) return res.status(400).json({ success: false, message: essayPointsError });
 
-        const formattedQuestions = questions.map((q, index) => ({
+        const { data: existingQuestions, error: existingQuestionsError } = await supabase
+            .schema('b6').from('quiz_questions').select('question_id, question_order').eq('quiz_id', id);
+        if (existingQuestionsError) throw existingQuestionsError;
+        const existingQuestionIds = new Set((existingQuestions || [])
+            .map((question) => String(question.question_id)));
+        const newQuestions = uniqueQuestions.filter(
+            (question) => !existingQuestionIds.has(String(question.question_id)),
+        );
+        if (!newQuestions.length) {
+            return res.status(200).json({
+                success: true,
+                message: 'Semua soal sudah ada di kuis.',
+                data: [],
+            });
+        }
+        const nextOrder = (existingQuestions || []).reduce(
+            (maximum, question) => Math.max(maximum, Number(question.question_order) || 0),
+            0,
+        );
+        const formattedQuestions = newQuestions.map((q, index) => ({
             quiz_id: id,
             question_id: q.question_id,
-            points: q.points || 1.0,
-            question_order: q.question_order || (index + 1)
+            points: q.points ?? 1.0,
+            question_order: q.question_order || (nextOrder + index + 1)
         }));
 
         const { data, error } = await supabase
@@ -480,11 +516,7 @@ const addQuestionsToQuiz = async (req, res) => {
             data: data
         });
     } catch (error) {
-        return res.status(500).json({
-            success: false,
-            message: 'Gagal menambahkan soal ke kuis',
-            error: error.message
-        });
+        return respondQuizError(res, error, 'Gagal menambahkan soal ke kuis');
     }
 };
 

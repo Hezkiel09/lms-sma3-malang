@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import {
   Upload,
@@ -6,12 +6,26 @@ import {
   FileSpreadsheet,
 } from 'lucide-react';
 import { apiFetch } from '../../lib/api';
+import { b6ApiFetch } from './b6-api';
+import { getClassLabel, getClassLevel } from './b6-utils';
+import { useFeedback } from '../../components/ui/feedback';
+
+const getImportTypeLabel = (type) => {
+  if (type === 'BENAR_SALAH') return 'True / False';
+  if (type === 'ESAI') return 'Essay';
+  return 'Pilihan Ganda';
+};
 
 export default function ImportSoalExcelPage() {
   const navigate = useNavigate();
   const location = useLocation();
+  const showFeedback = useFeedback();
 
-  const fromSource = location.state?.from || 'buat-kuis';
+  const fromSource = location.state?.from || 'bank-soal';
+  const quizId = location.state?.quizId || null;
+  const quizContext = location.state?.quizContext || null;
+  const quizClassId = quizContext?.classId;
+  const quizSubjectId = quizContext?.subjectId;
   const customKelas = location.state?.kelas;
   const customMapel = location.state?.mapel;
   const returnKelas = location.state?.returnKelas;
@@ -21,19 +35,94 @@ export default function ImportSoalExcelPage() {
   const [file, setFile] = useState(null);
   const [bankId, setBankId] = useState(location.state?.bankId || '');
   const [banks, setBanks] = useState([]);
-  const [feedback, setFeedback] = useState(null);
+  const [validationResult, setValidationResult] = useState(null);
+  const [validationErrors, setValidationErrors] = useState([]);
+  const [importResult, setImportResult] = useState(null);
+  const [quizAttachmentComplete, setQuizAttachmentComplete] = useState(false);
+  const importInFlightRef = useRef(false);
 
-  const navigateToBankStep = (step) => {
+  const navigateToBankStep = (step, importNotice = null) => {
+    let kelas = returnKelas;
+    let mapel = returnMapel;
+    if ((!kelas || !mapel) && bankId) {
+      const bank = banks.find((item) => String(item.id) === String(bankId));
+      const course = bank?.courses?.[0];
+      if (bank && course?.classes) {
+        kelas = {
+          id: course.class_id,
+          classId: course.class_id,
+          romawi: getClassLevel(course.classes.level || course.classes.name),
+          nama: getClassLabel(course.classes.name),
+          jumlahMapel: 0,
+          materiPreview: '',
+          totalSoal: 0,
+          mapelList: [],
+        };
+        mapel = {
+          id: bank.id,
+          bankId: bank.id,
+          courseId: course.id,
+          course,
+          subjectId: course.subject_id,
+          nama: course.subjects?.name || bank.subject_name || bank.name,
+          materi: bank.topic_name || bank.name || 'Materi belum ditentukan',
+          tipeSoal: 'Lihat jenis soal yang tersedia',
+          totalSoal: 0,
+        };
+      }
+    }
+
+    const restoreState = kelas && mapel
+      ? {
+          restoreStep: step,
+          restoreKelas: kelas,
+          restoreMapel: mapel,
+          hasReachedStepFour: true,
+        }
+      : { refreshBankId: bankId, returnToStep: step };
     navigate('/b6/bank-soal', {
-      state: returnKelas && returnMapel
-        ? {
-            restoreStep: step,
-            restoreKelas: returnKelas,
-            restoreMapel: returnMapel,
-            hasReachedStepFour: location.state?.hasReachedStepFour,
-          }
-        : { refreshBankId: bankId, returnToStep: step },
+      state: { ...restoreState, ...(importNotice ? { importSuccess: importNotice } : {}) },
     });
+  };
+
+  const getImportSuccessMessage = (count) => {
+    const bank = banks.find((item) => String(item.id) === String(bankId));
+    const course = bank?.courses?.[0];
+    const subjectName = returnMapel?.nama || course?.subjects?.name || bank?.subject_name;
+    const className = returnKelas?.romawi || getClassLevel(course?.classes?.level || course?.classes?.name);
+    const bankName = bank?.name || (subjectName && className
+      ? `${subjectName} Kelas ${className}`
+      : subjectName || 'Bank Soal');
+    return `Berhasil mengimpor ${count} soal ke Bank Soal ${bankName}.`;
+  };
+
+  const navigateToQuiz = (count) => {
+    navigate('/b6/buat-kuis', {
+      state: {
+        ...quizContext,
+        quizId,
+        bankId: bankId || quizContext?.bankId,
+        returnKelas,
+        addedFromImport: true,
+        addedQuestionCount: count,
+      },
+    });
+  };
+
+  const attachImportedQuestionsToQuiz = async (result) => {
+    if (!quizId) {
+      throw new Error('ID kuis tidak ditemukan. Simpan draft kuis sebelum mengimpor soal.');
+    }
+    if (!Array.isArray(result?.questions) || !result.questions.length) {
+      throw new Error('Data ID soal hasil impor tidak tersedia untuk ditambahkan ke kuis.');
+    }
+
+    await b6ApiFetch(`/quizzes/${encodeURIComponent(quizId)}/questions`, {
+      method: 'POST',
+      body: JSON.stringify({ questions: result.questions }),
+    });
+    setQuizAttachmentComplete(true);
+    navigateToQuiz(result.total_imported);
   };
 
   useEffect(() => {
@@ -41,52 +130,107 @@ export default function ImportSoalExcelPage() {
     let active = true;
     apiFetch('/banks').then((list) => {
       if (!active) return;
-      const availableBanks = Array.isArray(list) ? list : [];
+      const allBanks = Array.isArray(list) ? list : [];
+      const availableBanks = quizClassId && quizSubjectId
+        ? allBanks.filter((bank) => (bank.courses || []).some((course) => (
+            String(course.class_id) === String(quizClassId)
+              && String(course.subject_id) === String(quizSubjectId)
+          )))
+        : allBanks;
       setBanks(availableBanks);
-      setBankId((current) => current || String(availableBanks[0]?.id || ''));
+      setBankId((current) => (
+        availableBanks.some((bank) => String(bank.id) === String(current))
+          ? current
+          : String(availableBanks[0]?.id || '')
+      ));
     }).catch((error) => {
-      if (active) setFeedback({ type: 'error', message: `Gagal memuat bank soal: ${error.message}` });
+      if (active) showFeedback(`Gagal memuat bank soal: ${error.message}`, 'error');
     });
     return () => { active = false; };
-  }, [fromSource]);
+  }, [fromSource, quizClassId, quizSubjectId, showFeedback]);
 
   const handleDownloadTemplate = () => {
-    const content = 'Pertanyaan,Pilihan A,Pilihan B,Pilihan C,Pilihan D,Kunci,Bobot\n';
-    const url = URL.createObjectURL(new Blob([content], { type: 'text/csv;charset=utf-8' }));
     const anchor = document.createElement('a');
-    anchor.href = url;
-    anchor.download = 'template_soal_excel.csv';
+    anchor.href = `${import.meta.env.BASE_URL}template_import_soal.xlsx`;
+    anchor.download = 'template_import_soal.xlsx';
     anchor.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 0);
   };
 
   const handleFileChange = (selectedFile) => {
     if (!selectedFile) return;
     if (!/\.(xlsx|xls)$/i.test(selectedFile.name)) {
-      setFeedback({ type: 'error', message: 'Pilih file dengan format .xlsx atau .xls.' });
+      showFeedback('Pilih file dengan format .xlsx atau .xls.', 'error');
       return;
     }
     if (selectedFile.size > 5 * 1024 * 1024) {
-      setFeedback({ type: 'error', message: 'Ukuran file maksimal 5 MB.' });
+      showFeedback('Ukuran file maksimal 5 MB.', 'error');
       return;
     }
-    setFeedback(null);
     setFile(selectedFile);
+    setValidationResult(null);
+    setValidationErrors([]);
+    setImportResult(null);
+    setQuizAttachmentComplete(false);
   };
 
   const handleImporSubmit = async () => {
-    if (!file) return setFeedback({ type: 'error', message: 'Pilih file Excel terlebih dahulu.' });
-    if (!bankId) return setFeedback({ type: 'error', message: 'Pilih bank soal tujuan terlebih dahulu.' });
+    if (importInFlightRef.current) return;
+    importInFlightRef.current = true;
     setIsImporting(true);
-    setFeedback(null);
+    setValidationErrors([]);
+    let importConfirmedCount = importResult?.total_imported ?? null;
     try {
+      if (importResult) {
+        if (fromSource === 'buat-kuis' && !quizAttachmentComplete) {
+          await attachImportedQuestionsToQuiz(importResult);
+        } else if (fromSource === 'buat-kuis') {
+          navigateToQuiz(importResult.total_imported);
+        } else {
+          navigateToBankStep(3, getImportSuccessMessage(importResult.total_imported));
+        }
+        return;
+      }
+      if (fromSource === 'buat-kuis' && !quizId) {
+        throw new Error('ID kuis tidak ditemukan. Buka impor dari halaman Buat Kuis setelah draft tersimpan.');
+      }
+      if (!file) throw new Error('Pilih file Excel terlebih dahulu.');
+      if (!bankId) throw new Error('Pilih bank soal tujuan terlebih dahulu.');
+
       const body = new FormData();
       body.append('excel_file', file);
-      const result = await apiFetch(`/banks/${encodeURIComponent(bankId)}/questions/import`, { method: 'POST', body });
-      setFeedback({ type: 'error', message: typeof result === 'string' ? result : 'Server belum mengembalikan hasil validasi atau data soal. Impor belum dikonfirmasi.' });
+      if (!validationResult) {
+        const result = await apiFetch(`/banks/${encodeURIComponent(bankId)}/questions/import?validateOnly=true`, { method: 'POST', body });
+        if (result?.validated !== true || !Array.isArray(result.preview)) {
+          throw new Error('Respons validasi server tidak sesuai format; soal belum diimpor.');
+        }
+        setValidationResult(result);
+        showFeedback(`Validasi berhasil: ${result.total_valid} soal valid dan siap diimpor.`, 'success');
+      } else {
+        const result = await apiFetch(`/banks/${encodeURIComponent(bankId)}/questions/import`, { method: 'POST', body });
+        if (result?.imported !== true || !Number.isInteger(result.total_imported)) {
+          throw new Error('Respons impor server tidak sesuai format. Periksa bank soal sebelum mencoba lagi.');
+        }
+        importConfirmedCount = result.total_imported;
+        setImportResult(result);
+        if (fromSource === 'buat-kuis') {
+          await attachImportedQuestionsToQuiz(result);
+        } else {
+          const successMessage = getImportSuccessMessage(result.total_imported);
+          navigateToBankStep(3, successMessage);
+        }
+      }
     } catch (error) {
-      setFeedback({ type: 'error', message: `Impor belum berhasil: ${error.message}` });
+      setValidationErrors(error.errors || []);
+      showFeedback(
+        importConfirmedCount !== null && fromSource !== 'buat-kuis'
+          ? `Impor berhasil, tetapi halaman daftar soal tidak dapat dibuka. ${error.message}`
+          : importConfirmedCount !== null && fromSource === 'buat-kuis'
+          ? `Soal berhasil disimpan di Bank Soal, tetapi belum ditambahkan ke kuis. ${error.message} Klik tombol lagi untuk mencoba menautkan soal.`
+          : `${validationResult ? 'Impor' : 'Validasi'} belum berhasil: ${error.message}`,
+        importConfirmedCount !== null && fromSource !== 'buat-kuis' ? 'success' : 'error',
+      );
     } finally {
+      importInFlightRef.current = false;
       setIsImporting(false);
     }
   };
@@ -145,13 +289,22 @@ export default function ImportSoalExcelPage() {
       {fromSource === 'buat-kuis' && (
         <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-xs">
           <label htmlFor="import-bank" className="block text-xs font-semibold text-slate-700">Bank Soal tujuan</label>
-          <select id="import-bank" value={bankId} onChange={(event) => setBankId(event.target.value)} className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm">
+          <select id="import-bank" value={bankId} onChange={(event) => {
+            setBankId(event.target.value);
+            setValidationResult(null);
+            setValidationErrors([]);
+            setImportResult(null);
+            setQuizAttachmentComplete(false);
+          }} className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm">
             {!banks.length && <option value="">Belum ada bank soal</option>}
             {banks.map((bank) => <option key={bank.id} value={bank.id}>{bank.name}</option>)}
           </select>
         </div>
       )}
-      {feedback && <div role="alert" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-800">{feedback.message}</div>}
+      {validationErrors.length > 0 && <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
+        <h3 className="font-semibold">Perbaiki data pada baris berikut:</h3>
+        <ul className="mt-2 list-disc space-y-1 pl-5">{validationErrors.map((item, index) => <li key={`${item.row}-${item.field}-${index}`}>Baris {item.row} · {item.field}: {item.message}</li>)}</ul>
+      </div>}
 
       {/* 3. Horizontal Stepper (1 Siapkan berkas -> 2 Validasi soal -> 3 Impor ke kuis) */}
       <div className="flex items-center gap-4 text-xs font-semibold text-slate-400">
@@ -192,7 +345,7 @@ export default function ImportSoalExcelPage() {
             onClick={handleDownloadTemplate}
             className="rounded-xl border border-cyan-200 bg-[#e0f7fa] px-4 py-2 text-xs font-semibold text-[#006064] hover:bg-[#b2ebf2] transition-colors"
           >
-            Unduh Template CSV
+            Unduh Template Excel
           </button>
         </div>
 
@@ -201,16 +354,19 @@ export default function ImportSoalExcelPage() {
           <div className="space-y-3 rounded-xl bg-slate-50/60 p-4 border border-slate-100 text-xs text-slate-600">
             <h4 className="font-bold text-slate-800">Petunjuk Format</h4>
             <ul className="list-disc list-inside space-y-1.5 text-slate-500">
-              <li>Satu baris untuk satu soal pilihan ganda.</li>
-              <li>Isi pilihan A–D dan kunci A, B, C, atau D.</li>
-              <li>Bobot berupa angka lebih dari 0.</li>
+              <li>Pilih tab Pilihan Ganda, Benar Salah, atau Esai sesuai jenis soal yang ingin dibuat.</li>
+              <li>Guru dapat mengisi satu tab saja atau beberapa tab sekaligus.</li>
+              <li>PG wajib memiliki pilihan A–D dan kunci A/B/C/D.</li>
+              <li>True/False memakai kunci TRUE/FALSE; pilihan A–D dikosongkan.</li>
+              <li>Essay memakai Jawaban Acuan opsional; pilihan A–D dikosongkan.</li>
+              <li>Bobot wajib lebih dari 0; bobot Essay maksimal 10.</li>
               <li>Jangan mengubah nama kolom template.</li>
             </ul>
 
             <div className="pt-2 border-t border-slate-200/60">
               <span className="font-bold text-slate-700 block mb-1">Kolom wajib</span>
               <p className="text-slate-500">
-                Pertanyaan, Pilihan A, Pilihan B, Pilihan C, Pilihan D, Kunci, Bobot
+                Pertanyaan, Pilihan A-D, Kunci, Bobot, Tipe Soal, Jawaban Acuan (kolom Tipe Soal otomatis mengikuti tab pada template)
               </p>
             </div>
           </div>
@@ -259,26 +415,26 @@ export default function ImportSoalExcelPage() {
             Hasil Validasi &amp; Pratinjau
           </h2>
           <span className="rounded-md bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
-            Menunggu validasi
+            {importResult ? 'Selesai' : validationResult ? 'Tervalidasi' : 'Menunggu validasi'}
           </span>
         </div>
 
         {/* 4 Mini Stat Badges */}
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
           <div className="rounded-xl border border-slate-100 bg-slate-50/50 p-3.5">
-            <span className="text-2xl font-bold text-[#005b64]">0</span>
+            <span className="text-2xl font-bold text-[#005b64]">{validationResult?.total_valid ?? 0}</span>
             <p className="text-xs text-slate-500 font-medium mt-0.5">Total soal</p>
           </div>
           <div className="rounded-xl border border-slate-100 bg-slate-50/50 p-3.5">
-            <span className="text-2xl font-bold text-[#008994]">0</span>
+            <span className="text-2xl font-bold text-[#008994]">{validationResult?.total_valid ?? 0}</span>
             <p className="text-xs text-slate-500 font-medium mt-0.5">Soal valid</p>
           </div>
           <div className="rounded-xl border border-slate-100 bg-slate-50/50 p-3.5">
-            <span className="text-2xl font-bold text-slate-800">0</span>
+            <span className="text-2xl font-bold text-slate-800">{validationErrors.length}</span>
             <p className="text-xs text-slate-500 font-medium mt-0.5">Perlu perbaikan</p>
           </div>
           <div className="rounded-xl border border-slate-100 bg-slate-50/50 p-3.5">
-            <span className="text-2xl font-bold text-[#005b64]">0</span>
+            <span className="text-2xl font-bold text-[#005b64]">{validationResult?.total_points ?? 0}</span>
             <p className="text-xs text-slate-500 font-medium mt-0.5">Total poin</p>
           </div>
         </div>
@@ -291,20 +447,47 @@ export default function ImportSoalExcelPage() {
                 <th className="py-2.5 px-3 w-12">No.</th>
                 <th className="py-2.5 px-3">Pertanyaan</th>
                 <th className="py-2.5 px-3">Jenis Soal</th>
-                <th className="py-2.5 px-3">Kunci</th>
+                <th className="py-2.5 px-3">Kunci / Acuan</th>
                 <th className="py-2.5 px-3">Bobot</th>
                 <th className="py-2.5 px-3 text-right">Status</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-slate-700">
               {!file && <tr><td colSpan="6" className="py-8 text-center text-slate-400">Pilih file untuk memulai validasi soal.</td></tr>}
-              {file && <tr><td colSpan="6" className="py-8 text-center text-slate-400">File siap dikirim. Pratinjau menunggu dukungan parser di server.</td></tr>}
+              {file && !validationResult && <tr><td colSpan="6" className="py-8 text-center text-slate-400">File siap divalidasi oleh server.</td></tr>}
+              {validationResult?.preview?.map((question) => <tr key={question.row}>
+                <td className="py-2.5 px-3">{question.row}</td>
+                <td className="py-2.5 px-3">
+                  <div>{question.question_text}</div>
+                  {question.question_type === 'PILIHAN_GANDA' && <div className="mt-1 text-[11px] text-slate-500">
+                    {(question.options || []).map((option) => `${option.option_label}. ${option.option_text}`).join(' · ')}
+                  </div>}
+                </td>
+                <td className="py-2.5 px-3">{getImportTypeLabel(question.question_type)}</td>
+                <td className="py-2.5 px-3">{question.question_type === 'ESAI'
+                  ? (question.reference_answer || '—')
+                  : question.question_type === 'BENAR_SALAH'
+                    ? (question.options?.find((option) => option.is_correct)?.option_text || '—')
+                    : (question.options?.find((option) => option.is_correct)?.option_label || '—')}</td>
+                <td className="py-2.5 px-3">{question.default_points}</td>
+                <td className="py-2.5 px-3 text-right text-emerald-700">Valid</td>
+              </tr>)}
+              {validationResult && validationResult.total_valid > validationResult.preview.length && <tr><td colSpan="6" className="py-2 text-center text-slate-400">Pratinjau menampilkan {validationResult.preview.length} dari {validationResult.total_valid} soal valid.</td></tr>}
+              {importResult && <tr><td colSpan="6" className="py-2 text-center font-semibold text-emerald-700">{importResult.total_imported} soal berhasil disimpan.</td></tr>}
             </tbody>
           </table>
         </div>
 
         <p className="text-xs text-slate-400 pt-2 border-t border-slate-50">
-          Endpoint impor saat ini belum menyediakan parsing dan hasil validasi; soal belum dikonfirmasi tersimpan.
+          {importResult
+            ? fromSource === 'buat-kuis'
+              ? quizAttachmentComplete
+                ? 'Soal sudah tersimpan di Bank Soal dan ditambahkan ke kuis ini.'
+                : 'Soal sudah tersimpan di Bank Soal, tetapi belum ditambahkan ke kuis.'
+              : 'Data soal sudah disimpan ke bank soal yang dipilih.'
+            : validationResult
+              ? 'Periksa pratinjau, lalu lanjutkan untuk menyimpan soal ke bank soal.'
+              : 'Belum ada soal yang disimpan sebelum validasi server berhasil.'}
         </p>
       </div>
 
@@ -315,7 +498,14 @@ export default function ImportSoalExcelPage() {
             if (fromSource === 'bank-soal') {
               navigateToBankStep(4);
             } else {
-              navigate('/b6/buat-kuis', { state: { selectedQuestions: location.state?.selectedQuestions, formData: location.state?.formData, returnKelas: location.state?.returnKelas } });
+              navigate('/b6/buat-kuis', {
+                state: {
+                  ...quizContext,
+                  quizId,
+                  bankId,
+                  returnKelas,
+                },
+              });
             }
           }}
           className="rounded-xl bg-[#e6f7f8] px-5 py-2.5 text-xs sm:text-sm font-semibold text-[#005b64] hover:bg-[#d5f0f2] transition-colors"
@@ -325,10 +515,20 @@ export default function ImportSoalExcelPage() {
 
         <button
           onClick={handleImporSubmit}
-          disabled={isImporting}
+          disabled={isImporting || (!file && !importResult)}
           className="rounded-xl bg-[#004d57] px-6 py-2.5 text-xs sm:text-sm font-semibold text-white hover:bg-[#003c44] shadow-xs transition-colors disabled:opacity-60"
         >
-          {isImporting ? 'Mengunggah...' : 'Unggah untuk Validasi'}
+          {isImporting
+            ? (importResult
+              ? 'Menambahkan ke kuis...'
+              : validationResult ? 'Menyimpan...' : 'Memvalidasi...')
+            : importResult
+              ? fromSource === 'buat-kuis'
+                ? quizAttachmentComplete ? 'Kembali ke Buat Kuis' : 'Coba tambahkan ke kuis lagi'
+                : 'Lihat Soal di Bank Soal'
+              : validationResult
+                ? `Import ${validationResult.total_valid} Soal`
+                : 'Unggah untuk Validasi'}
         </button>
       </div>
     </div>

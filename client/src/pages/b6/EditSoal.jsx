@@ -72,8 +72,6 @@ export default function EditSoal() {
   const [previewGambar, setPreviewGambar] = useState(
     location.state?.question?.image_url || null,
   );
-  const [pesan, setPesan] = useState("");
-  const [saveError, setSaveError] = useState("");
 
   const navigateToBankStep = (step) => {
     navigate("/b6/bank-soal", {
@@ -245,7 +243,6 @@ export default function EditSoal() {
           is_correct: index === form.kunci,
         }));
 
-    setSaveError("");
     setIsSaving(true);
     b6ApiFetch(`/banks/${encodeURIComponent(bankId)}/questions/${encodeURIComponent(questionId)}`, {
       method: "PUT",
@@ -263,7 +260,7 @@ export default function EditSoal() {
     })
       .then((savedQuestion) => {
         setQuestionRecord(savedQuestion);
-        setPesan("Perubahan soal berhasil disimpan!");
+      showFeedback("Perubahan soal berhasil disimpan!", "success");
         const query = new URLSearchParams({ bankId, questionId });
         navigate(`/b6/bank-soal/lihat-soal?${query.toString()}`, {
           state: {
@@ -279,7 +276,7 @@ export default function EditSoal() {
           },
         });
       })
-        .catch((error) => setSaveError(error.message))
+        .catch((error) => showFeedback(error.message, "error"))
       .finally(() => setIsSaving(false));
   };
 
@@ -358,11 +355,7 @@ export default function EditSoal() {
 
           </div>
 
-          {(isLoading || saveError) && (
-            <p className="field-hint" role={saveError ? "alert" : "status"}>
-              {isLoading ? "Memuat soal..." : saveError}
-            </p>
-          )}
+          {isLoading && <p className="field-hint" role="status">Memuat soal...</p>}
 
           {/* KELAS MAPEL MATERI */}
           <div className="editsoal-grid">
@@ -726,12 +719,6 @@ export default function EditSoal() {
             </button>
 
           </div>
-
-          {pesan && (
-            <p className="edit-success-message">
-              {pesan}
-            </p>
-          )}
 
         </form>
 
