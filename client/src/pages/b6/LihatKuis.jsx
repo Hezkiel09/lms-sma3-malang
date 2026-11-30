@@ -361,7 +361,7 @@ export default function LihatKuisPage() {
                   <button
                     type="button"
                     onClick={() => (quiz.published
-                      ? navigate('/b6/rekap-nilai', { state: { quizId: quiz.id } })
+                      ? navigate(`/b6/rekap-nilai?quizId=${encodeURIComponent(quiz.id)}`, { state: { quizId: quiz.id } })
                       : openQuizEditor(quiz))}
                     className={`flex-1 rounded-xl px-3 py-2 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#005b64] ${
                       quiz.published

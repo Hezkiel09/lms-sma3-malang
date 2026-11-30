@@ -99,14 +99,35 @@ const getRecapActor = async (userId) => {
   return { role: 'teacher', teacherId: teacher.id };
 };
 
+const getTeacherCoursePairs = async (teacherId) => {
+  const { data, error } = await supabase.schema('master').from('courses')
+    .select('class_id, subject_id')
+    .eq('teacher_id', teacherId);
+  if (error) throw error;
+
+  return new Set((data || [])
+    .filter((course) => course.class_id && course.subject_id)
+    .map((course) => `${String(course.class_id)}:${String(course.subject_id)}`));
+};
+
+const canTeacherAccessQuiz = (quiz, coursePairs) => coursePairs.has(
+  `${String(quiz.class_id)}:${String(quiz.subject_id)}`,
+);
+
 const getRecapQuiz = async (quizId, actor) => {
   const { data: quiz, error } = await supabase.schema('b6').from('quizzes')
-    .select('id, title, description, status, teacher_id, class_id, duration_minutes, passing_grade, start_at, end_at')
+    .select('id, title, description, status, teacher_id, class_id, subject_id, duration_minutes, passing_grade, start_at, end_at')
     .eq('id', quizId).maybeSingle();
   if (error) throw error;
   if (!quiz) throw new AttemptError(404, 'Kuis tidak ditemukan.');
   if (actor.role === 'teacher' && String(quiz.teacher_id) !== String(actor.teacherId)) {
     throw new AttemptError(403, 'Guru hanya dapat melihat rekap kuis miliknya.');
+  }
+  if (actor.role === 'teacher') {
+    const coursePairs = await getTeacherCoursePairs(actor.teacherId);
+    if (!canTeacherAccessQuiz(quiz, coursePairs)) {
+      throw new AttemptError(403, 'Kuis tidak tersedia pada course yang diampu guru ini.');
+    }
   }
   return quiz;
 };
@@ -114,12 +135,15 @@ const getRecapQuiz = async (quizId, actor) => {
 export const getRecapQuizzes = async (userId) => {
   const actor = await getRecapActor(userId);
   let query = supabase.schema('b6').from('quizzes')
-    .select('id, title, status, duration_minutes, passing_grade, start_at, end_at')
+    .select('id, title, status, class_id, subject_id, duration_minutes, passing_grade, start_at, end_at')
     .order('created_at', { ascending: false });
   if (actor.role === 'teacher') query = query.eq('teacher_id', actor.teacherId);
   const { data, error } = await query;
   if (error) throw error;
-  return data;
+  if (actor.role !== 'teacher') return data || [];
+
+  const coursePairs = await getTeacherCoursePairs(actor.teacherId);
+  return (data || []).filter((quiz) => canTeacherAccessQuiz(quiz, coursePairs));
 };
 
 export const getQuizAttemptRecap = async (quizId, userId) => {

@@ -13,20 +13,30 @@ import {
 import { b6ApiFetch } from './b6-api';
 import { useFeedback } from '../../components/ui/feedback';
 
+const toCsvCell = (value) => `"${String(value ?? '').replaceAll('"', '""')}"`;
+const getCourseClass = (course) => {
+  const value = course.class || course.classes;
+  return Array.isArray(value) ? value[0] : value;
+};
+const getCourseSubject = (course) => {
+  const value = course.subject || course.subjects;
+  return Array.isArray(value) ? value[0] : value;
+};
+
 export default function RekapHasilPage() {
   const location = useLocation();
   const showFeedback = useFeedback();
   // Filters & Search
   const [selectedAsesmen, setSelectedAsesmen] = useState('');
-  const [selectedJenis, setSelectedJenis] = useState('Ulangan Harian');
   const [selectedKelas, setSelectedKelas] = useState('all');
+  const [selectedSubject, setSelectedSubject] = useState('all');
   const [selectedSemester, setSelectedSemester] = useState('Ganjil 2026/2027');
   const [quizzes, setQuizzes] = useState([]);
   const [quizDetail, setQuizDetail] = useState(null);
   const [attempts, setAttempts] = useState([]);
   const [attemptsQuizId, setAttemptsQuizId] = useState('');
   const [students, setStudents] = useState([]);
-  const [classes, setClasses] = useState([]);
+  const [courses, setCourses] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState('');
   const [gradingAttemptId, setGradingAttemptId] = useState(null);
@@ -38,26 +48,58 @@ export default function RekapHasilPage() {
 
   // Selected student for detail modal
   const [selectedSiswa, setSelectedSiswa] = useState(null);
+  const requestedQuizId = useMemo(() => String(
+    location.state?.quizId || new URLSearchParams(location.search).get('quizId') || '',
+  ), [location.search, location.state]);
+
+  const authorizedClasses = useMemo(() => {
+    const classById = new Map();
+    courses.forEach((course) => {
+      const classItem = getCourseClass(course);
+      if (classItem?.id) classById.set(String(classItem.id), classItem);
+    });
+    return [...classById.values()].sort((first, second) => String(first.name || '').localeCompare(second.name || '', 'id-ID'));
+  }, [courses]);
+
+  const availableSubjects = useMemo(() => {
+    const subjectById = new Map();
+    courses.forEach((course) => {
+      if (selectedKelas !== 'all' && String(course.class_id) !== selectedKelas) return;
+      const subject = getCourseSubject(course);
+      if (subject?.id) subjectById.set(String(subject.id), subject);
+    });
+    return [...subjectById.values()].sort((first, second) => String(first.name || '').localeCompare(second.name || '', 'id-ID'));
+  }, [courses, selectedKelas]);
+
+  const visibleQuizzes = useMemo(() => quizzes.filter((quiz) => (
+    (selectedKelas === 'all' || String(quiz.class_id) === selectedKelas)
+    && (selectedSubject === 'all' || String(quiz.subject_id) === selectedSubject)
+  )), [quizzes, selectedKelas, selectedSubject]);
 
   const selectedQuiz = (String(quizDetail?.id) === selectedAsesmen ? quizDetail : null)
-    || quizzes.find((quiz) => String(quiz.id) === selectedAsesmen)
+    || visibleQuizzes.find((quiz) => String(quiz.id) === selectedAsesmen)
     || null;
 
   useEffect(() => {
     let active = true;
     Promise.all([
       b6ApiFetch('/attempts/recap/quizzes'),
-      b6ApiFetch('/master/classes'),
+      b6ApiFetch('/master/courses'),
     ])
-      .then(([quizData, classData]) => {
+      .then(([quizData, courseData]) => {
         if (!active) return;
         const quizList = Array.isArray(quizData) ? quizData : [];
         setQuizzes(quizList);
-        setClasses(Array.isArray(classData) ? classData : []);
-        if (quizList.length > 0) {
-          const requestedQuizId = String(location.state?.quizId || '');
-          const requestedQuizExists = quizList.some((quiz) => String(quiz.id) === requestedQuizId);
-          setSelectedAsesmen(requestedQuizExists ? requestedQuizId : String(quizList[0].id));
+        setCourses(Array.isArray(courseData) ? courseData : []);
+        const requestedQuiz = quizList.find((quiz) => String(quiz.id) === requestedQuizId);
+        if (requestedQuiz) {
+          setSelectedAsesmen(String(requestedQuiz.id));
+          setSelectedKelas(String(requestedQuiz.class_id));
+          setSelectedSubject(String(requestedQuiz.subject_id));
+        } else {
+          setSelectedAsesmen('');
+          setSelectedKelas('all');
+          setSelectedSubject('all');
         }
       })
       .catch((error) => {
@@ -70,7 +112,7 @@ export default function RekapHasilPage() {
     return () => {
       active = false;
     };
-  }, [location.state]);
+  }, [requestedQuizId]);
 
   useEffect(() => {
     if (!selectedAsesmen) {
@@ -88,7 +130,7 @@ export default function RekapHasilPage() {
         setAttempts(Array.isArray(attemptData?.attempts) ? attemptData.attempts : []);
         setStudents(Array.isArray(attemptData?.students) ? attemptData.students : []);
         setAttemptsQuizId(selectedAsesmen);
-        if (quizData.academic_term) setSelectedSemester(quizData.academic_term);
+        setSelectedSemester(quizData.academic_term || 'Ganjil 2026/2027');
       })
       .catch((error) => {
         if (active) setErrorMessage(error.message);
@@ -99,15 +141,14 @@ export default function RekapHasilPage() {
     };
   }, [selectedAsesmen]);
 
-  const classFilter = selectedKelas === 'all' && selectedQuiz?.class_id
-    ? String(selectedQuiz.class_id)
-    : selectedKelas;
+  const classFilter = selectedKelas;
   const selectedAttempts = useMemo(
     () => String(attemptsQuizId) === selectedAsesmen ? attempts : [],
     [attempts, attemptsQuizId, selectedAsesmen],
   );
 
   const studentRows = useMemo(() => {
+    if (!selectedQuiz) return [];
     const roster = students.filter((student) => {
       const classId = student.class_id || student.classes?.id;
       const quizClassId = selectedQuiz?.class_id;
@@ -138,7 +179,7 @@ export default function RekapHasilPage() {
         ? Math.round((finishedAt - startedAt) / 60000)
         : null;
       const className = student.classes?.name
-        || classes.find((item) => String(item.id) === String(student.class_id || student.classes?.id))?.name;
+        || authorizedClasses.find((item) => String(item.id) === String(student.class_id || student.classes?.id))?.name;
       const nis = student.nis || student.id;
       const passingGrade = Number(selectedQuiz?.passing_grade ?? 75);
 
@@ -158,7 +199,7 @@ export default function RekapHasilPage() {
           : validScore >= passingGrade ? 'Tuntas' : 'Belum tuntas',
       };
     });
-  }, [students, classes, selectedAttempts, selectedQuiz, classFilter]);
+  }, [students, authorizedClasses, selectedAttempts, selectedQuiz, classFilter]);
 
   const filteredStudents = useMemo(() => studentRows.filter((item) => {
     const matchSearch = item.nama.toLowerCase().includes(searchQuery.toLowerCase())
@@ -204,7 +245,38 @@ export default function RekapHasilPage() {
   const quizStatus = selectedQuiz?.status || '—';
 
   const handleExport = () => {
-    showFeedback('Rekap hasil berhasil diekspor dalam format Excel (.xlsx)!', 'success');
+    const exportRows = [
+      ['Nama Kuis', selectedQuiz?.title || 'Rekap Hasil'],
+      ['Semester', selectedQuiz?.academic_term || selectedSemester],
+      [],
+      ['No.', 'Nama Siswa', 'NIS / Kelas', 'Nilai', 'Benar', 'Salah', 'Waktu', 'Pengerjaan', 'Ketuntasan'],
+      ...filteredStudents.map((student) => [
+        student.no,
+        student.nama,
+        student.kode,
+        typeof student.nilai === 'number' ? student.nilai : '',
+        typeof student.benar === 'number' ? student.benar : '',
+        typeof student.salah === 'number' ? student.salah : '',
+        student.waktu === '—' ? '' : student.waktu,
+        student.pengerjaan,
+        student.ketuntasan,
+      ]),
+    ];
+    const csv = `\uFEFF${exportRows.map((row) => row.map(toCsvCell).join(',')).join('\r\n')}`;
+    const downloadUrl = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    const link = document.createElement('a');
+    const fileName = String(selectedQuiz?.title || 'rekap-hasil')
+      .trim()
+      .replace(/[^a-z0-9]+/gi, '-')
+      .replace(/^-+|-+$/g, '') || 'rekap-hasil';
+
+    link.href = downloadUrl;
+    link.download = `${fileName}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(downloadUrl);
+    showFeedback('Rekap hasil berhasil diekspor dalam format CSV.', 'success');
   };
 
   const handleAutoGrade = async (attemptId) => {
@@ -261,7 +333,8 @@ export default function RekapHasilPage() {
         <button
           type="button"
           onClick={handleExport}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#004d57] px-5 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-xs hover:bg-[#003c44] transition-colors"
+          disabled={!selectedQuiz}
+          className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#004d57] px-5 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#003c44] disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Download className="h-4 w-4" />
           <span>Ekspor Rekap</span>
@@ -279,47 +352,34 @@ export default function RekapHasilPage() {
         </div>
       )}
 
-      {/* 3. Filter Card & Asesmen Metadata */}
+      {/* 3. Filter Card & Metadata Kuis */}
       <div className="rounded-2xl border border-slate-100 bg-white p-5 sm:p-6 shadow-xs space-y-5">
         {/* Dropdowns Row */}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {/* Asesmen */}
+          {/* Nama Kuis */}
           <div className="space-y-1.5">
             <label className="block text-xs font-semibold text-slate-700">
-              Asesmen
+              Nama Kuis
             </label>
             <div className="relative">
               <select
                 value={selectedAsesmen}
-                onChange={(e) => setSelectedAsesmen(e.target.value)}
+                onChange={(e) => {
+                  const quiz = quizzes.find((item) => String(item.id) === e.target.value);
+                  setSelectedAsesmen(e.target.value);
+                  if (quiz) {
+                    setSelectedKelas(String(quiz.class_id));
+                    setSelectedSubject(String(quiz.subject_id));
+                  }
+                  setErrorMessage('');
+                  setGradingMessage('');
+                }}
                 className="w-full appearance-none rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 pr-8 text-xs sm:text-sm font-semibold text-slate-800 focus:border-[#004d57] focus:outline-none"
               >
-                <option value="">Pilih asesmen</option>
-                {quizzes.map((quiz) => (
+                <option value="">Pilih Nama Kuis</option>
+                {visibleQuizzes.map((quiz) => (
                   <option key={quiz.id} value={quiz.id}>{quiz.title}</option>
                 ))}
-              </select>
-              <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            </div>
-          </div>
-
-          {/* Jenis Asesmen */}
-          <div className="space-y-1.5">
-            <label className="block text-xs font-semibold text-slate-700">
-              Jenis Asesmen
-            </label>
-            <div className="relative">
-              <select
-                value={selectedJenis}
-                onChange={(e) => setSelectedJenis(e.target.value)}
-                className="w-full appearance-none rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 pr-8 text-xs sm:text-sm font-semibold text-slate-800 focus:border-[#004d57] focus:outline-none"
-              >
-                <option value="Ulangan Harian">Ulangan Harian</option>
-                <option value="Tugas Mandiri">Tugas Mandiri</option>
-                <option value="Ujian Tengah Semester">Ujian Tengah Semester</option>
-                {selectedQuiz?.assessment_type
-                  && !['Ulangan Harian', 'Tugas Mandiri', 'Ujian Tengah Semester'].includes(selectedQuiz.assessment_type)
-                  && <option value={selectedQuiz.assessment_type}>{selectedQuiz.assessment_type}</option>}
               </select>
               <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             </div>
@@ -332,13 +392,44 @@ export default function RekapHasilPage() {
             </label>
             <div className="relative">
               <select
-                value={classFilter}
-                onChange={(e) => setSelectedKelas(e.target.value)}
+                value={selectedKelas}
+                onChange={(e) => {
+                  setSelectedKelas(e.target.value);
+                  setSelectedSubject('all');
+                  setSelectedAsesmen('');
+                  setErrorMessage('');
+                  setGradingMessage('');
+                }}
                 className="w-full appearance-none rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 pr-8 text-xs sm:text-sm font-semibold text-slate-800 focus:border-[#004d57] focus:outline-none"
               >
                 <option value="all">Semua kelas</option>
-                {classes.map((classItem) => (
+                {authorizedClasses.map((classItem) => (
                   <option key={classItem.id} value={classItem.id}>{classItem.name}</option>
+                ))}
+              </select>
+              <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            </div>
+          </div>
+
+          {/* Mata Pelajaran */}
+          <div className="space-y-1.5">
+            <label className="block text-xs font-semibold text-slate-700">
+              Mata Pelajaran
+            </label>
+            <div className="relative">
+              <select
+                value={selectedSubject}
+                onChange={(e) => {
+                  setSelectedSubject(e.target.value);
+                  setSelectedAsesmen('');
+                  setErrorMessage('');
+                  setGradingMessage('');
+                }}
+                className="w-full appearance-none rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 pr-8 text-xs sm:text-sm font-semibold text-slate-800 focus:border-[#004d57] focus:outline-none"
+              >
+                <option value="all">Semua mata pelajaran</option>
+                {availableSubjects.map((subject) => (
+                  <option key={subject.id} value={subject.id}>{subject.name}</option>
                 ))}
               </select>
               <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -366,11 +457,11 @@ export default function RekapHasilPage() {
           </div>
         </div>
 
-        {/* Asesmen Info Bar */}
+        {/* Info Kuis */}
         <div className="flex flex-col gap-3 pt-3 border-t border-slate-100 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="text-base font-bold text-slate-800">
-              {selectedQuiz?.title || (isLoading ? 'Memuat asesmen...' : 'Belum ada asesmen')}
+              {selectedQuiz?.title || (isLoading ? 'Memuat kuis...' : 'Pilih Nama Kuis untuk melihat rekap')}
             </h2>
             <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-slate-500">
               <span className="flex items-center gap-1.5">
@@ -826,11 +917,11 @@ export default function RekapHasilPage() {
           <div>
             <span>Menampilkan {filteredStudents.length} dari {studentRows.length} siswa</span>
             <p className="text-[11px] text-slate-400 mt-0.5">
-              * Waktu berjalan untuk siswa yang masih mengerjakan. Tanda — berarti hasil akhir belum tersedia.
+              * Waktu dan hasil akhir tersedia setelah siswa menyelesaikan asesmen.
             </p>
           </div>
           <div className="text-right text-[11px] text-slate-400">
-            Snapshot simulasi: 9 Oktober 2026, 09.10 WIB
+            Data rekap dimuat dari database saat halaman dibuka.
           </div>
         </div>
       </div>
@@ -839,7 +930,7 @@ export default function RekapHasilPage() {
       <div className="flex items-start gap-2.5 text-xs text-slate-400 leading-relaxed pt-2">
         <Info className="h-4 w-4 text-slate-400 flex-shrink-0 mt-0.5" />
         <span>
-          Nilai, ketuntasan, dan distribusi dihitung dari data nilai yang tersedia pada backend. Jumlah benar/salah belum tersedia dari API rekap.
+          Nilai, ketuntasan, dan distribusi dihitung dari data nilai backend. Jumlah benar/salah tersedia setelah penilaian otomatis selesai.
         </span>
       </div>
 
