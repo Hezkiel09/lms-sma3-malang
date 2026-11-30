@@ -75,6 +75,7 @@ const DetailCourseGuru = ({ courseId: propCourseId, kelasData, tingkatKelas = '1
 
   const [subHalamanNilai, setSubHalamanNilai] = useState('utama');
   const [siswaTerpilih, setSiswaTerpilih] = useState(null);
+  const [nilaiRefreshKey, setNilaiRefreshKey] = useState(0);
 
   const [subHalamanTugas, setSubHalamanTugas] = useState('daftar');
   const [idTugasTerpilih, setIdTugasTerpilih] = useState(null);
@@ -562,6 +563,8 @@ const DetailCourseGuru = ({ courseId: propCourseId, kelasData, tingkatKelas = '1
         {/* ISI TAB: NILAI */}
         {tabAktif === 'nilai' && subHalamanNilai === 'utama' && (
           <TabNilaiGuru
+            courseId={activeCourseId}
+            refreshKey={nilaiRefreshKey}
             searchTerm={keywordPencarian}
             onKeDetailNilai={(dataSiswa) => {
               setSiswaTerpilih(dataSiswa);
@@ -575,6 +578,11 @@ const DetailCourseGuru = ({ courseId: propCourseId, kelasData, tingkatKelas = '1
               setSiswaTerpilih(dataSiswa);
               setSubHalamanNilai('tinjauNilai');
             }}
+            onKeDetailTugas={(idTugas) => {
+              setIdTugasTerpilih(idTugas);
+              setTabAktif('tugas');
+              setSubHalamanTugas('detailTugas');
+            }}
           />
         )}
 
@@ -585,6 +593,7 @@ const DetailCourseGuru = ({ courseId: propCourseId, kelasData, tingkatKelas = '1
             onKembali={() => setSubHalamanNilai('utama')}
             onSimpanSukses={(updatedData) => {
               setSiswaTerpilih(updatedData);
+              setNilaiRefreshKey((k) => k + 1);
               setSubHalamanNilai('detailNilai');
             }}
           />
@@ -605,6 +614,7 @@ const DetailCourseGuru = ({ courseId: propCourseId, kelasData, tingkatKelas = '1
             studentData={siswaTerpilih}
             onSimpanPerubahan={(updatedData) => {
               setSiswaTerpilih(updatedData);
+              setNilaiRefreshKey((k) => k + 1);
               setSubHalamanNilai('detailNilai');
             }}
             onBatal={() => setSubHalamanNilai('detailNilai')}

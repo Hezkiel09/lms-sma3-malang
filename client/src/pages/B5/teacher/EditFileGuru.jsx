@@ -20,7 +20,7 @@ const rawApiUrl =
   import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api/v1';
 const API_BASE_URL = rawApiUrl.replace(/\/api\/v1\/?$/, '');
 
-const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10 MB
+const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
 const MAX_FILES = 5;
 const ALLOWED_EXTENSIONS = [
   '.pdf', '.doc', '.docx', '.zip', '.ppt', '.pptx',
@@ -138,7 +138,8 @@ const EditFileGuru = ({ materialId, onKembali, onSaveSuccess, onKeProfil, onPili
         return;
       }
       if (file.size > MAX_FILE_SIZE) {
-        errors.push(`${file.name}: ukuran file melebihi 10 MB.`);
+        const fileSizeMB = (file.size / (1024 * 1024)).toFixed(2);
+        errors.push(`Ukuran file (${fileSizeMB} MB) melebihi batas maksimal 5 MB. Silakan pilih file yang lebih kecil.`);
         return;
       }
       validFiles.push(file);
@@ -547,7 +548,7 @@ const EditFileGuru = ({ materialId, onKembali, onSaveSuccess, onKeProfil, onPili
                 Klik untuk mengunggah atau seret dan lepaskan file ke sini
               </p>
               <p className="text-[10px] text-cyan-600 mt-1">
-                PDF, DOC, DOCX, ZIP, PPT, atau PPTX (maks. 10 MB per file)
+                PDF, DOC, DOCX, ZIP, PPT, atau PPTX (maks. 5 MB/file, 5 file)
               </p>
             </div>
 

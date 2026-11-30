@@ -8,6 +8,7 @@ import notificationsRoutes from './notifications/notifications.routes.js';
 import studentRoutes from './student/student.routes.js';
 import * as materialsController from './materials/materials.controller.js';
 import * as assignmentsController from './assignments/assignments.controller.js';
+import * as gradesController from './grades/grades.controller.js';
 
 const router = Router();
 
@@ -40,6 +41,13 @@ router.get(
 router.get(
   '/courses/:courseId/assignments',
   assignmentsController.getAssignmentsByCourseId
+);
+
+// Endpoint mengambil rekap nilai kelas dalam Course
+// GET /api/v1/b5/courses/:courseId/grades
+router.get(
+  '/courses/:courseId/grades',
+  gradesController.getCourseGrades
 );
 
 // Sub-router fitur Materi (UC-02 & UC-03)

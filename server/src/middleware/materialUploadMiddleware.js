@@ -1,6 +1,6 @@
 import path from 'node:path';
 
-const MAX_FILE_SIZE = 10 * 1024 * 1024; // Sesuai batas pada UI: 10 MB per file.
+const MAX_FILE_SIZE = 5 * 1024 * 1024; // Sesuai batas pada UI: 5 MB per file.
 const MAX_FILES = 5;
 const MAX_REQUEST_SIZE = MAX_FILE_SIZE * MAX_FILES + 1024 * 1024;
 const ALLOWED_EXTENSIONS = new Set(['.pdf', '.doc', '.docx', '.zip', '.ppt', '.pptx']);
@@ -77,7 +77,7 @@ async function readRequestBuffer(req) {
   for await (const chunk of req) {
     totalSize += chunk.length;
     if (totalSize > MAX_REQUEST_SIZE) {
-      throw new UploadError('Ukuran total upload terlalu besar. Maksimal 5 file, masing-masing 10 MB.', 413);
+      throw new UploadError('Ukuran total upload terlalu besar. Maksimal 5 file, masing-masing 5 MB.', 413);
     }
     chunks.push(chunk);
   }
@@ -138,7 +138,8 @@ function parseMultipart(buffer, boundary) {
         };
 
         if (file.size > MAX_FILE_SIZE) {
-          throw new UploadError(`File ${file.originalname} melebihi batas 10 MB.`, 413);
+          const fileSizeMB = (file.size / (1024 * 1024)).toFixed(2);
+          throw new UploadError(`Ukuran file (${fileSizeMB} MB) melebihi batas maksimal 5 MB. Silakan pilih file yang lebih kecil.`, 413);
         }
         validateFile(file);
         files.push(file);
