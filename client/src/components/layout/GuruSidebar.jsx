@@ -4,6 +4,7 @@ import {
   BookOpen,
   FileText,
   Calendar,
+  MessageCircle,
   MessageSquare,
   X,
 } from 'lucide-react';
@@ -26,7 +27,7 @@ const menuItems = [
   },
   { name: 'Presensi', path: '/b6/presensi', icon: Calendar },
   { name: 'Forum Diskusi', path: '/b7/forum', icon: MessageSquare },
-  { name: 'Pesan', path: '/b6/pesan', icon: MessageSquare },
+  { name: 'Pesan', path: '/b7/chat', icon: MessageCircle },
 ];
 
 export default function GuruSidebar({ isOpen, onClose }) {

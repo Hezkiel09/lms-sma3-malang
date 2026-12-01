@@ -6,7 +6,6 @@ import parentImage from '../../assets/ortu.png';
 import teacherImage from '../../assets/guruu.png';
 import {
   AlertCircle,
-  ArrowLeft,
   Eye,
   EyeOff,
   Loader2,
@@ -26,6 +25,8 @@ const isPathAllowedForRole = (pathname, role) => {
   if (!pathname || pathname === '/login') return false;
   if (pathname.startsWith('/admin')) return role === 'admin';
   if (pathname.startsWith('/b6') || pathname.startsWith('/guru')) return role === 'teacher';
+  if (pathname.startsWith('/b7/chat')) return ['admin', 'teacher', 'student', 'parent'].includes(role);
+  if (pathname.startsWith('/b7')) return ['admin', 'teacher', 'student'].includes(role);
   if (pathname.startsWith('/siswa')) return role === 'student' || role === 'admin';
   if (pathname.startsWith('/ortu')) return role === 'parent' || role === 'admin';
   return false;

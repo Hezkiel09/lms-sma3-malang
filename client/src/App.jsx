@@ -27,6 +27,7 @@ import BuatSoal from './pages/b6/BuatSoal';
 import SiswaDashboard from './pages/siswa/SiswaDashboard';
 import Forum from './pages/b7/Forum';
 import ForumDetail from './pages/b7/ForumDetail';
+import ChatPage from './pages/b7/Chat';
 import OrtuDashboard from './pages/ortu/OrtuDashboard';
 
 function GuruPlaceholder({ title }) {
@@ -70,6 +71,10 @@ export default function App() {
             <Route path="forum/:topicId" element={<ForumDetail />} />
           </Route>
 
+          <Route path="/b7/chat" element={<ProtectedRoute allowedRoles={['admin', 'teacher', 'student', 'parent']}><B7ForumLayout /></ProtectedRoute>}>
+            <Route index element={<ChatPage />} />
+          </Route>
+
           <Route path="/b6" element={<ProtectedRoute allowedRoles={['teacher']}><GuruLayout /></ProtectedRoute>}>
             <Route index element={<Navigate to="/b6/buat-kuis" replace />} />
             <Route path="beranda" element={<GuruPlaceholder title="Beranda Guru" />} />
@@ -84,7 +89,7 @@ export default function App() {
             <Route path="rekap-nilai" element={<RekapHasilPage />} />
             <Route path="asesmen/rekap-hasil" element={<RekapHasilPage />} />
             <Route path="presensi" element={<GuruPlaceholder title="Presensi Guru" />} />
-            <Route path="pesan" element={<GuruPlaceholder title="Pesan" />} />
+            <Route path="pesan" element={<Navigate to="/b7/chat" replace />} />
             <Route path="*" element={<Navigate to="/b6/buat-kuis" replace />} />
           </Route>
 

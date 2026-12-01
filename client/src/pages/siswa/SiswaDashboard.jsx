@@ -1,6 +1,6 @@
 import { useAuth } from '../../context/AuthContext';
 import { Link, useNavigate } from 'react-router-dom';
-import { School, User, BookOpen, Calendar, LogOut, MessageSquare } from 'lucide-react';
+import { School, User, BookOpen, Calendar, LogOut, MessageCircle, MessageSquare } from 'lucide-react';
 
 export default function SiswaDashboard() {
   const { user, logout } = useAuth();
@@ -31,6 +31,10 @@ export default function SiswaDashboard() {
           <Link to="/b7/forum" className="flex items-center gap-2 rounded-xl border border-teal-200 px-3.5 py-2 text-xs font-semibold text-teal-800 hover:bg-teal-50">
             <MessageSquare className="h-4 w-4" />
             <span>Forum Diskusi</span>
+          </Link>
+          <Link to="/b7/chat" className="flex items-center gap-2 rounded-xl border border-teal-200 px-3.5 py-2 text-xs font-semibold text-teal-800 hover:bg-teal-50">
+            <MessageCircle className="h-4 w-4" />
+            <span>Pesan</span>
           </Link>
           <button
             onClick={handleLogout}

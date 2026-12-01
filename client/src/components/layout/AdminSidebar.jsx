@@ -7,6 +7,7 @@ import {
   Megaphone,
   FileText,
   User,
+  MessageCircle,
   MessageSquare,
   X,
 } from 'lucide-react';
@@ -20,6 +21,7 @@ const menuItems = [
   { name: 'Monitoring', path: '/admin/monitoring', icon: Activity, badge: '4' },
   { name: 'Pengumuman', path: '/admin/pengumuman', icon: Megaphone },
   { name: 'Forum Diskusi', path: '/b7/forum', icon: MessageSquare },
+  { name: 'Pesan', path: '/b7/chat', icon: MessageCircle },
   { name: 'Laporan', path: '/admin/laporan', icon: FileText },
   { name: 'Profil', path: '/admin/profil', icon: User },
 ];

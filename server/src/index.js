@@ -15,6 +15,8 @@ import quizQuestionRouter from './modules/b6/routes/quiz-question-routes.js';
 import studentAnswerRouter from './modules/b6/routes/student-answer-routes.js';
 import { createForumRouter } from './modules/b7/forum/forum-routes.js';
 import { registerForumSockets } from './modules/b7/forum/forum-sockets.js';
+import { createChatRouter } from './modules/b7/chat/chat-routes.js';
+import { registerChatSockets } from './modules/b7/chat/chat-sockets.js';
 import { seedAdmin } from './scripts/seedAdmin.js';
 
 dotenv.config();
@@ -50,8 +52,10 @@ app.use('/api/v1/attempts', attemptRouter);
 app.use('/api/v1/academic', quizQuestionRouter);
 app.use('/api/v1/academic', studentAnswerRouter);
 app.use('/api/v1/b7/forum', createForumRouter(io));
+app.use('/api/v1/b7/chat', createChatRouter(io));
 
 registerForumSockets(io);
+registerChatSockets(io);
 
 httpServer.listen(port, async () => {
   console.log(`Server is running on port http://localhost:${port}`);
