@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
+  BarChart3,
+  Clock,
   Edit3,
   Lock,
   MessageCircle,
@@ -25,6 +27,7 @@ import {
   deleteForumPost,
   getClassModerators,
   getForum,
+  getForumActivity,
   getForumPosts,
   revokeClassModerator,
   updateForum,
@@ -59,14 +62,47 @@ export default function ForumDetail() {
   const [moderating, setModerating] = useState(false);
   const [error, setError] = useState('');
 
-  const canModerate = ['admin', 'teacher'].includes(user?.role) || Boolean(forum?.canModerate);
-  const canManageModerators = ['admin', 'teacher'].includes(user?.role) && Boolean(forum?.classId);
+  const isTeacherOrAdmin = ['admin', 'teacher'].includes(user?.role);
+  const canModerate = isTeacherOrAdmin || Boolean(forum?.canModerate);
+  const canManageModerators = isTeacherOrAdmin && Boolean(forum?.classId);
 
   const [showModerators, setShowModerators] = useState(false);
   const [moderators, setModerators] = useState([]);
   const [loadingMods, setLoadingMods] = useState(false);
   const [modError, setModError] = useState('');
   const [togglingModId, setTogglingModId] = useState('');
+
+  const [showActivity, setShowActivity] = useState(false);
+  const [activityData, setActivityData] = useState(null);
+  const [loadingActivity, setLoadingActivity] = useState(false);
+  const [activityError, setActivityError] = useState('');
+
+  const [timerMinutes, setTimerMinutes] = useState('15');
+  const [nowMs, setNowMs] = useState(() => Date.now());
+
+  const [showEditTopic, setShowEditTopic] = useState(false);
+  const [editTopicTitle, setEditTopicTitle] = useState('');
+  const [editTopicDescription, setEditTopicDescription] = useState('');
+  const [savingTopic, setSavingTopic] = useState(false);
+  const [editTopicError, setEditTopicError] = useState('');
+
+  useEffect(() => {
+    if (!forum?.discussionEndsAt || forum?.isPaused || forum?.status === 'closed') {
+      return undefined;
+    }
+    const timerId = setInterval(() => {
+      setNowMs(Date.now());
+    }, 1000);
+    return () => clearInterval(timerId);
+  }, [forum?.discussionEndsAt, forum?.isPaused, forum?.status]);
+
+  const countdownSeconds = !forum || forum.status === 'closed'
+    ? null
+    : forum.isPaused
+      ? (forum.remainingSeconds ?? null)
+      : forum.discussionEndsAt
+        ? Math.max(0, Math.ceil((new Date(forum.discussionEndsAt).getTime() - nowMs) / 1000))
+        : null;
 
   useEffect(() => {
     let active = true;
@@ -107,7 +143,9 @@ export default function ForumDetail() {
         .map((item) => (item.parentPostId === id ? { ...item, parentPostId: null } : item)));
     };
     const onForumUpdated = (updated) => {
-      if (String(updated.id) === String(forumId)) setForum(updated);
+      if (String(updated.id) === String(forumId)) {
+        setForum((prev) => ({ ...updated, canModerate: prev?.canModerate, isClassModerator: prev?.isClassModerator }));
+      }
     };
     const onForumDeleted = ({ id }) => {
       if (String(id) === String(forumId)) navigate('/b7/forum', { replace: true });
@@ -191,23 +229,9 @@ export default function ForumDetail() {
     try {
       const nextStatus = forum.status === 'closed' ? 'open' : 'closed';
       const updated = await updateForum(forum.id, { status: nextStatus });
-      setForum(updated);
+      setForum((prev) => ({ ...updated, canModerate: prev?.canModerate, isClassModerator: prev?.isClassModerator }));
     } catch (err) {
       setError(err.message || 'Gagal mengubah status forum.');
-    } finally {
-      setModerating(false);
-    }
-  };
-
-  const handleTogglePin = async () => {
-    if (!forum) return;
-    setModerating(true);
-    setError('');
-    try {
-      const updated = await updateForum(forum.id, { isPinned: !forum.isPinned });
-      setForum(updated);
-    } catch (err) {
-      setError(err.message || 'Gagal mengubah status pin forum.');
     } finally {
       setModerating(false);
     }
@@ -219,7 +243,7 @@ export default function ForumDetail() {
     setError('');
     try {
       const updated = await updateForum(forum.id, { isMuted: !forum.isMuted });
-      setForum(updated);
+      setForum((prev) => ({ ...updated, canModerate: prev?.canModerate, isClassModerator: prev?.isClassModerator }));
     } catch (err) {
       setError(err.message || 'Gagal mengubah status mute siswa.');
     } finally {
@@ -233,7 +257,7 @@ export default function ForumDetail() {
     setError('');
     try {
       const updated = await updateForum(forum.id, { isPaused: !forum.isPaused, pauseUntil: null });
-      setForum(updated);
+      setForum((prev) => ({ ...updated, canModerate: prev?.canModerate, isClassModerator: prev?.isClassModerator }));
     } catch (err) {
       setError(err.message || 'Gagal mengubah status jeda diskusi.');
     } finally {
@@ -326,6 +350,20 @@ export default function ForumDetail() {
                   <Lock className="h-3 w-3" /> Ditutup
                 </span>
               )}
+              {countdownSeconds !== null && forum.status !== 'closed' && (
+                <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                  forum.isPaused
+                    ? 'bg-sky-50 text-sky-700'
+                    : countdownSeconds === 0
+                      ? 'bg-rose-50 text-rose-700'
+                      : 'bg-teal-50 text-teal-800'
+                }`}>
+                  <Clock className="h-3 w-3" />
+                  {String(Math.floor(countdownSeconds / 60)).padStart(2, '0')}:
+                  {String(countdownSeconds % 60).padStart(2, '0')}
+                  {forum.isPaused ? ' (Dijeda)' : countdownSeconds === 0 ? ' (Waktu Habis)' : ''}
+                </span>
+              )}
             </div>
 
             <h1 className="text-xl font-bold text-slate-900 sm:text-2xl">{forum.title}</h1>
@@ -341,28 +379,66 @@ export default function ForumDetail() {
 
           {canModerate && (
             <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={moderating}
+                onClick={() => {
+                  setEditTopicTitle(forum.title || '');
+                  setEditTopicDescription(forum.description || '');
+                  setEditTopicError('');
+                  setShowEditTopic(true);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+              >
+                <Edit3 className="h-3.5 w-3.5 text-[#008994]" />
+                <span>Edit Topik</span>
+              </button>
               {canManageModerators && (
-                <button
-                  type="button"
-                  disabled={moderating}
-                  onClick={async () => {
-                    setShowModerators(true);
-                    setLoadingMods(true);
-                    setModError('');
-                    try {
-                      const res = await getClassModerators(forum.classId);
-                      setModerators(res.data || []);
-                    } catch (err) {
-                      setModError(err.message || 'Gagal memuat daftar siswa.');
-                    } finally {
-                      setLoadingMods(false);
-                    }
-                  }}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
-                >
-                  <Shield className="h-3.5 w-3.5 text-[#008994]" />
-                  <span>Kelola Moderator</span>
-                </button>
+                <>
+                  <button
+                    type="button"
+                    disabled={moderating}
+                    onClick={async () => {
+                      setShowActivity(true);
+                      setLoadingActivity(true);
+                      setActivityError('');
+                      try {
+                        const res = await getForumActivity(forum.id);
+                        setActivityData(res?.data || res || null);
+                      } catch (err) {
+                        setActivityError(err.message || 'Gagal memuat rekap keaktifan siswa.');
+                      } finally {
+                        setLoadingActivity(false);
+                      }
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                  >
+                    <BarChart3 className="h-3.5 w-3.5 text-[#008994]" />
+                    <span>Rekap Keaktifan</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={moderating}
+                    onClick={async () => {
+                      setShowModerators(true);
+                      setLoadingMods(true);
+                      setModError('');
+                      try {
+                        const res = await getClassModerators(forum.classId);
+                        setModerators(Array.isArray(res) ? res : (res?.data || []));
+                      } catch (err) {
+                        setModError(err.message || 'Gagal memuat daftar siswa.');
+                      } finally {
+                        setLoadingMods(false);
+                      }
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                  >
+                    <Shield className="h-3.5 w-3.5 text-[#008994]" />
+                    <span>Kelola Moderator</span>
+                  </button>
+                </>
               )}
 
               <button
@@ -403,15 +479,72 @@ export default function ForumDetail() {
                 <span>{forum.status === 'closed' ? 'Buka Diskusi' : 'Hentikan Diskusi'}</span>
               </button>
 
-              <button
-                type="button"
-                disabled={moderating}
-                onClick={handleDeleteForum}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50"
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-                <span>Hapus</span>
-              </button>
+              {isTeacherOrAdmin && (
+                <button
+                  type="button"
+                  disabled={moderating}
+                  onClick={handleDeleteForum}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  <span>Hapus</span>
+                </button>
+              )}
+
+              <div className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1">
+                <Clock className="h-3.5 w-3.5 text-[#008994]" />
+                <input
+                  type="number"
+                  min={1}
+                  max={240}
+                  value={timerMinutes}
+                  onChange={(e) => setTimerMinutes(e.target.value)}
+                  className="w-12 rounded-lg border border-slate-200 bg-white px-1.5 py-0.5 text-center text-xs font-semibold text-slate-800 outline-none focus:border-[#008994]"
+                />
+                <span className="text-[11px] text-slate-500">menit</span>
+                <button
+                  type="button"
+                  disabled={moderating}
+                  onClick={async () => {
+                    const mins = Number(timerMinutes);
+                    if (!Number.isFinite(mins) || mins < 1) return;
+                    setModerating(true);
+                    setError('');
+                    try {
+                      const updated = await updateForum(forum.id, { durationMinutes: mins });
+                      setForum((prev) => ({ ...updated, canModerate: prev?.canModerate, isClassModerator: prev?.isClassModerator }));
+                    } catch (err) {
+                      setError(err.message || 'Gagal mengatur timer diskusi.');
+                    } finally {
+                      setModerating(false);
+                    }
+                  }}
+                  className="rounded-lg bg-[#005b64] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#00464d] disabled:opacity-50"
+                >
+                  Set Timer
+                </button>
+                {(forum.discussionEndsAt || forum.remainingSeconds != null) && (
+                  <button
+                    type="button"
+                    disabled={moderating}
+                    onClick={async () => {
+                      setModerating(true);
+                      setError('');
+                      try {
+                        const updated = await updateForum(forum.id, { durationMinutes: 0 });
+                        setForum((prev) => ({ ...updated, canModerate: prev?.canModerate, isClassModerator: prev?.isClassModerator }));
+                      } catch (err) {
+                        setError(err.message || 'Gagal mereset timer diskusi.');
+                      } finally {
+                        setModerating(false);
+                      }
+                    }}
+                    className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-100 disabled:opacity-50"
+                  >
+                    Reset
+                  </button>
+                )}
+              </div>
             </div>
           )}
         </div>
@@ -515,7 +648,7 @@ export default function ForumDetail() {
                     </button>
                   )}
 
-                  {(isOwner || canModerate) && (
+                  {(isOwner || isTeacherOrAdmin) && (
                     <button
                       type="button"
                       onClick={() => handleDeletePost(post.id)}
@@ -657,6 +790,193 @@ export default function ForumDetail() {
               )}
             </div>
           </div>
+        </div>
+      )}
+
+      {showActivity && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
+          onMouseDown={(event) => { if (event.target === event.currentTarget) setShowActivity(false); }}
+        >
+          <div className="w-full max-w-2xl rounded-2xl bg-white p-6 shadow-xl space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div>
+                <h2 className="text-lg font-bold text-slate-900">Rekap Keaktifan Siswa</h2>
+                <p className="text-xs text-slate-500">Statistik bertanya, menjawab, dan keaktifan siswa pada topik diskusi ini.</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowActivity(false)}
+                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            {activityError && (
+              <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+                {activityError}
+              </div>
+            )}
+
+            {loadingActivity ? (
+              <p className="py-8 text-center text-sm text-slate-500">Memuat rekap keaktifan...</p>
+            ) : activityData ? (
+              <>
+                <div className="grid grid-cols-3 gap-3">
+                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                    <p className="text-[11px] font-medium text-slate-500">Total Siswa</p>
+                    <p className="text-lg font-bold text-slate-900">{activityData.summary?.totalStudents ?? 0}</p>
+                  </div>
+                  <div className="rounded-xl border border-teal-200 bg-teal-50 p-3">
+                    <p className="text-[11px] font-medium text-teal-700">Siswa Berpartisipasi</p>
+                    <p className="text-lg font-bold text-teal-900">{activityData.summary?.participatedCount ?? 0}</p>
+                  </div>
+                  <div className="rounded-xl border border-sky-200 bg-sky-50 p-3">
+                    <p className="text-[11px] font-medium text-sky-700">Total Kontribusi</p>
+                    <p className="text-lg font-bold text-sky-900">{activityData.summary?.totalStudentPosts ?? 0}</p>
+                  </div>
+                </div>
+
+                <div className="max-h-80 overflow-y-auto rounded-xl border border-slate-200">
+                  {activityData.students?.length === 0 ? (
+                    <p className="py-6 text-center text-sm text-slate-500">Belum ada siswa terdaftar di kelas ini.</p>
+                  ) : (
+                    <table className="w-full text-left text-xs">
+                      <thead className="sticky top-0 bg-slate-50 text-slate-600 border-b border-slate-200">
+                        <tr>
+                          <th className="px-3 py-2.5 font-semibold">Siswa</th>
+                          <th className="px-3 py-2.5 font-semibold text-center">Bertanya / Komentar</th>
+                          <th className="px-3 py-2.5 font-semibold text-center">Menjawab / Balasan</th>
+                          <th className="px-3 py-2.5 font-semibold text-center">Total</th>
+                          <th className="px-3 py-2.5 font-semibold text-right">Status</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {activityData.students.map((st) => (
+                          <tr key={st.userId} className="hover:bg-slate-50">
+                            <td className="px-3 py-2.5">
+                              <p className="font-semibold text-slate-900">{st.name}</p>
+                              {st.nis && <p className="text-[11px] text-slate-500">NIS: {st.nis}</p>}
+                            </td>
+                            <td className="px-3 py-2.5 text-center font-medium text-slate-700">{st.questionsCount}</td>
+                            <td className="px-3 py-2.5 text-center font-medium text-slate-700">{st.answersCount}</td>
+                            <td className="px-3 py-2.5 text-center font-bold text-slate-900">{st.totalPosts}</td>
+                            <td className="px-3 py-2.5 text-right">
+                              <span
+                                className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                                  st.activityLevel === 'Sangat Aktif'
+                                    ? 'bg-emerald-50 text-emerald-700'
+                                    : st.activityLevel === 'Aktif'
+                                      ? 'bg-sky-50 text-sky-700'
+                                      : 'bg-slate-100 text-slate-600'
+                                }`}
+                              >
+                                {st.activityLevel}
+                              </span>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  )}
+                </div>
+              </>
+            ) : null}
+          </div>
+        </div>
+      )}
+
+      {showEditTopic && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
+          onMouseDown={(event) => { if (event.target === event.currentTarget) setShowEditTopic(false); }}
+        >
+          <form
+            onSubmit={async (event) => {
+              event.preventDefault();
+              if (!editTopicTitle.trim()) {
+                setEditTopicError('Judul topik wajib diisi.');
+                return;
+              }
+              setSavingTopic(true);
+              setEditTopicError('');
+              try {
+                const updated = await updateForum(forum.id, {
+                  title: editTopicTitle.trim(),
+                  description: editTopicDescription.trim(),
+                });
+                setForum((prev) => ({
+                  ...updated,
+                  canModerate: prev?.canModerate,
+                  isClassModerator: prev?.isClassModerator,
+                }));
+                setShowEditTopic(false);
+              } catch (err) {
+                setEditTopicError(err.message || 'Gagal memperbarui topik diskusi.');
+              } finally {
+                setSavingTopic(false);
+              }
+            }}
+            className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl space-y-4"
+          >
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <h2 className="text-lg font-bold text-slate-900">Edit Topik Diskusi</h2>
+              <button
+                type="button"
+                onClick={() => setShowEditTopic(false)}
+                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            {editTopicError && (
+              <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+                {editTopicError}
+              </div>
+            )}
+
+            <label className="block text-xs font-semibold text-slate-700">
+              Judul Topik
+              <input
+                type="text"
+                maxLength={180}
+                value={editTopicTitle}
+                onChange={(e) => setEditTopicTitle(e.target.value)}
+                className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-normal outline-none focus:border-[#008994]"
+                required
+              />
+            </label>
+
+            <label className="block text-xs font-semibold text-slate-700">
+              Pengantar / Deskripsi
+              <textarea
+                rows={4}
+                maxLength={5000}
+                value={editTopicDescription}
+                onChange={(e) => setEditTopicDescription(e.target.value)}
+                className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-normal outline-none focus:border-[#008994]"
+              />
+            </label>
+
+            <div className="flex justify-end gap-2 border-t border-slate-100 pt-3">
+              <button
+                type="button"
+                onClick={() => setShowEditTopic(false)}
+                className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50"
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                disabled={savingTopic}
+                className="rounded-xl bg-[#005b64] px-4 py-2 text-sm font-semibold text-white hover:bg-[#00464d] disabled:opacity-50"
+              >
+                {savingTopic ? 'Menyimpan...' : 'Simpan Perubahan'}
+              </button>
+            </div>
+          </form>
         </div>
       )}
     </main>

@@ -113,3 +113,10 @@ export const revokeModerator = async (req, res) => {
     return res.json({ success: true, data });
   } catch (error) { return sendError(res, error, 'Gagal mencabut hak moderator.'); }
 };
+
+export const getForumActivity = async (req, res) => {
+  try {
+    const data = await forumService.getForumActivity(req.params.forumId, req.user);
+    return res.json({ success: true, data });
+  } catch (error) { return sendError(res, error, 'Gagal memuat rekap keaktifan siswa.'); }
+};

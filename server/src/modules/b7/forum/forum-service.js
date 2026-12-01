@@ -20,7 +20,7 @@ import { containsInappropriateLanguage } from './profanity-filter.js';
 const forumTable = () => supabase.schema('public').from('forums');
 const postTable = () => supabase.schema('public').from('forum_posts');
 
-const FORUM_COLUMNS = 'id, class_id, subject_id, course_id, creator_id, title, description, category, status, is_pinned, is_muted, is_paused, pause_until, discussion_ends_at, created_at, updated_at';
+const FORUM_COLUMNS = 'id, class_id, subject_id, course_id, creator_id, title, description, category, status, is_pinned, is_muted, is_paused, pause_until, discussion_ends_at, remaining_seconds, created_at, updated_at';
 const POST_COLUMNS = 'id, forum_id, user_id, parent_post_id, content, created_at, updated_at';
 const VALID_CATEGORIES = ['Penting', 'Tanya Soal', 'Materi Diskusi'];
 const VALID_STATUSES = ['open', 'closed'];
@@ -67,6 +67,7 @@ const formatForum = (forum, creator, cls, subject, postCount = 0) => ({
   isPaused: Boolean(forum.is_paused),
   pauseUntil: forum.pause_until || null,
   discussionEndsAt: forum.discussion_ends_at || null,
+  remainingSeconds: forum.remaining_seconds ?? null,
   createdAt: forum.created_at,
   updatedAt: forum.updated_at || forum.created_at,
   creatorName: creator?.name || 'Pengguna',
@@ -262,6 +263,11 @@ export const createForum = async (body, user) => {
     verifiedSubjectId = subject.id;
   }
 
+  const durationMinutes = Number(body?.durationMinutes);
+  const discussionEndsAt = Number.isFinite(durationMinutes) && durationMinutes > 0
+    ? new Date(Date.now() + durationMinutes * 60 * 1000).toISOString()
+    : null;
+
   const { data, error } = await forumTable()
     .insert({
       class_id: cls.id,
@@ -273,10 +279,15 @@ export const createForum = async (body, user) => {
       category,
       status: 'open',
       is_pinned: Boolean(body?.isPinned),
+      discussion_ends_at: discussionEndsAt,
     })
     .select(FORUM_COLUMNS)
     .single();
   if (error) throw error;
+
+  if (body?.moderatorUserId) {
+    await assignClassModerator(cls.id, body.moderatorUserId, user);
+  }
 
   const [users, subjects] = await Promise.all([
     getUserProfilesByIds([user.id]),
@@ -334,11 +345,33 @@ export const updateForum = async (forumId, body, user) => {
   }
 
   if (Object.hasOwn(body || {}, 'isPaused')) {
-    updates.is_paused = Boolean(body.isPaused);
+    const nextPaused = Boolean(body.isPaused);
+    updates.is_paused = nextPaused;
+    if (nextPaused && !existing.is_paused && existing.discussion_ends_at) {
+      const rem = Math.max(0, Math.ceil((new Date(existing.discussion_ends_at).getTime() - Date.now()) / 1000));
+      updates.remaining_seconds = rem;
+      updates.discussion_ends_at = null;
+    } else if (!nextPaused && existing.is_paused && existing.remaining_seconds != null) {
+      updates.discussion_ends_at = new Date(Date.now() + Number(existing.remaining_seconds) * 1000).toISOString();
+      updates.remaining_seconds = null;
+    }
   }
 
   if (Object.hasOwn(body || {}, 'pauseUntil')) {
     updates.pause_until = body.pauseUntil || null;
+  }
+
+  if (Object.hasOwn(body || {}, 'durationMinutes')) {
+    const mins = Number(body.durationMinutes);
+    if (!Number.isFinite(mins) || mins <= 0) {
+      updates.discussion_ends_at = null;
+      updates.remaining_seconds = null;
+    } else {
+      updates.discussion_ends_at = new Date(Date.now() + mins * 60 * 1000).toISOString();
+      updates.remaining_seconds = null;
+      updates.is_paused = false;
+      updates.status = 'open';
+    }
   }
 
   if (Object.hasOwn(body || {}, 'discussionEndsAt')) {
@@ -549,4 +582,90 @@ export const assignModerator = async (classId, studentUserId, user) => {
 export const revokeModerator = async (classId, studentUserId, user) => {
   requireAllowedRole(user, ['admin', 'teacher'], 'Hanya guru atau admin yang dapat mencabut moderator.');
   return revokeClassModerator(classId, studentUserId, user);
+};
+
+export const getForumActivity = async (forumId, user) => {
+  requireAllowedRole(user, ['admin', 'teacher'], 'Hanya guru atau admin yang dapat melihat rekap keaktifan siswa.');
+  const forum = await getForumRow(forumId);
+  if (!forum.class_id) {
+    throw b7Error(400, 'Forum ini tidak terhubung dengan kelas yang valid.');
+  }
+  await assertClassModerationAccess(forum.class_id, user);
+
+  const [{ data: students, error: sErr }, { data: posts, error: pErr }] = await Promise.all([
+    supabase
+      .schema('master')
+      .from('students')
+      .select('id, user_id, name, nis')
+      .eq('class_id', forum.class_id)
+      .order('name', { ascending: true }),
+    postTable()
+      .select('id, user_id, parent_post_id, content, created_at')
+      .eq('forum_id', forumId),
+  ]);
+  if (sErr) throw sErr;
+  if (pErr) throw pErr;
+
+  const statsByUser = new Map();
+  (posts || []).forEach((post) => {
+    const uid = String(post.user_id);
+    const current = statsByUser.get(uid) || {
+      questionsCount: 0,
+      answersCount: 0,
+      totalPosts: 0,
+      lastActiveAt: null,
+    };
+    const isReply = Boolean(post.parent_post_id);
+    if (isReply) {
+      current.answersCount += 1;
+    } else {
+      current.questionsCount += 1;
+    }
+    current.totalPosts += 1;
+    if (!current.lastActiveAt || new Date(post.created_at) > new Date(current.lastActiveAt)) {
+      current.lastActiveAt = post.created_at;
+    }
+    statsByUser.set(uid, current);
+  });
+
+  const studentActivities = (students || [])
+    .filter((s) => s.user_id)
+    .map((s) => {
+      const st = statsByUser.get(String(s.user_id)) || {
+        questionsCount: 0,
+        answersCount: 0,
+        totalPosts: 0,
+        lastActiveAt: null,
+      };
+      let activityLevel = 'Belum Berpartisipasi';
+      if (st.totalPosts >= 4) activityLevel = 'Sangat Aktif';
+      else if (st.totalPosts >= 1) activityLevel = 'Aktif';
+
+      return {
+        studentId: s.id,
+        userId: s.user_id,
+        name: s.name || 'Siswa',
+        nis: s.nis || '',
+        questionsCount: st.questionsCount,
+        answersCount: st.answersCount,
+        totalPosts: st.totalPosts,
+        lastActiveAt: st.lastActiveAt,
+        activityLevel,
+      };
+    })
+    .sort((a, b) => b.totalPosts - a.totalPosts || a.name.localeCompare(b.name));
+
+  const participatedCount = studentActivities.filter((s) => s.totalPosts > 0).length;
+  const totalStudentPosts = studentActivities.reduce((sum, s) => sum + s.totalPosts, 0);
+
+  return {
+    forumId,
+    classId: forum.class_id,
+    summary: {
+      totalStudents: studentActivities.length,
+      participatedCount,
+      totalStudentPosts,
+    },
+    students: studentActivities,
+  };
 };

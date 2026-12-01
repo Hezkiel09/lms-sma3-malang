@@ -31,6 +31,7 @@ export const getForums = (params = {}) => {
 };
 
 export const getForum = (forumId) => apiFetch(`${forumBase}/${encodeURIComponent(forumId)}`);
+export const getForumActivity = (forumId) => apiFetch(`${forumBase}/${encodeURIComponent(forumId)}/activity`);
 
 export const createForum = (payload) => apiFetch(forumBase, {
   method: 'POST',

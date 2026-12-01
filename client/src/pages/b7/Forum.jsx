@@ -14,6 +14,7 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import {
   createForum,
+  getClassModerators,
   getForumClasses,
   getForums,
 } from '../../services/b7/b7-api';
@@ -46,6 +47,9 @@ export default function Forum() {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [isPinned, setIsPinned] = useState(false);
+  const [createModeratorId, setCreateModeratorId] = useState('');
+  const [createDurationMinutes, setCreateDurationMinutes] = useState('');
+  const [createStudents, setCreateStudents] = useState([]);
   const [formError, setFormError] = useState('');
 
   const canCreateForum = ['admin', 'teacher'].includes(user?.role);
@@ -126,12 +130,28 @@ export default function Forum() {
     ));
   }, [loadedKey, currentQueryKey, forums, search]);
 
+  useEffect(() => {
+    if (!showCreate || !createClassId || !canCreateForum) return;
+    let active = true;
+    getClassModerators(createClassId)
+      .then((res) => {
+        if (!active) return;
+        setCreateStudents(Array.isArray(res) ? res : (res?.data || []));
+      })
+      .catch(() => {
+        if (active) setCreateStudents([]);
+      });
+    return () => { active = false; };
+  }, [showCreate, createClassId, canCreateForum]);
+
   const openCreateModal = () => {
     setCreateClassId(classId || classes[0]?.id || '');
     setCreateSubjectId(subjectId || '');
     setTitle('');
     setDescription('');
     setIsPinned(false);
+    setCreateModeratorId('');
+    setCreateDurationMinutes('');
     setFormError('');
     setShowCreate(true);
   };
@@ -161,6 +181,8 @@ export default function Forum() {
         title: title.trim(),
         description: description.trim(),
         isPinned,
+        moderatorUserId: createModeratorId || null,
+        durationMinutes: createDurationMinutes ? Number(createDurationMinutes) : null,
       });
 
       setShowCreate(false);
@@ -188,7 +210,7 @@ export default function Forum() {
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-xs font-bold uppercase tracking-widest text-[#008994]">
-            B7 · Forum Diskusi Kelas
+            Forum Diskusi Kelas
           </p>
           <h1 className="mt-1 text-2xl font-bold text-slate-900 sm:text-3xl">
             Forum Diskusi
@@ -443,6 +465,37 @@ export default function Forum() {
                     <option key={subj.id} value={subj.id}>{subj.name}</option>
                   ))}
                 </select>
+              </label>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="block text-xs font-semibold text-slate-700">
+                Murid Moderator (Opsional)
+                <select
+                  value={createModeratorId}
+                  onChange={(event) => setCreateModeratorId(event.target.value)}
+                  className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-normal outline-none focus:border-[#008994]"
+                >
+                  <option value="">Tanpa moderator tambahan</option>
+                  {createStudents.map((st) => (
+                    <option key={st.userId} value={st.userId}>
+                      {st.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="block text-xs font-semibold text-slate-700">
+                Timer Diskusi (Menit, Opsional)
+                <input
+                  type="number"
+                  min={1}
+                  max={240}
+                  value={createDurationMinutes}
+                  onChange={(event) => setCreateDurationMinutes(event.target.value)}
+                  placeholder="Contoh: 30"
+                  className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-normal outline-none focus:border-[#008994]"
+                />
               </label>
             </div>
 

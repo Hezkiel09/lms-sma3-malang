@@ -25,7 +25,8 @@ ALTER TABLE public.forums
   ADD COLUMN IF NOT EXISTS is_muted boolean NOT NULL DEFAULT false,
   ADD COLUMN IF NOT EXISTS is_paused boolean NOT NULL DEFAULT false,
   ADD COLUMN IF NOT EXISTS pause_until timestamptz NULL,
-  ADD COLUMN IF NOT EXISTS discussion_ends_at timestamptz NULL;
+  ADD COLUMN IF NOT EXISTS discussion_ends_at timestamptz NULL,
+  ADD COLUMN IF NOT EXISTS remaining_seconds integer NULL;
 
 -- 3. RLS & Grants for b7_class_moderators
 ALTER TABLE public.b7_class_moderators ENABLE ROW LEVEL SECURITY;

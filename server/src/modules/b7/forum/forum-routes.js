@@ -15,6 +15,7 @@ export const createForumRouter = (io) => {
   router.get('/', forumController.getForums);
   router.post('/', forumController.createForum);
   router.get('/:forumId', forumController.getForum);
+  router.get('/:forumId/activity', forumController.getForumActivity);
   router.patch('/:forumId', forumController.updateForum);
   router.delete('/:forumId', forumController.deleteForum);
   router.get('/:forumId/posts', forumController.getPosts);
