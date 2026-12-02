@@ -535,6 +535,7 @@ export default function AkademikPage() {
 
   const [courseForm, setCourseForm] = useState({
     class_id: '',
+    class_ids: [],
     subject_id: '',
     teacher_id: '',
     academic_year: '2026/2027',
@@ -558,7 +559,8 @@ export default function AkademikPage() {
 
   const handleOpenCourseAdd = () => {
     setCourseForm({
-      class_id: classes[0]?.id || '',
+      class_id: '',
+      class_ids: [],
       subject_id: subjects[0]?.id || '',
       teacher_id: teachers[0]?.id || '',
       academic_year: '2026/2027',
@@ -573,27 +575,50 @@ export default function AkademikPage() {
 
   const handleSaveCourseAdd = async (e) => {
     if (e) e.preventDefault();
-    if (!courseForm.class_id || !courseForm.subject_id || !courseForm.teacher_id) {
-      alert('Mata pelajaran, kelas, dan guru pengampu wajib dipilih!');
+    const classIds = [...new Set(courseForm.class_ids || [])];
+    if (!classIds.length || !courseForm.subject_id || !courseForm.teacher_id) {
+      alert('Pilih minimal satu kelas, mata pelajaran, dan guru pengampu.');
       return;
     }
 
     try {
       setSavingCourse(true);
-      await apiFetch('/master/courses', {
-        method: 'POST',
-        body: JSON.stringify({
-          class_id: courseForm.class_id,
+      const payload = {
           subject_id: courseForm.subject_id,
           teacher_id: courseForm.teacher_id,
           academic_year: courseForm.academic_year?.trim() || '2026/2027',
           semester: courseForm.semester || 'Ganjil',
-        }),
-      });
+      };
+      const createdClassIds = [];
+      const failed = [];
 
-      alert('Course baru berhasil ditambahkan!');
+      for (const classId of classIds) {
+        try {
+          await apiFetch('/master/courses', {
+            method: 'POST',
+            body: JSON.stringify({ ...payload, class_id: classId }),
+          });
+          createdClassIds.push(classId);
+        } catch (error) {
+          failed.push({ classId, message: error.message });
+        }
+      }
+
+      if (createdClassIds.length) await fetchCourses();
+      if (failed.length) {
+        const failedNames = failed.map(({ classId }) => classes.find((cls) => cls.id === classId)?.name || 'Kelas').join(', ');
+        const succeeded = createdClassIds.length;
+        if (succeeded) {
+          setCourseForm((prev) => ({ ...prev, class_ids: failed.map(({ classId }) => classId) }));
+        }
+        alert(succeeded
+          ? `Berhasil menyimpan ${succeeded} kelas. Kelas berikut gagal: ${failedNames}. ${failed[0].message}`
+          : `Tidak ada assignment yang tersimpan. ${failedNames}: ${failed[0].message}`);
+        return;
+      }
+
+      alert(`Assignment berhasil dibuat untuk ${createdClassIds.length} kelas.`);
       handleCloseCourseAdd();
-      await fetchCourses();
     } catch (error) {
       console.error('Gagal menambahkan course:', error);
       alert(error.message);
@@ -710,11 +735,16 @@ export default function AkademikPage() {
   // INITIAL FETCH
   // ==========================================
   useEffect(() => {
-    fetchSubjects();
-    fetchSchedules();
-    fetchClasses();
-    fetchTeachers();
-    fetchCourses();
+    let active = true;
+    Promise.resolve().then(() => {
+      if (!active) return;
+      fetchSubjects();
+      fetchSchedules();
+      fetchClasses();
+      fetchTeachers();
+      fetchCourses();
+    });
+    return () => { active = false; };
   }, []);
 
   return (

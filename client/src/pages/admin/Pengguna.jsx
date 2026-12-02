@@ -904,10 +904,15 @@ export default function PenggunaPage() {
   // INITIAL DATA FETCH
   // ==========================================
   useEffect(() => {
-    fetchStudents();
-    fetchClasses();
-    fetchParents();
-    fetchTeachers();
+    let active = true;
+    Promise.resolve().then(() => {
+      if (!active) return;
+      fetchStudents();
+      fetchClasses();
+      fetchParents();
+      fetchTeachers();
+    });
+    return () => { active = false; };
   }, []);
 
   return (
