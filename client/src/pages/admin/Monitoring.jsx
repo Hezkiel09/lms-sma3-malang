@@ -164,6 +164,9 @@ export default function MonitoringPage() {
       {activeTab !== 'Data Akademik' ? (
         <div className="rounded-2xl border border-slate-100 bg-white p-10 text-center shadow-xs">
           <h2 className="text-base font-bold text-slate-800">Data {activeTab} belum tersedia</h2>
+          {activeTab === 'Aktivitas Pembelajaran' && (
+            <p className="mt-1 text-xs text-slate-400">Event aktivitas Guru dari modul pembelajaran belum terintegrasi.</p>
+          )}
         </div>
       ) : (
         <>

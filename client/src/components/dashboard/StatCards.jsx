@@ -1,104 +1,49 @@
 import { useEffect, useState } from 'react';
-import { Users, GraduationCap, Monitor, FileText } from 'lucide-react';
-import { mockStats } from '../../data/mockData';
+import { BookOpen, GraduationCap, School, Users } from 'lucide-react';
 import { apiFetch } from '../../lib/api';
 
-const iconMap = {
-  Users: Users,
-  GraduationCap: GraduationCap,
-  Monitor: Monitor,
-  FileText: FileText,
-};
+const cards = [
+  { key: 'total_students', title: 'Total Siswa', subtitle: 'Akun siswa terdaftar', icon: Users, iconBg: 'bg-cyan-50 text-cyan-600' },
+  { key: 'total_teachers', title: 'Guru Terdaftar', subtitle: 'Akun guru terdaftar', icon: GraduationCap, iconBg: 'bg-blue-50 text-blue-600' },
+  { key: 'total_classes', title: 'Total Kelas', subtitle: 'Rombongan belajar', icon: School, iconBg: 'bg-amber-50 text-amber-600' },
+  { key: 'total_courses', title: 'Course', subtitle: 'Penugasan kelas dan mapel', icon: BookOpen, iconBg: 'bg-purple-50 text-purple-600' },
+];
 
 export default function StatCards() {
-  const [stats, setStats] = useState(mockStats);
+  const [summary, setSummary] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
 
   useEffect(() => {
     let active = true;
-
     apiFetch('/master/analytics/dashboard')
-      .then((res) => {
-        const data = res?.data || res;
-        if (active && data) {
-          setStats([
-            {
-              id: 1,
-              title: 'Total Siswa',
-              value: (data.total_students ?? 0).toLocaleString('id-ID'),
-              subtitle: `${data.total_classes ?? 0} rombel aktif`,
-              change: '↗ 2,4%',
-              icon: 'Users',
-              iconBg: 'bg-cyan-50 text-cyan-600',
-            },
-            {
-              id: 2,
-              title: 'Guru & Staf',
-              value: String(data.total_teachers ?? 0),
-              subtitle: `${data.total_teachers ?? 0} akun guru`,
-              change: '↗ 2,4%',
-              icon: 'GraduationCap',
-              iconBg: 'bg-blue-50 text-blue-600',
-            },
-            {
-              id: 3,
-              title: 'Kehadiran Hari Ini',
-              value: data.attendance_rate ?? '—',
-              subtitle: `${data.total_students ?? 0} total siswa`,
-              change: '↗ 2,4%',
-              icon: 'Monitor',
-              iconBg: 'bg-amber-50 text-amber-600',
-            },
-            {
-              id: 4,
-              title: 'Aktivitas Sistem',
-              value: String(data.active_activities ?? 0),
-              subtitle: '+12% dari kemarin',
-              change: '↗ 2,4%',
-              icon: 'FileText',
-              iconBg: 'bg-purple-50 text-purple-600',
-            },
-          ]);
-        }
+      .then((data) => {
+        if (active) setSummary(data || null);
       })
       .catch(() => {
-        // Fallback to mock data quietly
+        if (active) setError(true);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
       });
-
-    return () => {
-      active = false;
-    };
+    return () => { active = false; };
   }, []);
 
   return (
     <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
-      {stats.map((item) => {
-        const Icon = iconMap[item.icon] || Users;
+      {cards.map(({ key, title, subtitle, icon: Icon, iconBg }) => {
+        const value = summary?.[key];
         return (
-          <div
-            key={item.id}
-            className="flex flex-col justify-between rounded-2xl border border-slate-100 bg-white p-5 shadow-xs transition-shadow hover:shadow-md"
-          >
-            {/* Top row: Icon and Trend badge */}
-            <div className="flex items-center justify-between">
-              <div
-                className={`flex h-11 w-11 items-center justify-center rounded-xl ${item.iconBg}`}
-              >
-                <Icon className="h-5 w-5" />
-              </div>
-              <span className="text-xs font-semibold text-emerald-600">
-                {item.change}
-              </span>
+          <div key={key} className="flex flex-col justify-between rounded-2xl border border-slate-100 bg-white p-5 shadow-xs transition-shadow hover:shadow-md">
+            <div className={`flex h-11 w-11 items-center justify-center rounded-xl ${iconBg}`}>
+              <Icon className="h-5 w-5" />
             </div>
-
-            {/* Bottom info */}
             <div className="mt-4">
               <div className="text-2xl font-bold tracking-tight text-slate-800">
-                {item.value}
+                {loading ? '—' : error || value == null ? 'Tidak tersedia' : Number(value).toLocaleString('id-ID')}
               </div>
-              <div className="mt-1 text-xs font-semibold text-slate-700">
-                {item.title}
-              </div>
-              <div className="text-[11px] text-slate-400">{item.subtitle}</div>
+              <div className="mt-1 text-xs font-semibold text-slate-700">{title}</div>
+              <div className="text-[11px] text-slate-400">{error ? 'Data master gagal dimuat' : subtitle}</div>
             </div>
           </div>
         );
