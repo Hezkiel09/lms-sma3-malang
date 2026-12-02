@@ -116,6 +116,22 @@ export const submitAssignmentService = async ({ assignmentId, studentId, files }
     throw error;
   }
 
+  // 0. Resolusi studentId agar selalu merujuk ke master.students.id
+  const { data: studentRow, error: studentLookupError } = await supabaseAdmin
+    .schema('master')
+    .from('students')
+    .select('id')
+    .or(`id.eq.${studentId},user_id.eq.${studentId}`)
+    .maybeSingle();
+
+  if (studentLookupError) throw studentLookupError;
+  if (!studentRow) {
+    const error = new Error('Data siswa tidak ditemukan di master.students.');
+    error.statusCode = 404;
+    throw error;
+  }
+  const resolvedStudentId = studentRow.id;
+
   // 1. Verifikasi keberadaan tugas
   const { data: assignment, error: assignmentError } = await supabaseAdmin
     .schema('b5')
@@ -154,7 +170,7 @@ export const submitAssignmentService = async ({ assignmentId, studentId, files }
     .from('submissions')
     .select('*')
     .eq('assignment_id', assignmentId)
-    .eq('student_id', studentId)
+    .eq('student_id', resolvedStudentId)
     .maybeSingle();
 
   if (existingError) throw existingError;
@@ -187,7 +203,7 @@ export const submitAssignmentService = async ({ assignmentId, studentId, files }
       .from('submissions')
       .insert({
         assignment_id: assignmentId,
-        student_id: studentId,
+        student_id: resolvedStudentId,
         status: isLate ? 'Terlambat' : 'submitted',
         is_late: isLate,
         submitted_at: now.toISOString(),
@@ -209,8 +225,8 @@ export const submitAssignmentService = async ({ assignmentId, studentId, files }
     for (const file of files) {
       const safeName = sanitizeFileName(file.originalname);
       // Jalur penyimpanan di bucket 'submissions':
-      // {assignmentId}/{studentId}/{timestamp}_{filename}
-      const storagePath = `${assignmentId}/${studentId}/${Date.now()}_${safeName}`;
+      // {assignmentId}/{resolvedStudentId}/{timestamp}_{filename}
+      const storagePath = `${assignmentId}/${resolvedStudentId}/${Date.now()}_${safeName}`;
 
       const { error: uploadError } = await supabaseAdmin.storage
         .from(SUBMISSIONS_BUCKET)

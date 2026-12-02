@@ -24,28 +24,50 @@ export const studentAuthMiddleware = async (req, res, next) => {
 
     // 2. Baca x-student-id dari headers atau fallback default
     const headerStudentId = req.headers['x-student-id'];
-    const studentId =
+    const incomingId =
       headerStudentId && isValidUUID(headerStudentId)
         ? headerStudentId
         : FALLBACK_STUDENT_ID;
 
-    // 3. Ambil data siswa dari master.students
-    const { data: student, error: studentError } = await supabaseAdmin
+    // 3. Ambil data siswa dari master.students (cocokkan id atau user_id)
+    let { data: student, error: studentError } = await supabaseAdmin
       .schema('master')
       .from('students')
       .select('id, user_id, nis, name, class_id')
-      .eq('id', studentId)
+      .or(`id.eq.${incomingId},user_id.eq.${incomingId}`)
       .maybeSingle();
 
     if (studentError) {
       console.warn('[studentAuthMiddleware] Gagal mengambil data siswa:', studentError.message);
     }
 
+    if (!student && incomingId !== FALLBACK_STUDENT_ID) {
+      const { data: fallbackStudent } = await supabaseAdmin
+        .schema('master')
+        .from('students')
+        .select('id, user_id, nis, name, class_id')
+        .or(`id.eq.${FALLBACK_STUDENT_ID},user_id.eq.${FALLBACK_STUDENT_ID}`)
+        .maybeSingle();
+      student = fallbackStudent;
+    }
+
+    if (!student) {
+      const { data: firstStudent } = await supabaseAdmin
+        .schema('master')
+        .from('students')
+        .select('id, user_id, nis, name, class_id')
+        .limit(1)
+        .maybeSingle();
+      student = firstStudent;
+    }
+
+    const resolvedStudentId = student?.id || FALLBACK_STUDENT_ID;
+
     // 4. Ambil data kelas
     const effectiveClassId =
       req.headers['x-student-class-id'] ||
-      process.env.DEFAULT_TEST_STUDENT_CLASS_ID ||
       student?.class_id ||
+      process.env.DEFAULT_TEST_STUDENT_CLASS_ID ||
       FALLBACK_CLASS_ID;
 
     let classData = null;
@@ -73,8 +95,8 @@ export const studentAuthMiddleware = async (req, res, next) => {
 
     req.user = {
       role: 'student',
-      id: student?.id || studentId,
-      studentId: student?.id || studentId,
+      id: resolvedStudentId,
+      studentId: resolvedStudentId,
       name: student?.name || 'Rafi Aditya Pratama',
       nis: student?.nis || '2026101',
       classId: effectiveClassId,

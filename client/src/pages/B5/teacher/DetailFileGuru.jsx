@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { 
   ArrowLeft, Trash2, FileText, Download, 
-  Calendar, BookOpen, CheckCircle, Layers, ExternalLink 
+  Calendar, BookOpen, CheckCircle, Layers, ExternalLink, Paperclip 
 } from 'lucide-react';
 import SidebarGuru from './SidebarGuru'; // <--- Komponen Sidebar Terpisah
 import TopbarGuru from './TopbarGuru';     // <--- Komponen Topbar Terpisah
@@ -241,7 +241,10 @@ const DetailFileGuru = ({ materialId, courseId, onKembali, onDelete, onKeProfil,
             
             {/* CARD LAMPIRAN MURNI DINAMIS */}
             <div className="bg-white p-5 rounded-3xl border border-gray-200 shadow-2xs space-y-3">
-              <h3 className="text-[11px] font-bold uppercase tracking-wider text-gray-400">File Terlampir</h3>
+              <h3 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#005969]">
+                <Paperclip size={14} />
+                LAMPIRAN
+              </h3>
               {material?.material_files && material.material_files.length > 0 ? (
                 material.material_files.map((file) => {
                   const fileLink = file.file_url.startsWith('http') 
@@ -268,9 +271,10 @@ const DetailFileGuru = ({ materialId, courseId, onKembali, onDelete, onKeProfil,
                         target="_blank" 
                         rel="noopener noreferrer"
                         className="p-2.5 bg-[#054C5A] hover:bg-[#033742] text-white rounded-xl transition cursor-pointer shadow-xs shrink-0 ml-2"
-                        title={isLink ? 'Buka tautan' : 'Unduh file'}
+                        title="Buka di tab baru"
+                        aria-label="Buka di tab baru"
                       >
-                        {isLink ? <ExternalLink size={14} /> : <Download size={14} />}
+                        <ExternalLink size={14} />
                       </a>
                     </div>
                   );

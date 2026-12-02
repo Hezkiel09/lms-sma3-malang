@@ -56,8 +56,9 @@ const KirimTugasSiswa = ({
         setErrorMessage(null);
         if (e.target.files && e.target.files[0]) {
             const file = e.target.files[0];
-            if (file.size > 10 * 1024 * 1024) {
-                setErrorMessage('Ukuran file melebihi batas maksimal 10 MB.');
+            if (file.size > 5 * 1024 * 1024) {
+                setErrorMessage('Ukuran file melebihi batas maksimal 5 MB.');
+                e.target.value = '';
                 return;
             }
             setSelectedFile(file);
@@ -367,7 +368,7 @@ const KirimTugasSiswa = ({
                                             <Upload size={24} />
                                         </div>
                                         <p className="text-xs font-bold text-[#17242E]">Klik untuk mengunggah berkas tugas</p>
-                                        <p className="text-[10px] text-gray-400">PDF (Maksimal 10 MB)</p>
+                                        <p className="text-[10px] text-gray-400">PDF (Maksimal 5 MB)</p>
                                     </label>
                                 </div>
 

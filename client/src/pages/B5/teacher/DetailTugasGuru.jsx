@@ -7,7 +7,8 @@ import {
   Check,
   Clock,
   Star,
-  Paperclip
+  Paperclip,
+  ExternalLink
 } from "lucide-react";
 
 import DetailNilaiGuru from "./DetailNilaiGuru"; 
@@ -585,9 +586,10 @@ const DetailTugasGuru = ({
                         )
                       }
                       className="px-1 text-lg text-[#005969] hover:text-[#009fc5] cursor-pointer"
-                      title="Unduh lampiran"
+                      title="Buka di tab baru"
+                      aria-label="Buka di tab baru"
                     >
-                      <Download size={17} />
+                      <ExternalLink size={17} />
                     </button>
                   </div>
                 </article>

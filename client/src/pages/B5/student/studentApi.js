@@ -7,10 +7,11 @@ const BASE_URL = import.meta.env.VITE_API_BASE_URL
  * Membaca dari localStorage jika ada, atau fallback ke default student (Rafi Aditya Pratama).
  */
 export const getActiveStudentId = () => {
-  return (
-    localStorage.getItem('student_id') ||
-    'bf975a8d-8230-483c-aa88-01ee4c46c918'
-  );
+  const stored = localStorage.getItem('student_id');
+  if (stored && stored !== 'null' && stored !== 'undefined' && stored.trim() !== '') {
+    return stored.trim();
+  }
+  return 'bf975a8d-8230-483c-aa88-01ee4c46c918';
 };
 
 export const setStudentId = (id) => {
