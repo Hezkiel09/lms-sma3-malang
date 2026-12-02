@@ -71,6 +71,8 @@ export default function App() {
         <Routes>
           {/* Universal Login (Milik B5 - Single Login Entrypoint) */}
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/login/:audience" element={<LoginPage />} />
+          <Route path="/lupa-kata-sandi/:audience" element={<LoginPage />} />
 
           {/* Guru Portal (Khusus Guru & Admin) */}
           <Route

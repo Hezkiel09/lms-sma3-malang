@@ -4,13 +4,16 @@ import { apiFetch } from '../lib/api';
 
 const AuthContext = createContext(null);
 
+const readSavedToken = () => localStorage.getItem('token')
+  || localStorage.getItem('admin_token')
+  || sessionStorage.getItem('b8-token')
+  || sessionStorage.getItem('b8-teacher-token')
+  || null;
+
 export function AuthProvider({ children }) {
   const [token, setToken] = useState(() => {
     return (
-      localStorage.getItem('token') ||
-      localStorage.getItem('admin_token') ||
-      sessionStorage.getItem('b8-token') ||
-      null
+      readSavedToken()
     );
   });
 
@@ -61,15 +64,15 @@ export function AuthProvider({ children }) {
 
   // Verifikasi sesi saat aplikasi dimuat
   useEffect(() => {
+    let mounted = true;
     const verifySession = async () => {
-      const activeToken =
-        localStorage.getItem('token') ||
-        localStorage.getItem('admin_token') ||
-        sessionStorage.getItem('b8-token');
+      const activeToken = readSavedToken();
 
       if (!activeToken) {
-        clearTokens();
-        setLoading(false);
+        if (mounted) {
+          clearTokens();
+          setLoading(false);
+        }
         return;
       }
 
@@ -78,18 +81,19 @@ export function AuthProvider({ children }) {
         const validRoles = ['admin', 'teacher', 'student', 'parent'];
 
         if (freshUser && validRoles.includes(freshUser.role)) {
-          syncTokens(activeToken, freshUser);
+          if (mounted) syncTokens(activeToken, freshUser);
         } else {
           throw new Error('Sesi tidak valid');
         }
       } catch {
-        clearTokens();
+        if (mounted) clearTokens();
       } finally {
-        setLoading(false);
+        if (mounted) setLoading(false);
       }
     };
 
     verifySession();
+    return () => { mounted = false; };
   }, []);
 
   /**
@@ -99,7 +103,7 @@ export function AuthProvider({ children }) {
    * - student
    * - parent (menggunakan NIS)
    */
-  const login = async ({ identifier, email, password }) => {
+  const login = async ({ identifier, email, password, expectedRole }) => {
     const loginIdentifier = identifier || email;
 
     const data = await apiFetch('/auth/login', {
@@ -113,6 +117,11 @@ export function AuthProvider({ children }) {
 
     if (!data?.token || !data?.user) {
       throw new Error('Respons login tidak valid dari server.');
+    }
+
+    if (expectedRole && data.user.role !== expectedRole) {
+      const roleNames = { admin: 'Admin', teacher: 'Guru', student: 'Siswa', parent: 'Orang Tua' };
+      throw new Error(`Akun ini bukan akun ${roleNames[expectedRole] || 'yang dipilih'}.`);
     }
 
     syncTokens(data.token, data.user);
