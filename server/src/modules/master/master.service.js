@@ -106,6 +106,185 @@ export const getAllSubjectsService = async () => {
   return data;
 };
 
+// --- TAHUN AJARAN ---
+export const getAllAcademicYearsService = async () => {
+  const { data, error } = await supabase
+    .schema('master')
+    .from('academic_years')
+    .select('id, name, is_active, created_at, updated_at')
+    .order('name', { ascending: false });
+
+  if (error) throw error;
+  return data || [];
+};
+
+export const createAcademicYearService = async (name) => {
+  const cleanName = String(name || '').trim();
+  if (!cleanName || cleanName.length > 20) {
+    const error = new Error('Tahun ajaran wajib diisi dan maksimal 20 karakter.');
+    error.status = 400;
+    throw error;
+  }
+
+  const { data: existing, error: findError } = await supabase
+    .schema('master')
+    .from('academic_years')
+    .select('id')
+    .eq('name', cleanName)
+    .maybeSingle();
+  if (findError) throw findError;
+  if (existing) {
+    const error = new Error(`Tahun ajaran ${cleanName} sudah terdaftar.`);
+    error.status = 409;
+    throw error;
+  }
+
+  const { data, error } = await supabase
+    .schema('master')
+    .from('academic_years')
+    .insert([{ name: cleanName }])
+    .select('id, name, is_active, created_at, updated_at')
+    .single();
+  if (error) throw error;
+  return data;
+};
+
+export const updateAcademicYearService = async (id, name, isActive) => {
+  const cleanName = String(name || '').trim();
+  if (!cleanName || cleanName.length > 20) {
+    const error = new Error('Tahun ajaran wajib diisi dan maksimal 20 karakter.');
+    error.status = 400;
+    throw error;
+  }
+
+  const { data: existing, error: findError } = await supabase
+    .schema('master')
+    .from('academic_years')
+    .select('id')
+    .eq('name', cleanName)
+    .neq('id', id)
+    .maybeSingle();
+  if (findError) throw findError;
+  if (existing) {
+    const error = new Error(`Tahun ajaran ${cleanName} sudah terdaftar.`);
+    error.status = 409;
+    throw error;
+  }
+
+  if (isActive === false) {
+    const { data: currentYear, error: currentError } = await supabase
+      .schema('master')
+      .from('academic_years')
+      .select('name')
+      .eq('id', id)
+      .maybeSingle();
+    if (currentError) throw currentError;
+    if (!currentYear) {
+      const notFound = new Error('Tahun ajaran tidak ditemukan.');
+      notFound.status = 404;
+      throw notFound;
+    }
+
+    const { count, error: usageError } = await supabase
+      .schema('master')
+      .from('courses')
+      .select('id', { count: 'exact', head: true })
+      .eq('academic_year', currentYear.name);
+    if (usageError) throw usageError;
+    if (count > 0) {
+      const conflict = new Error('Tahun ajaran yang masih dipakai assignment Guru tidak dapat dinonaktifkan.');
+      conflict.status = 409;
+      throw conflict;
+    }
+  }
+
+  const updates = { name: cleanName, updated_at: new Date().toISOString() };
+  if (typeof isActive === 'boolean') updates.is_active = isActive;
+  const { data, error } = await supabase
+    .schema('master')
+    .from('academic_years')
+    .update(updates)
+    .eq('id', id)
+    .select('id, name, is_active, created_at, updated_at')
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) {
+    const notFound = new Error('Tahun ajaran tidak ditemukan.');
+    notFound.status = 404;
+    throw notFound;
+  }
+  return data;
+};
+
+export const deleteAcademicYearService = async (id) => {
+  const { data: year, error: findError } = await supabase
+    .schema('master')
+    .from('academic_years')
+    .select('id, name')
+    .eq('id', id)
+    .maybeSingle();
+  if (findError) throw findError;
+  if (!year) {
+    const notFound = new Error('Tahun ajaran tidak ditemukan.');
+    notFound.status = 404;
+    throw notFound;
+  }
+
+  const { count, error: usageError } = await supabase
+    .schema('master')
+    .from('courses')
+    .select('id', { count: 'exact', head: true })
+    .eq('academic_year', year.name);
+  if (usageError) throw usageError;
+  if (count > 0) {
+    const conflict = new Error('Tahun ajaran tidak dapat dihapus karena masih digunakan oleh assignment Guru.');
+    conflict.status = 409;
+    throw conflict;
+  }
+
+  const { data, error } = await supabase
+    .schema('master')
+    .from('academic_years')
+    .delete()
+    .eq('id', id)
+    .select('id, name, is_active, created_at, updated_at')
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) {
+    const notFound = new Error('Tahun ajaran tidak ditemukan.');
+    notFound.status = 404;
+    throw notFound;
+  }
+  return data;
+};
+
+const requireMasterAcademicYear = async (name) => {
+  const cleanName = String(name || '').trim();
+  if (!cleanName) {
+    const error = new Error('Pilih tahun ajaran dari Master Tahun Ajaran.');
+    error.status = 400;
+    throw error;
+  }
+  const { data, error: lookupError } = await supabase
+    .schema('master')
+    .from('academic_years')
+    .select('name, is_active')
+    .eq('name', cleanName)
+    .maybeSingle();
+  if (lookupError) throw lookupError;
+  if (!data) {
+    const error = new Error('Tahun ajaran tidak ditemukan di Master Tahun Ajaran.');
+    error.status = 400;
+    throw error;
+  }
+  if (!data.is_active) {
+    const error = new Error('Tahun ajaran ini tidak aktif untuk assignment baru.');
+    error.status = 400;
+    throw error;
+  }
+  return data.name;
+};
+
 export const createSubjectService = async (subject) => {
   const name = typeof subject === 'string' ? subject : subject?.name;
   if (!name || !String(name).trim()) {
@@ -457,6 +636,105 @@ export const getAllStudentsService = async () => {
   return data;
 };
 
+export const getStudentCourseAssignmentsService = async (studentId) => {
+  const { data: student, error: studentError } = await supabase
+    .schema('master')
+    .from('students')
+    .select('id, class_id')
+    .eq('id', studentId)
+    .maybeSingle();
+  if (studentError) throw studentError;
+  if (!student) {
+    const error = new Error('Siswa tidak ditemukan.');
+    error.status = 404;
+    throw error;
+  }
+
+  const { data: courses, error: coursesError } = student.class_id
+    ? await supabase.schema('master').from('courses')
+      .select('id, class_id, subject_id, teacher_id, academic_year, semester, subjects!courses_subject_id_fkey(name), teachers!courses_teacher_id_fkey(name)')
+      .eq('class_id', student.class_id)
+      .order('academic_year', { ascending: false })
+      .order('semester', { ascending: true })
+    : { data: [], error: null };
+  if (coursesError) throw coursesError;
+
+  const { data: enrollments, error: enrollmentError } = await supabase
+    .schema('master')
+    .from('student_courses')
+    .select('course_id')
+    .eq('student_id', studentId);
+  if (enrollmentError) throw enrollmentError;
+  const availableCourseIds = new Set((courses || []).map((course) => course.id));
+  return {
+    class_id: student.class_id,
+    courses: courses || [],
+    course_ids: (enrollments || []).map((row) => row.course_id).filter((courseId) => availableCourseIds.has(courseId)),
+  };
+};
+
+export const syncStudentCourseAssignmentsService = async (studentId, classId, requestedCourseIds = []) => {
+  if (!Array.isArray(requestedCourseIds)) {
+    const error = new Error('Daftar mata pelajaran siswa tidak valid.');
+    error.status = 400;
+    throw error;
+  }
+  const courseIds = [...new Set(requestedCourseIds.filter((id) => typeof id === 'string' && id))];
+  if (courseIds.length && !classId) {
+    const error = new Error('Pilih kelas sebelum menentukan mata pelajaran siswa.');
+    error.status = 400;
+    throw error;
+  }
+
+  if (courseIds.length) {
+    const { data: courses, error: coursesError } = await supabase
+      .schema('master')
+      .from('courses')
+      .select('id, class_id')
+      .in('id', courseIds);
+    if (coursesError) throw coursesError;
+    if ((courses || []).length !== courseIds.length || courses.some((course) => course.class_id !== classId)) {
+      const error = new Error('Mata pelajaran yang dipilih harus berasal dari kelas siswa.');
+      error.status = 400;
+      throw error;
+    }
+  }
+
+  const { data: existing, error: existingError } = await supabase
+    .schema('master')
+    .from('student_courses')
+    .select('id, course_id')
+    .eq('student_id', studentId);
+  if (existingError) throw existingError;
+  const existingIds = new Set((existing || []).map((row) => row.course_id));
+  const wantedIds = new Set(courseIds);
+  const additions = courseIds.filter((id) => !existingIds.has(id));
+  const removals = (existing || []).filter((row) => !wantedIds.has(row.course_id));
+
+  if (additions.length) {
+    const { error } = await supabase.schema('master').from('student_courses')
+      .insert(additions.map((course_id) => ({ student_id: studentId, course_id })));
+    if (error) throw error;
+  }
+  for (const row of removals) {
+    const { error } = await supabase.schema('master').from('student_courses').delete().eq('id', row.id);
+    if (error) throw error;
+  }
+  return { course_ids: courseIds };
+};
+
+export const setStudentCourseAssignmentsService = async (studentId, courseIds) => {
+  const { data: student, error } = await supabase.schema('master').from('students')
+    .select('id, class_id').eq('id', studentId).maybeSingle();
+  if (error) throw error;
+  if (!student) {
+    const notFound = new Error('Siswa tidak ditemukan.');
+    notFound.status = 404;
+    throw notFound;
+  }
+  return syncStudentCourseAssignmentsService(studentId, student.class_id, courseIds);
+};
+
 export const updateStudentService = async (id, payload) => {
   const { data: currentStudent, error: findError } = await supabase
     .schema('master')
@@ -488,6 +766,22 @@ export const updateStudentService = async (id, payload) => {
   if (updates.class_id === '') updates.class_id = null;
   if (updates.parent_id === '') updates.parent_id = null;
 
+  const targetClassId = Object.hasOwn(updates, 'class_id') ? updates.class_id : currentStudent.class_id;
+  const classChanged = targetClassId !== currentStudent.class_id;
+  if (Array.isArray(payload.course_ids)) {
+    const uniqueIds = [...new Set(payload.course_ids)];
+    if (uniqueIds.length) {
+      const { data: courses, error: coursesError } = await supabase.schema('master').from('courses')
+        .select('id, class_id').in('id', uniqueIds);
+      if (coursesError) throw coursesError;
+      if (courses.length !== uniqueIds.length || courses.some((course) => course.class_id !== targetClassId)) {
+        const invalid = new Error('Mata pelajaran yang dipilih harus berasal dari kelas siswa.');
+        invalid.status = 400;
+        throw invalid;
+      }
+    }
+  }
+
   const { data, error } = await supabase
     .schema('master')
     .from('students')
@@ -497,6 +791,10 @@ export const updateStudentService = async (id, payload) => {
     .maybeSingle();
 
   if (error) throw error;
+
+  if (Array.isArray(payload.course_ids) || classChanged) {
+    await syncStudentCourseAssignmentsService(id, targetClassId, payload.course_ids || []);
+  }
 
   // Sinkronkan nama ke master.users dan auth metadata
   if (payload.name && currentStudent.user_id) {
@@ -531,31 +829,33 @@ export const updateStudentService = async (id, payload) => {
 
 export const deleteStudentService = async (id) => deleteAccountProfile('students', id, 'Siswa');
 
-export const createStudentService = async ({ email, password, name, nis, class_id }) => {
+export const createStudentService = async ({ email, password, name, nis, class_id, course_ids = [] }) => {
   const cleanEmail = (email || '').trim().toLowerCase();
   const cleanName = (name || '').trim();
   const cleanNis = (nis || '').trim();
 
+  if (!cleanNis) throw new Error('NIS siswa wajib diisi');
+
   // 1. Validasi duplikasi NIS di master.students
-  if (cleanNis) {
-    const { data: existingNis } = await supabase
-      .schema('master')
-      .from('students')
-      .select('id')
-      .eq('nis', cleanNis)
-      .maybeSingle();
-    if (existingNis) {
-      throw new Error(`NIS ${cleanNis} sudah terdaftar di sistem`);
-    }
+  const { data: existingNis, error: nisLookupError } = await supabase
+    .schema('master')
+    .from('students')
+    .select('id')
+    .eq('nis', cleanNis)
+    .maybeSingle();
+  if (nisLookupError) throw nisLookupError;
+  if (existingNis) {
+    throw new Error(`NIS ${cleanNis} sudah terdaftar di sistem`);
   }
 
   // 2. Validasi duplikasi Email di master.users
-  const { data: existingUser } = await supabase
+  const { data: existingUser, error: userLookupError } = await supabase
     .schema('master')
     .from('users')
     .select('id')
     .eq('email', cleanEmail)
     .maybeSingle();
+  if (userLookupError) throw userLookupError;
   if (existingUser) {
     throw new Error(`Email ${cleanEmail} sudah terdaftar di sistem`);
   }
@@ -603,9 +903,13 @@ export const createStudentService = async ({ email, password, name, nis, class_i
       .single();
 
     if (studentError) throw studentError;
+    if (Array.isArray(course_ids) && course_ids.length) {
+      await syncStudentCourseAssignmentsService(studentData.id, class_id || null, course_ids);
+    }
     return studentData;
   } catch (err) {
     // Rollback pembersihan
+    await supabase.schema('master').from('students').delete().eq('user_id', userId).catch(() => {});
     await supabase.schema('master').from('users').delete().eq('id', userId).catch(() => {});
     await supabaseAdmin.auth.admin.deleteUser(userId).catch(() => {});
     throw err;
@@ -840,6 +1144,58 @@ export const getAllParentsService = async () => {
 };
 
 // COURSES
+const findCourseAssignmentCollision = async ({ classId, subjectId, academicYear, semester, excludeId, requestedTeacherId }) => {
+  const buildQuery = () => {
+    let query = supabase
+      .schema('master')
+      .from('courses')
+      .select('id, teacher_id, class_id, subject_id, academic_year, semester, teachers!courses_teacher_id_fkey(id, name, nip), classes!courses_class_id_fkey(name), subjects!courses_subject_id_fkey(name)')
+      .eq('class_id', classId)
+      .eq('subject_id', subjectId)
+      .eq('academic_year', academicYear)
+      .eq('semester', semester)
+      .limit(1);
+    if (excludeId) query = query.neq('id', excludeId);
+    return query;
+  };
+  const { data: otherTeacher, error: conflictError } = await buildQuery()
+    .neq('teacher_id', requestedTeacherId).maybeSingle();
+  if (conflictError) throw conflictError;
+  if (otherTeacher) return otherTeacher;
+  const { data, error } = await buildQuery().maybeSingle();
+  if (error) throw error;
+  return data;
+};
+
+const throwCourseAssignmentCollision = (collision, requestedTeacherId) => {
+  if (!collision) return;
+  const teacher = collision.teachers || {};
+  const subject = collision.subjects || {};
+  const cls = collision.classes || {};
+  const sameTeacher = collision.teacher_id === requestedTeacherId;
+  const error = new Error(sameTeacher
+    ? `Assignment ${subject.name || 'mata pelajaran'} — ${cls.name || 'kelas'} sudah tercatat untuk guru ini pada periode tersebut.`
+    : `${subject.name || 'Mata pelajaran'} untuk kelas ${cls.name || 'tersebut'} sudah diampu oleh ${teacher.name || 'Guru lain'}.`);
+  error.status = 409;
+  if (sameTeacher) {
+    error.code = 'TEACHER_ASSIGNMENT_DUPLICATE';
+    throw error;
+  }
+  error.code = 'TEACHER_ASSIGNMENT_CONFLICT';
+  error.conflict = {
+    teacherId: collision.teacher_id,
+    teacherName: teacher.name || 'Guru lain',
+    teacherNip: teacher.nip || null,
+    classId: collision.class_id,
+    subjectId: collision.subject_id,
+    subjectName: subject.name || 'Mata Pelajaran',
+    className: cls.name || 'Kelas',
+    academicYear: collision.academic_year || undefined,
+    semester: collision.semester || undefined,
+  };
+  throw error;
+};
+
 const formatCourseRow = (item, studentCountMap = null, sectionCountMap = null) => {
   const rawClass = item.classes || {};
   const rawSubject = item.subjects || {};
@@ -882,7 +1238,7 @@ const formatCourseRow = (item, studentCountMap = null, sectionCountMap = null) =
     class_id: item.class_id,
     subject_id: item.subject_id,
     teacher_id: item.teacher_id,
-    academic_year: item.academic_year || '2026/2027',
+    academic_year: item.academic_year || null,
     semester: item.semester || 'Ganjil',
     created_at: item.created_at,
     subject: subjectObj,
@@ -1075,26 +1431,14 @@ export const createCourseService = async ({ class_id, subject_id, teacher_id, ac
     throw error;
   }
 
-  const academicYear = academic_year?.trim() || '2026/2027';
+  const academicYear = await requireMasterAcademicYear(academic_year);
   const semesterVal = semester?.trim() || 'Ganjil';
 
-  // 4. Cek duplikasi (class_id, subject_id, academic_year, semester)
-  const { data: duplicate, error: dupErr } = await supabase
-    .schema('master')
-    .from('courses')
-    .select('id')
-    .eq('class_id', class_id)
-    .eq('subject_id', subject_id)
-    .eq('academic_year', academicYear)
-    .eq('semester', semesterVal)
-    .maybeSingle();
-
-  if (dupErr) throw dupErr;
-  if (duplicate) {
-    const error = new Error('Course untuk mata pelajaran dan kelas ini pada semester tersebut sudah terdaftar.');
-    error.status = 409;
-    throw error;
-  }
+  // Satu course adalah kombinasi unik guru + kelas + mapel + periode.
+  const collision = await findCourseAssignmentCollision({
+    classId: class_id, subjectId: subject_id, academicYear, semester: semesterVal, requestedTeacherId: teacher_id,
+  });
+  throwCourseAssignmentCollision(collision, teacher_id);
 
   // 5. Simpan course baru
   const { data: newCourse, error: insertErr } = await supabase
@@ -1112,6 +1456,16 @@ export const createCourseService = async ({ class_id, subject_id, teacher_id, ac
     .select('id')
     .single();
 
+  if (insertErr?.code === '23505') {
+    const collision = await findCourseAssignmentCollision({
+      classId: class_id, subjectId: subject_id, academicYear, semester: semesterVal, requestedTeacherId: teacher_id,
+    });
+    throwCourseAssignmentCollision(collision, teacher_id);
+    const conflict = new Error('Assignment Guru untuk kombinasi ini sudah terdaftar.');
+    conflict.status = 409;
+    conflict.code = 'TEACHER_ASSIGNMENT_CONFLICT';
+    throw conflict;
+  }
   if (insertErr) throw insertErr;
   return await getCourseByIdService(newCourse.id);
 };
@@ -1135,7 +1489,7 @@ export const updateCourseService = async (id, { class_id, subject_id, teacher_id
   const targetClassId = class_id || currentCourse.class_id;
   const targetSubjectId = subject_id || currentCourse.subject_id;
   const targetTeacherId = teacher_id || currentCourse.teacher_id;
-  const targetAcademicYear = academic_year?.trim() || currentCourse.academic_year || '2026/2027';
+  const targetAcademicYear = await requireMasterAcademicYear(academic_year || currentCourse.academic_year);
   const targetSemester = semester?.trim() || currentCourse.semester || 'Ganjil';
 
   // 2. Validasi foreign keys jika diperbarui
@@ -1181,24 +1535,12 @@ export const updateCourseService = async (id, { class_id, subject_id, teacher_id
     }
   }
 
-  // 3. Cek duplikasi jika kombinasi bentrok dengan course lain
-  const { data: duplicate, error: dupErr } = await supabase
-    .schema('master')
-    .from('courses')
-    .select('id')
-    .eq('class_id', targetClassId)
-    .eq('subject_id', targetSubjectId)
-    .eq('academic_year', targetAcademicYear)
-    .eq('semester', targetSemester)
-    .neq('id', id)
-    .maybeSingle();
-
-  if (dupErr) throw dupErr;
-  if (duplicate) {
-    const error = new Error('Course untuk mata pelajaran dan kelas ini pada semester tersebut sudah terdaftar.');
-    error.status = 409;
-    throw error;
-  }
+  // 3. Cek duplikasi untuk kombinasi guru + kelas + mapel + periode.
+  const collision = await findCourseAssignmentCollision({
+    classId: targetClassId, subjectId: targetSubjectId,
+    academicYear: targetAcademicYear, semester: targetSemester, excludeId: id, requestedTeacherId: targetTeacherId,
+  });
+  throwCourseAssignmentCollision(collision, targetTeacherId);
 
   // 4. Update data course
   const { error: updateErr } = await supabase
@@ -1213,6 +1555,17 @@ export const updateCourseService = async (id, { class_id, subject_id, teacher_id
     })
     .eq('id', id);
 
+  if (updateErr?.code === '23505') {
+    const collision = await findCourseAssignmentCollision({
+      classId: targetClassId, subjectId: targetSubjectId,
+      academicYear: targetAcademicYear, semester: targetSemester, excludeId: id, requestedTeacherId: targetTeacherId,
+    });
+    throwCourseAssignmentCollision(collision, targetTeacherId);
+    const conflict = new Error('Assignment Guru untuk kombinasi ini sudah terdaftar.');
+    conflict.status = 409;
+    conflict.code = 'TEACHER_ASSIGNMENT_CONFLICT';
+    throw conflict;
+  }
   if (updateErr) throw updateErr;
   return await getCourseByIdService(id);
 };
@@ -1240,7 +1593,8 @@ export const deleteCourseService = async (id) => {
     .select('*', { count: 'exact', head: true })
     .eq('course_id', id);
 
-  if (!secErr && sectionCount && sectionCount > 0) {
+  if (secErr) throw secErr;
+  if (sectionCount && sectionCount > 0) {
     const error = new Error('Course tidak dapat dihapus karena masih memiliki section, materi, atau tugas di dalamnya.');
     error.status = 400;
     throw error;

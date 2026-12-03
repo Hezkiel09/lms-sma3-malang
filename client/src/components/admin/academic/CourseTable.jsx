@@ -41,7 +41,7 @@ export default function CourseTable({
               const teacherName = course.teacher?.name || course.teachers?.name || 'Belum Ditentukan';
               const studentCount = course.student_count ?? 0;
               const sectionCount = course.section_count ?? 0;
-              const academicYear = course.academic_year || '2026/2027';
+              const academicYear = course.academic_year || 'Belum ditetapkan';
               const semester = course.semester || 'Ganjil';
 
               return (

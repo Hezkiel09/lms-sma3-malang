@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { BookOpen, CalendarDays, Download, Search, School, Users } from 'lucide-react';
 import { apiFetch } from '../../lib/api';
 
-const tabs = ['Data Akademik', 'Presensi', 'Nilai Siswa', 'Bank Soal', 'Aktivitas Pembelajaran'];
+const tabs = ['Activity Log', 'Data Akademik', 'Presensi', 'Nilai Siswa', 'Bank Soal'];
 
 function getHomeroomTeacher(classItem) {
   const teacher = classItem.teachers || classItem.homeroom_teacher;
@@ -14,7 +14,7 @@ function getStudentCount(classItem) {
 }
 
 export default function MonitoringPage() {
-  const [activeTab, setActiveTab] = useState('Data Akademik');
+  const [activeTab, setActiveTab] = useState('Activity Log');
   const [summary, setSummary] = useState(null);
   const [classes, setClasses] = useState([]);
   const [schedules, setSchedules] = useState([]);
@@ -25,6 +25,14 @@ export default function MonitoringPage() {
   const [selectedTingkat, setSelectedTingkat] = useState('');
   const [selectedKelas, setSelectedKelas] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
+  const [activitySearch, setActivitySearch] = useState('');
+  const [activityRole, setActivityRole] = useState('');
+  const [activityAction, setActivityAction] = useState('');
+  const [activityDate, setActivityDate] = useState('');
+  const [activities, setActivities] = useState([]);
+  const [unavailableActivitySources, setUnavailableActivitySources] = useState([]);
+  const [loadingActivities, setLoadingActivities] = useState(false);
+  const [activityError, setActivityError] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -57,6 +65,31 @@ export default function MonitoringPage() {
       active = false;
     };
   }, [reloadKey]);
+
+  useEffect(() => {
+    let active = true;
+    const loadActivityLog = async () => {
+      const params = new URLSearchParams();
+      if (activitySearch.trim()) params.set('search', activitySearch.trim());
+      if (activityRole) params.set('role', activityRole);
+      if (activityAction) params.set('action', activityAction);
+      if (activityDate) params.set('date', activityDate);
+      setLoadingActivities(true);
+      setActivityError('');
+      try {
+        const data = await apiFetch(`/master/monitoring/activities?${params.toString()}`);
+        if (!active) return;
+        setActivities(Array.isArray(data?.items) ? data.items : []);
+        setUnavailableActivitySources(Array.isArray(data?.unavailableSources) ? data.unavailableSources : []);
+      } catch (loadError) {
+        if (active) setActivityError(loadError.message || 'Activity log gagal dimuat.');
+      } finally {
+        if (active) setLoadingActivities(false);
+      }
+    };
+    loadActivityLog();
+    return () => { active = false; };
+  }, [activitySearch, activityRole, activityAction, activityDate, reloadKey]);
 
   const levels = useMemo(
     () => [...new Set(classes.map((item) => item.level).filter(Boolean))].sort(),
@@ -139,10 +172,10 @@ export default function MonitoringPage() {
         <button
           type="button"
           onClick={() => setReloadKey((key) => key + 1)}
-          disabled={loading}
+          disabled={loading || loadingActivities}
           className="rounded-full bg-[#008994] px-5 py-2.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#007682] disabled:opacity-60 sm:text-sm"
         >
-          {loading ? 'Memuat...' : 'Perbarui data'}
+          {loading || loadingActivities ? 'Memuat...' : 'Perbarui data'}
         </button>
       </div>
 
@@ -161,12 +194,49 @@ export default function MonitoringPage() {
         </div>
       </div>
 
-      {activeTab !== 'Data Akademik' ? (
+      {activeTab === 'Activity Log' ? (
+        <section className="space-y-5 rounded-2xl border border-slate-100 bg-white p-5 shadow-xs sm:p-6">
+          <div>
+            <h2 className="text-base font-bold text-slate-800">Activity Log Guru dan Siswa</h2>
+            <p className="mt-1 text-xs text-slate-400">Log hanya akan ditampilkan jika memiliki timestamp dan sumber aktivitas yang dapat diverifikasi.</p>
+          </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <input aria-label="Cari user atau aktivitas" type="search" value={activitySearch} onChange={(event) => setActivitySearch(event.target.value)} placeholder="Cari user atau aktivitas..." className="rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-700 focus:border-[#008994] focus:outline-none" />
+            <select aria-label="Filter role" value={activityRole} onChange={(event) => setActivityRole(event.target.value)} className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-700">
+              <option value="">Semua Role</option><option value="admin">Admin</option><option value="teacher">Guru</option><option value="student">Siswa</option><option value="parent">Orang Tua</option>
+            </select>
+            <select aria-label="Filter aksi" value={activityAction} onChange={(event) => setActivityAction(event.target.value)} className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-700">
+              <option value="">Semua Aktivitas</option><option value="login">Login</option><option value="upload">Upload</option><option value="create">Membuat</option><option value="update">Mengubah</option><option value="submit">Submit</option>
+            </select>
+            <input aria-label="Filter tanggal" type="date" value={activityDate} onChange={(event) => setActivityDate(event.target.value)} className="rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-700" />
+          </div>
+
+          {activityError ? <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">Activity Log gagal dimuat: {activityError}</div>
+            : loadingActivities ? <div className="rounded-xl border border-slate-100 p-10 text-center text-sm text-slate-400">Memuat Activity Log...</div>
+              : activities.length ? <div className="divide-y divide-slate-100 rounded-xl border border-slate-100">
+                {activities.map((item) => <article key={item.id} className="grid gap-3 p-4 sm:grid-cols-[150px_1fr]">
+                  <time dateTime={item.timestamp} className="text-xs font-semibold text-slate-500">{new Date(item.timestamp).toLocaleString('id-ID')}</time>
+                  <div>
+                    <p className="font-semibold text-slate-800">{item.userName} <span className="ml-1 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">{item.role}</span></p>
+                    <p className="mt-1 text-sm font-bold text-[#006c76]">{item.action}</p>
+                    <p className="mt-1 text-xs text-slate-500">{item.module} · {item.targetName || item.targetType || '—'}</p>
+                  </div>
+                </article>)}
+              </div> : <div className="rounded-xl border border-dashed border-slate-200 p-8 text-center">
+                <p className="text-sm font-semibold text-slate-700">Belum ada Activity Log yang dapat diverifikasi.</p>
+                <p className="mt-1 text-xs text-slate-500">Tidak ada event login atau aktivitas pembelajaran yang tersedia pada data backend di branch ini.</p>
+              </div>}
+
+          {unavailableActivitySources.length > 0 && <div className="rounded-xl bg-slate-50 p-4">
+            <h3 className="text-xs font-bold uppercase tracking-wide text-slate-600">Sumber yang belum tersedia</h3>
+            <ul className="mt-2 space-y-2">
+              {unavailableActivitySources.map((source) => <li key={`${source.module}-${source.activity}`} className="text-xs text-slate-600"><strong>{source.module} — {source.activity}:</strong> {source.reason}</li>)}
+            </ul>
+          </div>}
+        </section>
+      ) : activeTab !== 'Data Akademik' ? (
         <div className="rounded-2xl border border-slate-100 bg-white p-10 text-center shadow-xs">
           <h2 className="text-base font-bold text-slate-800">Data {activeTab} belum tersedia</h2>
-          {activeTab === 'Aktivitas Pembelajaran' && (
-            <p className="mt-1 text-xs text-slate-400">Event aktivitas Guru dari modul pembelajaran belum terintegrasi.</p>
-          )}
         </div>
       ) : (
         <>

@@ -112,6 +112,7 @@ export function AuthProvider({ children }) {
         identifier: loginIdentifier,
         email,
         password,
+        expectedRole,
       }),
     });
 

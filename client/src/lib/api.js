@@ -33,7 +33,11 @@ export async function apiFetch(path, options = {}) {
     const errorMsg = result.error
       ? `${result.message || 'Permintaan gagal'}: ${result.error}`
       : (result.message || `Permintaan gagal (HTTP ${response.status}).`);
-    throw new Error(errorMsg);
+    const error = new Error(errorMsg);
+    error.status = response.status;
+    error.code = result.code || null;
+    error.conflict = result.conflict || null;
+    throw error;
   }
 
   return result.data;

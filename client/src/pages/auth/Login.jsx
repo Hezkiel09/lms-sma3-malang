@@ -55,8 +55,8 @@ const roleDetails = {
   siswa: {
     role: 'student',
     name: 'Siswa',
-    identifier: 'Email',
-    placeholder: 'Masukkan email akun siswa',
+    identifier: 'NIS / Email',
+    placeholder: 'Masukkan NIS atau email akun siswa',
     forgotPath: '/lupa-kata-sandi/siswa',
     image: studentImage,
   },

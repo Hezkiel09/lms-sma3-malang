@@ -18,7 +18,7 @@ const menuItems = [
   { name: 'Dashboard', path: '/admin/dashboard', icon: LayoutDashboard },
   { name: 'Data Pengguna', path: '/admin/pengguna', icon: Users },
   { name: 'Akademik', path: '/admin/akademik', icon: GraduationCap },
-  { name: 'Monitoring', path: '/admin/monitoring', icon: Activity, badge: '4' },
+  { name: 'Monitoring', path: '/admin/monitoring', icon: Activity },
   { name: 'Pengumuman', path: '/admin/pengumuman', icon: Megaphone },
   { name: 'Laporan', path: '/admin/laporan', icon: FileText },
   { name: 'Profil', path: '/admin/profil', icon: User },

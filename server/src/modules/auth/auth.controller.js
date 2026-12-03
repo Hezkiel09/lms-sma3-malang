@@ -2,13 +2,14 @@ import * as authService from './auth.service.js';
 
 export const login = async (req, res) => {
   try {
-    const { email, identifier, nis, password } = req.body;
+    const { email, identifier, nis, password, expectedRole } = req.body;
     const loginIdentifier = identifier || nis || email;
 
     const result = await authService.loginService({
       identifier: loginIdentifier,
       email,
       password,
+      expectedRole,
     });
 
     return res.status(200).json({
@@ -18,7 +19,7 @@ export const login = async (req, res) => {
     });
   } catch (error) {
     const msg = error.message || '';
-    const isForbidden = msg.includes('Akses ditolak');
+    const isForbidden = error.status === 403 || msg.includes('Akses ditolak');
     const isUnauthorized = msg.includes('tidak valid') || msg.includes('Invalid login credentials');
     const statusCode = isForbidden ? 403 : isUnauthorized ? 401 : 400;
 

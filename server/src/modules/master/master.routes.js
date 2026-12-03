@@ -6,6 +6,7 @@ const router = Router();
 
 // Dashboard Analytics Admin
 router.get('/analytics/dashboard', authenticateUser, requireAdmin, masterController.getDashboardSummary);
+router.get('/monitoring/activities', authenticateUser, requireAdmin, masterController.getActivityLog);
 
 // Data akademik dapat dibaca pengguna terautentikasi; mutasi khusus Admin.
 router.get('/classes', authenticateUser, masterController.getAllClasses);
@@ -24,6 +25,11 @@ router.post('/academic/subjects', authenticateUser, requireAdmin, masterControll
 router.put('/academic/subjects/:id', authenticateUser, requireAdmin, masterController.updateSubject);
 router.delete('/academic/subjects/:id', authenticateUser, requireAdmin, masterController.deleteSubject);
 
+router.get('/academic/years', authenticateUser, requireAdmin, masterController.getAllAcademicYears);
+router.post('/academic/years', authenticateUser, requireAdmin, masterController.createAcademicYear);
+router.put('/academic/years/:id', authenticateUser, requireAdmin, masterController.updateAcademicYear);
+router.delete('/academic/years/:id', authenticateUser, requireAdmin, masterController.deleteAcademicYear);
+
 router.get('/academic/schedules', authenticateUser, masterController.getAllSchedules);
 router.post('/academic/schedules', authenticateUser, requireAdmin, masterController.createSchedule);
 router.put('/academic/schedules/:id', authenticateUser, requireAdmin, masterController.updateSchedule);
@@ -38,6 +44,8 @@ router.delete('/users/teachers/:id', authenticateUser, requireAdmin, masterContr
 
 router.get('/users/students', authenticateUser, requireAdmin, masterController.getAllStudents);
 router.post('/users/students', authenticateUser, requireAdmin, masterController.createStudent);
+router.get('/users/students/:id/courses', authenticateUser, requireAdmin, masterController.getStudentCourseAssignments);
+router.put('/users/students/:id/courses', authenticateUser, requireAdmin, masterController.updateStudentCourseAssignments);
 router.put('/users/students/:id', authenticateUser, requireAdmin, masterController.updateStudent);
 router.delete('/users/students/:id', authenticateUser, requireAdmin, masterController.deleteStudent);
 

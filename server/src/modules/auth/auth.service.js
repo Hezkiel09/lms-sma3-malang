@@ -1,9 +1,8 @@
 import { supabase, supabaseAdmin, createAuthClient } from '../../config/supabase.js';
 
 /**
- * Resolves login identifier into a Supabase Auth email.
- * If user supplies NIS (digits / non-email), map to virtual email for parent:
- * ortu.<NIS>@sman3malang.sch.id
+ * Resolve a non-email student identifier through the canonical student profile,
+ * then authenticate the resulting email with the existing Supabase Auth flow.
  */
 export const resolveLoginEmail = (identifier) => {
   const clean = (identifier || '').trim();
@@ -13,6 +12,33 @@ export const resolveLoginEmail = (identifier) => {
   }
   // Format NIS untuk orang tua
   return `ortu.${clean}@sman3malang.sch.id`.toLowerCase();
+};
+
+const resolveStudentLoginEmail = async (nis) => {
+  const cleanNis = (nis || '').trim();
+  if (!cleanNis) throw new Error('NIS siswa wajib diisi');
+
+  const { data: student, error: studentError } = await supabase
+    .schema('master')
+    .from('students')
+    .select('user_id')
+    .eq('nis', cleanNis)
+    .maybeSingle();
+
+  if (studentError) throw new Error('Data NIS siswa tidak dapat diverifikasi');
+  if (!student?.user_id) throw new Error('NIS siswa atau kata sandi tidak valid');
+
+  const { data: user, error: userError } = await supabase
+    .schema('master')
+    .from('users')
+    .select('email, role')
+    .eq('id', student.user_id)
+    .maybeSingle();
+
+  if (userError || !user?.email || user.role !== 'student') {
+    throw new Error('Akun siswa untuk NIS tersebut tidak dapat diverifikasi');
+  }
+  return user.email.toLowerCase();
 };
 
 /**
@@ -74,14 +100,17 @@ export const getRoleProfile = async (role, userId) => {
  * - student
  * - parent (via NIS / virtual email)
  */
-export const loginService = async ({ identifier, email, password }) => {
+export const loginService = async ({ identifier, email, password, expectedRole }) => {
   const rawIdentifier = identifier || email;
 
   if (!rawIdentifier || !password) {
     throw new Error('Email atau NIS dan kata sandi wajib diisi');
   }
 
-  const resolvedEmail = resolveLoginEmail(rawIdentifier);
+  const isEmail = rawIdentifier.trim().includes('@');
+  const resolvedEmail = expectedRole === 'student' && !isEmail
+    ? await resolveStudentLoginEmail(rawIdentifier)
+    : resolveLoginEmail(rawIdentifier);
 
   // 1. Autentikasi menggunakan client ephemeral Supabase Auth
   const authClient = createAuthClient();
@@ -111,6 +140,11 @@ export const loginService = async ({ identifier, email, password }) => {
   const validRoles = ['admin', 'teacher', 'student', 'parent'];
   if (!validRoles.includes(userData.role)) {
     throw new Error(`Akses ditolak. Peran "${userData.role}" tidak valid.`);
+  }
+  if (expectedRole && validRoles.includes(expectedRole) && userData.role !== expectedRole) {
+    const error = new Error('Akun ini tidak memiliki peran yang dipilih.');
+    error.status = 403;
+    throw error;
   }
 
   // 3. Ambil data profil spesifik sesuai role
