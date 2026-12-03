@@ -117,6 +117,9 @@ export default function BankSoalPage() {
   const [showAddModal, setShowAddModal] = useState(false);
   const [questionToDelete, setQuestionToDelete] = useState(null);
   const [isDeletingQuestion, setIsDeletingQuestion] = useState(false);
+  const [questionSelection, setQuestionSelection] = useState({ bankId: null, questionIds: [] });
+  const [showBulkDeleteModal, setShowBulkDeleteModal] = useState(false);
+  const [isDeletingSelectedQuestions, setIsDeletingSelectedQuestions] = useState(false);
   const [newQuestion, setNewQuestion] = useState({
     pertanyaan: '',
     tipe: 'Pilihan Ganda',
@@ -373,6 +376,9 @@ export default function BankSoalPage() {
   const questions = selectedMapel
     ? questionsByBank[selectedMapel.bankId] || []
     : [];
+  const selectedQuestionIds = String(questionSelection.bankId) === String(selectedMapel?.bankId)
+    ? questionSelection.questionIds
+    : [];
 
   const totalQuestions = Object.values(questionsByBank)
     .reduce((total, bankQuestions) => total + bankQuestions.length, 0);
@@ -515,6 +521,66 @@ export default function BankSoalPage() {
     setQuestionToDelete(question);
   };
 
+  const updateSelectedQuestionIds = (update) => {
+    const bankId = selectedMapel?.bankId;
+    if (!bankId) return;
+    setQuestionSelection((current) => {
+      const currentIds = String(current.bankId) === String(bankId) ? current.questionIds : [];
+      return {
+        bankId,
+        questionIds: typeof update === 'function' ? update(currentIds) : update,
+      };
+    });
+  };
+
+  const confirmDeleteSelectedQuestions = async () => {
+    const bankId = selectedMapel?.bankId;
+    const questionIds = String(questionSelection.bankId) === String(bankId)
+      ? [...new Set(questionSelection.questionIds.map(String))]
+      : [];
+    if (!bankId || !questionIds.length || isDeletingSelectedQuestions) return;
+
+    setIsDeletingSelectedQuestions(true);
+    const deletedIds = [];
+    const failures = [];
+    try {
+      for (const questionId of questionIds) {
+        try {
+          await b6ApiFetch(
+            `/banks/${encodeURIComponent(bankId)}/questions/${encodeURIComponent(questionId)}`,
+            { method: 'DELETE' },
+          );
+          deletedIds.push(questionId);
+        } catch (error) {
+          failures.push({ questionId, message: error.message });
+        }
+      }
+
+      setQuestionsByBank((previous) => ({
+        ...previous,
+        [bankId]: (previous[bankId] || []).filter(
+          (question) => !deletedIds.includes(String(question.id)),
+        ),
+      }));
+      setQuestionSelection({
+        bankId,
+        questionIds: questionIds.filter((questionId) => !deletedIds.includes(questionId)),
+      });
+      setShowBulkDeleteModal(false);
+
+      if (failures.length) {
+        showFeedback(
+          `${deletedIds.length} soal berhasil dihapus. ${failures.length} soal gagal dihapus. ${failures[0].message}`,
+          'error',
+        );
+      } else {
+        showFeedback(`${deletedIds.length} soal berhasil dihapus dari Bank Soal.`, 'success');
+      }
+    } finally {
+      setIsDeletingSelectedQuestions(false);
+    }
+  };
+
   const confirmDeleteQuestion = async () => {
     if (!questionToDelete || !selectedMapel?.bankId || isDeletingQuestion) return;
     setIsDeletingQuestion(true);
@@ -522,12 +588,23 @@ export default function BankSoalPage() {
       await b6ApiFetch(`/banks/${encodeURIComponent(selectedMapel.bankId)}/questions/${encodeURIComponent(questionToDelete.id)}`, {
         method: 'DELETE',
       });
+      const bankId = selectedMapel.bankId;
       setQuestionsByBank((prev) => ({
         ...prev,
-        [selectedMapel.bankId]: prev[selectedMapel.bankId].filter(
+        [bankId]: prev[bankId].filter(
           (question) => String(question.id) !== String(questionToDelete.id),
         ),
       }));
+      setQuestionSelection((current) => (
+        String(current.bankId) === String(bankId)
+          ? {
+              ...current,
+              questionIds: current.questionIds.filter(
+                (id) => String(id) !== String(questionToDelete.id),
+              ),
+            }
+          : current
+      ));
       setQuestionToDelete(null);
       showFeedback('Soal berhasil dihapus.', 'success');
     } catch (error) {
@@ -646,6 +723,8 @@ export default function BankSoalPage() {
 
     return matchSearch && matchJenis && matchWaktu;
   });
+  const allVisibleQuestionsSelected = filteredQuestions.length > 0
+    && filteredQuestions.every((question) => selectedQuestionIds.includes(String(question.id)));
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto pb-12">
@@ -1060,6 +1139,53 @@ export default function BankSoalPage() {
               </div>
             </div>
 
+            {questions.length > 0 && (
+              <div className="flex flex-col gap-3 rounded-xl border border-slate-100 bg-white px-3.5 py-3 sm:flex-row sm:items-center sm:justify-between">
+                <label className="flex items-center gap-2.5 text-xs font-medium text-slate-600">
+                  <input
+                    type="checkbox"
+                    checked={allVisibleQuestionsSelected}
+                    disabled={filteredQuestions.length === 0 || isDeletingSelectedQuestions}
+                    onChange={(event) => {
+                      const visibleIds = filteredQuestions.map((question) => String(question.id));
+                      const visibleIdSet = new Set(visibleIds);
+                      updateSelectedQuestionIds((current) => (
+                        event.target.checked
+                          ? [...new Set([...current, ...visibleIds])]
+                          : current.filter((id) => !visibleIdSet.has(id))
+                      ));
+                    }}
+                    className="h-4 w-4 rounded border-slate-300 accent-[#008994] disabled:cursor-not-allowed"
+                  />
+                  <span>Pilih semua soal yang tampil ({filteredQuestions.length})</span>
+                </label>
+
+                {selectedQuestionIds.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-xs text-slate-500">
+                      {selectedQuestionIds.length} soal dipilih
+                    </span>
+                    <button
+                      type="button"
+                      disabled={isDeletingSelectedQuestions}
+                      onClick={() => setShowBulkDeleteModal(true)}
+                      className="rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-600 transition-colors hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      Hapus pilihan
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isDeletingSelectedQuestions}
+                      onClick={() => updateSelectedQuestionIds([])}
+                      className="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-500 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      Batal pilih
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+
             {/* List Questions */}
             {filteredQuestions.length === 0 ? (
               <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 bg-slate-50/50 py-16 px-4 text-center">
@@ -1088,6 +1214,21 @@ export default function BankSoalPage() {
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-50 pb-3">
                       <div className="flex flex-wrap items-center gap-2">
+                        <input
+                          type="checkbox"
+                          checked={selectedQuestionIds.includes(String(q.id))}
+                          disabled={isDeletingSelectedQuestions}
+                          onChange={(event) => {
+                            const questionId = String(q.id);
+                            updateSelectedQuestionIds((current) => (
+                              event.target.checked
+                                ? [...new Set([...current, questionId])]
+                                : current.filter((id) => id !== questionId)
+                            ));
+                          }}
+                          aria-label={`Pilih soal ${q.pertanyaan || q.id}`}
+                          className="h-4 w-4 rounded border-slate-300 accent-[#008994] disabled:cursor-not-allowed"
+                        />
                         <span className="rounded-md bg-[#e0f7fa] px-2.5 py-1 text-xs font-semibold text-[#006064]">
                           {q.tipe}
                         </span>
@@ -1469,6 +1610,52 @@ export default function BankSoalPage() {
                 className="rounded-xl bg-red-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {isDeletingQuestion ? 'Menghapus...' : 'Ya, Hapus'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showBulkDeleteModal && selectedQuestionIds.length > 0 && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/40 p-5"
+          onClick={(event) => {
+            if (event.target === event.currentTarget && !isDeletingSelectedQuestions) {
+              setShowBulkDeleteModal(false);
+            }
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="bulk-delete-questions-title"
+            className="w-full max-w-[420px] rounded-2xl bg-white p-7 text-center shadow-xl"
+          >
+            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-red-50 text-2xl text-red-600">
+              !
+            </div>
+            <h2 id="bulk-delete-questions-title" className="mb-3 text-lg font-bold text-slate-800">
+              Hapus {selectedQuestionIds.length} soal?
+            </h2>
+            <p className="mb-6 text-sm leading-relaxed text-slate-500">
+              Soal yang dipilih akan dihapus dari Bank Soal ini. Tindakan ini tidak dapat dibatalkan.
+            </p>
+            <div className="flex justify-center gap-3">
+              <button
+                type="button"
+                disabled={isDeletingSelectedQuestions}
+                onClick={() => setShowBulkDeleteModal(false)}
+                className="rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-60"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                disabled={isDeletingSelectedQuestions}
+                onClick={confirmDeleteSelectedQuestions}
+                className="rounded-xl bg-red-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {isDeletingSelectedQuestions ? 'Menghapus...' : `Hapus ${selectedQuestionIds.length} soal`}
               </button>
             </div>
           </div>

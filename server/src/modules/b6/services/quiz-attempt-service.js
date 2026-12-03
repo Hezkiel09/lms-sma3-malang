@@ -8,6 +8,16 @@ export class AttemptError extends Error {
   }
 }
 
+const normalizeQuestionType = (question) =>
+  String(question.question_type || question.type || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+
+const isAutoGradableChoice = (question) =>
+  ['PILIHANGANDA', 'MULTIPLECHOICE', 'MCQ', 'BENARSALAH', 'TRUEFALSE'].includes(normalizeQuestionType(question));
+
+const isEssay = (question) => ['ESSAY', 'ESAI'].includes(normalizeQuestionType(question));
+
+const roundScore = (value) => Math.round((value + Number.EPSILON) * 100) / 100;
+
 export const getStudentIdForUser = async (userId) => {
   const { data: profile, error } = await supabase.schema('master')
     .from('students').select('id').eq('user_id', userId).maybeSingle();
@@ -211,6 +221,81 @@ export const getQuizAttemptRecap = async (quizId, userId) => {
     .eq('quiz_id', quizId).order('started_at', { ascending: false });
   if (error) throw error;
 
+  const attemptIds = (attempts || []).map((attempt) => attempt.id);
+  const [{ data: quizQuestions, error: questionError }, { data: answerRows, error: answerError }] = await Promise.all([
+    supabase.schema('b6').from('quiz_questions')
+      .select('question_id, points, questions(question_type, type, question_options(id, is_correct))')
+      .eq('quiz_id', quizId),
+    attemptIds.length
+      ? supabase.schema('b6').from('student_answers')
+        .select('attempt_id, question_id, score, student_answer_options(option_id)')
+        .in('attempt_id', attemptIds)
+      : Promise.resolve({ data: [], error: null }),
+  ]);
+  if (questionError) throw questionError;
+  if (answerError) throw answerError;
+
+  const answersByAttempt = new Map();
+  (answerRows || []).forEach((answer) => {
+    const attemptKey = String(answer.attempt_id);
+    if (!answersByAttempt.has(attemptKey)) answersByAttempt.set(attemptKey, new Map());
+    answersByAttempt.get(attemptKey).set(String(answer.question_id), answer);
+  });
+  const recapStatsByAttempt = new Map();
+  (attempts || []).forEach((attempt) => {
+    let correctCount = 0;
+    let incorrectCount = 0;
+    let earnedPoints = 0;
+    let maxPoints = 0;
+    let hasManualQuestions = false;
+    let pendingEssayCount = 0;
+    const answersByQuestion = answersByAttempt.get(String(attempt.id)) || new Map();
+
+    (quizQuestions || []).forEach((quizQuestion) => {
+      const question = quizQuestion.questions || {};
+      if (!isAutoGradableChoice(question)) {
+        hasManualQuestions = true;
+        if (isEssay(question) && answersByQuestion.get(String(quizQuestion.question_id))?.score == null) {
+          pendingEssayCount += 1;
+        }
+        return;
+      }
+
+      const points = Number(quizQuestion.points);
+      const correctOptionIds = (question.question_options || [])
+        .filter((option) => option.is_correct)
+        .map((option) => String(option.id))
+        .sort();
+      if (!Number.isFinite(points) || points <= 0 || !correctOptionIds.length) {
+        hasManualQuestions = true;
+        return;
+      }
+
+      maxPoints += points;
+      const answer = answersByQuestion.get(String(quizQuestion.question_id));
+      const selectedOptionIds = (answer?.student_answer_options || [])
+        .map((option) => String(option.option_id))
+        .sort();
+      const isCorrect = selectedOptionIds.length > 0
+        && selectedOptionIds.length === correctOptionIds.length
+        && selectedOptionIds.every((id, index) => id === correctOptionIds[index]);
+      if (isCorrect) {
+        correctCount += 1;
+        earnedPoints += points;
+      } else if (selectedOptionIds.length > 0) {
+        incorrectCount += 1;
+      }
+    });
+
+    recapStatsByAttempt.set(String(attempt.id), {
+      correct_count: correctCount,
+      incorrect_count: incorrectCount,
+      objective_score: maxPoints > 0 ? roundScore((earnedPoints / maxPoints) * 100) : null,
+      has_manual_questions: hasManualQuestions,
+      pending_essay_count: pendingEssayCount,
+    });
+  });
+
   const studentIds = [...new Set((attempts || []).map((attempt) => attempt.student_id).filter(Boolean))];
   const profileQueries = [];
   if (studentIds.length) {
@@ -237,6 +322,7 @@ export const getQuizAttemptRecap = async (quizId, userId) => {
     attempts: (attempts || []).map((attempt) => ({
       ...attempt,
       student: profileById.get(String(attempt.student_id)) || null,
+      ...recapStatsByAttempt.get(String(attempt.id)),
     })),
   };
 };
@@ -252,7 +338,7 @@ export const getAttemptRecapDetail = async (attemptId, userId) => {
 
   const [{ data: quizQuestions, error: questionError }, { data: answers, error: answerError }, { data: student, error: studentError }] = await Promise.all([
     supabase.schema('b6').from('quiz_questions')
-      .select('id, question_id, points, question_order, questions(id, question_text, question_type, type, question_options(id, option_label, option_text, is_correct))')
+      .select('id, question_id, points, question_order, questions(id, question_text, question_type, type, reference_answer, grading_rubric, question_options(id, option_label, option_text, is_correct))')
       .eq('quiz_id', attempt.quiz_id).order('question_order', { ascending: true }),
     supabase.schema('b6').from('student_answers')
       .select('*, student_answer_options(option_id)').eq('attempt_id', attemptId),
@@ -273,18 +359,26 @@ export const getAttemptRecapDetail = async (attemptId, userId) => {
       .map(({ id, option_label, option_text }) => ({ id, option_label, option_text }));
     const correctOptions = options.filter((option) => option.is_correct)
       .map(({ id, option_label, option_text }) => ({ id, option_label, option_text }));
+    const isChoiceQuestion = isAutoGradableChoice(question);
+    const correctOptionIds = correctOptions.map((option) => String(option.id)).sort();
+    const sortedSelectedOptionIds = selectedOptionIds.slice().sort();
+    const isObjectivelyCorrect = sortedSelectedOptionIds.length > 0
+      && sortedSelectedOptionIds.length === correctOptionIds.length
+      && sortedSelectedOptionIds.every((id, index) => id === correctOptionIds[index]);
     return {
       question_id: quizQuestion.question_id,
       question_order: quizQuestion.question_order,
       question_text: question.question_text,
       question_type: question.question_type || question.type || null,
+      reference_answer: question.reference_answer || null,
+      grading_rubric: question.grading_rubric || null,
       points: quizQuestion.points,
       answer: answer ? {
         text_answer: answer.text_answer ?? answer.answer_text ?? null,
         option_ids: selectedOptionIds,
         options: selectedOptions,
         score: answer.score ?? null,
-        is_correct: answer.is_correct ?? null,
+        is_correct: isChoiceQuestion ? isObjectivelyCorrect : answer.is_correct ?? null,
       } : null,
       correct_answer: correctOptions.length ? { option_ids: correctOptions.map((option) => option.id), options: correctOptions } : null,
     };

@@ -21,6 +21,12 @@ export const saveStudentAnswer = async (req, res) => {
         message: 'option_ids harus berupa array',
       });
     }
+    if (text_answer !== undefined && typeof text_answer !== 'string') {
+      return res.status(400).json({
+        success: false,
+        message: 'text_answer harus berupa teks',
+      });
+    }
 
     const data = await studentAnswerService.saveStudentAnswer({
       student_id: await attemptService.getStudentIdForUser(req.user.id),

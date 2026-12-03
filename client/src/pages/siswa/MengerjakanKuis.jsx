@@ -50,8 +50,12 @@ export default function MengerjakanKuis() {
   const [timeLeft, setTimeLeft] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [apiNotice, setApiNotice] = useState(null);
+  const [showFinishConfirmation, setShowFinishConfirmation] = useState(false);
 
   const attemptStartPromises = useRef(new Map());
+  const essaySaveTimers = useRef(new Map());
+  const essaySaveQueues = useRef(new Map());
+  const essayDrafts = useRef(new Map());
   const submittingRef = useRef(false);
 
   const totalQuestions = questions.length;
@@ -256,6 +260,51 @@ export default function MengerjakanKuis() {
     });
   }, [attemptId]);
 
+  const saveEssayAnswer = useCallback((question, textAnswer) => {
+    if (!attemptId || !question) {
+      return Promise.reject(new Error('Sesi kuis belum tersedia untuk menyimpan jawaban esai.'));
+    }
+
+    const questionId = String(question.id);
+    const previousSave = essaySaveQueues.current.get(questionId) || Promise.resolve();
+    const save = previousSave.catch(() => undefined).then(() => apiFetch('/academic/answers/save', {
+      method: 'POST',
+      body: JSON.stringify({
+        attempt_id: attemptId,
+        question_id: question.id,
+        text_answer: textAnswer,
+        option_ids: [],
+      }),
+    }));
+    essaySaveQueues.current.set(questionId, save);
+    const clearQueue = () => {
+      if (essaySaveQueues.current.get(questionId) === save) {
+        essaySaveQueues.current.delete(questionId);
+      }
+    };
+    save.then(clearQueue, clearQueue);
+    return save;
+  }, [attemptId]);
+
+  const saveEssayAnswerNow = (question, textAnswer) => {
+    const questionId = String(question.id);
+    const timer = essaySaveTimers.current.get(questionId);
+    if (timer) {
+      window.clearTimeout(timer);
+      essaySaveTimers.current.delete(questionId);
+    }
+    saveEssayAnswer(question, textAnswer)
+      .then(() => {
+        if (essayDrafts.current.get(questionId) === textAnswer) setApiNotice(null);
+      })
+      .catch((err) => setApiNotice(`Jawaban esai belum tersimpan di server: ${err.message}`));
+  };
+
+  useEffect(() => () => {
+    essaySaveTimers.current.forEach((timer) => window.clearTimeout(timer));
+    essaySaveTimers.current.clear();
+  }, []);
+
   // ── 3. Pemilihan Jawaban (Menyimpan secara Realtime via API) ─────────────
   const selectAnswer = async (opt) => {
     if (!currentQuestion || isSubmitting) return;
@@ -278,11 +327,22 @@ export default function MengerjakanKuis() {
 
   const updateEssayAnswer = (value) => {
     if (!currentQuestion || isSubmitting) return;
+    const questionId = String(currentQuestion.id);
+    essayDrafts.current.set(questionId, value);
     setAnswers((prev) => ({
       ...prev,
       [currentQuestion.id]: { ...prev[currentQuestion.id], textAnswer: value },
     }));
-    setApiNotice('Jawaban esai belum didukung penyimpanan server; jangan tutup halaman sebelum mengirim.');
+    const existingTimer = essaySaveTimers.current.get(questionId);
+    if (existingTimer) window.clearTimeout(existingTimer);
+    essaySaveTimers.current.set(questionId, window.setTimeout(() => {
+      essaySaveTimers.current.delete(questionId);
+      saveEssayAnswer(currentQuestion, value)
+        .then(() => {
+          if (essayDrafts.current.get(questionId) === value) setApiNotice(null);
+        })
+        .catch((err) => setApiNotice(`Jawaban esai belum tersimpan di server: ${err.message}`));
+    }, 500));
   };
 
   const toggleDoubt = () => {
@@ -301,24 +361,8 @@ export default function MengerjakanKuis() {
   );
 
   // ── 4. Selesai / Submit Kuis ─────────────────────────────────────────────
-  const handleFinish = useCallback(async (forceTimeout = false) => {
+  const handleFinish = useCallback(async () => {
     if (submittingRef.current || !attemptId) return;
-    if (!forceTimeout) {
-      const confirmSubmit = window.confirm(
-        'Yakin ingin menyelesaikan kuis? Jawaban tidak dapat diubah lagi setelah ini.',
-      );
-      if (!confirmSubmit) return;
-    }
-
-    const hasEssayAnswer = questions.some(
-      (q) => q.questionType === 'ESAI' && answers[q.id]?.textAnswer?.trim(),
-    );
-    if (hasEssayAnswer && !forceTimeout) {
-      const proceedEssay = window.confirm(
-        'Backend belum menyimpan jawaban esai. Jika lanjut, jawaban esai tidak masuk ke hasil server. Tetap submit?',
-      );
-      if (!proceedEssay) return;
-    }
 
     submittingRef.current = true;
     setIsSubmitting(true);
@@ -328,6 +372,15 @@ export default function MengerjakanKuis() {
       await Promise.all(
         questions.map((q) => {
           const ans = answers[q.id];
+          if (q.questionType === 'ESAI') {
+            const questionId = String(q.id);
+            const timer = essaySaveTimers.current.get(questionId);
+            if (timer) {
+              window.clearTimeout(timer);
+              essaySaveTimers.current.delete(questionId);
+            }
+            return saveEssayAnswer(q, ans?.textAnswer || '');
+          }
           return ans ? saveObjectiveAnswer(q, ans) : Promise.resolve();
         }),
       );
@@ -344,7 +397,7 @@ export default function MengerjakanKuis() {
         gradingNotice = `Kuis berhasil dikirim. Nilai otomatis belum tersedia: ${gradeErr.message}`;
       }
 
-      navigate(`/siswa/hasil-akhir?attemptId=${encodeURIComponent(attemptId)}${hasEssayAnswer ? '&essayNotPersisted=1' : ''}`, {
+      navigate(`/siswa/hasil-akhir?attemptId=${encodeURIComponent(attemptId)}`, {
         replace: true,
         state: {
           attemptId,
@@ -353,7 +406,6 @@ export default function MengerjakanKuis() {
           answers,
           totalQuestions,
           durationUsed,
-          essayNotPersisted: hasEssayAnswer,
           gradingNotice,
         },
       });
@@ -362,21 +414,25 @@ export default function MengerjakanKuis() {
       submittingRef.current = false;
       setIsSubmitting(false);
     }
-  }, [answers, attemptId, navigate, questions, quizInfo.durationMinutes, quizInfo.id, quizInfo.title, saveObjectiveAnswer, timeLeft, totalQuestions]);
+  }, [answers, attemptId, navigate, questions, quizInfo.durationMinutes, quizInfo.id, quizInfo.title, saveEssayAnswer, saveObjectiveAnswer, timeLeft, totalQuestions]);
 
   // Selesai otomatis saat waktu habis
   useEffect(() => {
     if (!loading && !loadError && attemptId && timeLeft === 0 && !isSubmitting) {
-      handleFinish(true);
+      const timeoutId = window.setTimeout(handleFinish, 0);
+      return () => window.clearTimeout(timeoutId);
     }
+    return undefined;
   }, [timeLeft, loading, loadError, attemptId, isSubmitting, handleFinish]);
 
   // ── 5. Status Warna Badge Nomor Soal ─────────────────────────────────────
   const getBadgeStyle = (qId, idx) => {
+    if (doubted[qId])
+      return idx === currentIndex
+        ? 'bg-amber-100 text-amber-700 border border-amber-300 ring-2 ring-amber-300'
+        : 'bg-amber-100 text-amber-700 border border-amber-300';
     if (idx === currentIndex)
       return 'bg-[#004d57] text-white ring-2 ring-[#008994]';
-    if (doubted[qId])
-      return 'bg-amber-100 text-amber-700 border border-amber-300';
     const ans = answers[qId];
     if (ans?.optionId || ans?.textAnswer?.trim())
       return 'bg-[#008994] text-white';
@@ -487,6 +543,7 @@ export default function MengerjakanKuis() {
                 rows={6}
                 value={answers[currentQuestion.id]?.textAnswer || ''}
                 onChange={(e) => updateEssayAnswer(e.target.value)}
+                onBlur={(e) => saveEssayAnswerNow(currentQuestion, e.target.value)}
                 disabled={isSubmitting}
                 className="w-full rounded-xl border border-slate-200 p-4 text-sm text-slate-800 focus:border-[#008994] focus:outline-none"
                 placeholder="Tulis jawaban esai di sini..."
@@ -526,16 +583,19 @@ export default function MengerjakanKuis() {
         </div>
 
         {/* Navigasi Bawah: Sebelumnya / Ragu-ragu / Selanjutnya */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <button
-            type="button"
-            onClick={() => goTo(currentIndex - 1)}
-            disabled={currentIndex === 0}
-            className="flex items-center gap-2 rounded-xl border border-[#008994] px-5 py-2.5 text-sm font-semibold text-[#008994] hover:bg-[#e6f7f8] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-          >
-            <ChevronLeft className="h-4 w-4" />
-            Sebelumnya
-          </button>
+        <div className="flex items-center gap-3">
+          <div className="flex-1">
+            {currentIndex > 0 && (
+              <button
+                type="button"
+                onClick={() => goTo(currentIndex - 1)}
+                className="flex items-center gap-2 rounded-xl border border-[#008994] px-5 py-2.5 text-sm font-semibold text-[#008994] hover:bg-[#e6f7f8] transition-colors"
+              >
+                <ChevronLeft className="h-4 w-4" />
+                Sebelumnya
+              </button>
+            )}
+          </div>
 
           <button
             type="button"
@@ -550,15 +610,18 @@ export default function MengerjakanKuis() {
             Ragu-ragu
           </button>
 
-          <button
-            type="button"
-            onClick={() => goTo(currentIndex + 1)}
-            disabled={currentIndex === totalQuestions - 1}
-            className="flex items-center gap-2 rounded-xl bg-[#008994] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#007a84] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-          >
-            Selanjutnya
-            <ChevronRight className="h-4 w-4" />
-          </button>
+          <div className="flex flex-1 justify-end">
+            {currentIndex < totalQuestions - 1 && (
+              <button
+                type="button"
+                onClick={() => goTo(currentIndex + 1)}
+                className="flex items-center gap-2 rounded-xl bg-[#008994] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#007a84] transition-colors"
+              >
+                Selanjutnya
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
@@ -602,7 +665,7 @@ export default function MengerjakanKuis() {
           <button
             type="button"
             disabled={isSubmitting}
-            onClick={() => handleFinish(false)}
+            onClick={() => setShowFinishConfirmation(true)}
             className="w-full rounded-xl border border-[#008994] px-4 py-2.5 text-sm font-semibold text-[#008994] hover:bg-[#e6f7f8] transition-colors disabled:opacity-60 flex items-center justify-center gap-2"
           >
             {isSubmitting ? (
@@ -632,6 +695,55 @@ export default function MengerjakanKuis() {
           </div>
         </div>
       </div>
+
+      {showFinishConfirmation && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/40 p-5"
+          onClick={(event) => {
+            if (event.target === event.currentTarget && !isSubmitting) {
+              setShowFinishConfirmation(false);
+            }
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="finish-quiz-title"
+            className="w-full max-w-[420px] rounded-2xl bg-white p-7 text-center shadow-xl"
+          >
+            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-amber-50 text-2xl text-amber-600">
+              !
+            </div>
+            <h2 id="finish-quiz-title" className="mb-3 text-lg font-bold text-slate-800">
+              Selesaikan kuis?
+            </h2>
+            <p className="mb-6 text-sm leading-relaxed text-slate-500">
+              Yakin ingin menyelesaikan kuis? Jawaban tidak dapat diubah lagi setelah ini.
+            </p>
+            <div className="flex justify-center gap-3">
+              <button
+                type="button"
+                disabled={isSubmitting}
+                onClick={() => setShowFinishConfirmation(false)}
+                className="rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-60"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                disabled={isSubmitting}
+                onClick={() => {
+                  setShowFinishConfirmation(false);
+                  handleFinish();
+                }}
+                className="rounded-xl bg-[#008994] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#007a84] disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {isSubmitting ? 'Mengirim...' : 'Ya, Selesaikan'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

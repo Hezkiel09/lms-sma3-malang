@@ -58,8 +58,12 @@ export default function LihatSoal() {
   const navigate = useNavigate();
   const location = useLocation();
   const showFeedback = useFeedback();
-  const bankId = location.state?.bankId || new URLSearchParams(location.search).get("bankId");
-  const questionId = location.state?.questionId || new URLSearchParams(location.search).get("questionId");
+  const searchParams = new URLSearchParams(location.search);
+  const bankId = location.state?.bankId || searchParams.get("bankId");
+  const questionId = location.state?.questionId || searchParams.get("questionId");
+  const fromQuiz = location.state?.from === "buat-kuis" || searchParams.get("from") === "buat-kuis";
+  const quizId = location.state?.quizId || searchParams.get("quizId");
+  const quizContext = location.state?.quizContext || {};
   const returnKelas = location.state?.returnKelas;
   const returnMapel = location.state?.returnMapel;
   const initialQuestion = location.state?.question || location.state?.soal;
@@ -163,7 +167,12 @@ export default function LihatSoal() {
   };
 
   const handleBack = () => {
-    if (returnKelas && returnMapel) {
+    if (fromQuiz && quizId) {
+      navigate("/b6/buat-kuis", {
+        replace: true,
+        state: { ...quizContext, quizId, bankId: quizContext.bankId || bankId },
+      });
+    } else if (returnKelas && returnMapel) {
       navigateToBankStep(3, true);
     } else if (location.key !== "default") {
       navigate(-1);
@@ -181,31 +190,41 @@ export default function LihatSoal() {
         <header className="lihatsoal-header">
 
           <div className="lihatsoal-breadcrumb">
-            <button type="button" onClick={() => navigate("/b6/beranda")}>Beranda</button>
-            <b>›</b>
-            <button type="button" onClick={() => navigateToBankStep(1)}>Bank Soal</button>
-            {returnKelas && (
+            {fromQuiz ? (
               <>
+                <button type="button" onClick={handleBack}>Buat Kuis</button>
                 <b>›</b>
-                <button type="button" onClick={() => navigateToBankStep(2)}>
-                  Kelas {returnKelas.romawi}
-                </button>
+                <strong>Detail Soal</strong>
+              </>
+            ) : (
+              <>
+                <button type="button" onClick={() => navigate("/b6/beranda")}>Beranda</button>
+                <b>›</b>
+                <button type="button" onClick={() => navigateToBankStep(1)}>Bank Soal</button>
+                {returnKelas && (
+                  <>
+                    <b>›</b>
+                    <button type="button" onClick={() => navigateToBankStep(2)}>
+                      Kelas {returnKelas.romawi}
+                    </button>
+                  </>
+                )}
+                {returnMapel && (
+                  <>
+                    <b>›</b>
+                    <button type="button" onClick={() => navigateToBankStep(2)}>
+                      Mapel
+                    </button>
+                    <b>›</b>
+                    <button type="button" onClick={() => navigateToBankStep(3)}>
+                      {returnMapel.nama}
+                    </button>
+                  </>
+                )}
+                <b>›</b>
+                <strong>Lihat Soal</strong>
               </>
             )}
-            {returnMapel && (
-              <>
-                <b>›</b>
-                <button type="button" onClick={() => navigateToBankStep(2)}>
-                  Mapel
-                </button>
-                <b>›</b>
-                <button type="button" onClick={() => navigateToBankStep(3)}>
-                  {returnMapel.nama}
-                </button>
-              </>
-            )}
-            <b>›</b>
-            <strong>Lihat Soal</strong>
           </div>
 
           <h1>Lihat Soal</h1>
@@ -381,23 +400,23 @@ export default function LihatSoal() {
               Kembali
             </button>
 
-            <div className="detail-footer-actions">
+            {!fromQuiz && (
+              <div className="detail-footer-actions">
+                <button
+                  className="btn-detail-delete"
+                  onClick={() => setShowDelete(true)}
+                >
+                  Hapus
+                </button>
 
-              <button
-                className="btn-detail-delete"
-                onClick={() => setShowDelete(true)}
-              >
-                Hapus
-              </button>
-
-              <button
-                className="btn-detail-edit"
-                onClick={handleEdit}
-              >
-                Edit Soal
-              </button>
-
-            </div>
+                <button
+                  className="btn-detail-edit"
+                  onClick={handleEdit}
+                >
+                  Edit Soal
+                </button>
+              </div>
+            )}
 
           </div>
 

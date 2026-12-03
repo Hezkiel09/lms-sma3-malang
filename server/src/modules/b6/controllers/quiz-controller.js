@@ -409,6 +409,50 @@ const publishQuiz = async (req, res) => {
     }
 };
 
+const publishQuizResults = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const teacherId = await getTeacherIdForUser(req.user.id);
+        const { data: quiz, error: quizErrorResult } = await supabase.schema('b6').from('quizzes')
+            .select('id, results_published_at')
+            .eq('id', id)
+            .eq('teacher_id', teacherId)
+            .maybeSingle();
+        if (quizErrorResult) throw quizErrorResult;
+        if (!quiz) throw quizError(404, 'Kuis tidak ditemukan.');
+
+        const { data: completedAttempts, error: attemptsError } = await supabase.schema('b6')
+            .from('quiz_attempts')
+            .select('id, total_score')
+            .eq('quiz_id', id)
+            .in('status', ['SELESAI', 'COMPLETED', 'SUBMITTED']);
+        if (attemptsError) throw attemptsError;
+        if (!completedAttempts?.length) {
+            throw quizError(409, 'Belum ada siswa yang menyelesaikan kuis.');
+        }
+        if (completedAttempts.some((attempt) => attempt.total_score === null
+            || attempt.total_score === undefined)) {
+            throw quizError(409, 'Nilai belum siap dipublikasikan. Selesaikan penilaian semua esai terlebih dahulu.');
+        }
+
+        const { data, error } = await supabase.schema('b6').from('quizzes')
+            .update({ results_published_at: new Date().toISOString() })
+            .eq('id', id)
+            .eq('teacher_id', teacherId)
+            .select()
+            .single();
+        if (error) throw error;
+
+        return res.status(200).json({
+            success: true,
+            message: 'Nilai kuis berhasil dipublikasikan.',
+            data,
+        });
+    } catch (error) {
+        return respondQuizError(res, error, 'Gagal mempublikasikan nilai kuis');
+    }
+};
+
 // 5. Hapus Kuis (beserta relasi soalnya)
 const deleteQuiz = async (req, res) => {
     try {
@@ -524,26 +568,30 @@ const addQuestionsToQuiz = async (req, res) => {
 const removeQuestionFromQuiz = async (req, res) => {
     try {
         const { id, questionId } = req.params;
+        const teacherId = await getTeacherIdForUser(req.user.id);
+        const { data: quiz, error: quizReadError } = await supabase.schema('b6').from('quizzes')
+            .select('id').eq('id', id).eq('teacher_id', teacherId).maybeSingle();
+        if (quizReadError) throw quizReadError;
+        if (!quiz) throw quizError(404, 'Kuis tidak ditemukan.');
 
-        const { error } = await supabase
+        const { data, error } = await supabase
             .schema('b6')
             .from('quiz_questions')
             .delete()
             .eq('quiz_id', id)
-            .eq('question_id', questionId);
+            .eq('question_id', questionId)
+            .select('id')
+            .maybeSingle();
 
         if (error) throw error;
+        if (!data) throw quizError(404, 'Soal tidak ditemukan pada kuis ini.');
 
         return res.status(200).json({
             success: true,
             message: 'Berhasil menghapus soal dari kuis'
         });
     } catch (error) {
-        return res.status(500).json({
-            success: false,
-            message: 'Gagal menghapus soal dari kuis',
-            error: error.message
-        });
+        return respondQuizError(res, error, 'Gagal menghapus soal dari kuis');
     }
 };
 
@@ -553,6 +601,7 @@ export {
     createQuiz,
     updateQuiz,
     publishQuiz,
+    publishQuizResults,
     deleteQuiz,
     addQuestionsToQuiz,
     removeQuestionFromQuiz

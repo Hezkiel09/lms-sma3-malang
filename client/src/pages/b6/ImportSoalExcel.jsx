@@ -74,10 +74,20 @@ export default function ImportSoalExcelPage() {
 
     const restoreState = kelas && mapel
       ? {
+          bankSoalNavigation: {
+            step,
+            selectedKelas: kelas,
+            selectedMapel: mapel,
+            maxUnlockedStep: Math.max(
+              step,
+              location.state?.hasReachedStepFour ? 4 : 3,
+            ),
+          },
           restoreStep: step,
           restoreKelas: kelas,
           restoreMapel: mapel,
-          hasReachedStepFour: true,
+          hasReachedStepFour: Boolean(location.state?.hasReachedStepFour),
+          refreshBankId: bankId,
         }
       : { refreshBankId: bankId, returnToStep: step };
     navigate('/b6/bank-soal', {

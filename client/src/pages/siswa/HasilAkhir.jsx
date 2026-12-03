@@ -66,9 +66,6 @@ export default function HasilAkhir() {
   const [searchParams, setSearchParams] = useSearchParams();
 
   const requestedAttemptId = location.state?.attemptId || searchParams.get('attemptId');
-  const essayNotPersisted = Boolean(
-    location.state?.essayNotPersisted || searchParams.get('essayNotPersisted') === '1',
-  );
   const gradingNotice = location.state?.gradingNotice || '';
 
   const [loading, setLoading] = useState(true);
@@ -189,9 +186,6 @@ export default function HasilAkhir() {
   };
 
   const noteText = (() => {
-    if (essayNotPersisted) {
-      return 'Jawaban esai tidak tersimpan karena backend saat ini belum mendukung penyimpanan jawaban esai.';
-    }
     if (stats.score === null) {
       return 'Penilaian masih menunggu pemeriksaan guru, atau kuis belum memiliki soal objektif yang dapat dinilai otomatis.';
     }

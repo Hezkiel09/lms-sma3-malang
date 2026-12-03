@@ -5,6 +5,8 @@ import {
   Clock,
   FileText,
   Info,
+  Eye,
+  Trash2,
 } from 'lucide-react';
 import { b6ApiFetch } from './b6-api';
 import { getQuestionTypeLabel } from './b6-utils';
@@ -34,6 +36,11 @@ export default function BuatKuisPage() {
   const showFeedback = useFeedback();
   const [quiz, setQuiz] = useState(null);
   const [attachedQuestions, setAttachedQuestions] = useState([]);
+  const [questionToRemove, setQuestionToRemove] = useState(null);
+  const [isRemovingQuestion, setIsRemovingQuestion] = useState(false);
+  const [selectedQuestionIds, setSelectedQuestionIds] = useState([]);
+  const [showBulkRemoveModal, setShowBulkRemoveModal] = useState(false);
+  const [isRemovingSelectedQuestions, setIsRemovingSelectedQuestions] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isPublishing, setIsPublishing] = useState(false);
   const [isLoadingQuiz, setIsLoadingQuiz] = useState(Boolean(
@@ -106,6 +113,7 @@ export default function BuatKuisPage() {
         );
         setQuiz(data);
         setAttachedQuestions(questions);
+        setSelectedQuestionIds([]);
         setFormData({
           judul: data.title || '',
           kkm: data.passing_grade ?? '',
@@ -254,8 +262,126 @@ export default function BuatKuisPage() {
     }
   };
 
+  const openQuestionDetails = (item) => {
+    const question = item.questions || {};
+    const bankId = question.question_bank_id || quizContext.bankId;
+    const activeQuizId = quiz?.id || quizId;
+    if (!bankId || !question.id || !activeQuizId) {
+      showFeedback('Data kuis, bank, atau soal tidak tersedia untuk membuka detail.', 'error');
+      return;
+    }
+
+    const query = new URLSearchParams({
+      bankId: String(bankId),
+      questionId: String(question.id),
+      from: 'buat-kuis',
+      quizId: String(activeQuizId),
+    });
+    navigate(`/b6/bank-soal/lihat-soal?${query.toString()}`, {
+      state: {
+        from: 'buat-kuis',
+        quizId: activeQuizId,
+        quizContext: { ...quizContext, bankId },
+        bankId,
+        questionId: question.id,
+        question,
+      },
+    });
+  };
+
+  const confirmRemoveQuestion = async () => {
+    if (isRemovingQuestion) return;
+    if (!quiz?.id || !questionToRemove?.question_id) {
+      showFeedback('Data kuis atau soal tidak tersedia untuk dihapus dari daftar.', 'error');
+      return;
+    }
+    setIsRemovingQuestion(true);
+    try {
+      await b6ApiFetch(
+        `/quizzes/${encodeURIComponent(quiz.id)}/questions/${encodeURIComponent(questionToRemove.question_id)}`,
+        { method: 'DELETE' },
+      );
+      setAttachedQuestions((current) => current.filter(
+        (item) => String(item.id) !== String(questionToRemove.id),
+      ));
+      setSelectedQuestionIds((current) => current.filter(
+        (id) => id !== String(questionToRemove.question_id),
+      ));
+      setQuestionToRemove(null);
+      showFeedback('Soal dihapus dari daftar kuis.', 'success');
+    } catch (error) {
+      showFeedback(error.message, 'error');
+    } finally {
+      setIsRemovingQuestion(false);
+    }
+  };
+
+  const updateSelectedQuestionIds = (update) => {
+    setSelectedQuestionIds((current) => (
+      typeof update === 'function' ? update(current) : update
+    ));
+  };
+
+  const confirmRemoveSelectedQuestions = async () => {
+    if (!quiz?.id || !selectedQuestionIds.length || isRemovingSelectedQuestions) return;
+    const questionsToRemove = [...new Set(selectedQuestionIds)]
+      .map((questionId) => attachedQuestions.find(
+        (item) => String(item.question_id) === questionId,
+      ))
+      .filter(Boolean);
+    if (!questionsToRemove.length) {
+      setSelectedQuestionIds([]);
+      setShowBulkRemoveModal(false);
+      return;
+    }
+
+    setIsRemovingSelectedQuestions(true);
+    const removedQuestionIds = [];
+    const failures = [];
+    try {
+      for (const item of questionsToRemove) {
+        try {
+          await b6ApiFetch(
+            `/quizzes/${encodeURIComponent(quiz.id)}/questions/${encodeURIComponent(item.question_id)}`,
+            { method: 'DELETE' },
+          );
+          removedQuestionIds.push(String(item.question_id));
+        } catch (error) {
+          failures.push({
+            questionId: String(item.question_id),
+            message: error.message,
+          });
+        }
+      }
+
+      setAttachedQuestions((current) => current.filter(
+        (item) => !removedQuestionIds.includes(String(item.question_id)),
+      ));
+      setSelectedQuestionIds((current) => current.filter(
+        (questionId) => failures.some((failure) => failure.questionId === questionId),
+      ));
+      setShowBulkRemoveModal(false);
+
+      if (failures.length) {
+        showFeedback(
+          `${removedQuestionIds.length} soal berhasil dilepas. ${failures.length} soal gagal dilepas. ${failures[0].message}`,
+          'error',
+        );
+      } else {
+        showFeedback(
+          `${removedQuestionIds.length} soal berhasil dihapus dari daftar kuis. Soal tetap tersimpan di Bank Soal.`,
+          'success',
+        );
+      }
+    } finally {
+      setIsRemovingSelectedQuestions(false);
+    }
+  };
+
   const totalQuestions = attachedQuestions.length;
   const numbersList = Array.from({ length: totalQuestions }, (_, i) => i + 1);
+  const allQuestionsSelected = attachedQuestions.length > 0
+    && attachedQuestions.every((item) => selectedQuestionIds.includes(String(item.question_id)));
   const handleBack = () => {
     navigate('/b6/lihat-kuis', { state: { quizContext } });
   };
@@ -490,6 +616,47 @@ export default function BuatKuisPage() {
               </span>
             </div>
 
+            <div className="flex flex-col gap-3 rounded-xl border border-slate-100 bg-white px-3.5 py-3 sm:flex-row sm:items-center sm:justify-between">
+              <label className="flex items-center gap-2.5 text-xs font-medium text-slate-600">
+                <input
+                  type="checkbox"
+                  checked={allQuestionsSelected}
+                  disabled={isRemovingSelectedQuestions}
+                  onChange={(event) => {
+                    updateSelectedQuestionIds(event.target.checked
+                      ? attachedQuestions.map((item) => String(item.question_id))
+                      : []);
+                  }}
+                  className="h-4 w-4 rounded border-slate-300 accent-[#008994] disabled:cursor-not-allowed"
+                />
+                <span>Pilih semua soal yang ditambahkan ({attachedQuestions.length})</span>
+              </label>
+
+              {selectedQuestionIds.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs text-slate-500">
+                    {selectedQuestionIds.length} soal dipilih
+                  </span>
+                  <button
+                    type="button"
+                    disabled={isRemovingSelectedQuestions}
+                    onClick={() => setShowBulkRemoveModal(true)}
+                    className="rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-600 transition-colors hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    Hapus pilihan
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isRemovingSelectedQuestions}
+                    onClick={() => updateSelectedQuestionIds([])}
+                    className="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-500 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    Batal pilih
+                  </button>
+                </div>
+              )}
+            </div>
+
             {attachedQuestions.map((item, index) => {
               const question = item.questions || {};
               const correctOption = (question.question_options || []).find((option) => option.is_correct);
@@ -497,8 +664,23 @@ export default function BuatKuisPage() {
                 <div key={item.id || question.id} className="rounded-2xl border border-slate-100 bg-white p-4 shadow-2xs space-y-2">
                   <div className="flex items-start justify-between">
                     <div className="flex items-start gap-3">
+                      <input
+                        type="checkbox"
+                        checked={selectedQuestionIds.includes(String(item.question_id))}
+                        disabled={isRemovingSelectedQuestions}
+                        onChange={(event) => {
+                          const questionId = String(item.question_id);
+                          updateSelectedQuestionIds((current) => (
+                            event.target.checked
+                              ? [...new Set([...current, questionId])]
+                              : current.filter((id) => id !== questionId)
+                          ));
+                        }}
+                        aria-label={`Pilih soal ${question.question_text || item.question_id}`}
+                        className="mt-1 h-4 w-4 shrink-0 rounded border-slate-300 accent-[#008994] disabled:cursor-not-allowed"
+                      />
                       <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#004d57] text-xs font-bold text-white">
-                        {item.question_order || index + 1}
+                        {index + 1}
                       </div>
                       <div>
                         <div className="flex items-center gap-2 mb-1.5">
@@ -523,6 +705,24 @@ export default function BuatKuisPage() {
                       Kunci jawaban: {correctOption.option_label || correctOption.option_text}
                     </p>
                   )}
+                  <div className="flex flex-wrap items-center justify-end gap-2 pl-10 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => openQuestionDetails(item)}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-600 transition-colors hover:bg-slate-50"
+                    >
+                      <Eye className="h-3.5 w-3.5" />
+                      Lihat detail
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setQuestionToRemove(item)}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-red-50/50 px-3 py-1.5 text-[11px] font-semibold text-red-600 transition-colors hover:bg-red-100/70"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      Hapus dari kuis
+                    </button>
+                  </div>
                 </div>
               );
             })}
@@ -537,6 +737,98 @@ export default function BuatKuisPage() {
         )}
 
       </div>
+
+      {questionToRemove && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/40 p-5"
+          onClick={(event) => {
+            if (event.target === event.currentTarget && !isRemovingQuestion) {
+              setQuestionToRemove(null);
+            }
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="remove-question-title"
+            className="w-full max-w-[420px] rounded-2xl bg-white p-7 text-center shadow-xl"
+          >
+            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-amber-50 text-2xl text-amber-600">
+              !
+            </div>
+            <h2 id="remove-question-title" className="mb-3 text-lg font-bold text-slate-800">
+              Hapus dari daftar kuis?
+            </h2>
+            <p className="mb-6 text-sm leading-relaxed text-slate-500">
+              Soal ini akan dilepas dari kuis, tetapi tetap tersimpan di Bank Soal.
+            </p>
+            <div className="flex justify-center gap-3">
+              <button
+                type="button"
+                disabled={isRemovingQuestion}
+                onClick={() => setQuestionToRemove(null)}
+                className="rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-60"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                disabled={isRemovingQuestion}
+                onClick={confirmRemoveQuestion}
+                className="rounded-xl bg-red-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {isRemovingQuestion ? 'Menghapus...' : 'Hapus dari kuis'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showBulkRemoveModal && selectedQuestionIds.length > 0 && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/40 p-5"
+          onClick={(event) => {
+            if (event.target === event.currentTarget && !isRemovingSelectedQuestions) {
+              setShowBulkRemoveModal(false);
+            }
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="bulk-remove-quiz-questions-title"
+            className="w-full max-w-[420px] rounded-2xl bg-white p-7 text-center shadow-xl"
+          >
+            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-red-50 text-2xl text-red-600">
+              !
+            </div>
+            <h2 id="bulk-remove-quiz-questions-title" className="mb-3 text-lg font-bold text-slate-800">
+              Hapus {selectedQuestionIds.length} soal dari kuis?
+            </h2>
+            <p className="mb-6 text-sm leading-relaxed text-slate-500">
+              Soal yang dipilih akan dilepas dari daftar kuis ini, tetapi tetap tersimpan di Bank Soal.
+            </p>
+            <div className="flex justify-center gap-3">
+              <button
+                type="button"
+                disabled={isRemovingSelectedQuestions}
+                onClick={() => setShowBulkRemoveModal(false)}
+                className="rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-60"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                disabled={isRemovingSelectedQuestions}
+                onClick={confirmRemoveSelectedQuestions}
+                className="rounded-xl bg-red-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {isRemovingSelectedQuestions ? 'Menghapus...' : `Hapus ${selectedQuestionIds.length} soal`}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

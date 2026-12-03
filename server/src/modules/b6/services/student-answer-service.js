@@ -5,6 +5,7 @@ export const saveStudentAnswer = async ({
   student_id,
   attempt_id,
   question_id,
+  text_answer,
   option_ids,
 }) => {
   // The answer row is linked to its student through quiz_attempts; the
@@ -23,11 +24,14 @@ export const saveStudentAnswer = async ({
   }
   if (attempt.status !== 'SEDANG_MENGERJAKAN') throw new AttemptError(409, 'Jawaban hanya dapat disimpan saat attempt sedang dikerjakan.');
 
+  const answerValues = { attempt_id, question_id };
+  if (text_answer !== undefined) answerValues.text_answer = text_answer;
+
   const { data: answer, error } = await supabase
     .schema('b6')
     .from('student_answers')
     .upsert(
-      { attempt_id, question_id },
+      answerValues,
       { onConflict: 'attempt_id, question_id' },
     )
     .select()
