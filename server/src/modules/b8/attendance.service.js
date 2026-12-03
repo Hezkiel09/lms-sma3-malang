@@ -607,7 +607,7 @@ export async function exportAttendances(userId, { classId, subjectId, from, to }
     const t = tally[s.id];
     return [s.nis, s.name, t.hadir, t.sakit, t.izin, t.alpha, t.hadir + t.sakit + t.izin + t.alpha];
   });
-  const csv = '\uFEFF' + [header, ...lines].map((r) => r.map(csvCell).join(',')).join('\r\n');
+  const csv = '\uFEFF' + [header, ...lines].map((r) => r.map(csvCell).join(';')).join('\r\n');
   const filename = `rekap-presensi_${cls?.name ?? 'kelas'}_${subj?.name ?? 'mapel'}_${from}_${to}.csv`.replace(
     /[^A-Za-z0-9._-]+/g,
     '_'

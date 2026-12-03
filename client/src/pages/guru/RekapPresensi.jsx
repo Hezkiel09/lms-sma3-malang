@@ -790,7 +790,7 @@ if (PRESENSI_SOURCE === "api") {
       .join("\r\n");
 
     const blob = new Blob(
-      ["\uFEFF" + csv],
+      ["\uFEFFsep=;\r\n" + csv],
       {
         type: "text/csv;charset=utf-8;",
       }
