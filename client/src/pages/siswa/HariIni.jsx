@@ -2,24 +2,12 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Radio, Clock, Check, School, FileText, Activity, Info, X, CalendarDays, ChevronRight, TriangleAlert, MessageSquare } from 'lucide-react';
 import PresensiTabs from '../../components/PresensiTabs';
-import { todayOpen, todaySubmitted, todayEnded, todayEmpty, todayWeekend, todayEndedNext, todayOver } from '../../mocks/todayMock';
 import { PRESENSI_SOURCE } from '../../services/presensiGuruApi';
 import { presensiSiswaApi } from '../../services/presensiSiswaApi';
 
 // true  = kartu Alfa tetap tampil sampai akhir hari, walau jam pelajarannya sudah lewat
 // false = semua kartu hilang setelah jam pelajaran habis (lihat di Riwayat)
 const KEEP_ALFA_UNTIL_END_OF_DAY = true;
-
-// Hanya untuk pengembangan: pilih tampilan lewat ?state=open|submitted|ended|endednext|empty|weekend|over
-const MOCKS = {
-  open: todayOpen,
-  submitted: todaySubmitted,
-  ended: todayEnded,
-  endednext: todayEndedNext,
-  empty: todayEmpty,
-  weekend: todayWeekend,
-  over: todayOver,
-};
 
 const OPT = {
   hadir: { icon: School, desc: 'Saya hadir di sekolah' },
@@ -165,7 +153,7 @@ function SessionCard({ card, onSubmit }) {
         )}
       </div>
 
-      {card.state !== 'open' && card.state !== 'scheduled' && !isAlpha (
+      {card.state !== 'open' && card.state !== 'scheduled' && !isAlpha && (
         <div className="card stats-card">
           <h3>Kehadiran Kelas di {card.subject.name} Hari Ini</h3>
           <p className="sub">Total dari {card.class_summary.total} siswa {card.class_name}.</p>

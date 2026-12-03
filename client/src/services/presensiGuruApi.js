@@ -15,10 +15,11 @@ import {
 export const PRESENSI_SOURCE =
   import.meta.env.VITE_PRESENSI_SOURCE || "mock";
 
-const BASE_URL = (
+const API_ROOT = (
   import.meta.env.VITE_API_BASE_URL ||
-  "http://localhost:5000/api/v1/b8"
-).replace(/\/$/, "");
+  "http://localhost:5000/api/v1"
+).replace(/\/$/, "").replace(/\/b8$/, "");
+const BASE_URL = `${API_ROOT}/b8`;
 
 const STORAGE_KEY = "smanti-presensi-sessions-v1";
 const OVERRIDE_KEY = "smanti-presensi-history-overrides-v1";

@@ -1,6 +1,7 @@
 import { master, b8, unwrap } from './b8.db.js';
 import { httpError } from './b8.http.js';
 import { notifyMany } from './notification.service.js';
+import { supabaseAdmin } from '../../config/supabase.js';
 
 const MAX_LENGTH = 2000;
 
@@ -69,6 +70,42 @@ async function resolvePair(userId, role, counterpartId) {
   if (!other) throw httpError(404, 'Guru tidak ditemukan');
   await assertRelated(other.id, me.id);
   return { me, other, teacherId: other.id, parentId: me.id, otherSender: 'teacher', mySender: 'parent' };
+}
+
+const BUCKET = 'chat-attachments';
+const MAX_FILE = 5 * 1024 * 1024;
+const ALLOWED = {
+  'application/pdf': 'pdf',
+  'image/png': 'png',
+  'image/jpeg': 'jpg',
+  'text/plain': 'txt',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'docx',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': 'xlsx',
+};
+
+async function saveAttachment(teacherId, parentId, att) {
+  if (!att) return null;
+  const ext = ALLOWED[att.type];
+  if (!ext) throw httpError(422, 'Jenis file tidak didukung (PDF, JPG, PNG, TXT, DOCX, XLSX).');
+  const buffer = Buffer.from(typeof att.data === 'string' ? att.data : '', 'base64');
+  if (!buffer.length) throw httpError(422, 'Isi file kosong');
+  if (buffer.length > MAX_FILE) throw httpError(422, 'Ukuran file maksimal 5 MB');
+  const name = String(att.name || `lampiran.${ext}`).replace(/[^\w.\-]+/g, '_').slice(0, 100);
+  const path = `${teacherId}/${parentId}/${Date.now()}-${name}`;
+  const { error } = await supabaseAdmin.storage.from(BUCKET).upload(path, buffer, { contentType: att.type, upsert: false });
+  if (error) throw httpError(500, `Gagal mengunggah file: ${error.message}`);
+  return { attachment_path: path, attachment_name: name, attachment_size: buffer.length, attachment_type: att.type };
+}
+
+// Tambahkan link sementara untuk membuka lampiran.
+async function withUrls(rows) {
+  return Promise.all(
+    rows.map(async (m) => {
+      if (!m.attachment_path) return m;
+      const { data } = await supabaseAdmin.storage.from(BUCKET).createSignedUrl(m.attachment_path, 3600);
+      return { ...m, attachment_url: data?.signedUrl ?? null };
+    })
+  );
 }
 
 // UC-17 / UC-26 (langkah 1-2): daftar lawan bicara + jumlah pesan belum dibaca.
@@ -143,32 +180,32 @@ export async function getConversation(userId, role, counterpartId) {
   }
   return {
     with: { id: other.id, name: other.name },
-    messages: messages.map((m) => (m.sender === otherSender ? { ...m, is_read: true } : m)),
+    messages: await withUrls(messages.map((m) => (m.sender === otherSender ? { ...m, is_read: true } : m))),
   };
 }
 
-// UC-17 / UC-26 (langkah 6-10): kirim pesan + notifikasi ke lawan bicara (UC-19).
-export async function sendMessage(userId, role, counterpartId, { message } = {}) {
+export async function sendMessage(userId, role, counterpartId, { message, attachment } = {}) {
   const text = typeof message === 'string' ? message.trim() : '';
-  if (!text) throw httpError(422, 'Pesan tidak boleh kosong');
+  if (!text && !attachment) throw httpError(422, 'Pesan tidak boleh kosong');
   if (text.length > MAX_LENGTH) throw httpError(422, `Pesan maksimal ${MAX_LENGTH} karakter`);
 
   const { me, other, teacherId, parentId, mySender } = await resolvePair(userId, role, counterpartId);
+  const file = await saveAttachment(teacherId, parentId, attachment);
 
   const saved = unwrap(
     await b8()
       .from('parent_teacher_chats')
-      .insert({ teacher_id: teacherId, parent_id: parentId, message: text, sender: mySender, is_read: false })
+      .insert({ teacher_id: teacherId, parent_id: parentId, message: text, sender: mySender, is_read: false, ...(file ?? {}) })
       .select()
       .single()
   );
 
-  // Notifikasi tidak membatalkan pengiriman kalau gagal / penerima tidak punya akun.
+  const preview = text || `Lampiran: ${file.attachment_name}`;
   await notifyMany([other.user_id], {
     title: `Pesan baru dari ${me.name}`,
-    message: text.length > 80 ? `${text.slice(0, 77)}...` : text,
+    message: preview.length > 80 ? `${preview.slice(0, 77)}...` : preview,
     type: 'chat',
   });
 
-  return saved;
+  return (await withUrls([saved]))[0];
 }
