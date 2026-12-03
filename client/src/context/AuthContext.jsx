@@ -80,6 +80,13 @@ export function AuthProvider({ children }) {
     return () => { mounted = false; };
   }, []);
 
+    // Logout dari layout B8 (services/auth.js) ikut membersihkan state dan storage milik AuthContext.
+  useEffect(() => {
+    const onB8Logout = () => clearTokens();
+    window.addEventListener('b8-logout', onB8Logout);
+    return () => window.removeEventListener('b8-logout', onB8Logout);
+  }, []);
+  
   const login = async ({ identifier, email, password, expectedRole }) => {
   const data = await apiFetch('/auth/login', {
     method: 'POST',

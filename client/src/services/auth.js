@@ -93,6 +93,7 @@ export async function logout() {
   if (token && SUPABASE_URL && SUPABASE_ANON_KEY) {
     fetch(`${SUPABASE_URL}/auth/v1/logout`, { method: 'POST', headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${token}` } }).catch(() => {});
   }
+  window.dispatchEvent(new Event('b8-logout'));
 }
 
 export const homeFor = (role) => (role === 'teacher' ? '/guru/presensi' : role === 'student' ? '/siswa/presensi' : role === 'parent' ? '/ortu' : null);
@@ -102,3 +103,4 @@ export function handleUnauthorized() {
   clearSession();
   window.location.assign('/login');
 }
+
