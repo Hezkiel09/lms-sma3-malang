@@ -12,7 +12,7 @@ const EMPTY_FORM = {
   materi: "",
   jenis: "Pilihan Ganda",
   pertanyaan: "",
-  pilihan: ["", "", "", ""],
+  pilihan: ["", "", "", "", ""],
   kunci: 0,
   pembahasan: "",
   bobot: 1,
@@ -32,7 +32,7 @@ function toEditForm(question, bank = {}, classId) {
       ? ["Benar", "Salah"]
       : options.length
       ? options.map((option) => option.option_text || option.teks || option.jawaban || "")
-      : ["", "", "", ""];
+      : ["", "", "", "", ""];
 
   return {
     kelas: (bank.courses || []).find(
@@ -155,7 +155,7 @@ export default function EditSoal() {
       pilihan = [];
       kunci = -1;
     } else if (form.jenis !== "Pilihan Ganda") {
-      pilihan = ["", "", "", ""];
+      pilihan = ["", "", "", "", ""];
       kunci = 0;
     }
 
@@ -629,14 +629,14 @@ export default function EditSoal() {
                   type="button"
                   className="btn-add-option"
                   onClick={() => {
-                    if (form.pilihan.length < 6) {
+                    if (form.pilihan.length < 5) {
                       handleChange("pilihan", [
                         ...form.pilihan,
                         "",
                       ]);
                     }
                   }}
-                  disabled={form.pilihan.length >= 6}
+                  disabled={form.pilihan.length >= 5}
                 >
                   + Tambah Pilihan Jawaban
                 </button>

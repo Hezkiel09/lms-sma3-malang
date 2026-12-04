@@ -127,6 +127,7 @@ export default function BankSoalPage() {
     pilihanB: '',
     pilihanC: '',
     pilihanD: '',
+    pilihanE: '',
     kunci: 'A',
   });
 
@@ -628,7 +629,7 @@ export default function BankSoalPage() {
     }
 
     const options = newQuestion.tipe === 'Pilihan Ganda'
-      ? ['A', 'B', 'C', 'D'].map((optionLabel) => ({
+      ? ['A', 'B', 'C', 'D', 'E'].map((optionLabel) => ({
           option_label: optionLabel,
           option_text: newQuestion[`pilihan${optionLabel}`].trim(),
           is_correct: newQuestion.kunci === optionLabel,
@@ -674,6 +675,7 @@ export default function BankSoalPage() {
         pilihanB: '',
         pilihanC: '',
         pilihanD: '',
+        pilihanE: '',
         kunci: 'A',
       });
       showFeedback(editingQuestionId ? 'Soal berhasil diperbarui.' : 'Soal baru berhasil ditambahkan!', 'success');
@@ -1504,7 +1506,7 @@ export default function BankSoalPage() {
               {newQuestion.tipe === 'Pilihan Ganda' ? (
                 <div className="space-y-2">
                   <label className="block text-xs font-semibold text-slate-700">Pilihan Jawaban</label>
-                  {['A', 'B', 'C', 'D'].map((option) => (
+                  {['A', 'B', 'C', 'D', 'E'].map((option) => (
                     <div key={option} className="flex items-center gap-2">
                       <span className="w-6 text-xs font-bold text-slate-500">{option}.</span>
                       <input
@@ -1526,7 +1528,7 @@ export default function BankSoalPage() {
                       onChange={(e) => setNewQuestion({ ...newQuestion, kunci: e.target.value })}
                       className="w-full rounded-xl border border-slate-200 p-2 text-xs font-semibold text-[#004d57]"
                     >
-                      {['A', 'B', 'C', 'D'].map((option) => (
+                      {['A', 'B', 'C', 'D', 'E'].map((option) => (
                         <option key={option} value={option}>Pilihan {option}</option>
                       ))}
                     </select>

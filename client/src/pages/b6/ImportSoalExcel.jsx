@@ -366,9 +366,9 @@ export default function ImportSoalExcelPage() {
             <ul className="list-disc list-inside space-y-1.5 text-slate-500">
               <li>Pilih tab Pilihan Ganda, Benar Salah, atau Esai sesuai jenis soal yang ingin dibuat.</li>
               <li>Guru dapat mengisi satu tab saja atau beberapa tab sekaligus.</li>
-              <li>PG wajib memiliki pilihan A–D dan kunci A/B/C/D.</li>
-              <li>True/False memakai kunci TRUE/FALSE; pilihan A–D dikosongkan.</li>
-              <li>Essay memakai Jawaban Acuan opsional; pilihan A–D dikosongkan.</li>
+              <li>PG wajib memiliki pilihan A–E dan kunci A/B/C/D/E.</li>
+              <li>True/False memakai kunci TRUE/FALSE; pilihan A–E dikosongkan.</li>
+              <li>Essay memakai Jawaban Acuan opsional; pilihan A–E dikosongkan.</li>
               <li>Bobot wajib lebih dari 0; bobot Essay maksimal 10.</li>
               <li>Jangan mengubah nama kolom template.</li>
             </ul>
@@ -376,7 +376,7 @@ export default function ImportSoalExcelPage() {
             <div className="pt-2 border-t border-slate-200/60">
               <span className="font-bold text-slate-700 block mb-1">Kolom wajib</span>
               <p className="text-slate-500">
-                Pertanyaan, Pilihan A-D, Kunci, Bobot, Tipe Soal, Jawaban Acuan (kolom Tipe Soal otomatis mengikuti tab pada template)
+                Pertanyaan, Pilihan A-E, Kunci, Bobot, Tipe Soal, Jawaban Acuan (kolom Tipe Soal otomatis mengikuti tab pada template)
               </p>
             </div>
           </div>

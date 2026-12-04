@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { CheckCircle2, Clock, Loader2, XCircle } from 'lucide-react';
+import { CheckCircle2, ChevronDown, Clock, Loader2, XCircle } from 'lucide-react';
 import { apiFetch } from '../../lib/api';
 import { countUnansweredQuestions, formatDuration, isQuestionAnswered } from './hasil-akhir-utils';
 
@@ -204,18 +204,24 @@ export default function HasilAkhir() {
           </p>
         </div>
         {finishedAttempts.length > 1 ? (
-          <select
-            aria-label="Pilih riwayat hasil kuis"
-            value={activeAttemptId}
-            onChange={(e) => handleSelectAttempt(e.target.value)}
-            className="inline-flex items-center self-start rounded-full border border-[#008994]/20 bg-[#e6f7f8] px-4 py-1.5 text-xs font-semibold text-[#005b64] focus:outline-none"
-          >
-            {finishedAttempts.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.quiz?.title || 'Kuis'}
-              </option>
-            ))}
-          </select>
+          <div className="relative inline-flex max-w-full self-start">
+            <select
+              aria-label="Pilih riwayat hasil kuis"
+              value={activeAttemptId}
+              onChange={(e) => handleSelectAttempt(e.target.value)}
+              className="max-w-full appearance-none rounded-full border border-[#008994]/20 bg-[#e6f7f8] py-1.5 pl-4 pr-9 text-xs font-semibold text-[#005b64] focus:outline-none"
+            >
+              {finishedAttempts.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.quiz?.title || 'Kuis'}
+                </option>
+              ))}
+            </select>
+            <ChevronDown
+              aria-hidden="true"
+              className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#005b64]"
+            />
+          </div>
         ) : (
           <span className="inline-flex items-center self-start rounded-full border border-[#008994]/20 bg-[#e6f7f8] px-4 py-1.5 text-xs font-semibold text-[#005b64]">
             {stats.subjectName || stats.mapel}
@@ -264,7 +270,7 @@ export default function HasilAkhir() {
                     {loading
                       ? '...'
                       : stats.score === null
-                        ? 'Menunggu publikasi'
+                        ? 'Menunggu Dinilai'
                         : `${stats.score} / 100`}
                   </p>
                 </div>

@@ -71,6 +71,7 @@ export default function TambahSoalKuisPage() {
     B: '',
     C: '',
     D: '',
+    E: '',
   });
 
   const [jawabanAcuan, setJawabanAcuan] = useState('');
@@ -229,7 +230,7 @@ export default function TambahSoalKuisPage() {
     }
 
     const options = jenisSoal === 'Pilihan Ganda'
-      ? ['A', 'B', 'C', 'D'].map((optionLabel) => ({
+      ? ['A', 'B', 'C', 'D', 'E'].map((optionLabel) => ({
           option_label: optionLabel,
           option_text: pilihanPG[optionLabel].trim(),
           is_correct: kunciJawabanPG === optionLabel,
@@ -585,7 +586,7 @@ export default function TambahSoalKuisPage() {
               </div>
 
               <div className="space-y-2.5">
-                {['A', 'B', 'C', 'D'].map((key) => {
+                {['A', 'B', 'C', 'D', 'E'].map((key) => {
                   const isChecked = kunciJawabanPG === key;
                   return (
                     <div

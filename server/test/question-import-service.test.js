@@ -4,6 +4,7 @@ import test from 'node:test';
 import * as XLSX from 'xlsx';
 import {
   LEGACY_QUESTION_IMPORT_HEADERS,
+  PREVIOUS_QUESTION_IMPORT_HEADERS,
   QUESTION_IMPORT_HEADERS,
   parseQuestionWorkbook,
   QuestionImportValidationError,
@@ -28,8 +29,8 @@ test('imports a legacy PG template without requiring a type column', () => {
   assert.equal(questions[1].options[1].is_correct, true);
 });
 
-test('imports a mixed PG, True/False, and Essay workbook', () => {
-  const questions = parseQuestionWorkbook(makeWorkbook(QUESTION_IMPORT_HEADERS, [
+test('imports an older mixed PG, True/False, and Essay workbook', () => {
+  const questions = parseQuestionWorkbook(makeWorkbook(PREVIOUS_QUESTION_IMPORT_HEADERS, [
     ['Ibu kota Indonesia?', 'Jakarta', 'Bandung', 'Surabaya', 'Medan', 'A', 5, 'PG', ''],
     ['2 + 2 = ?', '3', '4', '5', '6', 'B', 1, 'PILIHAN_GANDA', ''],
     ['Indonesia negara kepulauan.', '', '', '', '', 'TRUE', 2, 'TRUE_FALSE', ''],
@@ -49,19 +50,40 @@ test('imports a mixed PG, True/False, and Essay workbook', () => {
   assert.equal(questions[5].referenceAnswer, 'Konsep pewarisan.');
 });
 
+test('imports five options and accepts E as the correct answer', () => {
+  const questions = parseQuestionWorkbook(makeWorkbook(QUESTION_IMPORT_HEADERS, [
+    ['Pilih opsi E?', 'A', 'B', 'C', 'D', 'Jawaban E', 'E', 2, 'PG', ''],
+  ]));
+
+  assert.equal(questions.length, 1);
+  assert.deepEqual(questions[0].options.map((option) => option.option_label), ['A', 'B', 'C', 'D', 'E']);
+  assert.equal(questions[0].options[4].is_correct, true);
+});
+
+test('rejects answer keys beyond option E', () => {
+  const workbook = makeWorkbook(QUESTION_IMPORT_HEADERS, [
+    ['Pilih opsi?', 'A', 'B', 'C', 'D', 'E', 'F', 2, 'PG', ''],
+  ]);
+
+  assert.throws(() => parseQuestionWorkbook(workbook), (error) => (
+    error instanceof QuestionImportValidationError
+      && error.errors.some((item) => item.field === 'Kunci')
+  ));
+});
+
 test('imports questions from multiple type-specific template tabs', () => {
   const workbook = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([
     QUESTION_IMPORT_HEADERS,
-    ['Pilihan ganda?', 'A', 'B', 'C', 'D', 'B', 2, '', ''],
+    ['Pilihan ganda?', 'A', 'B', 'C', 'D', 'E', 'B', 2, '', ''],
   ]), 'Pilihan Ganda');
   XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([
     QUESTION_IMPORT_HEADERS,
-    ['Pernyataan benar?', '', '', '', '', 'TRUE', 1, '', ''],
+    ['Pernyataan benar?', '', '', '', '', '', 'TRUE', 1, '', ''],
   ]), 'Benar Salah');
   XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([
     QUESTION_IMPORT_HEADERS,
-    ['Jelaskan konsep?', '', '', '', '', '', 5, '', 'Contoh jawaban'],
+    ['Jelaskan konsep?', '', '', '', '', '', '', 5, '', 'Contoh jawaban'],
   ]), 'Esai');
 
   const questions = parseQuestionWorkbook(XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' }));
@@ -72,11 +94,11 @@ test('imports questions from multiple type-specific template tabs', () => {
 
 test('reports row-specific errors for invalid type-specific fields', () => {
   const workbook = makeWorkbook(QUESTION_IMPORT_HEADERS, [
-    ['Pernyataan?', '', '', '', '', 'MAYBE', 1, 'TRUE_FALSE', ''],
-    ['', '', '', '', '', '', 1, 'ESSAY', ''],
-    ['Pilihan ganda?', 'A', '', 'C', 'D', 'A', 1, 'PG', ''],
-    ['Tipe acak?', '', '', '', '', '', 1, 'RANDOM', ''],
-    ['Essay terlalu berat?', '', '', '', '', '', 11, 'ESSAY', ''],
+    ['Pernyataan?', '', '', '', '', '', 'MAYBE', 1, 'TRUE_FALSE', ''],
+    ['', '', '', '', '', '', '', 1, 'ESSAY', ''],
+    ['Pilihan ganda?', 'A', '', 'C', 'D', 'E', 'A', 1, 'PG', ''],
+    ['Tipe acak?', '', '', '', '', '', '', 1, 'RANDOM', ''],
+    ['Essay terlalu berat?', '', '', '', '', '', '', 11, 'ESSAY', ''],
   ]);
 
   assert.throws(() => parseQuestionWorkbook(workbook), (error) => {
