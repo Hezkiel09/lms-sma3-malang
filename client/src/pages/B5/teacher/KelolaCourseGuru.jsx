@@ -46,6 +46,16 @@ const KelolaCourseGuru = ({ courseId: propCourseId, kelasData, onKembali, onKePr
     localStorage.getItem('teacher_active_course_id') ||
     '';
 
+  const [courseMeta, setCourseMeta] = useState(() => {
+    if (kelasData) return kelasData;
+    try {
+      const saved = JSON.parse(localStorage.getItem('teacher_active_course_data') || 'null');
+      return saved && saved.id === activeCourseId ? saved : null;
+    } catch {
+      return null;
+    }
+  });
+
   // State API
   const [loadingAPI, setLoadingAPI] = useState(true);
   const [errorAPI, setErrorAPI] = useState('');
@@ -134,6 +144,22 @@ const KelolaCourseGuru = ({ courseId: propCourseId, kelasData, onKembali, onKePr
           const hasilTugas = await responseTugas.json();
           if (Array.isArray(hasilTugas.data)) {
             setDaftarTugasAPI(hasilTugas.data);
+          }
+        }
+
+        if (!kelasData && (!courseMeta || courseMeta.id !== activeCourseId)) {
+          try {
+            const resCourses = await fetch(`${API_BASE_URL}/api/v1/b5/teacher/courses`);
+            if (resCourses.ok) {
+              const jsonCourses = await resCourses.json();
+              const found = (jsonCourses.data || []).find((c) => c.id === activeCourseId);
+              if (found) {
+                setCourseMeta(found);
+                localStorage.setItem('teacher_active_course_data', JSON.stringify(found));
+              }
+            }
+          } catch {
+            // ignore metadata fallback error
           }
         }
 
@@ -255,19 +281,45 @@ const KelolaCourseGuru = ({ courseId: propCourseId, kelasData, onKembali, onKePr
     );
   };
 
-  // Menambahkan bab baru secara lokal
-  const handleSimpanBabBaru = () => {
-    if (newBabTitle.trim() !== '') {
-      const newBab = {
-        id: Date.now(),
-        judul: newBabTitle,
-        isOpen: true,
-        subBagian: []
-      };
+  // Menambahkan bab baru ke backend
+  const handleSimpanBabBaru = async () => {
+    const trimmed = newBabTitle.trim();
+    if (!trimmed) return true;
 
-      setDaftarBab((prev) => [...prev, newBab]);
+    if (!activeCourseId) {
+      alert('ID Course tidak ditemukan.');
+      return false;
+    }
+
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/v1/b5/courses/${activeCourseId}/sections`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title: trimmed }),
+      });
+
+      const json = await res.json();
+      if (!res.ok) {
+        throw new Error(json?.message || 'Gagal menyimpan bagian baru.');
+      }
+
+      const created = json.data;
+      setDaftarBab((prev) => [
+        ...prev,
+        {
+          id: created.id,
+          judul: created.title,
+          isOpen: true,
+          subBagian: [],
+        },
+      ]);
       setNewBabTitle('');
       setIsAddingBab(false);
+      return true;
+    } catch (err) {
+      console.error('Gagal menambah section:', err);
+      alert(err.message || 'Gagal menyimpan bagian baru ke database.');
+      return false;
     }
   };
 
@@ -662,16 +714,22 @@ const KelolaCourseGuru = ({ courseId: propCourseId, kelasData, onKembali, onKePr
         <div className="flex justify-between items-start mb-6 w-full">
           <div>
             <h2 className="text-2xl font-bold text-[#17242E]">
-              Matematika X A
+              {courseMeta?.nama || 'Kelola Materi'}
             </h2>
 
             <p className="text-xs text-[#71808D] mt-1">
-              Kelola dan atur materi pelajaran untuk siswa.
+              {courseMeta?.desc || 'Kelola dan atur materi pelajaran untuk siswa.'}
             </p>
           </div>
 
           <button
-            onClick={onKembali}
+            onClick={async () => {
+              if (isAddingBab && newBabTitle.trim() !== '') {
+                const ok = await handleSimpanBabBaru();
+                if (!ok) return;
+              }
+              if (onKembali) onKembali();
+            }}
             className="px-6 py-2.5 bg-[#054C5A] hover:bg-[#033742] text-white rounded-xl text-xs font-bold transition shadow-xs cursor-pointer tracking-wider uppercase"
           >
             SIMPAN PERUBAHAN
@@ -706,9 +764,18 @@ const KelolaCourseGuru = ({ courseId: propCourseId, kelasData, onKembali, onKePr
               </p>
             </div>
           ) : daftarBab.length === 0 ? (
-            <p className="text-sm text-gray-500">
-              Belum ada bagian materi untuk mata pelajaran ini.
-            </p>
+            <div className="p-8 rounded-3xl border border-dashed border-cyan-200 bg-[#F8FAFC] text-center space-y-3">
+              <p className="text-sm font-medium text-[#71808D]">
+                Belum ada bagian materi untuk mata pelajaran ini.
+              </p>
+              <button
+                type="button"
+                onClick={() => setIsAddingBab(true)}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#054C5A] hover:bg-[#033742] text-white text-xs font-bold transition cursor-pointer shadow-xs"
+              >
+                <Plus size={15} /> Tambah Bagian / Section
+              </button>
+            </div>
           ) : (
             daftarBab.map((bab) => {
               const materiPerSection = daftarMateriAPI.filter(
@@ -1381,7 +1448,7 @@ const KelolaCourseGuru = ({ courseId: propCourseId, kelasData, onKembali, onKePr
           )}
 
           {/* KOTAK TAMBAH BAGIAN BARU */}
-          {!loadingAPI && !errorAPI && (
+          {!loadingAPI && !errorAPI && (daftarBab.length > 0 || isAddingBab) && (
             <div className="pt-2">
               {isAddingBab ? (
                 <div className="bg-white p-5 rounded-3xl border border-cyan-300 shadow-sm space-y-3">

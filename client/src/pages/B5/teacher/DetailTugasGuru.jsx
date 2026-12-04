@@ -177,18 +177,22 @@ const SummaryRow = ({ icon: Icon, label, value }) => (
 
 const StatusBadge = ({ status }) => {
   const styles = {
-    "Sudah dinilai": "bg-[#e4f5f8] text-slate-600",
-    Diserahkan: "bg-[#00a3c7] text-white",
-    Terlambat: "bg-red-200 text-red-600",
+    "Sudah Dinilai": "bg-emerald-100 text-emerald-700",
+    "Sudah dinilai": "bg-emerald-100 text-emerald-700",
+    "Belum Dinilai": "bg-sky-100 text-sky-700",
+    "Terlambat": "bg-amber-100 text-amber-700",
+    "Terlewat": "bg-rose-100 text-rose-700",
+    "Belum Mengumpulkan": "bg-slate-100 text-slate-600",
+    "Diserahkan": "bg-sky-100 text-sky-700",
   };
 
   return (
     <span
-      className={`inline-block whitespace-nowrap rounded-md px-2 py-1 text-[9px] font-bold ${
+      className={`inline-flex items-center whitespace-nowrap rounded-full px-3 py-1 text-[10px] font-bold ${
         styles[status] || "bg-slate-100 text-slate-600"
       }`}
     >
-      {status.toUpperCase()}
+      {status}
     </span>
   );
 };
@@ -287,29 +291,17 @@ const DetailTugasGuru = ({
         if (resSubs.ok) {
           const subsResult = await resSubs.json();
           const subsList = subsResult.data?.submissions || [];
-          if (subsList.length > 0) {
-            setStudents(subsList);
-            const sum = subsResult.data?.summary || {};
-            setSummary({
-              totalSiswa: sum.total_submissions || subsList.length,
-              jumlahDiserahkan: sum.total_submitted || 0,
-              jumlahBelum: (sum.total_submissions || subsList.length) - (sum.total_submitted || 0),
-              jumlahDinilai: sum.total_graded || 0,
-              participationRate: sum.total_submissions > 0 ? Math.round((sum.total_submitted / sum.total_submissions) * 100) : 0,
-            });
-          } else {
-            // Pengumpulan tugas siswa (UC-10) belum ada di database
-            setStudents([]);
-            setSummary({
-              totalSiswa: 0,
-              jumlahDiserahkan: 0,
-              jumlahBelum: 0,
-              jumlahDinilai: 0,
-              participationRate: 0,
-            });
-          }
+          const sum = subsResult.data?.summary || {};
+          setStudents(subsList);
+          setSummary({
+            totalSiswa: sum.total_siswa ?? sum.total_submissions ?? subsList.length,
+            jumlahDiserahkan: sum.diserahkan ?? sum.total_submitted ?? 0,
+            jumlahBelum: sum.belum_diserahkan ?? 0,
+            jumlahDinilai: sum.sudah_dinilai ?? sum.total_graded ?? 0,
+            participationRate: sum.persentase_partisipasi ?? 0,
+          });
         } else {
-          setStudents(dummyStudents);
+          setStudents([]);
         }
       } catch (err) {
         console.warn("Menggunakan data dummy karena backend:", err);
@@ -350,16 +342,17 @@ const DetailTugasGuru = ({
   // ========================================
 
   const siswaTampil = students.filter((siswa) => {
+    const statusLower = String(siswa.status || '').toLowerCase();
     const cocokFilter =
       filter === "Semua" ||
       (filter === "Tertunda" &&
-        siswa.status === "Terlambat") ||
+        (statusLower === "belum dinilai" || statusLower === "terlambat")) ||
       (filter === "Sudah dinilai" &&
-        siswa.status === "Sudah dinilai");
+        statusLower === "sudah dinilai");
 
     const cocokSearch =
-      siswa.name.toLowerCase().includes(search.toLowerCase()) ||
-      siswa.nis.includes(search);
+      String(siswa.name || '').toLowerCase().includes(search.toLowerCase()) ||
+      String(siswa.nis || '').includes(search);
 
     return cocokFilter && cocokSearch;
   });
@@ -753,31 +746,29 @@ const DetailTugasGuru = ({
                               <FileText size={17} />
                             </button>
                           ) : (
-                            <span className="text-gray-300">—</span>
+                            <span className="text-slate-400">--</span>
                           )}
                         </td>
 
                         {/* NILAI */}
                         <td className="px-4 py-4">
-                          {siswa.score !== null ? (
+                          {siswa.score !== null && siswa.score !== undefined ? (
                             <strong>{siswa.score}/100</strong>
                           ) : (
-                            <span className="text-slate-400">
-                              --/100
-                            </span>
+                            <span className="text-slate-400">--</span>
                           )}
                         </td>
 
                         {/* AKSI */}
                         <td className="px-4 py-4 text-right">
-                          {siswa.status === "Sudah dinilai" || siswa.status === "SUDAH DINILAI" ? (
+                          {siswa.status === "Sudah Dinilai" || siswa.status === "Sudah dinilai" || siswa.status === "SUDAH DINILAI" ? (
                             <button
                               type="button"
                               onClick={() => {
                                 setSiswaTerpilih({
                                   ...siswa,
                                   id: siswa.id,
-                                  submission_id: siswa.id,
+                                  submission_id: siswa.submission_id || siswa.id,
                                   nama: siswa.name || siswa.nama,
                                   nis: siswa.nis,
                                   asesmen: assignment?.title || "Tugas",
@@ -798,14 +789,14 @@ const DetailTugasGuru = ({
                             >
                               Lihat Pengumpulan
                             </button>
-                          ) : (siswa.file || siswa.fileName || siswa.submittedAt || siswa.status === 'Diserahkan' || siswa.status === 'Terlambat') ? (
+                          ) : siswa.submission_id ? (
                             <button
                               type="button"
                               onClick={() => {
                                 setSiswaTerpilih({
                                   ...siswa,
                                   id: siswa.id,
-                                  submission_id: siswa.id,
+                                  submission_id: siswa.submission_id || siswa.id,
                                   nama: siswa.name || siswa.nama,
                                   nis: siswa.nis,
                                   asesmen: assignment?.title || "Tugas",
@@ -823,7 +814,9 @@ const DetailTugasGuru = ({
                             >
                               Tinjau &amp; Nilai
                             </button>
-                          ) : null}
+                          ) : (
+                            <span className="text-slate-400">--</span>
+                          )}
                         </td>
                       </tr>
                     ))}
@@ -834,30 +827,9 @@ const DetailTugasGuru = ({
                           colSpan={6}
                           className="px-4 py-12 text-center text-sm text-slate-400"
                         >
-                          {students.length === 0 ? (
-                            <div className="py-6 flex flex-col items-center justify-center">
-                              <p className="font-semibold text-slate-600">Belum ada siswa yang mengumpulkan tugas ini.</p>
-                              <p className="text-xs text-slate-400 mt-1">Data pengumpulan tugas akan tampil di sini saat siswa mengumpulkan tugas via UC-10.</p>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setStudents(dummyStudents);
-                                  setSummary({
-                                    totalSiswa: 32,
-                                    jumlahDiserahkan: 28,
-                                    jumlahBelum: 4,
-                                    jumlahDinilai: 12,
-                                    participationRate: 87.5,
-                                  });
-                                }}
-                                className="mt-4 px-3 py-1.5 rounded-lg border border-[#005969] text-[#005969] hover:bg-[#e5f6fa] text-xs font-semibold cursor-pointer"
-                              >
-                                Tampilkan Simulasi Siswa (Demo)
-                              </button>
-                            </div>
-                          ) : (
-                            "Tidak ada siswa yang sesuai dengan filter."
-                          )}
+                          {students.length === 0
+                            ? "Belum ada siswa yang terdaftar pada kelas ini."
+                            : "Tidak ada siswa yang sesuai dengan filter."}
                         </td>
                       </tr>
                     )}

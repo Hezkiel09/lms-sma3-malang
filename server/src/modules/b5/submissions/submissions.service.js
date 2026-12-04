@@ -294,7 +294,33 @@ export const getSubmissionsByAssignmentIdService = async (assignmentId) => {
     throw error;
   }
 
-  // 2. Ambil semua submissions untuk assignment ini
+  // 2. Ambil class_id dari master.courses (atau fallback assignment.class_id) & seluruh siswa kelas
+  let effectiveClassId = assignment.class_id || null;
+  if (assignment.course_id) {
+    const { data: courseRow } = await supabaseAdmin
+      .schema('master')
+      .from('courses')
+      .select('class_id')
+      .eq('id', assignment.course_id)
+      .maybeSingle();
+    if (courseRow?.class_id) {
+      effectiveClassId = courseRow.class_id;
+    }
+  }
+
+  let classStudents = [];
+  if (effectiveClassId) {
+    const { data: studentsData, error: studentsError } = await supabaseAdmin
+      .schema('master')
+      .from('students')
+      .select('id, user_id, nis, name')
+      .eq('class_id', effectiveClassId)
+      .order('name', { ascending: true });
+    if (studentsError) throw studentsError;
+    classStudents = studentsData || [];
+  }
+
+  // 3. Ambil semua submissions untuk assignment ini
   const { data: submissions, error: submissionsError } = await supabaseAdmin
     .schema('b5')
     .from('submissions')
@@ -304,74 +330,119 @@ export const getSubmissionsByAssignmentIdService = async (assignmentId) => {
 
   if (submissionsError) throw submissionsError;
 
-  // 3. Untuk setiap submission, ambil file siswa dan file koreksi guru
-  const submissionsWithDetails = await Promise.all(
-    (submissions || []).map(async (sub) => {
-      // Ambil file yang dikumpulkan siswa dari bucket 'submissions' secara eksplisit
-      const { data: files } = await supabaseAdmin
+  const submissionList = submissions || [];
+  const submissionIds = submissionList.map((s) => s.id);
+
+  // Batch ambil submission_files dan correction_files
+  let allSubFiles = [];
+  let allCorrFiles = [];
+  if (submissionIds.length > 0) {
+    const [subFilesRes, corrFilesRes] = await Promise.all([
+      supabaseAdmin
         .schema('b5')
         .from('submission_files')
         .select('id, submission_id, file_name, file_url, file_type, file_size, uploaded_at')
-        .eq('submission_id', sub.id)
-        .order('uploaded_at', { ascending: true });
+        .in('submission_id', submissionIds)
+        .order('uploaded_at', { ascending: true }),
+      supabaseAdmin
+        .schema('b5')
+        .from('correction_files')
+        .select('id, submission_id, file_name, file_url, file_type, file_size, uploaded_at')
+        .in('submission_id', submissionIds)
+        .order('uploaded_at', { ascending: true }),
+    ]);
+    allSubFiles = subFilesRes.data || [];
+    allCorrFiles = corrFilesRes.data || [];
+  }
 
+  const subByStudentId = new Map();
+  for (const sub of submissionList) {
+    if (sub.student_id && !subByStudentId.has(sub.student_id)) {
+      subByStudentId.set(sub.student_id, sub);
+    }
+  }
+
+  const now = new Date();
+  const deadlineDate = assignment.deadline ? new Date(assignment.deadline) : null;
+
+  // 4. LEFT JOIN seluruh siswa kelas × submissions
+  const submissionsWithDetails = await Promise.all(
+    classStudents.map(async (studentData) => {
+      const sub = subByStudentId.get(studentData.id) || null;
+
+      if (!sub) {
+        const isOverdue = Boolean(deadlineDate && now > deadlineDate);
+        return {
+          id: `missing_${studentData.id}`,
+          submission_id: null,
+          assignment_id: assignmentId,
+          student_id: studentData.id,
+          name: studentData.name || 'Siswa',
+          nama: studentData.name || 'Siswa',
+          nis: studentData.nis || '-',
+          asesmen: assignment.title,
+          status: isOverdue ? 'Terlewat' : 'Belum Mengumpulkan',
+          submittedAt: '',
+          time: '',
+          submitted_at: null,
+          submitted_at_formatted: '--',
+          graded_at_formatted: '--',
+          score: null,
+          nilai: '--',
+          feedback: '',
+          student: studentData,
+          file: null,
+          fileName: null,
+          fileSize: null,
+          fileUrl: null,
+          files: [],
+          fileKoreksiName: null,
+          fileKoreksiUrl: null,
+          correction_files: [],
+        };
+      }
+
+      const rawFiles = allSubFiles.filter((f) => f.submission_id === sub.id);
       const filesWithUrls = await Promise.all(
-        (files || []).map(async (f) => ({
+        rawFiles.map(async (f) => ({
           ...f,
           signed_url: await createSignedUrl(f.file_url, SUBMISSIONS_BUCKET),
           file_size_formatted: formatFileSizeStr(f.file_size),
         }))
       );
 
-      // Ambil file koreksi guru dari bucket 'corrections' secara eksplisit
-      const { data: corrections } = await supabaseAdmin
-        .schema('b5')
-        .from('correction_files')
-        .select('id, submission_id, file_name, file_url, file_type, file_size, uploaded_at')
-        .eq('submission_id', sub.id)
-        .order('uploaded_at', { ascending: true });
-
+      const rawCorrections = allCorrFiles.filter((c) => c.submission_id === sub.id);
       const correctionsWithUrls = await Promise.all(
-        (corrections || []).map(async (c) => ({
+        rawCorrections.map(async (c) => ({
           ...c,
           signed_url: await createSignedUrl(c.file_url, CORRECTIONS_BUCKET),
           file_size_formatted: formatFileSizeStr(c.file_size),
         }))
       );
 
-      // Ambil data siswa dari master.students
-      let studentData = null;
-      if (sub.student_id) {
-        const { data: student } = await supabaseAdmin
-          .schema('master')
-          .from('students')
-          .select('id, user_id, nis, name')
-          .eq('id', sub.student_id)
-          .maybeSingle();
-        studentData = student;
-      }
-
       const primaryStudentFile = filesWithUrls[0] || null;
       const primaryCorrectionFile = correctionsWithUrls[0] || null;
 
-      // Status label yang ramah untuk UI frontend
+      const isLateSubmission =
+        sub.is_late === true ||
+        sub.status === 'Terlambat' ||
+        Boolean(deadlineDate && sub.submitted_at && new Date(sub.submitted_at) > deadlineDate);
+
       const displayStatus =
-        sub.score !== null
-          ? 'Sudah dinilai'
-          : sub.is_late
+        sub.score !== null && sub.score !== undefined
+          ? 'Sudah Dinilai'
+          : isLateSubmission
             ? 'Terlambat'
-            : sub.status === 'submitted' || sub.submitted_at
-              ? 'Diserahkan'
-              : 'Belum mengumpulkan';
+            : 'Belum Dinilai';
 
       return {
         ...sub,
         id: sub.id,
         submission_id: sub.id,
         student_id: sub.student_id,
-        name: studentData?.name || 'Siswa',
-        nama: studentData?.name || 'Siswa',
-        nis: studentData?.nis || '-',
+        name: studentData.name || 'Siswa',
+        nama: studentData.name || 'Siswa',
+        nis: studentData.nis || '-',
         asesmen: assignment.title,
         status: displayStatus,
         submittedAt: sub.submitted_at ? formatDateTimeIndo(sub.submitted_at).split(',')[0] : '',
@@ -379,7 +450,7 @@ export const getSubmissionsByAssignmentIdService = async (assignmentId) => {
         submitted_at_formatted: formatDateTimeIndo(sub.submitted_at),
         graded_at_formatted: formatDateTimeIndo(sub.graded_at),
         score: sub.score,
-        nilai: sub.score !== null ? sub.score : '--',
+        nilai: sub.score !== null && sub.score !== undefined ? sub.score : '--',
         feedback: sub.feedback || '',
         student: studentData,
         file: primaryStudentFile?.file_name || null,
@@ -394,27 +465,35 @@ export const getSubmissionsByAssignmentIdService = async (assignmentId) => {
     })
   );
 
-  // 4. Hitung ringkasan pengumpulan
-  const totalSubmissions = submissionsWithDetails.length;
-  const totalSubmitted = submissionsWithDetails.filter(
-    (s) => s.submitted_at || s.status === 'Diserahkan' || s.status === 'Sudah dinilai'
+  // 5. Hitung ringkasan pengumpulan dari data riil
+  const total_siswa = submissionsWithDetails.length;
+  const sudah_dinilai = submissionsWithDetails.filter((s) => s.status === 'Sudah Dinilai').length;
+  const diserahkan = submissionsWithDetails.filter((s) =>
+    ['Sudah Dinilai', 'Belum Dinilai', 'Terlambat'].includes(s.status)
   ).length;
-  const totalGraded = submissionsWithDetails.filter((s) => s.score !== null).length;
-  const totalLate = submissionsWithDetails.filter((s) => s.is_late).length;
-  const totalPending = submissionsWithDetails.filter(
-    (s) => (s.submitted_at || s.status === 'Diserahkan') && s.score === null
+  const belum_diserahkan = submissionsWithDetails.filter((s) =>
+    ['Belum Mengumpulkan', 'Terlewat'].includes(s.status)
   ).length;
+  const persentase_partisipasi =
+    total_siswa > 0 ? Math.round((diserahkan / total_siswa) * 100) : 0;
 
   return {
     assignment_id: assignmentId,
     assignment_title: assignment.title,
     submissions: submissionsWithDetails,
     summary: {
-      total_submissions: totalSubmissions,
-      total_submitted: totalSubmitted,
-      total_graded: totalGraded,
-      total_late: totalLate,
-      total_pending: totalPending,
+      total_siswa,
+      diserahkan,
+      belum_diserahkan,
+      sudah_dinilai,
+      persentase_partisipasi,
+      total_submissions: total_siswa,
+      total_submitted: diserahkan,
+      total_graded: sudah_dinilai,
+      total_late: submissionsWithDetails.filter((s) => s.status === 'Terlambat').length,
+      total_pending: submissionsWithDetails.filter((s) =>
+        ['Belum Dinilai', 'Terlambat'].includes(s.status)
+      ).length,
     },
   };
 };

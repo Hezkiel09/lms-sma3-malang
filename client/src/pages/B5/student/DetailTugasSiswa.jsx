@@ -279,10 +279,19 @@ const DetailTugasSiswa = ({
                     {/* JENIS PENGUMPULAN & STATUS AKSI */}
                     <div className="space-y-4 pt-2 border-t border-gray-100">
                         <h2 className="text-sm font-bold text-[#17242E]">Jenis Pengumpulan</h2>
-                        <div className="flex items-center gap-3">
-                            <span className="px-4 py-2 rounded-xl bg-[#E0F7FA] border border-cyan-200 text-[#007088] font-bold text-xs flex items-center gap-2 shadow-2xs">
-                                <CheckCircle size={14} className="text-[#0088A8]" /> PDF
-                            </span>
+                        <div className="flex flex-wrap items-center gap-2">
+                            {String(tugas?.submission_type || 'PDF')
+                                .split(',')
+                                .map((f) => f.trim().toUpperCase())
+                                .filter(Boolean)
+                                .map((fmt) => (
+                                    <span
+                                        key={fmt}
+                                        className="px-4 py-2 rounded-xl bg-[#E0F7FA] border border-cyan-200 text-[#007088] font-bold text-xs flex items-center gap-2 shadow-2xs"
+                                    >
+                                        <CheckCircle size={14} className="text-[#0088A8]" /> {fmt}
+                                    </span>
+                                ))}
                         </div>
                     </div>
 

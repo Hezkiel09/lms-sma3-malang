@@ -25,6 +25,7 @@ const BASE_URL = `${API_BASE_URL}/api/v1/b5`;
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
 const MAX_FILES = 5;
 const ALLOWED_EXTENSIONS = ['.pdf', '.doc', '.docx', '.zip', '.ppt', '.pptx', '.xls', '.xlsx', '.jpg', '.jpeg', '.png', '.txt'];
+const SUBMISSION_TYPES = ['pdf', 'doc', 'zip', 'pptx', 'video', 'jpg', 'catatan', 'png'];
 
 const formatFileSize = (bytes) => {
   if (!Number.isFinite(bytes) || bytes <= 0) return '0 KB';
@@ -74,6 +75,13 @@ const EditAssignmentGuru = ({ assignmentId, onKembali, onSaveSuccess, onKeProfil
   const [deadlineDate, setDeadlineDate] = useState('');
   const [deadlineTime, setDeadlineTime] = useState('23:59');
   const [allowLate, setAllowLate] = useState(false);
+  const [submissionTypes, setSubmissionTypes] = useState(['pdf']);
+
+  const toggleSubmissionType = (type) => {
+    setSubmissionTypes((prev) =>
+      prev.includes(type) ? prev.filter((t) => t !== type) : [...prev, type]
+    );
+  };
   const [sectionTitle, setSectionTitle] = useState('');
 
   // Lampiran tersimpan di database
@@ -137,6 +145,11 @@ const EditAssignmentGuru = ({ assignmentId, onKembali, onSaveSuccess, onKeProfil
           setJudul(data.title || '');
           setInstruksi(loadedInstruksi);
           setAllowLate(Boolean(data.allow_late_submission));
+          const rawTypes = String(data.submission_type || 'pdf')
+            .split(',')
+            .map((t) => t.trim().toLowerCase())
+            .filter((t) => SUBMISSION_TYPES.includes(t));
+          setSubmissionTypes(rawTypes.length > 0 ? rawTypes : ['pdf']);
           setSectionTitle(data.section?.title || '');
 
           if (editorRef.current) {
@@ -259,6 +272,7 @@ const EditAssignmentGuru = ({ assignmentId, onKembali, onSaveSuccess, onKeProfil
       formData.append('deadlineDate', deadlineDate);
       formData.append('deadlineTime', deadlineTime);
       formData.append('allowLateSubmission', allowLate ? 'true' : 'false');
+      formData.append('submission_type', submissionTypes.length > 0 ? submissionTypes.join(',') : 'pdf');
       formData.append('deletedFileIds', JSON.stringify(deletedFileIds));
 
       newFiles.forEach((file) => {
@@ -502,16 +516,25 @@ const EditAssignmentGuru = ({ assignmentId, onKembali, onSaveSuccess, onKeProfil
           </div>
 
           {/* Opsi Pengumpulan Terlambat */}
-          <div className="flex items-center gap-3 pt-1">
-            <input
-              type="checkbox"
-              id="allowLateEdit"
-              checked={allowLate}
-              onChange={(e) => setAllowLate(e.target.checked)}
-              className="w-4 h-4 text-[#0088A8] border-gray-300 rounded focus:ring-cyan-500 cursor-pointer"
-            />
-            <label htmlFor="allowLateEdit" className="text-xs font-semibold text-[#17242E] cursor-pointer">
-              Izinkan pengumpulan tugas melewati tenggat waktu (terlambat)
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setAllowLate((v) => !v)}
+              className={`w-10 h-6 rounded-full transition-colors relative cursor-pointer ${
+                allowLate ? 'bg-[#0088A8]' : 'bg-gray-200'
+              }`}
+            >
+              <span
+                className={`block w-4 h-4 rounded-full bg-white shadow transform transition-transform ${
+                  allowLate ? 'translate-x-5' : 'translate-x-1'
+                }`}
+              />
+            </button>
+            <label
+              onClick={() => setAllowLate((v) => !v)}
+              className="text-xs font-semibold text-[#17242E] cursor-pointer"
+            >
+              Izinkan Pengumpulan Terlambat
             </label>
           </div>
 
@@ -638,6 +661,24 @@ const EditAssignmentGuru = ({ assignmentId, onKembali, onSaveSuccess, onKeProfil
                 ))}
               </div>
             )}
+          </div>
+
+          {/* Jenis Pengumpulan */}
+          <div>
+            <label className="block text-xs font-bold text-[#71808D] mb-2">Jenis Pengumpulan</label>
+            <div className="grid grid-cols-2 gap-3 text-xs text-[#17242E] font-medium">
+              {SUBMISSION_TYPES.map((type) => (
+                <label key={type} className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={submissionTypes.includes(type)}
+                    onChange={() => toggleSubmissionType(type)}
+                    className="accent-[#0088A8]"
+                  />
+                  {type.toUpperCase()}
+                </label>
+              ))}
+            </div>
           </div>
 
           {/* TOMBOL AKSI */}

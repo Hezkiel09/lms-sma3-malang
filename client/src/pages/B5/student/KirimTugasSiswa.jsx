@@ -48,20 +48,100 @@ const KirimTugasSiswa = ({
         }
     };
 
+    const [isDragging, setIsDragging] = useState(false);
+
     useEffect(() => {
         fetchDetail();
     }, [tugasId]);
 
-    const handleFileChange = (e) => {
+    useEffect(() => {
+        const preventWindowDrop = (e) => {
+            e.preventDefault();
+        };
+        window.addEventListener('dragover', preventWindowDrop);
+        window.addEventListener('drop', preventWindowDrop);
+        return () => {
+            window.removeEventListener('dragover', preventWindowDrop);
+            window.removeEventListener('drop', preventWindowDrop);
+        };
+    }, []);
+
+    const allowedFormats = String(tugas?.submission_type || 'PDF')
+        .split(',')
+        .map((f) => f.trim().toUpperCase())
+        .filter(Boolean);
+
+    const FORMAT_EXT_MAP = {
+        PDF: ['.pdf'],
+        DOC: ['.doc', '.docx'],
+        ZIP: ['.zip', '.rar'],
+        PPTX: ['.ppt', '.pptx'],
+        VIDEO: ['.mp4', '.mov', '.avi', '.mkv', '.webm'],
+        JPG: ['.jpg', '.jpeg'],
+        PNG: ['.png'],
+        CATATAN: [],
+    };
+
+    const allowedExtensions = Array.from(
+        new Set(
+            allowedFormats.flatMap((fmt) => FORMAT_EXT_MAP[fmt] || [])
+        )
+    );
+    const acceptAttr = allowedExtensions.length > 0 ? allowedExtensions.join(',') : '.pdf';
+
+    const processSelectedFile = (file) => {
         setErrorMessage(null);
+        if (!file) return;
+
+        const fileNameLower = String(file.name || '').toLowerCase();
+        const ext = fileNameLower.includes('.') ? `.${fileNameLower.split('.').pop()}` : '';
+        if (allowedExtensions.length > 0 && !allowedExtensions.includes(ext)) {
+            setErrorMessage(`Format file tidak didukung. Format yang diizinkan: ${allowedFormats.join(', ')}.`);
+            return;
+        }
+
+        if (file.size > 5 * 1024 * 1024) {
+            setErrorMessage('Ukuran file melebihi batas maksimal 5 MB.');
+            return;
+        }
+
+        setSelectedFile(file);
+    };
+
+    const handleFileChange = (e) => {
         if (e.target.files && e.target.files[0]) {
-            const file = e.target.files[0];
-            if (file.size > 5 * 1024 * 1024) {
-                setErrorMessage('Ukuran file melebihi batas maksimal 5 MB.');
-                e.target.value = '';
-                return;
-            }
-            setSelectedFile(file);
+            processSelectedFile(e.target.files[0]);
+            e.target.value = '';
+        }
+    };
+
+    const handleDragEnter = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        setIsDragging(true);
+    };
+
+    const handleDragOver = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (!isDragging) setIsDragging(true);
+    };
+
+    const handleDragLeave = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (!e.currentTarget.contains(e.relatedTarget)) {
+            setIsDragging(false);
+        }
+    };
+
+    const handleDrop = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        setIsDragging(false);
+        const droppedFile = e.dataTransfer?.files?.[0];
+        if (droppedFile) {
+            processSelectedFile(droppedFile);
         }
     };
 
@@ -270,9 +350,16 @@ const KirimTugasSiswa = ({
 
                     <div className="space-y-3 pt-2 border-t border-gray-100">
                         <h2 className="text-sm font-bold text-[#17242E]">Jenis Pengumpulan</h2>
-                        <span className="px-4 py-2 rounded-xl bg-[#E0F7FA] border border-cyan-200 text-[#007088] font-bold text-xs inline-flex items-center gap-2">
-                            <CheckCircle size={14} className="text-[#0088A8]" /> PDF
-                        </span>
+                        <div className="flex flex-wrap gap-2">
+                            {allowedFormats.map((fmt) => (
+                                <span
+                                    key={fmt}
+                                    className="px-4 py-2 rounded-xl bg-[#E0F7FA] border border-cyan-200 text-[#007088] font-bold text-xs inline-flex items-center gap-2"
+                                >
+                                    <CheckCircle size={14} className="text-[#0088A8]" /> {fmt}
+                                </span>
+                            ))}
+                        </div>
                     </div>
                 </div>
 
@@ -355,20 +442,34 @@ const KirimTugasSiswa = ({
 
                             <div className="space-y-3">
                                 <h3 className="text-xs font-bold text-[#17242E] uppercase tracking-wider">BERKAS TUGAS *</h3>
-                                <div className="border-2 border-dashed border-cyan-200 rounded-2xl p-8 text-center bg-cyan-50/10 hover:bg-cyan-50/30 transition">
+                                <div
+                                    onDragEnter={handleDragEnter}
+                                    onDragOver={handleDragOver}
+                                    onDragLeave={handleDragLeave}
+                                    onDrop={handleDrop}
+                                    className={`border-2 border-dashed rounded-2xl p-8 text-center transition ${
+                                        isDragging
+                                            ? 'border-[#005969] bg-teal-50/60'
+                                            : 'border-cyan-200 bg-cyan-50/10 hover:bg-cyan-50/30'
+                                    }`}
+                                >
                                     <input
                                         type="file"
                                         id="upload-file-tugas"
                                         className="hidden"
                                         onChange={handleFileChange}
-                                        accept=".pdf"
+                                        accept={acceptAttr}
                                     />
                                     <label htmlFor="upload-file-tugas" className="cursor-pointer flex flex-col items-center space-y-2">
                                         <div className="p-3 bg-white text-[#0088A8] rounded-2xl shadow-xs">
                                             <Upload size={24} />
                                         </div>
-                                        <p className="text-xs font-bold text-[#17242E]">Klik untuk mengunggah berkas tugas</p>
-                                        <p className="text-[10px] text-gray-400">PDF (Maksimal 5 MB)</p>
+                                        <p className="text-xs font-bold text-[#17242E]">
+                                            {isDragging ? 'Lepaskan berkas di sini' : 'Klik untuk mengunggah atau seret & lepaskan berkas'}
+                                        </p>
+                                        <p className="text-[10px] text-gray-400">
+                                            {allowedFormats.join(', ')} (Maksimal 5 MB)
+                                        </p>
                                     </label>
                                 </div>
 

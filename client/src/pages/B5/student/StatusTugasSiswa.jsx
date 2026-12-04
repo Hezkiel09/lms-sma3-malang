@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import {
-    ArrowLeft, FileText, Download, Calendar, Clock,
-    CheckCircle, AlertCircle, RefreshCw, Loader2
+    ArrowLeft, FileText, Calendar, Clock,
+    CheckCircle, AlertCircle, RefreshCw, ExternalLink
 } from 'lucide-react';
 import SidebarSiswa from './SidebarSiswa';
 import TopbarSiswa from './TopbarSiswa';
@@ -11,6 +11,17 @@ import {
     getStudentProfile,
     downloadFileDirect
 } from './studentApi';
+
+const stripDownloadParam = (url = '') => {
+    if (!url) return '';
+    try {
+        const parsed = new URL(url);
+        parsed.searchParams.delete('download');
+        return parsed.toString();
+    } catch {
+        return url;
+    }
+};
 
 const StatusTugasSiswa = ({
     tugasId,
@@ -357,19 +368,16 @@ const StatusTugasSiswa = ({
                                         </div>
                                     </div>
                                     {submittedFile.signed_url || submittedFile.file_url ? (
-                                        <button
-                                            type="button"
-                                            disabled={downloadingFile === (submittedFile.id || submittedFile.file_name)}
-                                            onClick={() => handleDownloadFile(submittedFile.signed_url || submittedFile.file_url, submittedFile.file_name, submittedFile.id)}
-                                            className="p-2.5 bg-[#054C5A] hover:bg-[#033742] text-white rounded-xl transition cursor-pointer shadow-xs inline-flex items-center justify-center disabled:opacity-60 disabled:cursor-not-allowed"
-                                            title="Unduh berkas yang dikumpulkan"
+                                        <a
+                                            href={stripDownloadParam(submittedFile.signed_url || submittedFile.file_url)}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="p-2.5 bg-[#054C5A] hover:bg-[#033742] text-white rounded-xl transition cursor-pointer shadow-xs inline-flex items-center justify-center"
+                                            title="Buka di tab baru"
+                                            aria-label="Buka di tab baru"
                                         >
-                                            {downloadingFile === (submittedFile.id || submittedFile.file_name) ? (
-                                                <Loader2 size={16} className="animate-spin" />
-                                            ) : (
-                                                <Download size={16} />
-                                            )}
-                                        </button>
+                                            <ExternalLink size={16} />
+                                        </a>
                                     ) : null}
                                 </div>
                             ) : (
@@ -409,19 +417,16 @@ const StatusTugasSiswa = ({
                                                 </div>
                                             </div>
                                             {file.signed_url || file.file_url ? (
-                                                <button
-                                                    type="button"
-                                                    disabled={downloadingFile === (file.id || file.file_name)}
-                                                    onClick={() => handleDownloadFile(file.signed_url || file.file_url, file.file_name, file.id)}
-                                                    className="p-2.5 bg-[#054C5A] hover:bg-[#033742] text-white rounded-xl transition cursor-pointer shadow-xs inline-flex items-center justify-center disabled:opacity-60 disabled:cursor-not-allowed"
-                                                    title="Unduh file koreksi guru"
+                                                <a
+                                                    href={stripDownloadParam(file.signed_url || file.file_url)}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    className="p-2.5 bg-[#054C5A] hover:bg-[#033742] text-white rounded-xl transition cursor-pointer shadow-xs inline-flex items-center justify-center"
+                                                    title="Buka di tab baru"
+                                                    aria-label="Buka di tab baru"
                                                 >
-                                                    {downloadingFile === (file.id || file.file_name) ? (
-                                                        <Loader2 size={16} className="animate-spin" />
-                                                    ) : (
-                                                        <Download size={16} />
-                                                    )}
-                                                </button>
+                                                    <ExternalLink size={16} />
+                                                </a>
                                             ) : null}
                                         </div>
                                     ))}

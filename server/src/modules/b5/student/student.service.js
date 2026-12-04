@@ -479,8 +479,9 @@ export const getStudentMaterialDetailService = async (materialId, user) => {
     throw forbidden;
   }
 
-  // 2. Ambil data section dari schema master
+  // 2. Ambil data section & course dari schema master
   let sectionData = null;
+  let courseData = null;
   if (material.section_id) {
     const { data: sec } = await supabaseAdmin
       .schema('master')
@@ -489,6 +490,16 @@ export const getStudentMaterialDetailService = async (materialId, user) => {
       .eq('id', material.section_id)
       .maybeSingle();
     sectionData = sec;
+
+    if (sec?.course_id) {
+      const { data: crs } = await supabaseAdmin
+        .schema('master')
+        .from('course_details')
+        .select('id, subject_name, class_name, teacher_name')
+        .eq('id', sec.course_id)
+        .maybeSingle();
+      courseData = crs;
+    }
   }
 
   // 3. Ambil data guru dari schema master
@@ -522,7 +533,11 @@ export const getStudentMaterialDetailService = async (materialId, user) => {
   return {
     ...material,
     section: sectionData,
+    course: courseData,
     teacher: teacherData,
+    teacher_name: teacherData?.name || courseData?.teacher_name || null,
+    subject_name: courseData?.subject_name || null,
+    class_name: courseData?.class_name || null,
     material_files: filesWithUrls,
   };
 };

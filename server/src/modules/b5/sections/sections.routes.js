@@ -11,6 +11,8 @@ const router = Router({ mergeParams: true });
  * GET /api/v1/b5/courses/:courseId/sections
  */
 router.get('/:courseId/sections', sectionsController.getSectionsByCourseId);
+router.post('/:courseId/sections', sectionsController.createSection);
+router.put('/:courseId/sections/:sectionId', sectionsController.updateSection);
 
 // Mendukung mounting langsung di /courses/:courseId/sections jika diperlukan
 router.get('/', sectionsController.getSectionsByCourseId);
