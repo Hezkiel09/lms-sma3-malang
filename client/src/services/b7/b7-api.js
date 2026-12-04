@@ -107,3 +107,19 @@ export const deleteChatMessage = (conversationId, messageId) => apiFetch(
     method: 'DELETE',
   },
 );
+
+export const toggleForumPostReaction = (forumId, postId, emoji) => apiFetch(
+  `${forumBase}/${encodeURIComponent(forumId)}/posts/${encodeURIComponent(postId)}/reactions`,
+  {
+    method: 'POST',
+    body: JSON.stringify({ emoji }),
+  },
+);
+
+export const toggleChatMessageReaction = (conversationId, messageId, emoji) => apiFetch(
+  `${chatBase}/conversations/${encodeURIComponent(conversationId)}/messages/${encodeURIComponent(messageId)}/reactions`,
+  {
+    method: 'POST',
+    body: JSON.stringify({ emoji }),
+  },
+);

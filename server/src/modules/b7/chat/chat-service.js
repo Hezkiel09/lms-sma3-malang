@@ -19,6 +19,7 @@ import { containsInappropriateLanguage } from '../forum/profanity-filter.js';
 const convTable = () => supabase.schema('public').from('b7_chat_conversations');
 const partTable = () => supabase.schema('public').from('b7_chat_participants');
 const msgTable = () => supabase.schema('public').from('b7_chat_messages');
+const msgReactionTable = () => supabase.schema('public').from('b7_chat_message_reactions');
 
 const CONV_COLUMNS = 'id, type, class_id, direct_key, title, created_by, created_at, updated_at';
 const MSG_COLUMNS = 'id, conversation_id, sender_id, content, created_at, updated_at';
@@ -560,6 +561,85 @@ export const openDirectConversation = async (targetUserId, user) => {
   };
 };
 
+const getReactionsByMessageIds = async (messageIds = [], currentUserId = null) => {
+  const uniqueIds = [...new Set(messageIds.filter(Boolean).map(String))];
+  if (!uniqueIds.length) return new Map();
+
+  const { data, error } = await msgReactionTable()
+    .select('message_id, user_id, emoji')
+    .in('message_id', uniqueIds);
+  if (error) throw error;
+
+  const grouped = new Map();
+  (data || []).forEach((row) => {
+    const mid = String(row.message_id);
+    const byEmoji = grouped.get(mid) || new Map();
+    const entry = byEmoji.get(row.emoji) || { emoji: row.emoji, count: 0, userIds: [] };
+    entry.count += 1;
+    entry.userIds.push(String(row.user_id));
+    byEmoji.set(row.emoji, entry);
+    grouped.set(mid, byEmoji);
+  });
+
+  const result = new Map();
+  grouped.forEach((byEmoji, mid) => {
+    result.set(
+      mid,
+      [...byEmoji.values()].map((item) => ({
+        emoji: item.emoji,
+        count: item.count,
+        reactedByMe: currentUserId ? item.userIds.includes(String(currentUserId)) : false,
+        userIds: item.userIds,
+      })),
+    );
+  });
+  return result;
+};
+
+export const toggleChatMessageReaction = async (conversationId, messageId, emojiInput, user) => {
+  await assertConversationAccess(conversationId, user);
+
+  const emoji = String(emojiInput || '').trim();
+  if (!emoji || emoji.length > 16) {
+    throw b7Error(400, 'Emoji reaction tidak valid.');
+  }
+
+  const { data: msg, error: mErr } = await msgTable()
+    .select('id, conversation_id')
+    .eq('id', messageId)
+    .eq('conversation_id', conversationId)
+    .maybeSingle();
+  if (mErr) throw mErr;
+  if (!msg) throw b7Error(404, 'Pesan tidak ditemukan.');
+
+  const { data: existing, error: eErr } = await msgReactionTable()
+    .select('id')
+    .eq('message_id', messageId)
+    .eq('user_id', user.id)
+    .eq('emoji', emoji)
+    .maybeSingle();
+  if (eErr) throw eErr;
+
+  if (existing) {
+    const { error: delErr } = await msgReactionTable().delete().eq('id', existing.id);
+    if (delErr) throw delErr;
+  } else {
+    const { error: insErr } = await msgReactionTable().insert({
+      message_id: messageId,
+      user_id: user.id,
+      emoji,
+    });
+    if (insErr) throw insErr;
+  }
+
+  const reactionsMap = await getReactionsByMessageIds([messageId], user.id);
+  return {
+    conversationId,
+    messageId,
+    reactions: reactionsMap.get(String(messageId)) || [],
+  };
+};
+
 export const listMessages = async (conversationId, user, { limit = 100 } = {}) => {
   const { conv, cls, partner } = await assertConversationAccess(conversationId, user);
   const safeLimit = Math.min(Math.max(Number(limit) || 100, 1), 300);
@@ -572,7 +652,10 @@ export const listMessages = async (conversationId, user, { limit = 100 } = {}) =
   if (error) throw error;
 
   const messages = (data || []).reverse();
-  const users = await getUserProfilesByIds(messages.map((m) => m.sender_id));
+  const [users, reactionsMap] = await Promise.all([
+    getUserProfilesByIds(messages.map((m) => m.sender_id)),
+    getReactionsByMessageIds(messages.map((m) => m.id), user.id),
+  ]);
 
   await markConversationRead(conversationId, user.id);
 
@@ -586,7 +669,10 @@ export const listMessages = async (conversationId, user, { limit = 100 } = {}) =
       partnerId: partner?.id || null,
       partnerRole: partner?.role || null,
     },
-    messages: messages.map((msg) => formatMessage(msg, users.get(String(msg.sender_id)))),
+    messages: messages.map((msg) => ({
+      ...formatMessage(msg, users.get(String(msg.sender_id))),
+      reactions: reactionsMap.get(String(msg.id)) || [],
+    })),
   };
 };
 

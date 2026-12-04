@@ -67,3 +67,16 @@ export const deleteMessage = async (req, res) => {
     return res.json({ success: true, data });
   } catch (error) { return sendError(res, error, 'Gagal menghapus pesan.'); }
 };
+
+export const toggleMessageReaction = async (req, res) => {
+  try {
+    const data = await chatService.toggleChatMessageReaction(
+      req.params.conversationId,
+      req.params.messageId,
+      req.body?.emoji,
+      req.user,
+    );
+    req.chatIo.to(`chat:${req.params.conversationId}`).emit('chat:message-reacted', data);
+    return res.json({ success: true, data });
+  } catch (error) { return sendError(res, error, 'Gagal memperbarui reaction pesan.'); }
+};

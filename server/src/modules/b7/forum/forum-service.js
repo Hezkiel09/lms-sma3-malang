@@ -19,6 +19,7 @@ import { containsInappropriateLanguage } from './profanity-filter.js';
 
 const forumTable = () => supabase.schema('public').from('forums');
 const postTable = () => supabase.schema('public').from('forum_posts');
+const reactionTable = () => supabase.schema('public').from('b7_forum_post_reactions');
 
 const FORUM_COLUMNS = 'id, class_id, subject_id, course_id, creator_id, title, description, category, status, is_pinned, is_muted, is_paused, pause_until, discussion_ends_at, remaining_seconds, created_at, updated_at';
 const POST_COLUMNS = 'id, forum_id, user_id, parent_post_id, content, created_at, updated_at';
@@ -415,6 +416,86 @@ export const deleteForum = async (forumId, user) => {
   return { id: forumId, classId: existing.class_id };
 };
 
+const getReactionsByPostIds = async (postIds = [], currentUserId = null) => {
+  const uniqueIds = [...new Set(postIds.filter(Boolean).map(String))];
+  if (!uniqueIds.length) return new Map();
+
+  const { data, error } = await reactionTable()
+    .select('post_id, user_id, emoji')
+    .in('post_id', uniqueIds);
+  if (error) throw error;
+
+  const grouped = new Map();
+  (data || []).forEach((row) => {
+    const pid = String(row.post_id);
+    const byEmoji = grouped.get(pid) || new Map();
+    const entry = byEmoji.get(row.emoji) || { emoji: row.emoji, count: 0, userIds: [] };
+    entry.count += 1;
+    entry.userIds.push(String(row.user_id));
+    byEmoji.set(row.emoji, entry);
+    grouped.set(pid, byEmoji);
+  });
+
+  const result = new Map();
+  grouped.forEach((byEmoji, pid) => {
+    result.set(
+      pid,
+      [...byEmoji.values()].map((item) => ({
+        emoji: item.emoji,
+        count: item.count,
+        reactedByMe: currentUserId ? item.userIds.includes(String(currentUserId)) : false,
+        userIds: item.userIds,
+      })),
+    );
+  });
+  return result;
+};
+
+export const toggleForumPostReaction = async (forumId, postId, emojiInput, user) => {
+  requireAllowedRole(user, ['admin', 'teacher', 'student']);
+  await assertForumAccess(forumId, user);
+
+  const emoji = String(emojiInput || '').trim();
+  if (!emoji || emoji.length > 16) {
+    throw b7Error(400, 'Emoji reaction tidak valid.');
+  }
+
+  const { data: post, error: pErr } = await postTable()
+    .select('id, forum_id')
+    .eq('id', postId)
+    .eq('forum_id', forumId)
+    .maybeSingle();
+  if (pErr) throw pErr;
+  if (!post) throw b7Error(404, 'Postingan forum tidak ditemukan.');
+
+  const { data: existing, error: eErr } = await reactionTable()
+    .select('id')
+    .eq('post_id', postId)
+    .eq('user_id', user.id)
+    .eq('emoji', emoji)
+    .maybeSingle();
+  if (eErr) throw eErr;
+
+  if (existing) {
+    const { error: delErr } = await reactionTable().delete().eq('id', existing.id);
+    if (delErr) throw delErr;
+  } else {
+    const { error: insErr } = await reactionTable().insert({
+      post_id: postId,
+      user_id: user.id,
+      emoji,
+    });
+    if (insErr) throw insErr;
+  }
+
+  const reactionsMap = await getReactionsByPostIds([postId], user.id);
+  return {
+    forumId,
+    postId,
+    reactions: reactionsMap.get(String(postId)) || [],
+  };
+};
+
 export const listForumPosts = async (forumId, user, { limit = 200, offset = 0 } = {}) => {
   await assertForumAccess(forumId, user);
   const safeLimit = Math.min(Math.max(Number(limit) || 200, 1), 500);
@@ -428,9 +509,15 @@ export const listForumPosts = async (forumId, user, { limit = 200, offset = 0 } 
   if (error) throw error;
 
   const posts = data || [];
-  const users = await getUserProfilesByIds(posts.map((p) => p.user_id));
+  const [users, reactionsMap] = await Promise.all([
+    getUserProfilesByIds(posts.map((p) => p.user_id)),
+    getReactionsByPostIds(posts.map((p) => p.id), user.id),
+  ]);
 
-  return posts.map((post) => formatPost(post, users.get(String(post.user_id))));
+  return posts.map((post) => ({
+    ...formatPost(post, users.get(String(post.user_id))),
+    reactions: reactionsMap.get(String(post.id)) || [],
+  }));
 };
 
 export const createForumPost = async (forumId, body, user) => {
@@ -628,7 +715,7 @@ export const getForumActivity = async (forumId, user) => {
     statsByUser.set(uid, current);
   });
 
-  const studentActivities = (students || [])
+  const rawActivities = (students || [])
     .filter((s) => s.user_id)
     .map((s) => {
       const st = statsByUser.get(String(s.user_id)) || {
@@ -655,8 +742,15 @@ export const getForumActivity = async (forumId, user) => {
     })
     .sort((a, b) => b.totalPosts - a.totalPosts || a.name.localeCompare(b.name));
 
-  const participatedCount = studentActivities.filter((s) => s.totalPosts > 0).length;
-  const totalStudentPosts = studentActivities.reduce((sum, s) => sum + s.totalPosts, 0);
+  const participatedCount = rawActivities.filter((s) => s.totalPosts > 0).length;
+  const totalStudentPosts = rawActivities.reduce((sum, s) => sum + s.totalPosts, 0);
+  const studentActivities = rawActivities.map((s) => ({
+    ...s,
+    activityPercentage: totalStudentPosts > 0 ? Math.round((s.totalPosts / totalStudentPosts) * 100) : 0,
+  }));
+  const participationPercentage = studentActivities.length > 0
+    ? Math.round((participatedCount / studentActivities.length) * 100)
+    : 0;
 
   return {
     forumId,
@@ -664,6 +758,7 @@ export const getForumActivity = async (forumId, user) => {
     summary: {
       totalStudents: studentActivities.length,
       participatedCount,
+      participationPercentage,
       totalStudentPosts,
     },
     students: studentActivities,

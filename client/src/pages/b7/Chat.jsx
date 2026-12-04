@@ -19,6 +19,7 @@ import {
   openClassChat,
   openDirectChat,
   sendChatMessage,
+  toggleChatMessageReaction,
   updateChatMessage,
 } from '../../services/b7/b7-api';
 import { connectB7Socket } from '../../services/b7/b7-socket';
@@ -48,6 +49,8 @@ export default function ChatPage() {
   const [inputText, setInputText] = useState('');
   const [editingId, setEditingId] = useState('');
   const [editingText, setEditingText] = useState('');
+  const [openReactionMsgId, setOpenReactionMsgId] = useState('');
+  const [showInputEmoji, setShowInputEmoji] = useState(false);
   const [error, setError] = useState('');
 
   const messagesEndRef = useRef(null);
@@ -150,12 +153,23 @@ export default function ChatPage() {
     const onDeleted = ({ id }) => {
       setMessages((current) => current.filter((m) => m.id !== id));
     };
+    const onReacted = ({ messageId, reactions }) => {
+      setMessages((current) => current.map((m) => {
+        if (String(m.id) !== String(messageId)) return m;
+        const normalized = (reactions || []).map((r) => ({
+          ...r,
+          reactedByMe: Array.isArray(r.userIds) ? r.userIds.includes(String(user?.id)) : Boolean(r.reactedByMe),
+        }));
+        return { ...m, reactions: normalized };
+      }));
+    };
     const onSocketError = ({ message }) => setError(message || 'Koneksi chat terputus.');
 
     socket.on('connect', join);
     socket.on('chat:message-created', onCreated);
     socket.on('chat:message-updated', onUpdated);
     socket.on('chat:message-deleted', onDeleted);
+    socket.on('chat:message-reacted', onReacted);
     socket.on('chat:error', onSocketError);
 
     return () => {
@@ -164,10 +178,11 @@ export default function ChatPage() {
       socket.off('chat:message-created', onCreated);
       socket.off('chat:message-updated', onUpdated);
       socket.off('chat:message-deleted', onDeleted);
+      socket.off('chat:message-reacted', onReacted);
       socket.off('chat:error', onSocketError);
       socket.disconnect();
     };
-  }, [token, activeConvId, loadOverview]);
+  }, [token, activeConvId, loadOverview, user?.id]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -234,7 +249,7 @@ export default function ChatPage() {
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-xs font-bold uppercase tracking-widest text-[#008994]">
-            B7 · Komunikasi Kelas & Langsung
+            Komunikasi Kelas & Langsung
           </p>
           <h1 className="mt-1 text-2xl font-bold text-slate-900 sm:text-3xl">Pesan &amp; Chat</h1>
           <p className="mt-1 text-sm text-slate-500">
@@ -539,6 +554,77 @@ export default function ChatPage() {
                             <p className="whitespace-pre-wrap break-words leading-relaxed">{msg.content}</p>
                           )}
 
+                          {!isEditing && (
+                            <div className="mt-1.5 flex flex-wrap items-center gap-1">
+                              {(msg.reactions || []).map((r) => (
+                                <button
+                                  key={r.emoji}
+                                  type="button"
+                                  onClick={async () => {
+                                    try {
+                                      const res = await toggleChatMessageReaction(activeConversation.id, msg.id, r.emoji);
+                                      setMessages((current) => current.map((m) => (
+                                        String(m.id) === String(msg.id) ? { ...m, reactions: res.reactions || [] } : m
+                                      )));
+                                    } catch {
+                                      // ignore transient reaction error
+                                    }
+                                  }}
+                                  className={`inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[11px] transition ${
+                                    r.reactedByMe
+                                      ? isOwn
+                                        ? 'border-white/70 bg-white/25 text-white font-semibold'
+                                        : 'border-[#008994] bg-teal-50 text-[#005b64] font-semibold'
+                                      : isOwn
+                                        ? 'border-white/30 bg-white/10 text-white/90 hover:bg-white/20'
+                                        : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
+                                  }`}
+                                >
+                                  <span>{r.emoji}</span>
+                                  <span>{r.count}</span>
+                                </button>
+                              ))}
+                              <div className="relative">
+                                <button
+                                  type="button"
+                                  onClick={() => setOpenReactionMsgId((prev) => (prev === msg.id ? '' : msg.id))}
+                                  className={`inline-flex items-center rounded-full border px-1.5 py-0.5 text-[11px] ${
+                                    isOwn
+                                      ? 'border-white/30 bg-white/10 text-white/90 hover:bg-white/20'
+                                      : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-100'
+                                  }`}
+                                  title="Tambah reaction"
+                                >
+                                  😊+
+                                </button>
+                                {openReactionMsgId === msg.id && (
+                                  <div className={`absolute bottom-7 z-20 grid w-48 grid-cols-6 gap-1 rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg ${isOwn ? 'right-0' : 'left-0'}`}>
+                                    {['👍', '❤️', '😂', '👏', '🔥', '🤔', '🎉', '🙏', '💯', '😮', '😢', '👌'].map((emoji) => (
+                                      <button
+                                        key={emoji}
+                                        type="button"
+                                        onClick={async () => {
+                                          setOpenReactionMsgId('');
+                                          try {
+                                            const res = await toggleChatMessageReaction(activeConversation.id, msg.id, emoji);
+                                            setMessages((current) => current.map((m) => (
+                                              String(m.id) === String(msg.id) ? { ...m, reactions: res.reactions || [] } : m
+                                            )));
+                                          } catch {
+                                            // ignore transient reaction error
+                                          }
+                                        }}
+                                        className="rounded-lg p-1 text-sm hover:bg-slate-100"
+                                      >
+                                        {emoji}
+                                      </button>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          )}
+
                           {(isOwn || canModerateActiveClassChat || user?.role === 'admin') && !isEditing && (
                             <div className={`mt-1.5 flex items-center gap-3 text-[11px] ${isOwn ? 'text-cyan-100' : 'text-slate-400'}`}>
                               {isOwn && (
@@ -578,6 +664,33 @@ export default function ChatPage() {
                   placeholder="Tulis pesan..."
                   className="flex-1 rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-[#008994]"
                 />
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setShowInputEmoji((prev) => !prev)}
+                    className="inline-flex h-[42px] w-[42px] items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-lg hover:bg-slate-100"
+                    title="Sisipkan emoji"
+                  >
+                    😊
+                  </button>
+                  {showInputEmoji && (
+                    <div className="absolute right-0 bottom-12 z-30 grid w-56 grid-cols-5 gap-1 rounded-2xl border border-slate-200 bg-white p-2 shadow-xl">
+                      {['👍', '❤️', '😂', '👏', '🔥', '🤔', '🎉', '🙌', '😊', '😎', '😢', '😮', '🙏', '💯', '✅', '❓', '💡', '📚', '✨', '👌'].map((emoji) => (
+                        <button
+                          key={emoji}
+                          type="button"
+                          onClick={() => {
+                            setInputText((prev) => `${prev}${emoji}`);
+                            setShowInputEmoji(false);
+                          }}
+                          className="rounded-lg p-1.5 text-lg hover:bg-slate-100"
+                        >
+                          {emoji}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
                 <button
                   type="submit"
                   disabled={sending || !inputText.trim()}

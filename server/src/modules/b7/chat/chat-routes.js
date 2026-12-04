@@ -14,6 +14,7 @@ export const createChatRouter = (io) => {
   router.post('/conversations/:conversationId/messages', chatController.sendMessage);
   router.patch('/conversations/:conversationId/messages/:messageId', chatController.updateMessage);
   router.delete('/conversations/:conversationId/messages/:messageId', chatController.deleteMessage);
+  router.post('/conversations/:conversationId/messages/:messageId/reactions', chatController.toggleMessageReaction);
 
   return router;
 };

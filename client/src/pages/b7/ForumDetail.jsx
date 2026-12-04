@@ -30,6 +30,7 @@ import {
   getForumActivity,
   getForumPosts,
   revokeClassModerator,
+  toggleForumPostReaction,
   updateForum,
   updateForumPost,
 } from '../../services/b7/b7-api';
@@ -85,6 +86,8 @@ export default function ForumDetail() {
   const [editTopicDescription, setEditTopicDescription] = useState('');
   const [savingTopic, setSavingTopic] = useState(false);
   const [editTopicError, setEditTopicError] = useState('');
+  const [openReactionPostId, setOpenReactionPostId] = useState('');
+  const [showInputEmoji, setShowInputEmoji] = useState(false);
 
   useEffect(() => {
     if (!forum?.discussionEndsAt || forum?.isPaused || forum?.status === 'closed') {
@@ -155,7 +158,19 @@ export default function ForumDetail() {
     socket.on('connect', join);
     socket.on('forum:post-created', onPostCreated);
     socket.on('forum:post-updated', onPostUpdated);
+    const onPostReacted = ({ postId, reactions }) => {
+      setPosts((current) => current.map((item) => {
+        if (String(item.id) !== String(postId)) return item;
+        const normalized = (reactions || []).map((r) => ({
+          ...r,
+          reactedByMe: Array.isArray(r.userIds) ? r.userIds.includes(String(user?.id)) : Boolean(r.reactedByMe),
+        }));
+        return { ...item, reactions: normalized };
+      }));
+    };
+
     socket.on('forum:post-deleted', onPostDeleted);
+    socket.on('forum:post-reacted', onPostReacted);
     socket.on('forum:updated', onForumUpdated);
     socket.on('forum:deleted', onForumDeleted);
     socket.on('forum:error', onSocketError);
@@ -166,12 +181,13 @@ export default function ForumDetail() {
       socket.off('forum:post-created', onPostCreated);
       socket.off('forum:post-updated', onPostUpdated);
       socket.off('forum:post-deleted', onPostDeleted);
+      socket.off('forum:post-reacted', onPostReacted);
       socket.off('forum:updated', onForumUpdated);
       socket.off('forum:deleted', onForumDeleted);
       socket.off('forum:error', onSocketError);
       socket.disconnect();
     };
-  }, [token, forumId, navigate]);
+  }, [token, forumId, navigate, user?.id]);
 
   const handleSend = async (event) => {
     event.preventDefault();
@@ -624,6 +640,67 @@ export default function ForumDetail() {
                   </p>
                 )}
 
+                <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                  {(post.reactions || []).map((r) => (
+                    <button
+                      key={r.emoji}
+                      type="button"
+                      onClick={async () => {
+                        try {
+                          const res = await toggleForumPostReaction(forum.id, post.id, r.emoji);
+                          setPosts((current) => current.map((item) => (
+                            String(item.id) === String(post.id) ? { ...item, reactions: res.reactions || [] } : item
+                          )));
+                        } catch {
+                          // ignore transient reaction error
+                        }
+                      }}
+                      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs transition ${
+                        r.reactedByMe
+                          ? 'border-[#008994] bg-teal-50 text-[#005b64] font-semibold'
+                          : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                      }`}
+                    >
+                      <span>{r.emoji}</span>
+                      <span>{r.count}</span>
+                    </button>
+                  ))}
+                  <div className="relative">
+                    <button
+                      type="button"
+                      onClick={() => setOpenReactionPostId((prev) => (prev === post.id ? '' : post.id))}
+                      className="inline-flex items-center rounded-full border border-slate-200 bg-white px-2 py-0.5 text-xs text-slate-500 hover:bg-slate-50"
+                      title="Tambah reaction"
+                    >
+                      😊+
+                    </button>
+                    {openReactionPostId === post.id && (
+                      <div className="absolute left-0 bottom-7 z-20 grid w-48 grid-cols-6 gap-1 rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg">
+                        {['👍', '❤️', '😂', '👏', '🔥', '🤔', '🎉', '🙏', '💯', '😮', '😢', '👌'].map((emoji) => (
+                          <button
+                            key={emoji}
+                            type="button"
+                            onClick={async () => {
+                              setOpenReactionPostId('');
+                              try {
+                                const res = await toggleForumPostReaction(forum.id, post.id, emoji);
+                                setPosts((current) => current.map((item) => (
+                                  String(item.id) === String(post.id) ? { ...item, reactions: res.reactions || [] } : item
+                                )));
+                              } catch {
+                                // ignore transient reaction error
+                              }
+                            }}
+                            className="rounded-lg p-1 text-sm hover:bg-slate-100"
+                          >
+                            {emoji}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
                 <div className="mt-3 flex flex-wrap items-center gap-4 border-t border-slate-100 pt-2">
                   {forum.status === 'open' && (
                     <button
@@ -702,6 +779,33 @@ export default function ForumDetail() {
               placeholder="Tulis tanggapan atau pertanyaan Anda..."
               className="min-h-12 flex-1 resize-y rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#008994]"
             />
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setShowInputEmoji((prev) => !prev)}
+                className="inline-flex h-[46px] w-[46px] items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-lg hover:bg-slate-100"
+                title="Sisipkan emoji"
+              >
+                😊
+              </button>
+              {showInputEmoji && (
+                <div className="absolute right-0 bottom-14 z-30 grid w-56 grid-cols-5 gap-1 rounded-2xl border border-slate-200 bg-white p-2 shadow-xl">
+                  {['👍', '❤️', '😂', '👏', '🔥', '🤔', '🎉', '🙌', '😊', '😎', '😢', '😮', '🙏', '💯', '✅', '❓', '💡', '📚', '✨', '👌'].map((emoji) => (
+                    <button
+                      key={emoji}
+                      type="button"
+                      onClick={() => {
+                        setContent((prev) => `${prev}${emoji}`);
+                        setShowInputEmoji(false);
+                      }}
+                      className="rounded-lg p-1.5 text-lg hover:bg-slate-100"
+                    >
+                      {emoji}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
             <button
               type="submit"
               disabled={sending || !content.trim()}
@@ -830,7 +934,12 @@ export default function ForumDetail() {
                   </div>
                   <div className="rounded-xl border border-teal-200 bg-teal-50 p-3">
                     <p className="text-[11px] font-medium text-teal-700">Siswa Berpartisipasi</p>
-                    <p className="text-lg font-bold text-teal-900">{activityData.summary?.participatedCount ?? 0}</p>
+                    <p className="text-lg font-bold text-teal-900">
+                      {activityData.summary?.participatedCount ?? 0}
+                      <span className="ml-1.5 text-xs font-semibold text-teal-700">
+                        ({activityData.summary?.participationPercentage ?? 0}%)
+                      </span>
+                    </p>
                   </div>
                   <div className="rounded-xl border border-sky-200 bg-sky-50 p-3">
                     <p className="text-[11px] font-medium text-sky-700">Total Kontribusi</p>
@@ -849,34 +958,51 @@ export default function ForumDetail() {
                           <th className="px-3 py-2.5 font-semibold text-center">Bertanya / Komentar</th>
                           <th className="px-3 py-2.5 font-semibold text-center">Menjawab / Balasan</th>
                           <th className="px-3 py-2.5 font-semibold text-center">Total</th>
-                          <th className="px-3 py-2.5 font-semibold text-right">Status</th>
+                          <th className="px-3 py-2.5 font-semibold text-right">Keaktifan (%)</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
-                        {activityData.students.map((st) => (
-                          <tr key={st.userId} className="hover:bg-slate-50">
-                            <td className="px-3 py-2.5">
-                              <p className="font-semibold text-slate-900">{st.name}</p>
-                              {st.nis && <p className="text-[11px] text-slate-500">NIS: {st.nis}</p>}
-                            </td>
-                            <td className="px-3 py-2.5 text-center font-medium text-slate-700">{st.questionsCount}</td>
-                            <td className="px-3 py-2.5 text-center font-medium text-slate-700">{st.answersCount}</td>
-                            <td className="px-3 py-2.5 text-center font-bold text-slate-900">{st.totalPosts}</td>
-                            <td className="px-3 py-2.5 text-right">
-                              <span
-                                className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                                  st.activityLevel === 'Sangat Aktif'
-                                    ? 'bg-emerald-50 text-emerald-700'
-                                    : st.activityLevel === 'Aktif'
-                                      ? 'bg-sky-50 text-sky-700'
-                                      : 'bg-slate-100 text-slate-600'
-                                }`}
-                              >
-                                {st.activityLevel}
-                              </span>
-                            </td>
-                          </tr>
-                        ))}
+                        {activityData.students.map((st) => {
+                          const pct = st.activityPercentage ?? 0;
+                          return (
+                            <tr key={st.userId} className="hover:bg-slate-50">
+                              <td className="px-3 py-2.5">
+                                <p className="font-semibold text-slate-900">{st.name}</p>
+                                {st.nis && <p className="text-[11px] text-slate-500">NIS: {st.nis}</p>}
+                              </td>
+                              <td className="px-3 py-2.5 text-center font-medium text-slate-700">{st.questionsCount}</td>
+                              <td className="px-3 py-2.5 text-center font-medium text-slate-700">{st.answersCount}</td>
+                              <td className="px-3 py-2.5 text-center font-bold text-slate-900">{st.totalPosts}</td>
+                              <td className="px-3 py-2.5 text-right">
+                                <div className="inline-flex items-center justify-end gap-2">
+                                  <div className="h-1.5 w-16 overflow-hidden rounded-full bg-slate-200">
+                                    <div
+                                      className={`h-full rounded-full ${
+                                        pct >= 75
+                                          ? 'bg-emerald-500'
+                                          : pct > 0
+                                            ? 'bg-sky-500'
+                                            : 'bg-slate-300'
+                                      }`}
+                                      style={{ width: `${pct}%` }}
+                                    />
+                                  </div>
+                                  <span
+                                    className={`inline-block min-w-[38px] text-right text-xs font-bold ${
+                                      pct >= 75
+                                        ? 'text-emerald-700'
+                                        : pct > 0
+                                          ? 'text-sky-700'
+                                          : 'text-slate-500'
+                                    }`}
+                                  >
+                                    {pct}%
+                                  </span>
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })}
                       </tbody>
                     </table>
                   )}

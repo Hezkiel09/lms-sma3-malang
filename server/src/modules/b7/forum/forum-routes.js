@@ -22,5 +22,6 @@ export const createForumRouter = (io) => {
   router.post('/:forumId/posts', forumController.createPost);
   router.patch('/:forumId/posts/:postId', forumController.updatePost);
   router.delete('/:forumId/posts/:postId', forumController.deletePost);
+  router.post('/:forumId/posts/:postId/reactions', forumController.togglePostReaction);
   return router;
 };

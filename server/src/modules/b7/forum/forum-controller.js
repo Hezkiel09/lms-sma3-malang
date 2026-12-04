@@ -120,3 +120,16 @@ export const getForumActivity = async (req, res) => {
     return res.json({ success: true, data });
   } catch (error) { return sendError(res, error, 'Gagal memuat rekap keaktifan siswa.'); }
 };
+
+export const togglePostReaction = async (req, res) => {
+  try {
+    const data = await forumService.toggleForumPostReaction(
+      req.params.forumId,
+      req.params.postId,
+      req.body?.emoji,
+      req.user,
+    );
+    req.forumIo.to(`forum:${req.params.forumId}`).emit('forum:post-reacted', data);
+    return res.json({ success: true, data });
+  } catch (error) { return sendError(res, error, 'Gagal memperbarui reaction.'); }
+};
