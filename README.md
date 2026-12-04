@@ -18,6 +18,10 @@ melalui Supabase SQL Editor. Script ini menambahkan `b6.student_answers.text_ans
 menyalin nilai dari `answer_text` bila kolom lama tersedia, lalu meminta PostgREST
 memuat ulang schema cache.
 
+Untuk menyimpan status publikasi nilai kuis, jalankan
+[`20261203_add_quiz_results_publication.sql`](./server/database/migrations/20261203_add_quiz_results_publication.sql)
+melalui Supabase SQL Editor.
+
 Endpoint server tersedia di:
 
 - `/api/v1/banks`

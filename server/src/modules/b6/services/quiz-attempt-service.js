@@ -17,6 +17,28 @@ const isAutoGradableChoice = (question) =>
 const isEssay = (question) => ['ESSAY', 'ESAI'].includes(normalizeQuestionType(question));
 
 const roundScore = (value) => Math.round((value + Number.EPSILON) * 100) / 100;
+const isAttemptResultPublished = (attempt, quiz) => {
+  const publishedAt = Date.parse(quiz?.results_published_at || '');
+  const submittedAt = Date.parse(attempt?.submitted_at || '');
+  return attempt?.status === 'SELESAI'
+    && Number.isFinite(publishedAt)
+    && Number.isFinite(submittedAt)
+    && submittedAt <= publishedAt;
+};
+
+const hideUnpublishedAttemptResults = (attempt, quiz) => (
+  isAttemptResultPublished(attempt, quiz)
+    ? { ...attempt, results_published: true }
+    : {
+      ...attempt,
+      total_score: null,
+      score: null,
+      provisional_score: null,
+      correct_count: null,
+      incorrect_count: null,
+      results_published: false,
+    }
+);
 
 export const getStudentIdForUser = async (userId) => {
   const { data: profile, error } = await supabase.schema('master')
@@ -35,7 +57,7 @@ const attachQuizMetadataToAttempts = async (attempts) => {
   const { data: quizzes, error: quizError } = await supabase
     .schema('b6')
     .from('quizzes')
-    .select('id, title, description, subject_id, class_id, duration_minutes, passing_grade, status, start_at, end_at, quiz_questions(count)')
+    .select('id, title, description, subject_id, class_id, duration_minutes, passing_grade, status, start_at, end_at, results_published_at, quiz_questions(count)')
     .in('id', quizIds);
   if (quizError) throw quizError;
 
@@ -60,10 +82,13 @@ const attachQuizMetadataToAttempts = async (attempts) => {
     },
   ]));
 
-  return attempts.map((attempt) => ({
-    ...attempt,
-    quiz: quizById.get(String(attempt.quiz_id)) || null,
-  }));
+  return attempts.map((attempt) => {
+    const quiz = quizById.get(String(attempt.quiz_id)) || null;
+    return {
+      ...hideUnpublishedAttemptResults(attempt, quiz),
+      quiz,
+    };
+  });
 };
 
 export const getAllAttempts = async ({ studentId, quizId }) => {
@@ -81,7 +106,7 @@ export const getAttemptById = async (id, studentId) => {
   if (error) throw error;
   if (!data) throw new AttemptError(404, 'Percobaan kuis tidak ditemukan.');
   const [enriched] = await attachQuizMetadataToAttempts([data]);
-  return enriched;
+  return hideUnpublishedAttemptResults(enriched, enriched.quiz);
 };
 
 export const createAttempt = async ({ quizId, studentId }) => {
@@ -182,7 +207,7 @@ const canTeacherAccessQuiz = (quiz, coursePairs) => coursePairs.has(
 
 const getRecapQuiz = async (quizId, actor) => {
   const { data: quiz, error } = await supabase.schema('b6').from('quizzes')
-    .select('id, title, description, status, teacher_id, class_id, subject_id, duration_minutes, passing_grade, start_at, end_at')
+    .select('id, title, description, status, teacher_id, class_id, subject_id, duration_minutes, passing_grade, start_at, end_at, results_published_at')
     .eq('id', quizId).maybeSingle();
   if (error) throw error;
   if (!quiz) throw new AttemptError(404, 'Kuis tidak ditemukan.');
@@ -201,7 +226,7 @@ const getRecapQuiz = async (quizId, actor) => {
 export const getRecapQuizzes = async (userId) => {
   const actor = await getRecapActor(userId);
   let query = supabase.schema('b6').from('quizzes')
-    .select('id, title, status, class_id, subject_id, duration_minutes, passing_grade, start_at, end_at')
+    .select('id, title, status, class_id, subject_id, duration_minutes, passing_grade, start_at, end_at, results_published_at')
     .order('created_at', { ascending: false });
   if (actor.role === 'teacher') query = query.eq('teacher_id', actor.teacherId);
   const { data, error } = await query;
@@ -328,13 +353,39 @@ export const getQuizAttemptRecap = async (quizId, userId) => {
 };
 
 export const getAttemptRecapDetail = async (attemptId, userId) => {
-  const actor = await getRecapActor(userId);
+  const { data: user, error: userError } = await supabase.schema('master').from('users')
+    .select('role').eq('id', userId).maybeSingle();
+  if (userError) throw userError;
+  if (!user || !['admin', 'teacher', 'student'].includes(user.role)) {
+    throw new AttemptError(403, 'Akun ini tidak diizinkan melihat detail jawaban.');
+  }
+  const actor = user.role === 'student' ? null : await getRecapActor(userId);
   const { data: attempt, error: attemptError } = await supabase.schema('b6').from('quiz_attempts')
     .select('id, quiz_id, student_id, status, total_score, correct_count, incorrect_count, started_at, submitted_at, grading_status')
     .eq('id', attemptId).maybeSingle();
   if (attemptError) throw attemptError;
   if (!attempt) throw new AttemptError(404, 'Attempt tidak ditemukan.');
-  const quiz = await getRecapQuiz(attempt.quiz_id, actor);
+  if (user.role === 'student') {
+    const ownStudentId = await getStudentIdForUser(userId);
+    if (String(attempt.student_id) !== String(ownStudentId)) {
+      throw new AttemptError(403, 'Siswa hanya dapat melihat jawaban miliknya.');
+    }
+    if (attempt.status !== 'SELESAI') {
+      throw new AttemptError(409, 'Jawaban hanya tersedia setelah kuis diselesaikan.');
+    }
+  }
+  const quiz = user.role === 'student'
+    ? await (async () => {
+      const { data, error } = await supabase.schema('b6').from('quizzes')
+        .select('id, title, description, status, class_id, subject_id, duration_minutes, passing_grade, start_at, end_at, results_published_at')
+        .eq('id', attempt.quiz_id).maybeSingle();
+      if (error) throw error;
+      if (!data) throw new AttemptError(404, 'Kuis tidak ditemukan.');
+      return data;
+    })()
+    : await getRecapQuiz(attempt.quiz_id, actor);
+  const canViewCorrectAnswers = user.role !== 'student'
+    || (attempt.status === 'SELESAI' && isAttemptResultPublished(attempt, quiz));
 
   const [{ data: quizQuestions, error: questionError }, { data: answers, error: answerError }, { data: student, error: studentError }] = await Promise.all([
     supabase.schema('b6').from('quiz_questions')
@@ -370,19 +421,35 @@ export const getAttemptRecapDetail = async (attemptId, userId) => {
       question_order: quizQuestion.question_order,
       question_text: question.question_text,
       question_type: question.question_type || question.type || null,
-      reference_answer: question.reference_answer || null,
-      grading_rubric: question.grading_rubric || null,
+      ...(canViewCorrectAnswers ? {
+        reference_answer: question.reference_answer || null,
+        grading_rubric: question.grading_rubric || null,
+      } : {}),
       points: quizQuestion.points,
       answer: answer ? {
         text_answer: answer.text_answer ?? answer.answer_text ?? null,
         option_ids: selectedOptionIds,
         options: selectedOptions,
-        score: answer.score ?? null,
-        is_correct: isChoiceQuestion ? isObjectivelyCorrect : answer.is_correct ?? null,
+        ...(canViewCorrectAnswers ? {
+          score: answer.score ?? null,
+          is_correct: isChoiceQuestion ? isObjectivelyCorrect : answer.is_correct ?? null,
+        } : {}),
       } : null,
-      correct_answer: correctOptions.length ? { option_ids: correctOptions.map((option) => option.id), options: correctOptions } : null,
+      ...(canViewCorrectAnswers ? {
+        correct_answer: correctOptions.length
+          ? { option_ids: correctOptions.map((option) => option.id), options: correctOptions }
+          : null,
+      } : {}),
     };
   });
 
-  return { quiz, attempt: { ...attempt, student: student || null }, questions };
+  return {
+    quiz,
+    attempt: {
+      ...hideUnpublishedAttemptResults(attempt, quiz),
+      student: student || null,
+    },
+    results_published: canViewCorrectAnswers,
+    questions,
+  };
 };

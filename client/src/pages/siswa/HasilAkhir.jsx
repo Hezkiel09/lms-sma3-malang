@@ -1,17 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { Clock, Loader2 } from 'lucide-react';
+import { CheckCircle2, Clock, Loader2, XCircle } from 'lucide-react';
 import { apiFetch } from '../../lib/api';
-
-// ── Helper: format detik → teks "X jam Y menit" ────────────────────────────
-function formatDuration(totalSeconds) {
-  if (totalSeconds == null || !Number.isFinite(totalSeconds)) return '—';
-  const hours = Math.floor(totalSeconds / 3600);
-  const minutes = Math.floor((totalSeconds % 3600) / 60);
-  if (hours > 0 && minutes > 0) return `${hours} jam ${minutes} menit`;
-  if (hours > 0) return `${hours} jam`;
-  return `${minutes} menit`;
-}
+import { countUnansweredQuestions, formatDuration, isQuestionAnswered } from './hasil-akhir-utils';
 
 // ── Donut Chart (SVG) ───────────────────────────────────────────────────────
 function ScoreDonut({ percentage }) {
@@ -72,6 +63,7 @@ export default function HasilAkhir() {
   const [error, setError] = useState('');
   const [finishedAttempts, setFinishedAttempts] = useState([]);
   const [activeAttemptId, setActiveAttemptId] = useState(requestedAttemptId || '');
+  const [reviewQuestions, setReviewQuestions] = useState([]);
   const [stats, setStats] = useState({
     score: null,
     totalSoal: location.state?.totalQuestions ?? null,
@@ -80,10 +72,11 @@ export default function HasilAkhir() {
     salah: null,
     tidakDijawab: null,
     percentage: null,
-    mapel: location.state?.quizTitle || 'Asesmen',
+    mapel: location.state?.quizTitle || 'Kuis',
     subjectName: '',
     passingGrade: null,
     gradingStatus: '',
+    resultsPublished: false,
   });
 
   // ── Ambil Data Attempt Resmi dari Server ──────────────────────────────────
@@ -111,22 +104,16 @@ export default function HasilAkhir() {
 
         if (active) setActiveAttemptId(String(targetAttemptId));
 
-        const attempt = await apiFetch(`/attempts/${encodeURIComponent(targetAttemptId)}`);
+        const attemptDetail = await apiFetch(
+          `/attempts/${encodeURIComponent(targetAttemptId)}/recap`,
+        );
+        const attempt = attemptDetail?.attempt;
         if (!attempt) throw new Error('Data hasil kuis tidak ditemukan.');
+        const quiz = attemptDetail.quiz || {};
 
-        let totalSoal = attempt.quiz?.question_count ?? location.state?.totalQuestions ?? null;
-        if (totalSoal == null && attempt.quiz_id) {
-          try {
-            const quizQuestions = await apiFetch(
-              `/academic/quizzes/${encodeURIComponent(attempt.quiz_id)}/questions`,
-            );
-            if (Array.isArray(quizQuestions)) {
-              totalSoal = quizQuestions.length;
-            }
-          } catch {
-            // Gunakan fallback null jika daftar soal tidak dapat dimuat
-          }
-        }
+        const questions = Array.isArray(attemptDetail.questions) ? attemptDetail.questions : [];
+        const totalSoal = questions.length || location.state?.totalQuestions || null;
+        const resultsPublished = attemptDetail.results_published === true;
 
         let calculatedDuration = location.state?.durationUsed ?? null;
         if (attempt.started_at && attempt.submitted_at) {
@@ -137,19 +124,25 @@ export default function HasilAkhir() {
           }
         }
 
-        const hasScore = attempt.total_score !== null && attempt.total_score !== undefined;
+        const hasScore = resultsPublished
+          && attempt.total_score !== null
+          && attempt.total_score !== undefined;
         const score = hasScore ? Number(attempt.total_score) : null;
         const percentage = score !== null && Number.isFinite(score)
           ? Math.max(0, Math.min(100, Math.round(score)))
           : null;
-        const benar = attempt.correct_count == null ? null : Number(attempt.correct_count);
-        const salah = attempt.incorrect_count == null ? null : Number(attempt.incorrect_count);
-        const tidakDijawab =
-          benar !== null && salah !== null && totalSoal !== null
-            ? Math.max(0, Number(totalSoal) - benar - salah)
-            : null;
+        const benar = resultsPublished && attempt.correct_count != null
+          ? Number(attempt.correct_count)
+          : null;
+        const salah = resultsPublished && attempt.incorrect_count != null
+          ? Number(attempt.incorrect_count)
+          : null;
+        const tidakDijawab = totalSoal !== null
+          ? countUnansweredQuestions(questions, totalSoal)
+          : null;
 
         if (active) {
+          setReviewQuestions(questions);
           setStats({
             score,
             totalSoal,
@@ -158,10 +151,11 @@ export default function HasilAkhir() {
             salah,
             tidakDijawab,
             percentage,
-            mapel: attempt.quiz?.title || location.state?.quizTitle || 'Asesmen',
-            subjectName: attempt.quiz?.subject_name || '',
-            passingGrade: attempt.quiz?.passing_grade ?? null,
+            mapel: quiz.title || location.state?.quizTitle || 'Kuis',
+            subjectName: quiz.subject_name || '',
+            passingGrade: quiz.passing_grade ?? null,
             gradingStatus: attempt.grading_status || '',
+            resultsPublished,
           });
         }
       } catch (err) {
@@ -187,7 +181,7 @@ export default function HasilAkhir() {
 
   const noteText = (() => {
     if (stats.score === null) {
-      return 'Penilaian masih menunggu pemeriksaan guru, atau kuis belum memiliki soal objektif yang dapat dinilai otomatis.';
+      return 'Nilai akhir dan keterangan benar atau salah akan tersedia setelah guru mempublikasikan hasil kuis.';
     }
     if (stats.passingGrade != null) {
       return stats.score >= Number(stats.passingGrade)
@@ -206,7 +200,7 @@ export default function HasilAkhir() {
             Hasil Akhir
           </h1>
           <p className="mt-1 text-sm text-slate-400">
-            Lihat ringkasan hasil asesmen {stats.mapel} dan tinjau kembali jawabanmu.
+            Lihat ringkasan hasil kuis dan tinjau kembali jawabanmu.
           </p>
         </div>
         {finishedAttempts.length > 1 ? (
@@ -218,7 +212,7 @@ export default function HasilAkhir() {
           >
             {finishedAttempts.map((item) => (
               <option key={item.id} value={item.id}>
-                {item.quiz?.title || 'Asesmen'}
+                {item.quiz?.title || 'Kuis'}
               </option>
             ))}
           </select>
@@ -249,7 +243,7 @@ export default function HasilAkhir() {
               <div>
                 <h2 className="text-xl font-bold text-slate-800">{stats.mapel}</h2>
                 <p className="text-sm text-slate-400 mt-0.5">
-                  {stats.subjectName ? `${stats.subjectName} · Hasil akhir asesmen` : 'Hasil akhir asesmen'}
+                  {stats.subjectName ? `${stats.subjectName} · Hasil akhir kuis` : 'Hasil akhir kuis'}
                 </p>
               </div>
               {stats.percentage !== null && (
@@ -270,7 +264,7 @@ export default function HasilAkhir() {
                     {loading
                       ? '...'
                       : stats.score === null
-                        ? 'Menunggu penilaian'
+                        ? 'Menunggu publikasi'
                         : `${stats.score} / 100`}
                   </p>
                 </div>
@@ -331,6 +325,124 @@ export default function HasilAkhir() {
                 {noteText}
               </p>
             </div>
+
+            <section className="space-y-3">
+              <div>
+                <h3 className="text-base font-bold text-slate-800">Jawaban Anda</h3>
+                <p className="mt-1 text-xs text-slate-400">
+                  {stats.resultsPublished
+                    ? 'Berikut jawaban dan hasil penilaian kuis.'
+                    : 'Jawabanmu ditampilkan di sini. Hasil benar, salah, dan nilai akan tersedia setelah guru memublikasikan nilai.'}
+                </p>
+              </div>
+
+              {reviewQuestions.length === 0 ? (
+                <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-500">
+                  Belum ada daftar soal untuk ditampilkan.
+                </p>
+              ) : (
+                <div className="space-y-3">
+                  {reviewQuestions.map((question, index) => {
+                    const isEssay = ['ESSAY', 'ESAI'].includes(
+                      String(question.question_type || '').toUpperCase().replace(/[^A-Z0-9]/g, ''),
+                    );
+                    const isAnswered = isQuestionAnswered(question);
+                    const studentTextAnswer = String(question.answer?.text_answer || '').trim();
+                    const selectedOptions = question.answer?.options || [];
+                    const correctOptions = question.correct_answer?.options || [];
+                    const isCorrect = question.answer?.is_correct === true;
+                    const isIncorrect = question.answer?.is_correct === false;
+
+                    return (
+                      <article
+                        key={`${question.question_id}-${question.question_order}`}
+                        className="rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600"
+                      >
+                        <div className="mb-2 flex items-center justify-between gap-3">
+                          <span className="font-bold text-slate-700">
+                            Soal {question.question_order || index + 1}
+                          </span>
+                          {!isAnswered ? (
+                            <span className="text-xs font-semibold text-slate-500">Tidak dijawab</span>
+                          ) : stats.resultsPublished && isEssay ? (
+                            question.answer?.score != null ? (
+                              <span className="text-xs font-semibold text-emerald-700">
+                                Nilai: {question.answer.score} / {question.points}
+                              </span>
+                            ) : (
+                              <span className="text-xs font-semibold text-amber-700">
+                                Menunggu penilaian
+                              </span>
+                            )
+                          ) : stats.resultsPublished && isCorrect ? (
+                            <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
+                              <CheckCircle2 className="h-4 w-4" />
+                              Benar
+                            </span>
+                          ) : stats.resultsPublished && isIncorrect ? (
+                            <span className="inline-flex items-center gap-1 text-xs font-semibold text-rose-700">
+                              <XCircle className="h-4 w-4" />
+                              Salah
+                            </span>
+                          ) : null}
+                        </div>
+
+                        <p className="whitespace-pre-wrap font-medium leading-relaxed text-slate-800">
+                          {question.question_text || 'Teks soal tidak tersedia.'}
+                        </p>
+
+                        {isAnswered ? (
+                          <div className="mt-3 rounded-lg bg-slate-50 p-3">
+                            <p className="mb-1 font-semibold text-slate-500">Jawaban kamu</p>
+                            {studentTextAnswer ? (
+                              <p className="whitespace-pre-wrap leading-relaxed text-slate-700">
+                                {studentTextAnswer}
+                              </p>
+                            ) : (
+                              <ul className="space-y-1">
+                                {selectedOptions.map((option) => (
+                                  <li key={option.id}>
+                                    {option.option_label ? `${option.option_label}. ` : ''}
+                                    {option.option_text}
+                                  </li>
+                                ))}
+                              </ul>
+                            )}
+                          </div>
+                        ) : (
+                          <p className="mt-3 rounded-lg bg-slate-50 p-3 text-slate-500">
+                            Kamu tidak mengisi jawaban untuk soal ini.
+                          </p>
+                        )}
+
+                        {stats.resultsPublished && correctOptions.length > 0 && (
+                          <div className="mt-2 rounded-lg bg-emerald-50 p-3">
+                            <p className="mb-1 font-semibold text-emerald-800">Jawaban benar</p>
+                            <ul className="space-y-1 text-emerald-900">
+                              {correctOptions.map((option) => (
+                                <li key={option.id}>
+                                  {option.option_label ? `${option.option_label}. ` : ''}
+                                  {option.option_text}
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+
+                        {stats.resultsPublished && isEssay && question.reference_answer && (
+                          <div className="mt-2 rounded-lg bg-emerald-50 p-3">
+                            <p className="mb-1 font-semibold text-emerald-800">Jawaban acuan</p>
+                            <p className="whitespace-pre-wrap leading-relaxed text-emerald-900">
+                              {question.reference_answer}
+                            </p>
+                          </div>
+                        )}
+                      </article>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
           </>
         )}
 
