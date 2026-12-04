@@ -2,9 +2,11 @@ import { master, b8, unwrap } from './b8.db.js';
 import { httpError } from './b8.http.js';
 import { listNotifications } from './notification.service.js';
 import { getOverview, getWeek } from './attendance.student.service.js';
-import { nowInfo, dayIndex, emptySummary, summarize, selectByIds, gradesPlaceholder,} from './b8.utils.js';
+import { nowInfo, dayIndex, emptySummary, summarize, selectByIds } from './b8.utils.js';
+import { getGradesOverview, getTeacherGradesOverview } from './grades.service.js';
 
-const STATUSES = ['hadir', 'sakit', 'izin', 'alpha'];
+
+const STATUSES = ['hadir', 'sakit', 'izin', 'alpha', 'bolos', 'dispensasi'];
 
 // UC-10: dashboard guru.
 export async function teacherDashboard(userId) {
@@ -19,7 +21,7 @@ export async function teacherDashboard(userId) {
     teacher,
     today: { date, day: dayName },
     period: { from: monthStart, to: monthEnd },
-    grades: gradesPlaceholder(),
+    grades: await getTeacherGradesOverview(teacher.id),
     unreadNotifications: unreadCount,
   };
 
@@ -112,7 +114,7 @@ export async function parentDashboard(userId, { studentId, month } = {}) {
       children: [],
       selected: null,
       notifications: notif,
-      grades: gradesPlaceholder(),
+      grades: { available: true, message: 'Akun belum terhubung dengan data siswa.', summary: { count: 0, average: null, level: null }, subjects: [], items: [] },
       message: 'Akun belum terhubung dengan data siswa.',
     };
   }
@@ -151,7 +153,7 @@ export async function parentDashboard(userId, { studentId, month } = {}) {
       subjects_notice: overview.subjects_notice,
       message: overview.summary.recorded_days ? null : 'Data presensi bulan ini belum ada.',
     },
-    grades: gradesPlaceholder(),
+    grades: await getGradesOverview(child.id),
     notifications: notif,
   };
 }

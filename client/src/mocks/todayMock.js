@@ -2,6 +2,7 @@ const options = [
   { value: 'hadir', label: 'Hadir' },
   { value: 'izin', label: 'Izin' },
   { value: 'sakit', label: 'Sakit' },
+  { value: 'dispensasi', label: 'Dispensasi' },
 ];
 
 const base = {
@@ -26,7 +27,7 @@ const openCard = {
     title: 'Presensi Matematika dibuka',
     message: 'Budi Santoso, S.Pd. membuka presensi Kelas X-A · Sesi 1. Isi kehadiranmu sebelum presensi ditutup.',
   },
-  class_summary: { total: 15, hadir: 12, izin: 2, sakit: 1 },
+  class_summary: { total: 15, hadir: 12, izin: 2, sakit: 1, dispensasi: 0 },
 };
 
 export const todayOpen = {

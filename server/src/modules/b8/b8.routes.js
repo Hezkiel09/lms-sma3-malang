@@ -6,6 +6,7 @@ import attendanceExtrasRoutes from './attendance.extras.routes.js';
 import notificationRoutes from './notification.routes.js';
 import chatRoutes from './chat.routes.js';
 import dashboardRoutes from './dashboard.routes.js';
+import gradesRoutes from './grades.routes.js';
 
 const router = Router();
 
@@ -16,5 +17,6 @@ router.use('/', attendanceExtrasRoutes);
 router.use('/', notificationRoutes);
 router.use('/', chatRoutes);
 router.use('/', dashboardRoutes);
+router.use('/', gradesRoutes);
 
 export default router;

@@ -15,10 +15,11 @@ import {
 export const PRESENSI_SOURCE =
   import.meta.env.VITE_PRESENSI_SOURCE || "mock";
 
-const BASE_URL = (
+const API_ROOT = (
   import.meta.env.VITE_API_BASE_URL ||
-  "http://localhost:5000/api/v1/b8"
-).replace(/\/$/, "");
+  "http://localhost:5000/api/v1"
+).replace(/\/$/, "").replace(/\/b8$/, "");
+const BASE_URL = `${API_ROOT}/b8`;
 
 const STORAGE_KEY = "smanti-presensi-sessions-v1";
 const OVERRIDE_KEY = "smanti-presensi-history-overrides-v1";
@@ -117,6 +118,8 @@ function getSummary(session) {
     izin: 0,
     sakit: 0,
     alpha: 0,
+    bolos: 0,
+    dispensasi: 0,
     pending: 0,
   };
 
@@ -179,6 +182,8 @@ function formatSession(session) {
                 izin: "Izin",
                 sakit: "Sakit",
                 alpha: "Alfa",
+                bolos: "Bolos",
+                dispensasi: "Dispensasi",
               }[item.status] || item.status,
         };
       }
@@ -220,6 +225,8 @@ const ALLOWED_STATUS = [
   "izin",
   "sakit",
   "alpha",
+  "bolos",
+  "dispensasi",
 ];
 
 function validateStatus(status) {

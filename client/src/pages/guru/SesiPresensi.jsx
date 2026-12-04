@@ -59,6 +59,20 @@ const statusOptions = [
     color: "#536176",
     background: "#edf0f4",
   },
+  {
+    value: "bolos",
+    label: "Bolos",
+    description: "Tidak hadir tanpa kabar",
+    color: "#991b1b",
+    background: "#fee2e2",
+  },
+  {
+    value: "dispensasi",
+    label: "Dispensasi",
+    description: "Dispensasi resmi sekolah",
+    color: "#6d28d9",
+    background: "#f3e8ff",
+  },
 ];
 
 const statusLabels = {
@@ -66,6 +80,8 @@ const statusLabels = {
   izin: "Izin",
   sakit: "Sakit",
   alpha: "Alfa",
+  bolos: "Bolos",
+  dispensasi: "Dispensasi",
   pending: "Belum mengisi",
 };
 
@@ -369,7 +385,9 @@ function CloseSessionModal({
     session.progress?.filled ??
     (summary.hadir || 0) +
       (summary.izin || 0) +
-      (summary.sakit || 0);
+      (summary.sakit || 0) +
+      (summary.bolos || 0) +
+      (summary.dispensasi || 0);
 
   const total =
     summary.total || 0;
@@ -678,6 +696,8 @@ export default function SesiPresensi() {
     ["izin", "Izin", summary.izin],
     ["sakit", "Sakit", summary.sakit],
     ["alpha", "Alfa", summary.alpha],
+    ["bolos", "Bolos", summary.bolos],
+    ["dispensasi", "Dispensasi", summary.dispensasi],
   ];
 
   if (!closed) {
@@ -719,14 +739,14 @@ export default function SesiPresensi() {
         .sp-stats {
           display: grid;
           grid-template-columns:
-            repeat(5, minmax(0, 1fr));
+            repeat(7, minmax(0, 1fr));
           gap: 12px;
           margin: 18px 0;
         }
 
-        .sp-stats.six {
+        .sp-stats.eight {
           grid-template-columns:
-            repeat(6, minmax(0, 1fr));
+            repeat(8, minmax(0, 1fr));
         }
 
         .sp-stat {
@@ -1000,7 +1020,7 @@ export default function SesiPresensi() {
 
         @media (max-width: 1000px) {
           .sp-stats,
-          .sp-stats.six {
+          .sp-stats.eight {
             grid-template-columns:
               repeat(3, minmax(0, 1fr));
           }
@@ -1012,7 +1032,7 @@ export default function SesiPresensi() {
 
         @media (max-width: 600px) {
           .sp-stats,
-          .sp-stats.six {
+          .sp-stats.eight {
             grid-template-columns: 1fr 1fr;
           }
 
@@ -1306,7 +1326,7 @@ export default function SesiPresensi() {
       {/* STATISTIK */}
       <div
         className={`sp-stats ${
-          !closed ? "six" : ""
+          !closed ? "eight" : ""
         }`}
       >
         <StatCard
@@ -1335,6 +1355,18 @@ export default function SesiPresensi() {
         <StatCard
           title="Alfa"
           value={summary.alpha}
+        />
+
+        <StatCard
+          title="Bolos"
+          value={summary.bolos}
+          color="#991b1b"
+        />
+
+        <StatCard
+          title="Dispensasi"
+          value={summary.dispensasi}
+          color="#6d28d9"
         />
 
         {!closed && (

@@ -99,7 +99,7 @@ export default function DetailMapel() {
               <span className="dm-muted">{m.learning_outcome ?? '-'}</span>
               <div>
                 <span className={`dm-pill dm-${m.status}`}><i />{m.label}</span>
-                {m.status === 'alpha' && (
+                {(m.status === 'alpha' || m.status === 'bolos') && (
                   <a href="#" className="dm-link" onClick={(e) => e.preventDefault()}>Hubungi guru</a>
                 )}
               </div>

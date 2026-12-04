@@ -200,7 +200,20 @@ export const presensiSiswaApi = {
         studentId,
         month
       })}`
-    )
+    )  ,
+
+  // Nilai anak (ortu) / diri sendiri (siswa). Filter opsional: subjectId, from, to.
+  getGrades: ({ studentId, subjectId, from, to } = {}) =>
+    request(`/grades/student/${getStudentPath(studentId)}${qs({ subjectId, from, to })}`),
+
+  // Chat ortu <-> guru. counterpartId = id guru.
+  listChats: () => request('/chats'),
+  getChat: (counterpartId) => request(`/chats/${encodeURIComponent(String(counterpartId))}`),
+  sendChat: (counterpartId, message, attachment) =>
+    request(`/chats/${encodeURIComponent(String(counterpartId))}`, {
+      method: 'POST',
+      body: JSON.stringify({ message, attachment })
+  })
 };
 
 // ==========================================
@@ -211,6 +224,10 @@ export const presensiSiswaApi = {
 export const getOverview = presensiSiswaApi.getOverview;
 export const getSubject = presensiSiswaApi.getSubject;
 export const getWeek = presensiSiswaApi.getWeek;
+export const getGrades = presensiSiswaApi.getGrades;
+export const listChats = presensiSiswaApi.listChats;
+export const getChat = presensiSiswaApi.getChat;
+export const sendChat = presensiSiswaApi.sendChat;
 
 export const listNotifications =
   presensiSiswaApi.listNotifications;

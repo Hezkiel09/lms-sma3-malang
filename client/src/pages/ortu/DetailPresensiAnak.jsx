@@ -168,6 +168,8 @@ const css = `
 .detail-status-izin { background: #fff0df; color: #c47a26; }
 .detail-status-sakit { background: #eaf0ff; color: #4275d1; }
 .detail-status-alpha { background: #fde8e8; color: #c34242; }
+.detail-status-bolos { background: #fee2e2; color: #991b1b; }
+.detail-status-dispensasi { background: #f3e8ff; color: #6d28d9; }
 
 .detail-notice {
   display: flex;
@@ -257,9 +259,14 @@ async function resolveStudentId(fromLink) {
 function StatusBadge({ meeting }) {
   const status = String(meeting.status ?? '').toLowerCase();
   const label = meeting.label ??
-    (status === 'alpha'
-      ? 'Alfa'
-      : status || '-');
+    ({
+      hadir: 'Hadir',
+      izin: 'Izin',
+      sakit: 'Sakit',
+      alpha: 'Alfa',
+      bolos: 'Bolos',
+      dispensasi: 'Dispensasi'
+    }[status] ?? (status || '-'));
 
   return (
     <span className={`detail-status detail-status-${status}`}>

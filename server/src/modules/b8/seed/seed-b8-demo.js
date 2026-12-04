@@ -1,4 +1,10 @@
-import 'dotenv/config';
+// Seed demo B8: memakai guru dan kelas YANG SUDAH ADA (Hendra Wijaya, Siti Rahmawati, kelas XI IPS 1).
+// Yang dibuat: 4 siswa + 4 ortu di XI IPS 1, riwayat presensi, nilai, chat, notifikasi.
+//   npm run seed:b8:demo         -> isi data
+//   npm run seed:b8:demo:live    -> + slot "Bimbingan Wali Kelas" pada jam WIB sekarang (guru Hendra)
+//   npm run seed:b8:demo:clean   -> hapus data demo (guru dan jadwal asli TIDAK disentuh)
+// Prasyarat: sql/005_demo_requirements.sql sudah dijalankan. Password semua akun demo: Demo1234!
+try { process.loadEnvFile(new URL('../../../../.env', import.meta.url)); } catch { /* .env opsional */ }
 import { createClient } from '@supabase/supabase-js';
 
 const SUPABASE_URL = process.env.SUPABASE_URL;
@@ -8,65 +14,55 @@ if (!SUPABASE_URL || !KEY) {
   process.exit(1);
 }
 const sb = createClient(SUPABASE_URL, KEY, { auth: { autoRefreshToken: false, persistSession: false } });
-
 const PASSWORD = 'Demo1234!';
-const email = (key) => `${key}@example.com`;
+const args = process.argv.slice(2);
+const LIVE = args.includes('--live');
+const CLEAN = args.includes('--clean');
+const HISTORY_DAYS = 10; // hari sekolah ke belakang
 
-// ---------------------------------------------------------------- data
-const SUBJECTS = ['Matematika', 'Bahasa Indonesia', 'Fisika', 'Bahasa Inggris', 'Informatika'];
-const LIVE_SUBJECT = 'Bimbingan Wali Kelas'; // dipakai untuk slot "live" (jam bergeser ke waktu sekarang)
+// ------------------------------------------------------------ data
+const CLASS_NAME = 'XI IPS 1';
+const TEACHER_LOOKUP = { hendra: 'Hendra Wijaya%', siti: 'Siti Rahmawati%' }; // dicari di master.teachers (ilike)
+const LIVE_SUBJECT = 'Bimbingan Wali Kelas';
 
-const TEACHERS = [
-  { key: 'guru.budi', name: 'Budi Santoso, S.Pd.', nip: '198503122010011001', subject: 'Matematika', phone: '081234560001' },
-  { key: 'guru.siti', name: 'Siti Rahmawati, S.Pd.', nip: '198807202012012003', subject: 'Bahasa Indonesia', phone: '081234560002' },
-  { key: 'guru.agus', name: 'Agus Prasetyo, M.Pd.', nip: '197911052006041002', subject: 'Fisika', phone: '081234560003' },
-  { key: 'guru.dewi', name: 'Dewi Lestari, S.Pd.', nip: '199002142015022001', subject: 'Bahasa Inggris', phone: '081234560004' },
-  { key: 'guru.hendra', name: 'Hendra Wijaya, S.Kom.', nip: '199205182019031004', subject: 'Informatika', phone: '081234560005' },
-];
-
-const CLASSES = [
-  { name: 'X IPA 1', level: 'X', major: 'IPA', homeroom: 'guru.budi' },
-  { name: 'X IPA 2', level: 'X', major: 'IPA', homeroom: 'guru.siti' },
-  { name: 'XI IPS 1', level: 'XI', major: 'IPS', homeroom: 'guru.dewi' },
-];
-
-// [key, nama, nis, kelas, key orang tua, nama orang tua]
-const STUDENTS = [
-  ['siswa.rafi', 'Rafi Aditya Pratama', '2026101', 'X IPA 1', 'ortu.rafi', 'Hartono Pratama'],
-  ['siswa.nadia', 'Nadia Putri Maharani', '2026102', 'X IPA 1', 'ortu.nadia', 'Sri Wahyuni'],
-  ['siswa.bima', 'Bima Satria Nugroho', '2026103', 'X IPA 1', 'ortu.nugroho', 'Bambang Nugroho'],
-  ['siswa.alya', 'Alya Zahra Ramadhani', '2026104', 'X IPA 1', 'ortu.alya', 'Rini Ramadhani'],
-  ['siswa.farhan', 'Farhan Maulana Yusuf', '2026201', 'X IPA 2', 'ortu.farhan', 'Yusuf Hidayat'],
-  ['siswa.keisha', 'Keisha Anindita Sari', '2026202', 'X IPA 2', 'ortu.keisha', 'Wulan Sari'],
-  ['siswa.dimas', 'Dimas Arya Nugroho', '2026203', 'X IPA 2', 'ortu.nugroho', 'Bambang Nugroho'], // kakak-adik dengan Bima
-  ['siswa.salsabila', 'Salsabila Nur Aini', '2026204', 'X IPA 2', 'ortu.salsabila', 'Nur Hasanah'],
-  ['siswa.raka', 'Raka Putra Kurniawan', '2025301', 'XI IPS 1', 'ortu.raka', 'Eko Kurniawan'],
-  ['siswa.aurel', 'Aurel Safira Hidayat', '2025302', 'XI IPS 1', 'ortu.aurel', 'Ratna Hidayat'],
-  ['siswa.galih', 'Galih Pramudya Wardana', '2025303', 'XI IPS 1', 'ortu.galih', 'Slamet Wardana'],
-  ['siswa.zahra', 'Zahra Amelia Putri', '2025304', 'XI IPS 1', 'ortu.zahra', 'Maya Puspita'],
-];
-
-// Jam pelajaran bervariasi. Jumat lebih pendek.
-const SLOTS = [['07:00', '08:30'], ['08:30', '10:00'], ['10:15', '11:45'], ['12:30', '14:00'], ['14:00', '15:30']];
-const SLOTS_JUMAT = [['07:00', '08:15'], ['08:15', '09:30'], ['09:45', '11:00']];
-const DAYS = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat'];
-const DAY_NAMES = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
-
-// ---------------------------------------------------------------- helper
-const unwrap = ({ data, error }, label) => {
-  if (error) throw new Error(`${label}: ${error.message}`);
-  return data;
+const PARENTS = {
+  yusuf: { email: 'ortu.farhan@example.com', name: 'Yusuf Hidayat' },
+  dewi: { email: 'ortu.salsa@example.com', name: 'Dewi Lestari' },
+  rina: { email: 'ortu.nadia@example.com', name: 'Rina Kusuma' },
+  heru: { email: 'ortu.rafi@example.com', name: 'Heru Prasetyo' },
 };
+// off = pola ketidakhadiran: hari-sekolah-ke-belakang (1 = kemarin) -> status; [status,'first'] = hanya sesi pertama hari itu
+const STUDENTS = {
+  farhan: { email: 'siswa.farhan@example.com', name: 'Farhan Maulana Yusuf', nis: '2026201', parent: 'yusuf',
+    off: { 3: 'sakit', 6: ['izin', 'first'], 8: ['alpha', 'first'] }, base: 82 },
+  salsa: { email: 'siswa.salsa@example.com', name: 'Salsabila Putri', nis: '2026202', parent: 'dewi', off: {}, base: 90 },
+  nadia: { email: 'siswa.nadia@example.com', name: 'Nadia Kusuma', nis: '2026101', parent: 'rina', off: { 5: 'sakit' }, base: 88 },
+  rafi: { email: 'siswa.rafi@example.com', name: 'Rafi Prasetyo', nis: '2026102', parent: 'heru',
+    off: { 2: 'alpha', 4: 'alpha', 7: 'izin', 9: 'alpha' }, base: 68 }, // < 80% -> memicu peringatan
+};
+const DEMO_EMAILS = [...Object.values(PARENTS), ...Object.values(STUDENTS)].map((x) => x.email);
+// Sisa seed versi lama (guru demo, siswa 12 orang, dsb.) ikut dibersihkan.
+const OLD_EMAILS = [
+  'guru.budi', 'guru.sari', 'guru.rudi', 'guru.dewi', 'guru.agus', 'guru.ani', 'guru.eko',
+  ...['farhan', 'nadia', 'rafi', 'salsa', 'dimas', 'putri', 'bagas', 'citra', 'andre', 'laras', 'gilang', 'maya'].flatMap((n) => [`siswa.${n}`, `ortu.${n}`]),
+].map((e) => `${e}@example.com`);
+const ALL_EMAILS = [...new Set([...DEMO_EMAILS, ...OLD_EMAILS])];
+const OLD_DEMO_CLASS_NAMES = ['X IPA 1', 'X IPA 2']; // kelas buatan seed lama; XI IPS 1 TIDAK pernah dihapus
 
-async function ensureAuthUser(addr) {
-  const { data, error } = await sb.auth.admin.createUser({ email: addr, password: PASSWORD, email_confirm: true });
+// ------------------------------------------------------------ helper db
+const must = (r, what) => { if (r.error) throw new Error(`${what}: ${r.error.message}`); return r.data; };
+const M = () => sb.schema('master');
+const B = () => sb.schema('b8');
+
+async function ensureAuthUser(email) {
+  const { data, error } = await sb.auth.admin.createUser({ email, password: PASSWORD, email_confirm: true });
   if (!error) return data.user.id;
   for (let page = 1; ; page++) {
     const { data: list, error: e2 } = await sb.auth.admin.listUsers({ page, perPage: 200 });
     if (e2) throw e2;
-    const found = list.users.find((u) => u.email === addr);
+    const found = list.users.find((u) => u.email === email);
     if (found) {
-      await sb.auth.admin.updateUserById(found.id, { password: PASSWORD }); // samakan password
+      await sb.auth.admin.updateUserById(found.id, { password: PASSWORD, email_confirm: true });
       return found.id;
     }
     if (list.users.length < 200) break;
@@ -77,183 +73,225 @@ async function ensureAuthUser(addr) {
 async function findOrCreate(schema, table, match, row = {}) {
   let q = sb.schema(schema).from(table).select('id');
   for (const [k, v] of Object.entries(match)) q = q.eq(k, v);
-  const found = unwrap(await q.limit(1), `${schema}.${table} select`);
-  if (found.length) return found[0].id;
-  const created = unwrap(await sb.schema(schema).from(table).insert({ ...match, ...row }).select('id').single(), `${schema}.${table} insert`);
-  return created.id;
+  const found = must(await q.limit(1), `${schema}.${table} select`);
+  if (found.length) {
+    if (Object.keys(row).length) must(await sb.schema(schema).from(table).update(row).eq('id', found[0].id), `${schema}.${table} update`);
+    return found[0].id;
+  }
+  return must(await sb.schema(schema).from(table).insert({ ...match, ...row }).select('id').single(), `${schema}.${table} insert`).id;
 }
 
-async function makeUser(key, role, name) {
-  const addr = email(key);
-  const id = await ensureAuthUser(addr);
-  await findOrCreate('master', 'users', { id }, { name, email: addr, role });
+async function makeUser(email, role, name) {
+  const id = await ensureAuthUser(email);
+  await findOrCreate('master', 'users', { id }, { name, email, role });
   return id;
 }
 
-// Waktu sekarang di WIB (UTC+7), sama dengan yang dipakai backend.
-function wibNow() {
-  const w = new Date(Date.now() + 7 * 3600 * 1000);
-  const hh = (n) => String(n).padStart(2, '0');
-  return { weekday: w.getUTCDay(), minutes: w.getUTCHours() * 60 + w.getUTCMinutes(), hh };
-}
-const toHHMM = (min) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
+// ------------------------------------------------------------ waktu (WIB)
+const pad = (n) => String(n).padStart(2, '0');
+const wibNow = () => new Date(Date.now() + 7 * 3600e3);
+const ymd = (d) => `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
+const wibIso = (date, t) => `${date}T${t}:00+07:00`;
+const DAY_NAME = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+const hm = (t) => String(t).slice(0, 5);
+const addMin = (t, m) => { const [h, mi] = t.split(':').map(Number); const x = h * 60 + mi + m; return `${pad(Math.floor(x / 60))}:${pad(x % 60)}`; };
 
-// Satu jadwal "Bimbingan Wali Kelas" per kelas pada hari ini: mulai 15 menit lalu, selesai 3 jam lagi.
-// Guru wali kelas bisa langsung membuka sesi, dan siswa langsung melihatnya sebagai "Sedang Berlangsung".
-async function refreshLiveSlots(classIdByName, teacherIdByKey) {
-  const subjectId = await findOrCreate('master', 'subjects', { name: LIVE_SUBJECT });
-  const now = wibNow();
-  const day = DAY_NAMES[now.weekday];
-  const start = toHHMM(Math.max(0, now.minutes - 15));
-  const end = toHHMM(Math.min(23 * 60 + 59, now.minutes + 165));
-  for (const c of CLASSES) {
-    const classId = classIdByName[c.name];
-    const teacherId = teacherIdByKey[c.homeroom];
-    const rows = unwrap(
-      await sb.schema('master').from('schedules').select('id').eq('class_id', classId).eq('subject_id', subjectId).eq('day', day).limit(1),
-      'live select'
-    );
-    if (rows.length) {
-      unwrap(await sb.schema('master').from('schedules').update({ start_time: start, end_time: end, teacher_id: teacherId }).eq('id', rows[0].id).select('id'), 'live update');
-    } else {
-      unwrap(await sb.schema('master').from('schedules').insert({ class_id: classId, subject_id: subjectId, teacher_id: teacherId, day, start_time: start, end_time: end }).select('id'), 'live insert');
-    }
+function pastSchoolDays(n) {
+  const out = [];
+  const d = wibNow();
+  d.setUTCHours(0, 0, 0, 0);
+  while (out.length < n) {
+    d.setUTCDate(d.getUTCDate() - 1);
+    const dow = d.getUTCDay();
+    if (dow >= 1 && dow <= 5) out.push({ date: ymd(d), day: DAY_NAME[dow] }); // index 0 = kemarin
   }
-  console.log(`Jadwal live: ${day} ${start}-${end} untuk ${CLASSES.length} kelas (mapel "${LIVE_SUBJECT}", oleh wali kelas).`);
+  return out;
 }
 
-async function loadRefs() {
-  const classes = unwrap(await sb.schema('master').from('classes').select('id, name').in('name', CLASSES.map((c) => c.name)), 'classes');
-  const classIdByName = Object.fromEntries(classes.map((c) => [c.name, c.id]));
-  const users = unwrap(await sb.schema('master').from('users').select('id, email').in('email', TEACHERS.map((t) => email(t.key))), 'users');
-  const uid = Object.fromEntries(users.map((u) => [u.email, u.id]));
-  const teachers = unwrap(await sb.schema('master').from('teachers').select('id, user_id').in('user_id', Object.values(uid)), 'teachers');
-  const tByUser = Object.fromEntries(teachers.map((t) => [t.user_id, t.id]));
-  const teacherIdByKey = Object.fromEntries(TEACHERS.map((t) => [t.key, tByUser[uid[email(t.key)]]]));
-  return { classIdByName, teacherIdByKey };
+// ------------------------------------------------------------ clean
+async function clean() {
+  const users = must(await M().from('users').select('id').in('email', ALL_EMAILS), 'users');
+  const uids = users.map((u) => u.id);
+  const pick = async (t, col, vals, cols = 'id') => (vals.length ? must(await M().from(t).select(cols).in(col, vals), t) : []);
+  const teachers = await pick('teachers', 'user_id', uids); // hanya guru demo lama; guru asli tidak ada di ALL_EMAILS
+  const parents = await pick('parents', 'user_id', uids);
+  const students = await pick('students', 'user_id', uids, 'id, class_id');
+  const tIds = teachers.map((x) => x.id), pIds = parents.map((x) => x.id), sIds = students.map((x) => x.id);
+
+  const del = async (schema, table, col, vals) => { if (vals.length) must(await sb.schema(schema).from(table).delete().in(col, vals), `${table} delete`); };
+
+  // jadwal yang boleh dihapus: milik guru demo lama, di kelas demo lama, atau slot "Bimbingan Wali Kelas"
+  const oldClasses = must(await M().from('classes').select('id').in('name', OLD_DEMO_CLASS_NAMES), 'classes');
+  const oldClassIds = oldClasses.map((c) => c.id);
+  const live = must(await M().from('subjects').select('id').eq('name', LIVE_SUBJECT), 'subjects');
+  const q = async (col, vals) => (vals.length ? must(await M().from('schedules').select('id').in(col, vals), 'schedules') : []);
+  const doomed = [...new Set([...(await q('teacher_id', tIds)), ...(await q('class_id', oldClassIds)), ...(await q('subject_id', live.map((x) => x.id)))].map((x) => x.id))];
+
+  // sesi presensi: milik jadwal yang dihapus + sesi di XI IPS 1 yang tidak punya presensi siswa lain
+  const demoClass = must(await M().from('classes').select('id').eq('name', CLASS_NAME), 'classes').map((c) => c.id);
+  const classScheds = demoClass.length ? must(await M().from('schedules').select('id').in('class_id', demoClass), 'schedules').map((x) => x.id) : [];
+  await del('b8', 'attendances', 'student_id', sIds);
+  const sessOfClass = classScheds.length ? must(await B().from('attendance_sessions').select('id').in('schedule_id', classScheds), 'sessions').map((x) => x.id) : [];
+  const stillUsed = sessOfClass.length ? new Set(must(await B().from('attendances').select('session_id').in('session_id', sessOfClass), 'attendances').map((x) => x.session_id)) : new Set();
+  const sessDoomed = doomed.length ? must(await B().from('attendance_sessions').select('id').in('schedule_id', doomed), 'sessions').map((x) => x.id) : [];
+  const sessIds = [...new Set([...sessDoomed, ...sessOfClass.filter((id) => !stillUsed.has(id))])];
+
+  await del('b8', 'attendances', 'session_id', sessIds);
+  await del('b8', 'attendance_sessions', 'id', sessIds);
+  await del('b8', 'general_grades', 'student_id', sIds);
+  await del('b8', 'parent_teacher_chats', 'parent_id', pIds);
+  await del('b8', 'parent_teacher_chats', 'teacher_id', tIds);
+  await del('b8', 'notifications', 'user_id', uids);
+  await del('b8', 'push_subscriptions', 'user_id', uids);
+  await del('b8', 'reports', 'user_id', uids);
+  await del('master', 'schedules', 'id', doomed);
+  await del('master', 'students', 'id', sIds);
+  await del('master', 'parents', 'id', pIds);
+  if (oldClassIds.length) must(await M().from('classes').update({ homeroom_teacher_id: null }).in('id', oldClassIds), 'classes unlink');
+  await del('master', 'teachers', 'id', tIds);
+  if (oldClassIds.length) {
+    const r = await M().from('classes').delete().in('id', oldClassIds); // dilewati kalau masih dipakai data lain
+    if (r.error) console.warn(`Kelas demo lama tidak dihapus: ${r.error.message}`);
+  }
+  await del('master', 'users', 'id', uids);
+  for (const id of uids) await sb.auth.admin.deleteUser(id);
+  console.log(`Bersih: ${uids.length} akun demo, ${sIds.length} siswa, ${sessIds.length} sesi presensi.`);
 }
 
-// ---------------------------------------------------------------- seed
+// ------------------------------------------------------------ seed
 async function seed() {
-  console.log('Membuat akun guru...');
-  const teacherIdByKey = {};
-  const subjectIdByName = {};
-  for (const name of SUBJECTS) subjectIdByName[name] = await findOrCreate('master', 'subjects', { name });
-
-  for (const t of TEACHERS) {
-    const userId = await makeUser(t.key, 'teacher', t.name);
-    teacherIdByKey[t.key] = await findOrCreate('master', 'teachers', { user_id: userId }, { nip: t.nip, name: t.name, phone: t.phone });
+  // guru dan kelas yang sudah ada
+  const teacher = {};
+  for (const [k, pat] of Object.entries(TEACHER_LOOKUP)) {
+    const r = must(await M().from('teachers').select('id, user_id, name').ilike('name', pat).limit(1), 'teachers');
+    if (!r.length) throw new Error(`Guru "${pat.replace('%', '')}" tidak ditemukan di master.teachers`);
+    teacher[k] = r[0];
   }
+  const cls = must(await M().from('classes').select('id, name').eq('name', CLASS_NAME).limit(1), 'classes')[0];
+  if (!cls) throw new Error(`Kelas "${CLASS_NAME}" tidak ditemukan di master.classes`);
 
-  console.log('Membuat kelas...');
-  const classIdByName = {};
-  for (const c of CLASSES) {
-    classIdByName[c.name] = await findOrCreate('master', 'classes', { name: c.name }, { level: c.level, major: c.major, homeroom_teacher_id: teacherIdByKey[c.homeroom] });
-  }
-
-  console.log('Membuat orang tua dan siswa...');
-  const parentIdByKey = {};
-  for (const [key, name, nis, className, parentKey, parentName] of STUDENTS) {
-    if (!parentIdByKey[parentKey]) {
-      const pUser = await makeUser(parentKey, 'parent', parentName);
-      parentIdByKey[parentKey] = await findOrCreate('master', 'parents', { user_id: pUser }, { name: parentName, phone: '08123456' + String(Math.floor(1000 + Math.random() * 8999)) });
-    }
-    const sUser = await makeUser(key, 'student', name);
-    await findOrCreate('master', 'students', { user_id: sUser }, { nis, name, class_id: classIdByName[className], parent_id: parentIdByKey[parentKey] });
-  }
-
-  console.log('Membuat jadwal...');
-  const classNames = CLASSES.map((c) => c.name);
-  const wanted = [];
-  classNames.forEach((cn, c) => {
-    DAYS.forEach((day, d) => {
-      const slots = day === 'Jumat' ? SLOTS_JUMAT : SLOTS;
-      slots.forEach(([start, end], k) => {
-        // Rotasi mapel: pada satu jam, tiap kelas mendapat mapel berbeda, jadi tidak ada guru yang bentrok.
-        const teacher = TEACHERS[(k + c + d) % TEACHERS.length];
-        wanted.push({
-          class_id: classIdByName[cn],
-          subject_id: subjectIdByName[teacher.subject],
-          teacher_id: teacherIdByKey[teacher.key],
-          day,
-          start_time: start,
-          end_time: end,
-        });
-      });
-    });
-  });
-  const existing = unwrap(
-    await sb.schema('master').from('schedules').select('class_id, subject_id, teacher_id, day, start_time').in('class_id', Object.values(classIdByName)),
+  const teacherKeyById = Object.fromEntries(Object.entries(teacher).map(([k, t]) => [t.id, k]));
+  const scheds = must(
+    await M().from('schedules').select('id, subject_id, teacher_id, day, start_time, end_time')
+      .eq('class_id', cls.id).in('teacher_id', Object.values(teacher).map((t) => t.id)),
     'schedules'
   );
-  const keyOf = (s) => [s.class_id, s.subject_id, s.teacher_id, s.day, String(s.start_time).slice(0, 5)].join('|');
-  const have = new Set(existing.map(keyOf));
-  const missing = wanted.filter((s) => !have.has(keyOf(s)));
-  if (missing.length) unwrap(await sb.schema('master').from('schedules').insert(missing).select('id'), 'schedules insert');
-  console.log(`Jadwal: ${missing.length} baru, ${wanted.length - missing.length} sudah ada.`);
+  if (!scheds.length) throw new Error(`Hendra/Siti belum punya jadwal di ${CLASS_NAME}`);
+  const subjRows = must(await M().from('subjects').select('id, name').in('id', [...new Set(scheds.map((s) => s.subject_id))]), 'subjects');
+  const subjectName = Object.fromEntries(subjRows.map((s) => [s.id, s.name]));
+  const mine = scheds.filter((s) => subjectName[s.subject_id] !== LIVE_SUBJECT);
 
-  await refreshLiveSlots(classIdByName, teacherIdByKey);
-
-  console.log(`\n=== SEED DEMO SELESAI ===\nPassword semua akun: ${PASSWORD}`);
-  console.table([
-    ...TEACHERS.map((t) => ({ peran: 'guru', nama: t.name, email: email(t.key), mapel: t.subject })),
-    ...STUDENTS.map((s) => ({ peran: 'siswa', nama: s[1], email: email(s[0]), mapel: s[3] })),
-  ]);
-  console.log('Akun orang tua: ' + [...new Set(STUDENTS.map((s) => email(s[4])))].join(', '));
-}
-
-// ---------------------------------------------------------------- clean
-async function del(schema, table, col, ids) {
-  if (!ids.length) return;
-  const { error } = await sb.schema(schema).from(table).delete().in(col, ids);
-  if (error) console.warn(`  ! ${schema}.${table}: ${error.message}`);
-}
-const ids = (rows) => (rows ?? []).map((r) => r.id);
-
-async function clean() {
-  const allEmails = [
-    ...TEACHERS.map((t) => email(t.key)),
-    ...STUDENTS.map((s) => email(s[0])),
-    ...new Set(STUDENTS.map((s) => email(s[4]))),
-  ];
-  const users = ids((await sb.schema('master').from('users').select('id').in('email', allEmails)).data);
-  const byUser = async (table) => (users.length ? ids((await sb.schema('master').from(table).select('id').in('user_id', users)).data) : []);
-  const students = await byUser('students');
-  const teachers = await byUser('teachers');
-  const parents = await byUser('parents');
-  const classes = ids((await sb.schema('master').from('classes').select('id').in('name', CLASSES.map((c) => c.name))).data);
-  const schedules = teachers.length ? ids((await sb.schema('master').from('schedules').select('id').in('teacher_id', teachers)).data) : [];
-
-  await del('b8', 'attendances', 'student_id', students);
-  await del('b8', 'attendance_sessions', 'schedule_id', schedules);
-  await del('b8', 'general_grades', 'student_id', students);
-  await del('b8', 'parent_teacher_chats', 'teacher_id', teachers);
-  await del('b8', 'notifications', 'user_id', users);
-  await del('b8', 'push_subscriptions', 'user_id', users);
-  await del('b8', 'reports', 'user_id', users);
-
-  await del('master', 'schedules', 'id', schedules);
-  await del('master', 'students', 'id', students);
-  await del('master', 'classes', 'id', classes); // gagal dengan peringatan kalau masih dipakai data lain
-  await del('master', 'parents', 'id', parents);
-  await del('master', 'teachers', 'id', teachers);
-  const live = ids((await sb.schema('master').from('subjects').select('id').eq('name', LIVE_SUBJECT)).data);
-  await del('master', 'subjects', 'id', live);
-  await del('master', 'users', 'id', users);
-  for (const id of users) await sb.auth.admin.deleteUser(id);
-  console.log(`Data demo dihapus (${users.length} akun). Mapel umum (Matematika dst.) sengaja dibiarkan karena dipakai bersama.`);
-}
-
-async function live() {
-  const { classIdByName, teacherIdByKey } = await loadRefs();
-  if (!Object.keys(classIdByName).length || Object.values(teacherIdByKey).some((v) => !v)) {
-    throw new Error('Data demo belum ada. Jalankan dulu: npm run seed:b8:demo');
+  // akun siswa dan ortu
+  const uid = {};
+  for (const [k, p] of Object.entries(PARENTS)) uid[k] = await makeUser(p.email, 'parent', p.name);
+  for (const [k, s] of Object.entries(STUDENTS)) uid[k] = await makeUser(s.email, 'student', s.name);
+  const parentId = {};
+  for (const [k, p] of Object.entries(PARENTS)) parentId[k] = await findOrCreate('master', 'parents', { user_id: uid[k] }, { name: p.name });
+  const studentId = {};
+  for (const [k, s] of Object.entries(STUDENTS)) {
+    studentId[k] = await findOrCreate('master', 'students', { nis: s.nis }, { user_id: uid[k], name: s.name, class_id: cls.id, parent_id: parentId[s.parent] });
   }
-  await refreshLiveSlots(classIdByName, teacherIdByKey);
+
+  // riwayat presensi dari jadwal asli
+  const history = pastSchoolDays(HISTORY_DAYS);
+  let nSess = 0, nAtt = 0;
+  for (const [i, h] of history.entries()) {
+    const ago = i + 1;
+    const day = mine.filter((x) => x.day === h.day).sort((a, b) => hm(a.start_time).localeCompare(hm(b.start_time)));
+    for (const [idx, sc] of day.entries()) {
+      const session = must(await B().from('attendance_sessions').upsert({
+        schedule_id: sc.id, date: h.date, opened_by: sc.teacher_id, status: 'closed',
+        opened_at: wibIso(h.date, hm(sc.start_time)), closed_at: wibIso(h.date, hm(sc.end_time)),
+      }, { onConflict: 'schedule_id,date' }).select('id').single(), 'session');
+      nSess++;
+      const rows = Object.entries(STUDENTS).map(([k, s]) => {
+        let status = 'hadir';
+        const o = s.off[ago];
+        if (o) { if (Array.isArray(o)) { if (idx === 0) status = o[0]; } else status = o; }
+        return {
+          session_id: session.id, schedule_id: sc.id, student_id: studentId[k], status, date: h.date,
+          recorded_at: status === 'alpha' ? null : wibIso(h.date, addMin(hm(sc.start_time), status === 'hadir' ? 3 : 0)),
+          source: status === 'alpha' ? 'guru' : 'siswa',
+        };
+      });
+      must(await B().from('attendances').upsert(rows, { onConflict: 'session_id,student_id' }), 'attendances');
+      nAtt += rows.length;
+    }
+  }
+
+  // nilai: guru = pengajar mapel itu di XI IPS 1
+  const pairs = [...new Map(mine.map((x) => [`${x.subject_id}|${x.teacher_id}`, x])).values()];
+  const TYPES = ['tugas', 'tugas', 'ulangan', 'uts'];
+  const gradeRows = [];
+  for (const [k, s] of Object.entries(STUDENTS)) {
+    pairs.forEach((p, pi) => {
+      TYPES.forEach((type, ti) => {
+        const wave = ((pi * 5 + ti * 3 + Number(s.nis.slice(-1)) * 2) % 9) - 4;
+        const score = Math.max(40, Math.min(100, s.base + wave * 2 + (pi % 2 ? 3 : -2)));
+        gradeRows.push({ student_id: studentId[k], subject_id: p.subject_id, teacher_id: p.teacher_id, type, score, date: history[Math.min(history.length - 1, 2 + ti * 2 + (pi % 2))].date });
+      });
+    });
+  }
+  must(await B().from('general_grades').insert(gradeRows), 'grades');
+
+  // chat orang tua <-> guru asli
+  const chats = [];
+  const say = (pk, tk, sender, ago, t, message, is_read = true) =>
+    chats.push({ parent_id: parentId[pk], teacher_id: teacher[tk].id, sender, message, is_read, created_at: wibIso(history[ago - 1].date, t) });
+  say('yusuf', 'siti', 'parent', 3, '08:10', 'Selamat pagi Bu Siti, Farhan hari ini sakit demam dan belum bisa masuk. Mohon izin ya Bu.');
+  say('yusuf', 'siti', 'teacher', 3, '08:40', 'Pagi Pak Yusuf, baik, semoga Farhan lekas sembuh. Surat dokter bisa menyusul bila ada.');
+  say('yusuf', 'siti', 'parent', 2, '16:20', 'Terima kasih Bu. Bagaimana perkembangan nilai Farhan di Bahasa Indonesia?');
+  say('yusuf', 'siti', 'teacher', 1, '10:05', 'Nilai Farhan di Bahasa Indonesia sudah baik Pak, tinggal rutin mengumpulkan tugas.', false);
+  say('yusuf', 'hendra', 'teacher', 6, '14:30', 'Pak Yusuf, Farhan izin saat pelajaran Informatika kemarin. Materinya bisa dipelajari lewat catatan teman.');
+  say('yusuf', 'hendra', 'parent', 6, '19:15', 'Baik Pak Hendra, terima kasih informasinya.');
+  say('dewi', 'siti', 'teacher', 4, '11:00', 'Bu Dewi, Salsabila aktif sekali di kelas, nilai tugasnya konsisten bagus.');
+  say('dewi', 'siti', 'parent', 4, '18:45', 'Alhamdulillah, terima kasih Bu Siti atas kabarnya.', false);
+  say('rina', 'hendra', 'teacher', 5, '09:00', 'Bu Rina, Nadia sakit hari ini menurut keterangan yang masuk. Mohon kabari bila perlu tugas susulan.');
+  say('rina', 'hendra', 'parent', 5, '09:30', 'Iya Pak, Nadia demam. Besok insyaAllah masuk lagi.');
+  say('heru', 'hendra', 'teacher', 2, '13:00', 'Pak Heru, kehadiran Rafi bulan ini di bawah 80%. Bisa kita diskusikan penyebabnya?');
+  say('heru', 'hendra', 'parent', 2, '20:10', 'Baik Pak, Rafi kemarin ada urusan keluarga. Akan saya ingatkan agar tidak bolos lagi.');
+  say('heru', 'hendra', 'teacher', 1, '07:30', 'Terima kasih Pak. Mohon dipantau juga tugas Informatikanya ya.', false);
+  must(await B().from('parent_teacher_chats').insert(chats), 'chats');
+
+  // notifikasi
+  const notifs = [];
+  for (const [k, s] of Object.entries(STUDENTS)) {
+    for (const [ago, v] of Object.entries(s.off)) {
+      const st = Array.isArray(v) ? v[0] : v;
+      const date = history[Number(ago) - 1].date;
+      notifs.push({ user_id: uid[s.parent], type: 'presensi', title: `Presensi ${s.name.split(' ')[0]}: ${st[0].toUpperCase() + st.slice(1)}`,
+        message: `${s.name} tercatat ${st} pada ${date}.`, data: { student_id: studentId[k], date, status: st }, is_read: Number(ago) > 3 });
+    }
+    notifs.push({ user_id: uid[k], type: 'nilai', title: 'Nilai baru', message: 'Nilai UTS sudah diinput oleh guru.', data: { student_id: studentId[k] }, is_read: false });
+  }
+  notifs.push({ user_id: uid.yusuf, type: 'chat', title: `Pesan baru dari ${teacher.siti.name}`, message: 'Nilai Farhan di Bahasa Indonesia sudah baik Pak…', data: { teacher_id: teacher.siti.id }, is_read: false });
+  notifs.push({ user_id: uid.heru, type: 'chat', title: `Pesan baru dari ${teacher.hendra.name}`, message: 'Terima kasih Pak. Mohon dipantau juga tugas Informatikanya ya.', data: { teacher_id: teacher.hendra.id }, is_read: false });
+  must(await B().from('notifications').insert(notifs), 'notifications');
+
+  if (LIVE) await liveSlot(cls.id, teacher.hendra.id);
+
+  console.log(`Seed selesai di ${CLASS_NAME}: ${Object.keys(STUDENTS).length} siswa, ${Object.keys(PARENTS).length} ortu, guru ${teacher.hendra.name} & ${teacher.siti.name}.`);
+  console.log(`${mine.length} jadwal dipakai, ${nSess} sesi, ${nAtt} presensi, ${gradeRows.length} nilai, ${chats.length} chat, ${notifs.length} notifikasi.`);
+  console.log(`Password akun demo: ${PASSWORD}`);
+  console.log('Siswa: siswa.farhan | Ortu: ortu.farhan (@example.com). Guru: akun asli Hendra / Siti.');
 }
 
-const mode = process.argv.includes('--clean') ? clean : process.argv.includes('--live') ? live : seed;
-mode().catch((e) => {
-  console.error('GAGAL:', e.message ?? e);
+// slot "Bimbingan Wali Kelas" yang mulai ~2 menit lagi (WIB), hari ini
+async function liveSlot(classId, teacherId) {
+  const now = wibNow();
+  const dow = now.getUTCDay();
+  if (dow < 1 || dow > 5) { console.log('--live dilewati: hari ini bukan Senin-Jumat.'); return; }
+  const start = addMin(`${pad(now.getUTCHours())}:${pad(now.getUTCMinutes())}`, 2);
+  const end = addMin(start, 30);
+  const subj = await findOrCreate('master', 'subjects', { name: LIVE_SUBJECT });
+  await findOrCreate('master', 'schedules', { class_id: classId, subject_id: subj, teacher_id: teacherId, day: DAY_NAME[dow] }, { start_time: start, end_time: end });
+  console.log(`Slot live: ${start}-${end} WIB (${DAY_NAME[dow]}) untuk guru Hendra.`);
+}
+
+try {
+  await clean(); // selalu bersihkan dulu supaya hasil sama setiap kali dijalankan
+  if (!CLEAN) await seed();
+} catch (e) {
+  console.error('Seed gagal:', e.message);
   process.exit(1);
-});
+}

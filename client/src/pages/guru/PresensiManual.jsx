@@ -29,6 +29,8 @@ const statusOptions = [
   { value: "izin", label: "Izin", color: "#dc6a1c", bg: "#fff1e5" },
   { value: "sakit", label: "Sakit", color: "#dc2640", bg: "#ffedf0" },
   { value: "alpha", label: "Alfa", color: "#536176", bg: "#edf0f4" },
+  { value: "bolos", label: "Bolos", color: "#991b1b", bg: "#fee2e2" },
+  { value: "dispensasi", label: "Dispensasi", color: "#6d28d9", bg: "#f3e8ff" },
 ];
 
 const primaryButton = {
@@ -165,6 +167,8 @@ export default function PresensiManual() {
     izin: students.filter((s) => s.status === "izin").length,
     sakit: students.filter((s) => s.status === "sakit").length,
     alpha: students.filter((s) => s.status === "alpha").length,
+    bolos: students.filter((s) => s.status === "bolos").length,
+    dispensasi: students.filter((s) => s.status === "dispensasi").length,
   };
 
   const isClosed = session?.state !== "open";
@@ -312,7 +316,7 @@ export default function PresensiManual() {
         }
         .pm-summary {
           display: grid;
-          grid-template-columns: repeat(5, minmax(0, 1fr));
+          grid-template-columns: repeat(6, minmax(0, 1fr));
           gap: 12px;
           margin: 20px 0;
         }
@@ -545,6 +549,16 @@ export default function PresensiManual() {
         <SummaryCard
           title="Alfa"
           value={summary.alpha}
+        />
+        <SummaryCard
+          title="Bolos"
+          value={summary.bolos}
+          color="#991b1b"
+        />
+        <SummaryCard
+          title="Dispensasi"
+          value={summary.dispensasi}
+          color="#6d28d9"
         />
       </div>
 

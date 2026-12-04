@@ -29,11 +29,12 @@ export const nilaiCss = `
 .nl-chart-wrap { overflow-x: auto; }
 .nl-chart { width: 100%; height: auto; display: block; }
 .nl-chart text { font-family: inherit; }
+.nl-chart-note { margin: 10px 4px 0; color: #738493; font-size: 12px; text-align: right; }
 
 .nl-tbl-wrap { overflow-x: auto; border: 2px solid #cfe7ee; border-radius: 18px; margin-top: 8px; }
 .nl-tbl { min-width: 720px; }
 .nl-tr { display: grid; align-items: center; column-gap: 12px; padding: 0 22px; }
-.nl-tr.detail { grid-template-columns: 120px 110px minmax(160px, 1fr) 90px 140px 130px; }
+.nl-tr.detail { grid-template-columns: 120px 110px minmax(150px, 1fr) 80px 60px 130px 120px; }
 .nl-tr.list { grid-template-columns: minmax(220px, 1.6fr) 110px 110px 110px 120px 150px; }
 .nl-th { background: #f1f7f9; height: 48px; font-size: 11px; font-weight: 700; letter-spacing: .04em; color: #5a6b77; border-bottom: 1px solid #d6e8ee; }
 .nl-tb { min-height: 62px; font-size: 14px; border-bottom: 1px solid #d6e8ee; }
@@ -52,6 +53,7 @@ export const nilaiCss = `
 .nl-status::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 .nl-status.tuntas { background: #e3f5ee; color: #0b7a55; }
 .nl-status.remedial { background: #fdecd9; color: #c2410c; }
+.nl-kkm { display: block; margin-top: 4px; color: #738493; font-size: 11px; }
 
 .nl-subj { display: flex; align-items: center; gap: 14px; padding: 12px 0; }
 .nl-subj-ico { width: 42px; height: 42px; border-radius: 12px; background: #e6f5f9; color: #0b7c93; display: grid; place-items: center; flex-shrink: 0; }

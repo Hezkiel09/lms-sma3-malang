@@ -15,9 +15,19 @@ import {
 } from './b8.time.js';
 
 const THRESHOLD = 80; // batas minimum kehadiran sekolah (%)
-const LABEL = { hadir: 'Hadir', izin: 'Izin', sakit: 'Sakit', alpha: 'Alfa' };
+const LABEL = {
+  hadir: 'Hadir',
+  izin: 'Izin',
+  sakit: 'Sakit',
+  alpha: 'Alfa',
+  bolos: 'Bolos',
+  dispensasi: 'Dispensasi',
+};
 // Urutan keparahan untuk status harian: yang terburuk menang.
-const SEVERITY = { hadir: 0, izin: 1, sakit: 2, alpha: 3 };
+const SEVERITY = { hadir: 0, izin: 1, dispensasi: 2, sakit: 3, alpha: 4, bolos: 5 };
+
+// "Bolos" adalah catatan internal guru; siswa tidak boleh melihatnya.
+const visibleStatus = (status, role) => (role === 'student' && status === 'bolos' ? 'alpha' : status);
 
 const isValidDate = (s) =>
   typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(new Date(s).getTime());
@@ -139,10 +149,11 @@ export async function getTodayForMe(userId) {
     const rows = rowsBySession[session.id] ?? [];
     const mineRow = rows.find((r) => r.student_id === student.id);
     const recorded = Boolean(mineRow?.recorded_at);
+    const mineStatus = recorded ? visibleStatus(mineRow.status, 'student') : null;
     const mine = recorded
       ? {
-          status: mineRow.status,
-          label: LABEL[mineRow.status],
+          status: mineStatus,
+          label: LABEL[mineStatus],
           time: wib(new Date(mineRow.recorded_at)).time,
           source: mineRow.source,
         }
@@ -177,6 +188,7 @@ export async function getTodayForMe(userId) {
         hadir: rows.filter((r) => r.recorded_at && r.status === 'hadir').length,
         izin: rows.filter((r) => r.recorded_at && r.status === 'izin').length,
         sakit: rows.filter((r) => r.recorded_at && r.status === 'sakit').length,
+        dispensasi: rows.filter((r) => r.recorded_at && r.status === 'dispensasi').length,
       },
     };
 
@@ -287,7 +299,7 @@ export async function checkin(userId, sessionId, { status, notes } = {}) {
 // Muat baris presensi siswa pada rentang tanggal + konteks sesi/jadwal/mapel/guru.
 // Baris yang belum diisi pada sesi yang masih berjalan dibuang; pada sesi yang sudah berakhir/ditutup
 // dihitung Alfa.
-async function loadEffectiveRows(studentId, from, to) {
+async function loadEffectiveRows(studentId, from, to, role) {
   const rows = await fetchAll(() => {
     let q = b8().from('attendances').select('*').eq('student_id', studentId).order('id');
     if (from) q = q.gte('date', from);
@@ -319,7 +331,7 @@ async function loadEffectiveRows(studentId, from, to) {
     }
     out.push({
       ...r,
-      effective_status: status,
+      effective_status: visibleStatus(status, role),
       session,
       schedule,
       subject: schedule ? subjectById[schedule.subject_id] ?? null : null,
@@ -343,13 +355,13 @@ export async function getOverview(userId, role, studentId, { month, from, to } =
   if (from && to && from > to) throw httpError(422, 'Rentang tanggal tidak valid (from lebih besar dari to)');
 
   const m = rangeOfMonth(ym);
-  const monthRows = await loadEffectiveRows(student.id, m.from, m.to);
+  const monthRows = await loadEffectiveRows(student.id, m.from, m.to, role);
 
   // Status harian: yang terburuk menang; partial = ada status lain pada hari itu.
   const byDate = {};
   for (const r of monthRows) (byDate[r.date] ??= []).push(r);
   const days = [];
-  const dayCount = { hadir: 0, izin: 0, sakit: 0, alpha: 0 };
+  const dayCount = { hadir: 0, izin: 0, sakit: 0, alpha: 0, bolos: 0, dispensasi: 0 };
   const today = wib().date;
   for (let d = 1; d <= m.last; d++) {
     const date = `${ym}-${String(d).padStart(2, '0')}`;
@@ -372,11 +384,12 @@ export async function getOverview(userId, role, studentId, { month, from, to } =
       items: items.map((i) => ({ subject: i.subject?.name ?? null, status: i.effective_status })),
     });
   }
-  const recordedDays = dayCount.hadir + dayCount.izin + dayCount.sakit + dayCount.alpha;
+  const recordedDays =
+    dayCount.hadir + dayCount.izin + dayCount.sakit + dayCount.alpha + dayCount.bolos + dayCount.dispensasi;
   const percent = pctOf(dayCount.hadir, recordedDays);
 
   // Rekap per mapel (bulan ini, atau rentang from/to bila diberikan).
-  const subjectRows = from || to ? await loadEffectiveRows(student.id, from, to) : monthRows;
+  const subjectRows = from || to ? await loadEffectiveRows(student.id, from, to, role) : monthRows;
   const bySubject = {};
   for (const r of subjectRows) {
     const key = r.subject?.id ?? 'unknown';
@@ -387,12 +400,14 @@ export async function getOverview(userId, role, studentId, { month, from, to } =
       izin: 0,
       sakit: 0,
       alpha: 0,
+      bolos: 0,
+      dispensasi: 0,
     });
     g[r.effective_status] += 1;
   }
   const subjects = Object.values(bySubject)
     .map((g) => {
-      const total = g.hadir + g.izin + g.sakit + g.alpha;
+      const total = g.hadir + g.izin + g.sakit + g.alpha + g.bolos + g.dispensasi;
       const p = pctOf(g.hadir, total);
       return { ...g, total, percent: p, level: levelLabel(p), below_threshold: p !== null && p < THRESHOLD };
     })
@@ -416,6 +431,8 @@ export async function getOverview(userId, role, studentId, { month, from, to } =
       sakit_days: dayCount.sakit,
       izin_sakit_days: dayCount.izin + dayCount.sakit,
       alpha_days: dayCount.alpha,
+      bolos_days: dayCount.bolos,
+      dispensasi_days: dayCount.dispensasi,
       recorded_days: recordedDays,
     },
     days,
@@ -434,7 +451,7 @@ export async function getWeek(userId, role, studentId, { date } = {}) {
   const wd = weekdayOfDate(base);
   const monday = addDays(base, wd === 0 ? -6 : 1 - wd);
   const friday = addDays(monday, 4);
-  const rows = await loadEffectiveRows(student.id, monday, friday);
+  const rows = await loadEffectiveRows(student.id, monday, friday, role);
 
   const days = [];
   for (let i = 0; i < 5; i++) {
@@ -467,7 +484,7 @@ export async function getSubjectDetail(userId, role, studentId, subjectId, { fro
   if ((from && !isValidDate(from)) || (to && !isValidDate(to))) throw httpError(422, 'Format from/to tidak valid (pakai YYYY-MM-DD)');
   const max = Math.min(Math.max(Number(limit) || 50, 1), 200);
 
-  const all = (await loadEffectiveRows(student.id, from, to)).filter((r) => r.subject?.id === subjectId);
+  const all = (await loadEffectiveRows(student.id, from, to, role)).filter((r) => r.subject?.id === subjectId);
   const subject = unwrap(await master().from('subjects').select('id, name').eq('id', subjectId).maybeSingle());
   if (!subject) throw httpError(404, 'Mata pelajaran tidak ditemukan');
   const teacher = all[0]?.teacher ?? null;
@@ -485,7 +502,7 @@ export async function getSubjectDetail(userId, role, studentId, subjectId, { fro
     series.forEach((s, i) => (numberBySession[s.id] = i + 1));
   }
 
-  const counts = { hadir: 0, izin: 0, sakit: 0, alpha: 0 };
+  const counts = { hadir: 0, izin: 0, sakit: 0, alpha: 0, bolos: 0, dispensasi: 0 };
   all.forEach((r) => (counts[r.effective_status] += 1));
   const total = all.length;
   const percent = pctOf(counts.hadir, total);

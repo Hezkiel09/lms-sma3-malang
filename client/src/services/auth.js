@@ -1,7 +1,8 @@
 // Login sederhana lewat Supabase Auth (REST), tanpa library tambahan.
 // Token disimpan di sessionStorage. Key "b8-teacher-token" tetap diisi
 // supaya halaman guru yang sudah ada langsung bisa memakainya.
-export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api/v1/b8').replace(/\/$/, '');
+const API_ROOT = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api/v1').replace(/\/$/, '').replace(/\/b8$/, '');
+export const API_BASE_URL = `${API_ROOT}/b8`;
 const SUPABASE_URL = (import.meta.env.VITE_SUPABASE_URL || '').replace(/\/$/, '');
 const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
 
@@ -92,6 +93,7 @@ export async function logout() {
   if (token && SUPABASE_URL && SUPABASE_ANON_KEY) {
     fetch(`${SUPABASE_URL}/auth/v1/logout`, { method: 'POST', headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${token}` } }).catch(() => {});
   }
+  window.dispatchEvent(new Event('b8-logout'));
 }
 
 export const homeFor = (role) => (role === 'teacher' ? '/guru/presensi' : role === 'student' ? '/siswa/presensi' : role === 'parent' ? '/ortu' : null);
@@ -101,3 +103,4 @@ export function handleUnauthorized() {
   clearSession();
   window.location.assign('/login');
 }
+
