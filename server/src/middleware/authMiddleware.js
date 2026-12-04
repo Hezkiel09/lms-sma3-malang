@@ -6,8 +6,10 @@ import { supabase } from '../config/supabase.js';
 export const authenticateUser = async (req, res, next) => {
   try {
     const authHeader = req.headers.authorization;
+    const isActivityLogRequest = req.originalUrl?.split('?')[0] === '/api/v1/master/monitoring/activities';
 
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      if (isActivityLogRequest) console.warn('[activity-log] Authorization header tidak ada.');
       return res.status(401).json({
         success: false,
         message: 'Akses ditolak. Token autentikasi tidak ditemukan.',
@@ -20,9 +22,20 @@ export const authenticateUser = async (req, res, next) => {
     const { data: { user }, error } = await supabase.auth.getUser(token);
 
     if (error || !user) {
-      return res.status(401).json({
+      const authErrorText = `${error?.message || ''} ${error?.cause?.message || ''}`.toLowerCase();
+      const authServiceUnavailable = authErrorText.includes('fetch failed') || authErrorText.includes('enotfound')
+        || authErrorText.includes('econnrefused') || authErrorText.includes('etimedout');
+      if (isActivityLogRequest) {
+        console.warn('[activity-log] Autentikasi Supabase gagal:', {
+          category: authServiceUnavailable ? 'AUTH_SERVICE_CONNECTION_ERROR' : 'INVALID_JWT',
+          code: error?.code || null,
+          status: error?.status || (authServiceUnavailable ? 503 : 401),
+          message: error?.message || 'Supabase Auth tidak mengembalikan user.',
+        });
+      }
+      return res.status(authServiceUnavailable ? 503 : 401).json({
         success: false,
-        message: 'Token tidak valid atau sudah kadaluwarsa.',
+        message: authServiceUnavailable ? 'Layanan autentikasi belum dapat dijangkau.' : 'Token tidak valid atau sudah kadaluwarsa.',
       });
     }
 
@@ -35,9 +48,19 @@ export const authenticateUser = async (req, res, next) => {
       .maybeSingle();
 
     if (profileError || !profile) {
-      return res.status(401).json({
+      const profileErrorText = `${profileError?.message || ''} ${profileError?.details || ''}`.toLowerCase();
+      const profileServiceUnavailable = profileErrorText.includes('fetch failed') || profileErrorText.includes('enotfound')
+        || profileErrorText.includes('econnrefused') || profileErrorText.includes('etimedout');
+      if (isActivityLogRequest) {
+        console.warn('[activity-log] Lookup profil pengguna gagal:', {
+          category: profileServiceUnavailable ? 'DATABASE_CONNECTION_ERROR' : 'MASTER_USER_PROFILE_NOT_FOUND',
+          code: profileError?.code || null,
+          message: profileError?.message || null,
+        });
+      }
+      return res.status(profileServiceUnavailable ? 503 : 401).json({
         success: false,
-        message: 'Akun terautentikasi tetapi data profil di sistem tidak ditemukan.',
+        message: profileServiceUnavailable ? 'Layanan database belum dapat dijangkau.' : 'Akun terautentikasi tetapi data profil di sistem tidak ditemukan.',
       });
     }
 
@@ -51,6 +74,21 @@ export const authenticateUser = async (req, res, next) => {
 
     next();
   } catch (error) {
+    const isActivityLogRequest = req.originalUrl?.split('?')[0] === '/api/v1/master/monitoring/activities';
+    if (isActivityLogRequest) {
+      const message = `${error?.message || ''} ${error?.cause?.message || ''}`.toLowerCase();
+      const databaseUnavailable = message.includes('fetch failed') || message.includes('enotfound')
+        || message.includes('econnrefused') || message.includes('etimedout');
+      console.error('[activity-log] Autentikasi atau lookup profil gagal:', {
+        category: databaseUnavailable ? 'DATABASE_CONNECTION_ERROR' : 'AUTHENTICATION_CHECK_FAILED',
+        code: error?.code || null,
+        message: error?.message || 'No error message',
+      });
+      return res.status(databaseUnavailable ? 503 : 500).json({
+        success: false,
+        message: databaseUnavailable ? 'Layanan database belum dapat dijangkau.' : 'Sesi Admin tidak dapat diverifikasi.',
+      });
+    }
     return res.status(500).json({
       success: false,
       message: 'Terjadi kesalahan pada server saat verifikasi autentikasi.',

@@ -1,4 +1,5 @@
 import { supabase, supabaseAdmin, createAuthClient } from '../../config/supabase.js';
+import { recordActivityEvent } from '../master/activity-aggregator.service.js';
 
 /**
  * Resolve a non-email student identifier through the canonical student profile,
@@ -44,7 +45,7 @@ const resolveStudentLoginEmail = async (nis) => {
 /**
  * Mengambil detail profil spesifik berdasarkan role
  */
-export const getRoleProfile = async (role, userId) => {
+export const getRoleProfile = async (role, userId, userEmail = '') => {
   if (!userId) return null;
 
   try {
@@ -77,14 +78,16 @@ export const getRoleProfile = async (role, userId) => {
         .select(`
           id,
           name,
-          nis,
           phone,
           address,
           students:students!students_parent_id_fkey(id, name, nis)
         `)
         .eq('user_id', userId)
         .maybeSingle();
-      if (!error && data) return data;
+      if (!error && data) {
+        const emailNis = userEmail.match(/^ortu\.(\d{5,10})@sman3malang\.sch\.id$/i)?.[1] || null;
+        return { ...data, nis: data.students?.[0]?.nis || emailNis };
+      }
     }
   } catch (err) {
     console.warn(`[getRoleProfile] Gagal mengambil profil role ${role}:`, err.message);
@@ -148,7 +151,18 @@ export const loginService = async ({ identifier, email, password, expectedRole }
   }
 
   // 3. Ambil data profil spesifik sesuai role
-  const roleProfile = await getRoleProfile(userData.role, userId);
+  const roleProfile = await getRoleProfile(userData.role, userId, userData.email);
+
+  // Simpan satu event setelah login dan verifikasi role berhasil. Logger
+  // menangani kegagalan penyimpanan tanpa menggagalkan autentikasi.
+  await recordActivityEvent({
+    userId,
+    role: userData.role,
+    action: 'login',
+    module: 'authentication',
+    targetType: 'session',
+    description: 'Login berhasil',
+  });
 
   return {
     token: authData.session.access_token,
@@ -177,7 +191,7 @@ export const getMeService = async (userId) => {
     throw new Error('Profil pengguna tidak ditemukan');
   }
 
-  const roleProfile = await getRoleProfile(userData.role, userId);
+  const roleProfile = await getRoleProfile(userData.role, userId, userData.email);
 
   return {
     ...userData,
@@ -228,7 +242,7 @@ export const updateProfileService = async (userId, { name }) => {
     console.warn('Gagal sync user_metadata Supabase:', err.message);
   }
 
-  const roleProfile = await getRoleProfile(updatedUser.role, userId);
+  const roleProfile = await getRoleProfile(updatedUser.role, userId, updatedUser.email);
 
   return {
     ...updatedUser,

@@ -5,12 +5,10 @@ import {
   Users,
   GraduationCap,
   Activity,
-  Megaphone,
   FileText,
   User,
   LogOut,
   X,
-  BookOpen,
 } from 'lucide-react';
 import logosmanti from '../../assets/logo smanti.png';
 
@@ -19,7 +17,6 @@ const menuItems = [
   { name: 'Data Pengguna', path: '/admin/pengguna', icon: Users },
   { name: 'Akademik', path: '/admin/akademik', icon: GraduationCap },
   { name: 'Monitoring', path: '/admin/monitoring', icon: Activity },
-  { name: 'Pengumuman', path: '/admin/pengumuman', icon: Megaphone },
   { name: 'Laporan', path: '/admin/laporan', icon: FileText },
   { name: 'Profil', path: '/admin/profil', icon: User },
 ];
@@ -28,8 +25,8 @@ export default function AdminSidebar({ isOpen, onClose }) {
   const { logout } = useAuth();
   const navigate = useNavigate();
 
-  const handleLogout = () => {
-    logout();
+  const handleLogout = async () => {
+    await logout();
     navigate('/login');
   };
   return (
@@ -109,16 +106,8 @@ export default function AdminSidebar({ isOpen, onClose }) {
           </nav>
         </div>
 
-        {/* Bottom Switch to Guru & Keluar Button */}
+        {/* Logout */}
         <div className="p-4 border-t border-slate-100 space-y-2">
-          <NavLink
-            to="/guru/buat-kuis"
-            className="flex items-center justify-center gap-2 rounded-xl bg-cyan-50/80 px-4 py-2 text-xs font-semibold text-[#008994] hover:bg-cyan-100/80 transition-colors"
-          >
-            <BookOpen className="h-4 w-4" />
-            <span>Beralih ke Portal Guru</span>
-          </NavLink>
-
           <button
             type="button"
             onClick={handleLogout}

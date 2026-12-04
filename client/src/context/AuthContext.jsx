@@ -1,5 +1,5 @@
 /* eslint-disable react-refresh/only-export-components */
-import { createContext, useContext, useState, useEffect } from 'react';
+import { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { apiFetch } from '../lib/api';
 
 const AuthContext = createContext(null);
@@ -27,6 +27,7 @@ export function AuthProvider({ children }) {
   });
 
   const [loading, setLoading] = useState(true);
+  const logoutRequestRef = useRef(null);
 
   // Helper untuk sinkronisasi token dan user di berbagai storage (kompatibel lintas modul)
   const syncTokens = (newToken, newUser) => {
@@ -130,7 +131,34 @@ export function AuthProvider({ children }) {
   };
 
   const logout = () => {
-    clearTokens();
+    if (logoutRequestRef.current) return logoutRequestRef.current;
+    const activeToken = token || readSavedToken();
+    if (!activeToken) {
+      clearTokens();
+      return Promise.resolve();
+    }
+
+    const controller = new AbortController();
+    const requestTimeout = setTimeout(() => controller.abort(), 8000);
+    const request = apiFetch('/auth/logout', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${activeToken}` },
+      signal: controller.signal,
+    })
+      .catch((error) => {
+        console.warn('[auth] Audit logout gagal; sesi lokal tetap diakhiri.', {
+          status: error?.status || null,
+          code: error?.code || null,
+        });
+      })
+      .finally(() => {
+        clearTimeout(requestTimeout);
+        clearTokens();
+        logoutRequestRef.current = null;
+      });
+
+    logoutRequestRef.current = request;
+    return request;
   };
 
   const updateProfile = async (profileData) => {

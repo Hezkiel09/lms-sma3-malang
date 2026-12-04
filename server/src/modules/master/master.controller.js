@@ -1,5 +1,5 @@
 import * as masterService from './master.service.js';
-import { getActivityLogService } from './activity-aggregator.service.js';
+import { classifyActivityLogError, getActivityLogService } from './activity-aggregator.service.js';
 
 //dashboard
 export const getDashboardSummary = async (req, res) => {
@@ -11,11 +11,7 @@ export const getDashboardSummary = async (req, res) => {
       data,
     });
   } catch (error) {
-    return res.status(500).json({
-      success: false,
-      message: error.message || 'Terjadi kesalahan pada server',
-      data: null,
-    });
+    return handleControllerError(res, 'Gagal memuat ringkasan dashboard. Silakan coba lagi.', error);
   }
 };
 
@@ -25,11 +21,31 @@ export const getActivityLog = async (req, res) => {
       search: String(req.query.search || '').trim(),
       role: String(req.query.role || '').trim(),
       action: String(req.query.action || '').trim(),
-      date: String(req.query.date || '').trim(),
+      module: String(req.query.module || '').trim(),
+      dateFrom: String(req.query.dateFrom || '').trim(),
+      dateTo: String(req.query.dateTo || '').trim(),
+      sort: String(req.query.sort || 'desc').trim(),
+      page: req.query.page,
+      pageSize: req.query.pageSize,
     });
     return res.status(200).json({ success: true, message: 'Berhasil mengambil activity log', data });
   } catch (error) {
-    return handleControllerError(res, 'Gagal mengambil activity log', error);
+    const diagnosis = classifyActivityLogError(error);
+    console.error('[activity-log] GET gagal:', {
+      ...diagnosis,
+      endpoint: 'GET /api/v1/master/monitoring/activities',
+      operation: error?.operation || 'select Activity Log records',
+      code: error?.code || null,
+      message: error?.message || 'No database message',
+      details: error?.details || null,
+      hint: error?.hint || null,
+    });
+    return res.status(diagnosis.status).json({
+      success: false,
+      message: 'Gagal mendapatkan Activity Log. Coba lagi nanti.',
+      code: diagnosis.category,
+      data: null,
+    });
   }
 };
 
@@ -54,18 +70,28 @@ const hasValidUpdateFields = (payload, fields, nullableFields = []) => {
   });
 };
 
+const friendlyMasterError = (error, fallback = 'Operasi gagal. Silakan coba lagi.') => {
+  if (error?.status === 404 || error?.message?.includes('tidak ditemukan')) return error.message;
+  if (error?.code === '23505' || error?.code === 'EMAIL_ALREADY_EXISTS') return 'Data dengan email, NIS, atau identitas tersebut sudah digunakan.';
+  if (error?.code === '23503') return 'Data tidak dapat diproses karena masih terhubung dengan data lain.';
+  if (error?.code === '22P02') return 'Format data yang dikirim tidak valid.';
+  if (error?.code === 'PARENT_PROFILE_CLEANUP_FAILED' || error?.code === 'PARENT_PROFILE_SAVE_FAILED') return error.message;
+  if (error?.code === 'PARENT_PROFILE_SYNC_FAILED' || error?.code === 'PARENT_DELETE_ROLLBACK_FAILED') return error.message;
+  if (error?.code === 'ACCOUNT_PROFILE_SYNC_FAILED') return error.message;
+  if (error?.status === 409) return error.message;
+  if (error?.status === 400) return error.message;
+  return fallback;
+};
+
 const handleUserMutationError = (res, error, action, entity) => {
-  if (error.message.includes('tidak ditemukan')) {
-    return res.status(404).json({ success: false, message: error.message, data: null });
-  }
-  return res.status(500).json({ success: false, message: `Gagal ${action} ${entity}`, data: null, error: error.message });
+  console.error(`Gagal ${action} ${entity}:`, error);
+  const status = error?.status || (error?.message?.includes('tidak ditemukan') ? 404 : error?.code === '23505' ? 409 : 500);
+  return res.status(status).json({ success: false, message: friendlyMasterError(error, `Gagal ${action} ${entity}. Silakan coba lagi.`), data: null, code: error?.code || 'MASTER_OPERATION_FAILED' });
 };
 
 const handleControllerError = (res, message, error) => {
   console.error(`${message}:`, error);
-  const detail = error?.message || (typeof error === 'string' ? error : '');
-  const fullMessage = detail ? `${message}: ${detail}` : message;
-  return res.status(500).json({ success: false, message: fullMessage, data: null, error: detail });
+  return res.status(error?.status || 500).json({ success: false, message: friendlyMasterError(error, message), data: null, code: error?.code || 'MASTER_OPERATION_FAILED' });
 };
 
 // --- KELAS ---
@@ -74,7 +100,7 @@ export const getAllClasses = async (req, res) => {
     const classes = await masterService.getAllClassesService();
     return res.status(200).json({ success: true, message: 'Berhasil mengambil data kelas', data: classes });
   } catch (error) {
-    return res.status(500).json({ success: false, message: 'Gagal mengambil data kelas', data: null, error: error.message });
+    return handleControllerError(res, 'Gagal mengambil data kelas. Silakan coba lagi.', error);
   }
 };
 
@@ -87,7 +113,7 @@ export const createClass = async (req, res) => {
     const newClass = await masterService.createClassService({ name, level, major, homeroom_teacher_id });
     return res.status(201).json({ success: true, message: 'Berhasil membuat kelas baru', data: newClass });
   } catch (error) {
-    return res.status(500).json({ success: false, message: 'Gagal membuat kelas baru', data: null, error: error.message });
+    return handleUserMutationError(res, error, 'membuat', 'kelas');
   }
 };
 
@@ -102,20 +128,7 @@ export const deleteClass = async (req, res) => {
       data: deletedClass,
     });
   } catch (error) {
-    if (error.message.includes('tidak ditemukan')) {
-      return res.status(404).json({
-        success: false,
-        message: error.message,
-        data: null,
-      });
-    }
-
-    return res.status(500).json({
-      success: false,
-      message: 'Gagal menghapus kelas',
-      data: null,
-      error: error.message,
-    });
+    return handleUserMutationError(res, error, 'menghapus', 'kelas');
   }
 };
 
@@ -126,7 +139,7 @@ export const updateHomeroom = async (req, res) => {
     const updatedClass = await masterService.updateHomeroomTeacherService(id, homeroom_teacher_id);
     return res.status(200).json({ success: true, message: 'Berhasil mengupdate wali kelas', data: updatedClass });
   } catch (error) {
-    return res.status(500).json({ success: false, message: 'Gagal mengupdate wali kelas', data: null, error: error.message });
+    return handleUserMutationError(res, error, 'mengubah', 'wali kelas');
   }
 };
 
@@ -136,7 +149,7 @@ export const updateClass = async (req, res) => {
     const updatedClass = await masterService.updateClassService(id, req.body);
     return res.status(200).json({ success: true, message: 'Berhasil mengupdate kelas', data: updatedClass });
   } catch (error) {
-    return res.status(500).json({ success: false, message: 'Gagal mengupdate kelas', data: null, error: error.message });
+    return handleUserMutationError(res, error, 'mengubah', 'kelas');
   }
 };
 
@@ -146,7 +159,7 @@ export const getAllSubjects = async (req, res) => {
     const subjects = await masterService.getAllSubjectsService();
     return res.status(200).json({ success: true, message: 'Berhasil mengambil data mata pelajaran', data: subjects });
   } catch (error) {
-    return res.status(500).json({ success: false, message: 'Gagal mengambil data mata pelajaran', data: null, error: error.message });
+    return handleControllerError(res, 'Gagal mengambil data mata pelajaran. Silakan coba lagi.', error);
   }
 };
 
@@ -159,7 +172,7 @@ export const createSubject = async (req, res) => {
     const newSubject = await masterService.createSubjectService({ name: String(name).trim() });
     return res.status(201).json({ success: true, message: 'Berhasil membuat mata pelajaran baru', data: newSubject });
   } catch (error) {
-    return res.status(500).json({ success: false, message: 'Gagal membuat mata pelajaran baru', data: null, error: error.message });
+    return handleUserMutationError(res, error, 'membuat', 'mata pelajaran');
   }
 };
 
@@ -186,13 +199,14 @@ export const deleteSubject = async (req, res) => {
 };
 
 const handleAcademicError = (res, error, action) => {
-  const notFound = error.message.includes('tidak ditemukan');
+  console.error(`Gagal ${action}:`, error);
+  const notFound = error?.message?.includes('tidak ditemukan');
   const status = error.status || (error.code === '23505' ? 409 : notFound ? 404 : 500);
   return res.status(status).json({
     success: false,
-    message: status === 500 ? `Gagal ${action}` : error.message,
+    message: status === 500 ? `Gagal ${action}. Silakan coba lagi.` : friendlyMasterError(error, `Gagal ${action}.`),
     data: null,
-    ...(status === 500 ? { error: error.message } : {}),
+    code: error.code || 'MASTER_OPERATION_FAILED',
   });
 };
 
@@ -327,13 +341,14 @@ export const createTeacher = async (req, res) => {
       data: newTeacher 
     });
   } catch (error) {
-    const isConflict = error.message.includes('sudah terdaftar') || error.message.includes('already');
-    const statusCode = isConflict ? 400 : 500;
+    console.error('Gagal membuat akun Guru:', error);
+    const isConflict = error.code === '23505' || error.message?.includes('sudah terdaftar') || error.message?.includes('already');
+    const statusCode = error.status || (isConflict ? 409 : 500);
     return res.status(statusCode).json({ 
       success: false, 
-      message: error.message || 'Gagal mendaftarkan Guru baru', 
+      message: isConflict ? 'Email atau NIP sudah digunakan.' : friendlyMasterError(error, 'Data Guru gagal disimpan. Silakan coba lagi.'),
       data: null,
-      error: error.message 
+      code: error.code || 'TEACHER_CREATE_FAILED',
     });
   }
 };
@@ -403,13 +418,14 @@ export const createStudent = async (req, res) => {
     const newStudent = await masterService.createStudentService({ email, password, name, nis, class_id, course_ids });
     return res.status(201).json({ success: true, message: 'Berhasil mendaftarkan siswa baru', data: newStudent });
   } catch (error) {
-    const isConflict = error.message.includes('sudah terdaftar') || error.message.includes('already');
-    const statusCode = isConflict ? 400 : 500;
+    console.error('Gagal membuat akun Siswa:', error);
+    const isConflict = error.code === '23505' || error.message?.includes('sudah terdaftar') || error.message?.includes('already');
+    const statusCode = error.status || (isConflict ? 409 : 500);
     return res.status(statusCode).json({
       success: false,
-      message: error.message || 'Gagal mendaftarkan siswa',
+      message: isConflict ? 'Email atau NIS sudah digunakan.' : friendlyMasterError(error, 'Data Siswa gagal disimpan. Silakan coba lagi.'),
       data: null,
-      error: error.message,
+      code: error.code || 'STUDENT_CREATE_FAILED',
     });
   }
 };
@@ -461,21 +477,43 @@ export const createParent = async (req, res) => {
     if (!hasNonEmptyFields(req.body, ['nis', 'password', 'name'])) {
       return res.status(400).json({ success: false, message: 'NIS anak, password, dan nama orang tua wajib diisi!', data: null });
     }
-    if (password.length < 6) {
-      return res.status(400).json({ success: false, message: 'Kata sandi minimal 6 karakter', data: null });
+    if (!/^\d{5,10}$/.test(nis.trim())) {
+      return res.status(400).json({ success: false, message: 'NIS anak harus berupa 5–10 digit angka.', data: null, code: 'INVALID_NIS' });
+    }
+    if (password.length < 6 || password.length > 50) {
+      return res.status(400).json({ success: false, message: 'Kata sandi harus antara 6–50 karakter.', data: null, code: 'INVALID_PASSWORD' });
+    }
+    if (name.trim().length > 100 || (phone && String(phone).trim().length > 30)) {
+      return res.status(400).json({ success: false, message: 'Nama atau nomor telepon melebihi batas karakter.', data: null, code: 'INVALID_PARENT_DATA' });
     }
 
     const newParent = await masterService.createParentService({ nis, password, name, phone });
     return res.status(201).json({ success: true, message: 'Berhasil mendaftarkan Orang Tua', data: newParent });
   } catch (error) {
-    const isConflict = error.message.includes('sudah terdaftar') || error.message.includes('already');
-    const statusCode = isConflict ? 400 : 500;
+    console.error('Gagal mendaftarkan Orang Tua:', error);
+    const isConflict = error.code === 'EMAIL_ALREADY_EXISTS' || error.code === '23505' || error.message?.includes('sudah terdaftar');
+    const statusCode = error.status || (isConflict ? 409 : 500);
     return res.status(statusCode).json({
       success: false,
-      message: error.message || 'Gagal mendaftarkan Orang Tua',
+      message: isConflict ? 'Email atau NIS sudah digunakan. Periksa data sebelum mencoba lagi.' : friendlyMasterError(error, 'Data Orang Tua gagal disimpan. Silakan coba lagi.'),
       data: null,
-      error: error.message,
+      code: error.code || 'PARENT_CREATE_FAILED',
     });
+  }
+};
+
+export const repairParentProfile = async (req, res) => {
+  try {
+    const { name, phone, address } = req.body || {};
+    if (typeof name !== 'string' || !name.trim() || name.trim().length > 100
+      || (phone != null && (typeof phone !== 'string' || phone.trim().length > 30))
+      || (address != null && (typeof address !== 'string' || address.trim().length > 500))) {
+      return res.status(400).json({ success: false, message: 'Nama, nomor telepon, atau alamat tidak valid.', data: null, code: 'INVALID_PARENT_PROFILE' });
+    }
+    const parent = await masterService.repairParentProfileService(req.params.userId, { name, phone, address });
+    return res.status(200).json({ success: true, message: 'Profil Orang Tua berhasil dilengkapi.', data: parent });
+  } catch (error) {
+    return handleUserMutationError(res, error, 'melengkapi profil', 'Orang Tua');
   }
 };
 
@@ -506,7 +544,45 @@ export const getAllParents = async (req, res) => {
     const parents = await masterService.getAllParentsService();
     return res.status(200).json({ success: true, message: 'Berhasil mengambil data orang tua', data: parents });
   } catch (error) {
-    return handleControllerError(res, 'Gagal mengambil data orang tua', error);
+    const code = String(error?.code || '').toUpperCase();
+    const message = `${error?.message || ''} ${error?.details || ''}`.toLowerCase();
+    let category = 'PARENT_LIST_QUERY_FAILED';
+    let status = 500;
+    if (['PGRST205', '42P01'].includes(code)) {
+      category = 'TABLE_NOT_FOUND_OR_SCHEMA_CACHE';
+      status = 503;
+    } else if (code === 'PGRST106') {
+      category = 'SCHEMA_NOT_EXPOSED_OR_SCHEMA_CACHE';
+      status = 503;
+    } else if (['PGRST200', 'PGRST201'].includes(code)) {
+      category = 'FOREIGN_KEY_OR_RELATION_MISMATCH';
+      status = 503;
+    } else if (['PGRST204', '42703'].includes(code)) {
+      category = 'COLUMN_NOT_FOUND_OR_SCHEMA_CACHE';
+      status = 503;
+    } else if (code === '42501' || message.includes('permission denied') || message.includes('row-level security')) {
+      category = 'PERMISSION_OR_RLS_DENIED';
+      status = 403;
+    } else if (message.includes('fetch failed') || message.includes('enotfound') || message.includes('econnrefused') || message.includes('etimedout')) {
+      category = 'DATABASE_CONNECTION_ERROR';
+      status = 503;
+    }
+    console.error('[master-parents] GET gagal:', {
+      endpoint: 'GET /api/v1/master/users/parents',
+      operation: error?.operation || 'load parent accounts and profiles',
+      category,
+      status,
+      code: error?.code || null,
+      message: error?.message || 'No database message',
+      details: error?.details || null,
+      hint: error?.hint || null,
+    });
+    return res.status(status).json({
+      success: false,
+      message: 'Gagal mengambil data orang tua. Silakan coba lagi.',
+      code: category,
+      data: null,
+    });
   }
 };
 
@@ -534,9 +610,9 @@ const handleCourseError = (res, error, defaultMessage = 'Terjadi kesalahan') => 
   const status = error.status || (error.message?.includes('tidak ditemukan') ? 404 : 500);
   return res.status(status).json({
     success: false,
-    message: error.message || defaultMessage,
+    message: status === 500 ? `${defaultMessage}. Silakan coba lagi.` : friendlyMasterError(error, defaultMessage),
     data: null,
-    ...(status === 500 ? { error: error.message } : {}),
+    code: error.code || 'COURSE_OPERATION_FAILED',
   });
 };
 

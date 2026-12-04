@@ -1,5 +1,27 @@
 import { supabase, supabaseAdmin } from '../../config/supabase.js';
 
+const inferParentNis = (email) => email?.match(/^ortu\.(\d{5,10})@sman3malang\.sch\.id$/i)?.[1] || null;
+
+const cleanupCreatedAccount = async (userId, profileTable) => {
+  const errors = [];
+  try {
+    if (profileTable) {
+      const { error } = await supabase.schema('master').from(profileTable).delete().eq('user_id', userId);
+      if (error) errors.push(error);
+    }
+  } catch (error) { errors.push(error); }
+  try {
+    const { error } = await supabase.schema('master').from('users').delete().eq('id', userId);
+    if (error) errors.push(error);
+  } catch (error) { errors.push(error); }
+  try {
+    const { error } = await supabaseAdmin.auth.admin.deleteUser(userId);
+    if (error) errors.push(error);
+  } catch (error) { errors.push(error); }
+  if (errors.length) console.error(`[cleanupCreatedAccount] Gagal membersihkan akun baru ${userId}:`, errors);
+  return errors;
+};
+
 // --- KELAS ---
 export const getAllClassesService = async () => {
   const { data, error } = await supabase
@@ -467,7 +489,9 @@ export const updateTeacherService = async (id, payload) => {
   if (findError) throw findError;
   if (!currentTeacher) throw new Error('Guru tidak ditemukan');
   if (payload.password && payload.password.length < 6) {
-    throw new Error('Kata sandi baru minimal 6 karakter');
+    const error = new Error('Kata sandi baru minimal 6 karakter.');
+    error.status = 400;
+    throw error;
   }
 
   // Jika NIP diubah, periksa duplikasi
@@ -501,18 +525,22 @@ export const updateTeacherService = async (id, payload) => {
 
   // Sinkronkan nama ke master.users dan auth metadata
   if (payload.name && currentTeacher.user_id) {
-    try {
-      await supabase
-        .schema('master')
-        .from('users')
-        .update({ name: payload.name.trim() })
-        .eq('id', currentTeacher.user_id);
-
-      await supabaseAdmin.auth.admin.updateUserById(currentTeacher.user_id, {
-        user_metadata: { name: payload.name.trim() },
-      });
-    } catch (syncErr) {
-      console.warn('Gagal sinkron nama guru ke user/auth:', syncErr.message);
+    const { error: userSyncError } = await supabase.schema('master').from('users')
+      .update({ name: payload.name.trim() }).eq('id', currentTeacher.user_id);
+    if (userSyncError) {
+      console.error('Profil Guru tersimpan tetapi nama akun Master gagal disinkronkan:', userSyncError);
+      const error = new Error('Data profil tersimpan, tetapi nama akun belum tersinkron. Silakan simpan ulang atau hubungi administrator.');
+      error.code = 'ACCOUNT_PROFILE_SYNC_FAILED';
+      throw error;
+    }
+    const { error: authSyncError } = await supabaseAdmin.auth.admin.updateUserById(currentTeacher.user_id, {
+      user_metadata: { name: payload.name.trim(), role: 'teacher' },
+    });
+    if (authSyncError) {
+      console.error('Profil Guru tersimpan tetapi metadata Auth gagal disinkronkan:', authSyncError);
+      const error = new Error('Data profil tersimpan, tetapi metadata akun belum tersinkron. Silakan simpan ulang atau hubungi administrator.');
+      error.code = 'ACCOUNT_PROFILE_SYNC_FAILED';
+      throw error;
     }
   }
 
@@ -601,8 +629,12 @@ export const createTeacherService = async ({ email, password, name, nip, phone }
     return teacherData;
   } catch (err) {
     // Rollback pembersihan agar tidak meninggalkan akun orphan
-    await supabase.schema('master').from('users').delete().eq('id', userId).catch(() => {});
-    await supabaseAdmin.auth.admin.deleteUser(userId).catch(() => {});
+    const cleanupErrors = await cleanupCreatedAccount(userId, 'teachers');
+    if (cleanupErrors.length) {
+      const cleanupFailure = new Error('Akun Auth berhasil dibuat, tetapi profil Guru belum berhasil disimpan dan pembersihan akun parsial gagal. Silakan hubungi administrator.');
+      cleanupFailure.code = 'ACCOUNT_CLEANUP_FAILED';
+      throw cleanupFailure;
+    }
     throw err;
   }
 };
@@ -745,16 +777,22 @@ export const updateStudentService = async (id, payload) => {
 
   if (findError) throw findError;
   if (!currentStudent) throw new Error('Siswa tidak ditemukan');
+  if (payload.password && (payload.password.length < 6 || payload.password.length > 50)) {
+    const error = new Error('Kata sandi baru harus antara 6–50 karakter.');
+    error.status = 400;
+    throw error;
+  }
 
   // Jika NIS diubah, periksa duplikasi
   if (payload.nis && payload.nis !== currentStudent.nis) {
-    const { data: existingNis } = await supabase
+    const { data: existingNis, error: nisLookupError } = await supabase
       .schema('master')
       .from('students')
       .select('id')
       .eq('nis', payload.nis)
       .neq('id', id)
       .maybeSingle();
+    if (nisLookupError) throw nisLookupError;
     if (existingNis) {
       throw new Error(`NIS ${payload.nis} sudah digunakan oleh siswa lain`);
     }
@@ -798,26 +836,27 @@ export const updateStudentService = async (id, payload) => {
 
   // Sinkronkan nama ke master.users dan auth metadata
   if (payload.name && currentStudent.user_id) {
-    try {
-      await supabase
-        .schema('master')
-        .from('users')
-        .update({ name: payload.name.trim() })
-        .eq('id', currentStudent.user_id);
-
-      await supabaseAdmin.auth.admin.updateUserById(currentStudent.user_id, {
-        user_metadata: { name: payload.name.trim() },
-      });
-    } catch (syncErr) {
-      console.warn('Gagal sinkron nama siswa ke user/auth:', syncErr.message);
+    const { error: userSyncError } = await supabase.schema('master').from('users')
+      .update({ name: payload.name.trim() }).eq('id', currentStudent.user_id);
+    if (userSyncError) {
+      console.error('Profil Siswa tersimpan tetapi nama akun Master gagal disinkronkan:', userSyncError);
+      const error = new Error('Data profil tersimpan, tetapi nama akun belum tersinkron. Silakan simpan ulang atau hubungi administrator.');
+      error.code = 'ACCOUNT_PROFILE_SYNC_FAILED';
+      throw error;
+    }
+    const { error: authSyncError } = await supabaseAdmin.auth.admin.updateUserById(currentStudent.user_id, {
+      user_metadata: { name: payload.name.trim(), role: 'student' },
+    });
+    if (authSyncError) {
+      console.error('Profil Siswa tersimpan tetapi metadata Auth gagal disinkronkan:', authSyncError);
+      const error = new Error('Data profil tersimpan, tetapi metadata akun belum tersinkron. Silakan simpan ulang atau hubungi administrator.');
+      error.code = 'ACCOUNT_PROFILE_SYNC_FAILED';
+      throw error;
     }
   }
 
   // Update password di Supabase Auth jika diberikan
   if (payload.password && currentStudent.user_id) {
-    if (payload.password.length < 6) {
-      throw new Error('Kata sandi baru minimal 6 karakter');
-    }
     const { error: pwdError } = await supabaseAdmin.auth.admin.updateUserById(currentStudent.user_id, {
       password: payload.password,
     });
@@ -880,17 +919,22 @@ export const createStudentService = async ({ email, password, name, nis, class_i
 
     if (userError) throw userError;
 
-    // 5. Cek apakah ada data orang tua yang sudah terdaftar dengan NIS ini
+    // 5. Cari akun Orang Tua melalui email virtual; NIS tidak disimpan di master.parents.
     let parentId = null;
     if (cleanNis) {
-      const { data: parent } = await supabase
+      const { data: parentAccount, error: parentLookupError } = await supabase
         .schema('master')
-        .from('parents')
+        .from('users')
         .select('id')
-        .eq('nis', cleanNis)
+        .eq('email', `ortu.${cleanNis}@sman3malang.sch.id`.toLowerCase())
+        .eq('role', 'parent')
         .maybeSingle();
-      if (parent) {
-        parentId = parent.id;
+      if (parentLookupError) throw parentLookupError;
+      if (parentAccount) {
+        const { data: parentProfile, error: profileLookupError } = await supabase
+          .schema('master').from('parents').select('id').eq('user_id', parentAccount.id).maybeSingle();
+        if (profileLookupError) throw profileLookupError;
+        parentId = parentProfile?.id || null;
       }
     }
 
@@ -909,9 +953,12 @@ export const createStudentService = async ({ email, password, name, nis, class_i
     return studentData;
   } catch (err) {
     // Rollback pembersihan
-    await supabase.schema('master').from('students').delete().eq('user_id', userId).catch(() => {});
-    await supabase.schema('master').from('users').delete().eq('id', userId).catch(() => {});
-    await supabaseAdmin.auth.admin.deleteUser(userId).catch(() => {});
+    const cleanupErrors = await cleanupCreatedAccount(userId, 'students');
+    if (cleanupErrors.length) {
+      const cleanupFailure = new Error('Akun Auth berhasil dibuat, tetapi profil Siswa belum berhasil disimpan dan pembersihan akun parsial gagal. Silakan hubungi administrator.');
+      cleanupFailure.code = 'ACCOUNT_CLEANUP_FAILED';
+      throw cleanupFailure;
+    }
     throw err;
   }
 };
@@ -922,26 +969,29 @@ export const createParentService = async ({ nis, password, name, phone }) => {
   const cleanName = (name || '').trim();
   const virtualEmail = `ortu.${cleanNis}@sman3malang.sch.id`.toLowerCase();
 
-  // 1. Validasi duplikasi NIS di master.parents
+  // NIS anak berada di master.students dan dikodekan pada email virtual akun wali.
+  // Jangan mengandalkan master.parents.nis karena kolom tersebut tidak ada di schema.
   if (cleanNis) {
-    const { data: existingParent } = await supabase
+    const { data: linkedStudent, error: linkedStudentError } = await supabase
       .schema('master')
-      .from('parents')
-      .select('id')
+      .from('students')
+      .select('id, parent_id')
       .eq('nis', cleanNis)
       .maybeSingle();
-    if (existingParent) {
+    if (linkedStudentError) throw linkedStudentError;
+    if (linkedStudent?.parent_id) {
       throw new Error(`Orang tua/wali untuk NIS ${cleanNis} sudah terdaftar`);
     }
   }
 
   // 2. Validasi duplikasi virtual email di master.users
-  const { data: existingUser } = await supabase
+  const { data: existingUser, error: existingUserError } = await supabase
     .schema('master')
     .from('users')
     .select('id')
     .eq('email', virtualEmail)
     .maybeSingle();
+  if (existingUserError) throw existingUserError;
   if (existingUser) {
     throw new Error(`Akun dengan virtual email ${virtualEmail} sudah terdaftar`);
   }
@@ -953,7 +1003,14 @@ export const createParentService = async ({ nis, password, name, phone }) => {
     email_confirm: true,
     user_metadata: { name: cleanName, role: 'parent', nis: cleanNis },
   });
-  if (authError) throw authError;
+  if (authError) {
+    if (authError.code === 'email_exists' || authError.message?.includes('already')) {
+      const conflict = new Error('Email akun orang tua sudah digunakan.');
+      conflict.code = 'EMAIL_ALREADY_EXISTS';
+      throw conflict;
+    }
+    throw authError;
+  }
 
   const userId = authData.user.id;
 
@@ -970,7 +1027,7 @@ export const createParentService = async ({ nis, password, name, phone }) => {
     const { data: parentData, error: parentError } = await supabase
       .schema('master')
       .from('parents')
-      .insert([{ user_id: userId, nis: cleanNis, name: cleanName, phone: phone || null }])
+      .insert([{ user_id: userId, name: cleanName, phone: phone || null }])
       .select()
       .single();
 
@@ -978,27 +1035,104 @@ export const createParentService = async ({ nis, password, name, phone }) => {
 
     // 6. Hubungkan ke siswa yang memiliki NIS ini jika ada
     if (cleanNis && parentData?.id) {
-      await supabase
+      const { error: linkError } = await supabase
         .schema('master')
         .from('students')
         .update({ parent_id: parentData.id })
         .eq('nis', cleanNis);
+      if (linkError) throw linkError;
     }
 
     return parentData;
   } catch (err) {
-    // Rollback pembersihan
-    await supabase.schema('master').from('users').delete().eq('id', userId).catch(() => {});
-    await supabaseAdmin.auth.admin.deleteUser(userId).catch(() => {});
-    throw err;
+    // Hanya hapus record yang dibuat oleh operasi ini. Query Supabase thenable
+    // diproses dengan await dan error hasilnya diperiksa secara eksplisit.
+    const cleanupErrors = await cleanupCreatedAccount(userId, 'parents');
+
+    console.error('[createParentService] Gagal membuat profil orang tua:', err);
+    if (cleanupErrors.length) {
+      console.error('[createParentService] Cleanup akun parsial juga gagal:', cleanupErrors);
+      const cleanupFailure = new Error('Akun Auth berhasil dibuat, tetapi profil belum berhasil disimpan dan pembersihan akun parsial gagal. Silakan hubungi administrator.');
+      cleanupFailure.code = 'PARENT_PROFILE_CLEANUP_FAILED';
+      throw cleanupFailure;
+    }
+    const friendlyError = new Error('Data Orang Tua gagal disimpan. Periksa NIS dan coba lagi.');
+    friendlyError.code = err.code || 'PARENT_PROFILE_SAVE_FAILED';
+    throw friendlyError;
   }
 };
 
+export const repairParentProfileService = async (userId, { name, phone, address }) => {
+  const cleanName = (name || '').trim();
+  if (!cleanName) {
+    const error = new Error('Nama orang tua/wali wajib diisi.');
+    error.status = 400;
+    throw error;
+  }
+
+  const { data: account, error: accountError } = await supabase.schema('master')
+    .from('users').select('id, name, email, role').eq('id', userId).maybeSingle();
+  if (accountError) throw accountError;
+  if (!account || account.role !== 'parent') {
+    const error = new Error('Akun orang tua tidak ditemukan.');
+    error.status = 404;
+    throw error;
+  }
+
+  const { data: existing, error: existingError } = await supabase.schema('master')
+    .from('parents').select('id, user_id').eq('user_id', userId).maybeSingle();
+  if (existingError) throw existingError;
+
+  const inferredNis = inferParentNis(account.email);
+  if (!existing && inferredNis) {
+    const { data: linkedStudent, error: nisLookupError } = await supabase.schema('master')
+      .from('students').select('id, parent_id').eq('nis', inferredNis).maybeSingle();
+    if (nisLookupError) throw nisLookupError;
+    if (linkedStudent?.parent_id) {
+      const error = new Error('NIS anak sudah terhubung ke profil Orang Tua lain. Periksa relasi akun sebelum melengkapi profil.');
+      error.status = 409;
+      error.code = 'PARENT_NIS_ALREADY_LINKED';
+      throw error;
+    }
+  }
+  const profilePayload = {
+    user_id: userId,
+    name: cleanName,
+    phone: phone?.trim() || null,
+    address: address?.trim() || null,
+  };
+  const query = existing
+    ? supabase.schema('master').from('parents').update(profilePayload).eq('user_id', userId)
+    : supabase.schema('master').from('parents').insert([profilePayload]);
+  const { data: parent, error: profileError } = await query.select().single();
+  if (profileError) throw profileError;
+
+  const { error: userUpdateError } = await supabase.schema('master').from('users')
+    .update({ name: cleanName }).eq('id', userId);
+  if (userUpdateError) throw userUpdateError;
+  const { error: authUpdateError } = await supabaseAdmin.auth.admin.updateUserById(userId, {
+    user_metadata: { name: cleanName, role: 'parent' },
+  });
+  if (authUpdateError) throw authUpdateError;
+
+  if (inferredNis) {
+    const { error: linkError } = await supabase.schema('master').from('students')
+      .update({ parent_id: parent.id }).eq('nis', inferredNis).is('parent_id', null);
+    if (linkError) throw linkError;
+  }
+  return parent;
+};
+
 export const updateParentService = async (id, payload) => {
+  if (payload.password && payload.password.length < 6) {
+    const error = new Error('Kata sandi baru minimal 6 karakter.');
+    error.status = 400;
+    throw error;
+  }
   const { data: currentParent, error: findError } = await supabase
     .schema('master')
     .from('parents')
-    .select('id, user_id, name, nis, phone, address')
+    .select('id, user_id, name, phone, address')
     .eq('id', id)
     .maybeSingle();
 
@@ -1021,26 +1155,27 @@ export const updateParentService = async (id, payload) => {
 
   // Sinkronkan nama ke master.users dan auth metadata
   if (payload.name && currentParent.user_id) {
-    try {
-      await supabase
-        .schema('master')
-        .from('users')
-        .update({ name: payload.name.trim() })
-        .eq('id', currentParent.user_id);
-
-      await supabaseAdmin.auth.admin.updateUserById(currentParent.user_id, {
-        user_metadata: { name: payload.name.trim() },
-      });
-    } catch (syncErr) {
-      console.warn('Gagal sinkron nama wali ke user/auth:', syncErr.message);
+    const { error: userSyncError } = await supabase.schema('master').from('users')
+      .update({ name: payload.name.trim() }).eq('id', currentParent.user_id);
+    if (userSyncError) {
+      console.error('Profil Wali tersimpan tetapi nama akun Master gagal disinkronkan:', userSyncError);
+      const syncError = new Error('Data profil tersimpan, tetapi nama akun belum tersinkron. Silakan simpan ulang atau hubungi administrator.');
+      syncError.code = 'PARENT_PROFILE_SYNC_FAILED';
+      throw syncError;
+    }
+    const { error: authSyncError } = await supabaseAdmin.auth.admin.updateUserById(currentParent.user_id, {
+      user_metadata: { name: payload.name.trim(), role: 'parent' },
+    });
+    if (authSyncError) {
+      console.error('Profil Wali tersimpan tetapi metadata Auth gagal disinkronkan:', authSyncError);
+      const syncError = new Error('Data profil tersimpan, tetapi metadata akun belum tersinkron. Silakan hubungi administrator.');
+      syncError.code = 'PARENT_PROFILE_SYNC_FAILED';
+      throw syncError;
     }
   }
 
   // Update password di Supabase Auth jika diberikan
   if (payload.password && currentParent.user_id) {
-    if (payload.password.length < 6) {
-      throw new Error('Kata sandi baru minimal 6 karakter');
-    }
     const { error: pwdError } = await supabaseAdmin.auth.admin.updateUserById(currentParent.user_id, {
       password: payload.password,
     });
@@ -1050,7 +1185,71 @@ export const updateParentService = async (id, payload) => {
   return data;
 };
 
-export const deleteParentService = async (id) => deleteAccountProfile('parents', id, 'Orang tua');
+export const deleteParentService = async (id) => {
+  const { data: profile, error: profileLookupError } = await supabase.schema('master')
+    .from('parents').select('*').eq('id', id).maybeSingle();
+  if (profileLookupError) throw profileLookupError;
+  if (!profile) {
+    const error = new Error('Orang tua tidak ditemukan.');
+    error.status = 404;
+    throw error;
+  }
+
+  const { data: account, error: accountLookupError } = await supabase.schema('master')
+    .from('users').select('*').eq('id', profile.user_id).maybeSingle();
+  if (accountLookupError) throw accountLookupError;
+  const { data: linkedStudents, error: studentsLookupError } = await supabase.schema('master')
+    .from('students').select('id').eq('parent_id', id);
+  if (studentsLookupError) throw studentsLookupError;
+
+  let profileDeleted = false;
+  let accountDeleted = false;
+  try {
+    const { error: detachError } = await supabase.schema('master').from('students')
+      .update({ parent_id: null }).eq('parent_id', id);
+    if (detachError) throw detachError;
+
+    const { data: deletedProfile, error: deleteProfileError } = await supabase.schema('master')
+      .from('parents').delete().eq('id', id).select('id').maybeSingle();
+    if (deleteProfileError) throw deleteProfileError;
+    if (!deletedProfile) throw new Error('Data Orang Tua tidak ditemukan atau sudah berubah.');
+    profileDeleted = true;
+
+    if (profile.user_id) {
+      const { data: deletedAccount, error: deleteAccountError } = await supabase.schema('master')
+        .from('users').delete().eq('id', profile.user_id).select('id').maybeSingle();
+      if (deleteAccountError) throw deleteAccountError;
+      accountDeleted = Boolean(deletedAccount);
+      const { error: authDeleteError } = await supabaseAdmin.auth.admin.deleteUser(profile.user_id);
+      if (authDeleteError) throw authDeleteError;
+    }
+    return profile;
+  } catch (error) {
+    const rollbackErrors = [];
+    if (accountDeleted && account) {
+      const { error: restoreAccountError } = await supabase.schema('master').from('users').insert([account]);
+      if (restoreAccountError) rollbackErrors.push(restoreAccountError);
+    }
+    if (profileDeleted) {
+      const { error: restoreProfileError } = await supabase.schema('master').from('parents').insert([profile]);
+      if (restoreProfileError) rollbackErrors.push(restoreProfileError);
+    }
+    const studentIds = (linkedStudents || []).map((student) => student.id);
+    if (studentIds.length) {
+      const { error: restoreLinksError } = await supabase.schema('master').from('students')
+        .update({ parent_id: id }).in('id', studentIds);
+      if (restoreLinksError) rollbackErrors.push(restoreLinksError);
+    }
+    console.error('[deleteParentService] Gagal menghapus profil Orang Tua:', error);
+    if (rollbackErrors.length) {
+      console.error('[deleteParentService] Rollback penghapusan Orang Tua gagal:', rollbackErrors);
+      const rollbackFailure = new Error('Penghapusan Orang Tua gagal dan pemulihan data belum lengkap. Hubungi administrator sebelum mencoba lagi.');
+      rollbackFailure.code = 'PARENT_DELETE_ROLLBACK_FAILED';
+      throw rollbackFailure;
+    }
+    throw error;
+  }
+};
 
 const deleteAccountProfile = async (table, id, label) => {
   const { data: profile, error: findError } = await supabase
@@ -1066,10 +1265,12 @@ const deleteAccountProfile = async (table, id, label) => {
   // Relational safety sebelum delete:
   if (table === 'parents') {
     // Putuskan relasi parent_id di students agar tidak foreign key violation
-    await supabase.schema('master').from('students').update({ parent_id: null }).eq('parent_id', id);
+    const { error } = await supabase.schema('master').from('students').update({ parent_id: null }).eq('parent_id', id);
+    if (error) throw error;
   } else if (table === 'teachers') {
     // Putuskan relasi wali kelas jika guru dihapus
-    await supabase.schema('master').from('classes').update({ homeroom_teacher_id: null }).eq('homeroom_teacher_id', id);
+    const { error } = await supabase.schema('master').from('classes').update({ homeroom_teacher_id: null }).eq('homeroom_teacher_id', id);
+    if (error) throw error;
   }
 
   const { error: profileError } = await supabase
@@ -1081,41 +1282,39 @@ const deleteAccountProfile = async (table, id, label) => {
   if (profileError) throw profileError;
 
   if (profile.user_id) {
-    try {
-      await supabase
-        .schema('master')
-        .from('users')
-        .delete()
-        .eq('id', profile.user_id);
-    } catch (uErr) {
-      console.warn(`[deleteAccountProfile] Gagal hapus user di master.users:`, uErr.message);
-    }
+    const { error: userDeleteError } = await supabase.schema('master').from('users')
+      .delete().eq('id', profile.user_id);
+    if (userDeleteError) throw userDeleteError;
 
-    try {
-      await supabaseAdmin.auth.admin.deleteUser(profile.user_id);
-    } catch (aErr) {
-      console.warn(`[deleteAccountProfile] Gagal hapus auth user di Supabase:`, aErr.message);
-    }
+    const { error: authDeleteError } = await supabaseAdmin.auth.admin.deleteUser(profile.user_id);
+    if (authDeleteError) throw authDeleteError;
   }
 
   return profile;
 };
 
 export const getAllParentsService = async () => {
-  const { data, error } = await supabase
-    .schema('master')
-    .from('parents')
+  const { data: accounts, error: accountsError } = await supabase
+    .schema('master').from('users')
+    .select('id, name, email, role, created_at')
+    .eq('role', 'parent')
+    .order('name', { ascending: true });
+
+  if (accountsError) {
+    accountsError.operation = 'select master.users where role=parent';
+    throw accountsError;
+  }
+  if (!accounts?.length) return [];
+
+  const userIds = accounts.map((account) => account.id);
+  const { data: profiles, error } = await supabase
+    .schema('master').from('parents')
     .select(`
       id,
       user_id,
-      nis,
       name,
       phone,
       address,
-      users:users!parents_user_id_fkey (
-        email,
-        role
-      ),
       students:students!students_parent_id_fkey (
         id,
         name,
@@ -1127,20 +1326,46 @@ export const getAllParentsService = async () => {
           major
         )
       )
-    `)
-    .order('name', { ascending: true });
+    `).in('user_id', userIds);
 
-  if (error) {
-    const fallback = await supabase
-      .schema('master')
-      .from('parents')
-      .select('*')
-      .order('name', { ascending: true });
-    if (fallback.error) throw fallback.error;
-    return fallback.data;
+  let parentProfiles = profiles;
+  if (error && ['PGRST200', 'PGRST201'].includes(String(error.code || '').toUpperCase())) {
+    console.warn('[master-parents] Profil relasi tidak tersedia; mencoba query profil dasar:', {
+      endpoint: 'GET /api/v1/master/users/parents',
+      operation: 'select master.parents with related users and students',
+      category: 'FOREIGN_KEY_OR_RELATION_MISMATCH',
+      code: error.code || null,
+      message: error.message || 'No database message',
+    });
+    const fallback = await supabase.schema('master').from('parents')
+      .select('id, user_id, name, phone, address').in('user_id', userIds);
+    if (fallback.error) {
+      fallback.error.operation = 'select master.parents fallback profile fields';
+      throw fallback.error;
+    }
+    parentProfiles = fallback.data;
+  } else if (error) {
+    error.operation = 'select master.parents with related users and students';
+    throw error;
   }
-
-  return data;
+  const profileByUserId = new Map((parentProfiles || []).map((profile) => [profile.user_id, profile]));
+  return accounts.map((account) => {
+    const profile = profileByUserId.get(account.id);
+    const linkedStudents = Array.isArray(profile?.students) ? profile.students : [];
+    return {
+      ...(profile || {}),
+      id: profile?.id || account.id,
+      user_id: account.id,
+      name: profile?.name || account.name || '',
+      nis: linkedStudents[0]?.nis || inferParentNis(account.email),
+      phone: profile?.phone || null,
+      address: profile?.address || null,
+      users: { id: account.id, name: account.name, email: account.email, role: account.role },
+      students: profile?.students || [],
+      profile_complete: Boolean(profile),
+      profile_status: profile ? 'complete' : 'incomplete',
+    };
+  });
 };
 
 // COURSES

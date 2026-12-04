@@ -1,8 +1,11 @@
 import { Router } from 'express';
 import * as masterController from './master.controller.js';
 import { authenticateUser, requireAdmin } from '../../middleware/authMiddleware.js';
+import { logMasterMutation } from './activity-log.middleware.js';
 
 const router = Router();
+
+router.use(logMasterMutation);
 
 // Dashboard Analytics Admin
 router.get('/analytics/dashboard', authenticateUser, requireAdmin, masterController.getDashboardSummary);
@@ -51,6 +54,7 @@ router.delete('/users/students/:id', authenticateUser, requireAdmin, masterContr
 
 router.get('/users/parents', authenticateUser, requireAdmin, masterController.getAllParents);
 router.post('/users/parents', authenticateUser, requireAdmin, masterController.createParent);
+router.put('/users/parents/accounts/:userId/profile', authenticateUser, requireAdmin, masterController.repairParentProfile);
 router.put('/users/parents/:id', authenticateUser, requireAdmin, masterController.updateParent);
 router.delete('/users/parents/:id', authenticateUser, requireAdmin, masterController.deleteParent);
 

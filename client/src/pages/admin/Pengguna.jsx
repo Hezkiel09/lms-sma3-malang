@@ -133,7 +133,8 @@ export default function PenggunaPage() {
       const data = await apiFetch(`/master/users/students/${siswa.id}/courses`);
       setStudentCourseIds(data.course_ids || []);
       setStudentCourseDataLoaded(true);
-    } catch {
+    } catch (error) {
+      console.error('Gagal memuat enrollment mata pelajaran siswa:', error);
       setStudentCourseLoadError('Data mata pelajaran siswa belum tersedia. Periksa migration dan koneksi database.');
     }
   };
@@ -154,7 +155,8 @@ export default function PenggunaPage() {
       courseIds = data.course_ids || [];
       setStudentCourseIds(courseIds);
       setStudentCourseDataLoaded(true);
-    } catch {
+    } catch (error) {
+      console.error('Gagal memuat enrollment sebelum mengubah data siswa:', error);
       setStudentCourseLoadError('Data mata pelajaran siswa belum dapat dimuat. Simpan profil tanpa mengubah kelas, atau periksa migration database.');
     }
     setStudentEditForm({
@@ -905,7 +907,11 @@ export default function PenggunaPage() {
 
     try {
       setSavingParentEdit(true);
-      await apiFetch(`/master/users/parents/${selectedParent.id}`, {
+      const isRepair = !selectedParent.profile_complete;
+      const parentEndpoint = !isRepair
+        ? `/master/users/parents/${selectedParent.id}`
+        : `/master/users/parents/accounts/${selectedParent.user_id}/profile`;
+      await apiFetch(parentEndpoint, {
         method: 'PUT',
         body: JSON.stringify({
           name: parentEditForm.name.trim(),
@@ -914,7 +920,7 @@ export default function PenggunaPage() {
         }),
       });
 
-      alert('Data orang tua/wali berhasil diperbarui.');
+      alert(isRepair ? 'Profil Orang Tua berhasil dilengkapi.' : 'Data orang tua/wali berhasil diperbarui.');
       setShowParentEditModal(false);
       setSelectedParent(null);
       await fetchParents();
@@ -1084,9 +1090,9 @@ export default function PenggunaPage() {
     },
     {
       header: 'STATUS',
-      render: () => (
-        <span className="inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
-          Aktif
+      render: (row) => (
+        <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${row.profile_complete ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800'}`}>
+          {row.profile_complete ? 'Aktif' : 'Profil belum lengkap'}
         </span>
       ),
     },
@@ -1117,7 +1123,7 @@ export default function PenggunaPage() {
           fullWidth: true,
         },
         { label: 'Peran Akun', value: 'Orang Tua / Wali Murid' },
-        { label: 'Status Akun', value: 'Aktif', isBadge: true },
+        { label: 'Status Profil', value: selectedParent.profile_complete ? 'Lengkap' : 'Profil belum lengkap', isBadge: true, badgeClass: selectedParent.profile_complete ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800' },
       ]
     : [];
 
@@ -2020,16 +2026,17 @@ export default function PenggunaPage() {
         fields={parentDetailFields}
         onClose={handleCloseParentDetail}
         onEdit={handleOpenParentEdit}
-        onDelete={handleDeleteParent}
+        onDelete={selectedParent?.profile_complete ? handleDeleteParent : null}
         deleting={deletingParent}
+        editLabel={selectedParent?.profile_complete ? 'Edit Data' : 'Lengkapi Profil'}
         deleteLabel="Hapus Wali"
       />
 
       {/* ORANG TUA/WALI: EDIT MODAL */}
       <UserFormModal
         isOpen={showParentEditModal}
-        title="Edit Data Orang Tua / Wali"
-        subtitle="Perbarui data kontak dan domisili wali murid"
+        title={selectedParent?.profile_complete ? 'Edit Data Orang Tua / Wali' : 'Lengkapi Profil Orang Tua / Wali'}
+        subtitle={selectedParent?.profile_complete ? 'Perbarui data kontak dan domisili wali murid' : 'Lengkapi profil akun yang sudah ada. Akun login tidak dibuat ulang.'}
         onClose={handleCloseParentEdit}
         onSubmit={handleSaveParentEdit}
         saving={savingParentEdit}

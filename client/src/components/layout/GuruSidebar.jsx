@@ -1,4 +1,4 @@
-import { NavLink, useLocation } from 'react-router-dom';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   Home,
   BookOpen,
@@ -9,6 +9,7 @@ import {
   X,
 } from 'lucide-react';
 import logosmanti from '../../assets/logo smanti.png';
+import { useAuth } from '../../context/AuthContext';
 
 const menuItems = [
   { name: 'Beranda', path: '/guru/beranda', icon: Home },
@@ -30,6 +31,13 @@ const menuItems = [
 
 export default function GuruSidebar({ isOpen, onClose }) {
   const location = useLocation();
+  const navigate = useNavigate();
+  const { logout } = useAuth();
+
+  const handleLogout = async () => {
+    await logout();
+    navigate('/login');
+  };
 
   return (
     <>
@@ -107,13 +115,14 @@ export default function GuruSidebar({ isOpen, onClose }) {
             <span>Beralih ke Portal Admin</span>
           </NavLink>
 
-          <NavLink
-            to="/login"
-            className="flex items-center justify-between rounded-xl bg-[#fee2e2]/50 px-4 py-2.5 text-sm font-semibold text-[#ef4444] hover:bg-[#fee2e2] transition-colors"
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="flex w-full items-center justify-between rounded-xl bg-[#fee2e2]/50 px-4 py-2.5 text-sm font-semibold text-[#ef4444] hover:bg-[#fee2e2] transition-colors"
           >
             <span>Keluar</span>
             <LogOut className="h-4 w-4 text-[#ef4444]" />
-          </NavLink>
+          </button>
         </div>
       </aside>
     </>
