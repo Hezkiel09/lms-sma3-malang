@@ -714,7 +714,15 @@ function RiwayatPresensi({
                     {item.summary?.sakit ?? 0}
                   </span>{" "}
                   Sakit{" "}
-                  {item.summary?.alpha ?? 0} Alfa
+                  {item.summary?.alpha ?? 0} Alfa{" "}
+                  <span style={{ color: "#991b1b" }}>
+                    {item.summary?.bolos ?? 0}
+                  </span>{" "}
+                  Bolos{" "}
+                  <span style={{ color: "#6d28d9" }}>
+                    {item.summary?.dispensasi ?? 0}
+                  </span>{" "}
+                  Dispensasi
                 </td>
 
                 <td style={S.td}>

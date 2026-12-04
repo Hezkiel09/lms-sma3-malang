@@ -6,7 +6,7 @@ import { nowInfo, dayIndex, emptySummary, summarize, selectByIds } from './b8.ut
 import { getGradesOverview, getTeacherGradesOverview } from './grades.service.js';
 
 
-const STATUSES = ['hadir', 'sakit', 'izin', 'alpha'];
+const STATUSES = ['hadir', 'sakit', 'izin', 'alpha', 'bolos', 'dispensasi'];
 
 // UC-10: dashboard guru.
 export async function teacherDashboard(userId) {

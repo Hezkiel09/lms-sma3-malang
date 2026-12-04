@@ -57,6 +57,18 @@ const STATUS = {
     color: "#475569",
     bg: "#e5e7eb",
   },
+  bolos: {
+    short: "B",
+    label: "Bolos",
+    color: "#991b1b",
+    bg: "#fee2e2",
+  },
+  dispensasi: {
+    short: "D",
+    label: "Dispensasi",
+    color: "#6d28d9",
+    bg: "#f3e8ff",
+  },
   pending: {
     short: "–",
     label: "Belum dicatat",
@@ -647,14 +659,22 @@ if (PRESENSI_SOURCE === "api") {
           (status) => status === "alpha"
         ).length;
 
+        const bolos = student.statuses.filter(
+          (status) => status === "bolos"
+        ).length;
+
+        const dispensasi = student.statuses.filter(
+          (status) => status === "dispensasi"
+        ).length;
+
         const total = student.statuses.filter(
           (status) =>
             status !== null &&
             status !== "pending"
         ).length;
 
-        // Hadir, Izin, Sakit tidak termasuk Alfa.
-        const approved = hadir + izin + sakit;
+        // Hadir, Izin, Sakit, dan Dispensasi tidak termasuk Alfa/Bolos.
+        const approved = hadir + izin + sakit + dispensasi;
 
         const percent = getPercent(
           approved,
@@ -676,6 +696,8 @@ if (PRESENSI_SOURCE === "api") {
           izin,
           sakit,
           alpha,
+          bolos,
+          dispensasi,
           total,
           percent,
           alphaPercent,
@@ -706,7 +728,8 @@ if (PRESENSI_SOURCE === "api") {
         sum +
         student.hadir +
         student.izin +
-        student.sakit,
+        student.sakit +
+        student.dispensasi,
       0
     );
 
@@ -726,6 +749,16 @@ if (PRESENSI_SOURCE === "api") {
       0
     );
 
+    const totalBolos = students.reduce(
+      (sum, student) => sum + student.bolos,
+      0
+    );
+
+    const totalDispensasi = students.reduce(
+      (sum, student) => sum + student.dispensasi,
+      0
+    );
+
     return {
       average: getPercent(
         totalApproved,
@@ -734,6 +767,8 @@ if (PRESENSI_SOURCE === "api") {
       attention: attentionStudents.length,
       izinSakit,
       alpha: totalAlpha,
+      bolos: totalBolos,
+      dispensasi: totalDispensasi,
     };
   }, [students, attentionStudents.length]);
 
@@ -760,6 +795,8 @@ if (PRESENSI_SOURCE === "api") {
       "Izin",
       "Sakit",
       "Alfa",
+      "Bolos",
+      "Dispensasi",
       "Tanpa Alfa (%)",
       "Alfa (%)",
       "Keterangan",
@@ -776,6 +813,8 @@ if (PRESENSI_SOURCE === "api") {
       student.izin,
       student.sakit,
       student.alpha,
+      student.bolos,
+      student.dispensasi,
       student.percent ?? "-",
       student.alphaPercent ?? "-",
       student.needsAttention
@@ -1081,7 +1120,7 @@ if (PRESENSI_SOURCE === "api") {
         .rp-stats {
           display: grid;
           grid-template-columns:
-            repeat(4, minmax(0, 1fr));
+            repeat(6, minmax(0, 1fr));
           gap: 12px;
           margin: 17px 0;
           width: 100%;
@@ -1764,7 +1803,7 @@ if (PRESENSI_SOURCE === "api") {
                   ? "–"
                   : `${statistics.average}%`
               }
-              subtitle="Hadir + Izin + Sakit"
+              subtitle="Hadir + Izin + Sakit + Dispensasi"
               color={C.cyan}
             />
 
@@ -1786,6 +1825,20 @@ if (PRESENSI_SOURCE === "api") {
               title="Total Alfa"
               value={statistics.alpha}
               subtitle="Kejadian"
+            />
+
+            <StatCard
+              title="Total Bolos"
+              value={statistics.bolos}
+              subtitle="Kejadian"
+              color="#991b1b"
+            />
+
+            <StatCard
+              title="Total Dispensasi"
+              value={statistics.dispensasi}
+              subtitle="Kejadian"
+              color="#6d28d9"
             />
           </div>
 
@@ -1867,6 +1920,8 @@ if (PRESENSI_SOURCE === "api") {
                       <th>IZIN</th>
                       <th>SAKIT</th>
                       <th>ALFA</th>
+                      <th>BOLOS</th>
+                      <th>DISPENSASI</th>
                       <th style={{ minWidth: 145 }}>
                         TANPA ALFA
                       </th>
@@ -1948,6 +2003,24 @@ if (PRESENSI_SOURCE === "api") {
                           {student.alpha}
                         </td>
 
+                        {/* BOLOS */}
+
+                        <td
+                          className="rp-count"
+                          style={{ color: "#991b1b" }}
+                        >
+                          {student.bolos}
+                        </td>
+
+                        {/* DISPENSASI */}
+
+                        <td
+                          className="rp-count"
+                          style={{ color: "#6d28d9" }}
+                        >
+                          {student.dispensasi}
+                        </td>
+
                         {/* PERSENTASE */}
 
                         <td>
@@ -2007,7 +2080,7 @@ if (PRESENSI_SOURCE === "api") {
             <div className="rp-footer">
               <div className="rp-legend">
                 <div className="rp-legend-items">
-                  {["hadir", "izin", "sakit", "alpha"].map(
+                  {["hadir", "izin", "sakit", "alpha", "bolos", "dispensasi"].map(
                     (key) => (
                       <div
                         key={key}

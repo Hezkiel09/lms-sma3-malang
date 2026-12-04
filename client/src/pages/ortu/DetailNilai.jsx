@@ -25,14 +25,14 @@ const fmtDate = (d) =>
   d ? new Date(`${d}T00:00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : '-';
 
 function toDetail(res) {
-  const kkm = res.summary?.kkm ?? 75;
   const items = res.items; // terbaru dulu
   const sub = res.subjects[0];
   if (!items.length || !sub) return null;
+  const kkm = sub.kkm ?? res.summary?.kkm ?? 75;
   const sc = items.map((i) => i.score);
   return {
     student: res.student,
-    subject: { id: sub.subject_id, name: sub.subject_name },
+    subject: { id: sub.subject_id, name: sub.subject_name, kkm },
     kkm,
     summary: {
       average: res.summary.average,
@@ -52,7 +52,7 @@ function toDetail(res) {
       type_label: it.type_label,
       topic: it.type_label,
       score: it.score,
-      class_average: null,
+      class_average: it.class_average ?? null,
       status: it.score >= kkm ? 'tuntas' : 'remedial',
     })),
   };
@@ -93,7 +93,7 @@ export default function DetailNilai() {
   }
 
   const { student, subject, summary, trend, items, above_kkm: above } = data;
-  const kkm = data.kkm ?? KKM;
+  const kkm = data.kkm ?? 75;
 
   return (
     <div className="nl-page">
@@ -113,6 +113,7 @@ export default function DetailNilai() {
           <span className={`nl-badge ${above ? 'ok' : 'warn'}`}>{above ? 'Di atas KKM' : 'Di bawah KKM'}</span>
         </div>
         <TrendChart points={trend} kkm={kkm} />
+        <p className="nl-chart-note">Garis putus-putus menunjukkan KKM {kkm}.</p>
       </section>
 
       <section className="nl-panel">
@@ -129,6 +130,7 @@ export default function DetailNilai() {
                 <span>JENIS</span>
                 <span>MATERI</span>
                 <span>NILAI</span>
+                <span>KKM</span>
                 <span>RATA-RATA KELAS</span>
                 <span>STATUS</span>
               </div>
@@ -138,6 +140,7 @@ export default function DetailNilai() {
                   <span><span className={`nl-type ${it.type}`}>{it.type_label}</span></span>
                   <span className="nl-topic">{it.topic}</span>
                   <span className={`nl-score ${it.score < kkm ? 'low' : ''}`}>{fmt(it.score)}</span>
+                  <span className="nl-muted">{fmt(kkm)}</span>
                   <span className="nl-muted">{fmt(it.class_average)}</span>
                   <span><span className={`nl-status ${it.status}`}>{STATUS_LABEL[it.status] ?? it.status}</span></span>
                 </div>

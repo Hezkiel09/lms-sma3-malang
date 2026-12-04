@@ -118,6 +118,8 @@ function getSummary(session) {
     izin: 0,
     sakit: 0,
     alpha: 0,
+    bolos: 0,
+    dispensasi: 0,
     pending: 0,
   };
 
@@ -180,6 +182,8 @@ function formatSession(session) {
                 izin: "Izin",
                 sakit: "Sakit",
                 alpha: "Alfa",
+                bolos: "Bolos",
+                dispensasi: "Dispensasi",
               }[item.status] || item.status,
         };
       }
@@ -221,6 +225,8 @@ const ALLOWED_STATUS = [
   "izin",
   "sakit",
   "alpha",
+  "bolos",
+  "dispensasi",
 ];
 
 function validateStatus(status) {

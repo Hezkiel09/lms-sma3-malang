@@ -24,7 +24,7 @@ export const dayIndex = (day) => {
   return i === -1 ? 99 : i;
 };
 
-export const emptySummary = () => ({ hadir: 0, sakit: 0, izin: 0, alpha: 0 });
+export const emptySummary = () => ({ hadir: 0, sakit: 0, izin: 0, alpha: 0, bolos: 0, dispensasi: 0 });
 
 export const summarize = (rows) =>
   rows.reduce((acc, r) => {

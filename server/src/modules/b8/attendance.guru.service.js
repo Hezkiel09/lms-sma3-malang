@@ -123,13 +123,33 @@ async function meetingNumber(schedule, { sessionId, date } = {}) {
   return list.filter((s) => s.date <= date).length + 1;
 }
 
-const STATUS_LABEL = { hadir: 'Hadir', izin: 'Izin', sakit: 'Sakit', alpha: 'Alfa' };
+const STATUS_LABEL = {
+  hadir: 'Hadir',
+  izin: 'Izin',
+  sakit: 'Sakit',
+  alpha: 'Alfa',
+  bolos: 'Bolos',
+  dispensasi: 'Dispensasi',
+};
+
+// Siswa tidak boleh melihat status "Bolos" (khusus catatan guru). Tampilkan sebagai Alfa.
+const statusForStudent = (status) => (status === 'bolos' ? 'alpha' : status);
 
 // Hitung ringkasan. Sesi yang masih berjalan: siswa yang belum mengisi dihitung "pending".
 // Sesi yang sudah berakhir/ditutup: yang belum mengisi otomatis dihitung alfa.
 function tally(rows, state) {
   const unfilled = rows.filter((r) => !r.recorded_at).length;
-  const out = { total: rows.length, hadir: 0, izin: 0, sakit: 0, alpha: 0, pending: 0, filled: rows.length - unfilled };
+  const out = {
+    total: rows.length,
+    hadir: 0,
+    izin: 0,
+    sakit: 0,
+    alpha: 0,
+    bolos: 0,
+    dispensasi: 0,
+    pending: 0,
+    filled: rows.length - unfilled,
+  };
   for (const r of rows) {
     if (r.recorded_at && r.status in out) out[r.status] += 1;
   }
@@ -546,17 +566,18 @@ export async function closeSession(userId, id) {
     notified = await notifyEach(
       rows.map((r) => {
         const recorded = Boolean(r.recorded_at);
+        const shownStatus = recorded ? statusForStudent(r.status) : 'alpha';
         return {
           userId: userByStudent[r.student_id],
           title: `Presensi ${subjectName} ditutup`,
           message: recorded
-            ? `${teacher.name} menutup presensi ${where} pukul ${at}. Kehadiranmu tercatat: ${STATUS_LABEL[r.status]}.`
+            ? `${teacher.name} menutup presensi ${where} pukul ${at}. Kehadiranmu tercatat: ${STATUS_LABEL[shownStatus]}.`
             : `Ditutup pukul ${at}. Kamu belum mengisi, jadi tercatat Alfa. Hubungi guru jika ada kesalahan.`,
           type: 'presensi',
           data: {
             action: recorded ? 'lihat_riwayat' : 'hubungi_guru',
             sessionId: id,
-            status: recorded ? r.status : 'alpha',
+            status: shownStatus,
             teacherUserId: userId,
           },
         };

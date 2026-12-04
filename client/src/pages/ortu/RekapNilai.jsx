@@ -12,9 +12,9 @@ const mean = (a) => (a.length ? a.reduce((s, x) => s + x, 0) / a.length : null);
 
 // Bentuk respons backend -> bentuk yang dipakai tampilan ini.
 function toOverview(res) {
-  const kkm = res.summary?.kkm ?? 75;
   const subjects = res.subjects.map((s) => {
     const sc = s.items.map((i) => i.score); // terbaru dulu
+    const kkm = s.kkm ?? res.summary?.kkm ?? 75;
     return {
       subject: { id: s.subject_id, name: s.subject_name },
       teacher: { name: s.teacher_name },
@@ -22,6 +22,7 @@ function toOverview(res) {
       delta: sc.length > 1 ? r1(sc[0] - sc[1]) : null,
       total: s.count,
       latest: sc[0] ?? null,
+      kkm,
       above_kkm: s.average >= kkm,
     };
   });
@@ -109,6 +110,7 @@ export default function RekapNilai() {
                     <span className={`nl-status ${s.above_kkm ? 'tuntas' : 'remedial'}`}>
                       {s.above_kkm ? 'Di atas KKM' : 'Di bawah KKM'}
                     </span>
+                    <small className="nl-kkm">KKM {fmt(s.kkm)}</small>
                   </span>
                 </div>
               ))}

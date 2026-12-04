@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Radio, Clock, Check, School, FileText, Activity, Info, X, CalendarDays, ChevronRight, TriangleAlert, MessageSquare } from 'lucide-react';
+import { Radio, Clock, Check, School, FileText, FileCheck, Activity, Info, X, CalendarDays, ChevronRight, TriangleAlert, MessageSquare } from 'lucide-react';
 import PresensiTabs from '../../components/PresensiTabs';
 import { PRESENSI_SOURCE } from '../../services/presensiGuruApi';
 import { presensiSiswaApi } from '../../services/presensiSiswaApi';
+import * as MOCKS from '../../mocks/todayMock';
 
 // true  = kartu Alfa tetap tampil sampai akhir hari, walau jam pelajarannya sudah lewat
 // false = semua kartu hilang setelah jam pelajaran habis (lihat di Riwayat)
@@ -13,6 +14,7 @@ const OPT = {
   hadir: { icon: School, desc: 'Saya hadir di sekolah' },
   izin: { icon: FileText, desc: 'Saya izin tidak hadir' },
   sakit: { icon: Activity, desc: 'Saya tidak hadir karena sakit' },
+  dispensasi: { icon: FileCheck, desc: 'Saya dispensasi untuk tugas atau acara sekolah' },
 };
 const STATE_BADGE = { open: 'Sedang Berlangsung', submitted: 'Presensi Terkirim', ended: 'Sesi Berakhir', scheduled: 'Belum Dibuka', };
 
@@ -34,7 +36,7 @@ function SessionCard({ card, onSubmit }) {
   const [notes, setNotes] = useState('');
   const [confirming, setConfirming] = useState(false);
 
-  const needsNotes = choice === 'izin' || choice === 'sakit';
+  const needsNotes = choice === 'izin' || choice === 'sakit' || choice === 'dispensasi';
   const chosenLabel = card.options.find((o) => o.value === choice)?.label;
 
   const send = () => {
@@ -161,6 +163,7 @@ function SessionCard({ card, onSubmit }) {
             <div className="stat hadir"><small>Hadir</small><strong>{card.class_summary.hadir}</strong></div>
             <div className="stat izin"><small>Izin</small><strong>{card.class_summary.izin}</strong></div>
             <div className="stat sakit"><small>Sakit</small><strong>{card.class_summary.sakit}</strong></div>
+            <div className="stat dispensasi"><small>Dispensasi</small><strong>{card.class_summary.dispensasi ?? 0}</strong></div>
           </div>
         </div>
       )}
@@ -203,7 +206,7 @@ const POLL_MS = 4000;
 
 export default function HariIni() {
   const [params] = useSearchParams();
-  const [data, setData] = useState(USE_API ? null : (MOCKS[params.get('state')] ?? todayOpen));
+  const [data, setData] = useState(USE_API ? null : (MOCKS[params.get('state')] ?? MOCKS.todayOpen));
   const [loadError, setLoadError] = useState('');
   const [submitError, setSubmitError] = useState('');
   const [dismissed, setDismissed] = useState([]);

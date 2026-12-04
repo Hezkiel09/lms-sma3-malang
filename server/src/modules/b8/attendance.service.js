@@ -15,7 +15,7 @@ const summarize = (rows) =>
       if (r.status in acc) acc[r.status] += 1;
       return acc;
     },
-    { hadir: 0, sakit: 0, izin: 0, alpha: 0 }
+    { hadir: 0, sakit: 0, izin: 0, alpha: 0, bolos: 0, dispensasi: 0 }
   );
 
 // Siswa yang belum mengisi = belum ada recorded_at.
@@ -594,7 +594,9 @@ export async function exportAttendances(userId, { classId, subjectId, from, to }
   const students = unwrap(
     await master().from('students').select('id, nis, name').eq('class_id', classId).order('name')
   );
-  const tally = Object.fromEntries(students.map((s) => [s.id, { hadir: 0, sakit: 0, izin: 0, alpha: 0 }]));
+  const tally = Object.fromEntries(
+    students.map((s) => [s.id, { hadir: 0, sakit: 0, izin: 0, alpha: 0, bolos: 0, dispensasi: 0 }])
+  );
   for (const r of rows) {
     if (tally[r.student_id] && r.status in tally[r.student_id]) tally[r.student_id][r.status] += 1;
   }
@@ -602,10 +604,11 @@ export async function exportAttendances(userId, { classId, subjectId, from, to }
   const cls = unwrap(await master().from('classes').select('name').eq('id', classId).maybeSingle());
   const subj = unwrap(await master().from('subjects').select('name').eq('id', subjectId).maybeSingle());
 
-  const header = ['NIS', 'Nama', 'Hadir', 'Sakit', 'Izin', 'Alpha', 'Total'];
+  const header = ['NIS', 'Nama', 'Hadir', 'Sakit', 'Izin', 'Alpha', 'Bolos', 'Dispensasi', 'Total'];
   const lines = students.map((s) => {
     const t = tally[s.id];
-    return [s.nis, s.name, t.hadir, t.sakit, t.izin, t.alpha, t.hadir + t.sakit + t.izin + t.alpha];
+    const total = t.hadir + t.sakit + t.izin + t.alpha + t.bolos + t.dispensasi;
+    return [s.nis, s.name, t.hadir, t.sakit, t.izin, t.alpha, t.bolos, t.dispensasi, total];
   });
   const csv = '\uFEFF' + [header, ...lines].map((r) => r.map(csvCell).join(';')).join('\r\n');
   const filename = `rekap-presensi_${cls?.name ?? 'kelas'}_${subj?.name ?? 'mapel'}_${from}_${to}.csv`.replace(
@@ -637,6 +640,12 @@ export async function getStudentAttendances(userId, role, studentId, { from, to 
   const rows = unwrap(await q);
 
   const subjectBySchedule = await subjectNameBySchedule(rows.map((r) => r.schedule_id));
-  const records = rows.map((r) => ({ ...r, subject_name: subjectBySchedule[r.schedule_id] ?? null }));
-  return { summary: summarize(rows), records };
+  const records = rows.map((r) => ({
+    ...r,
+    // "Bolos" adalah catatan internal guru; siswa tidak boleh melihatnya.
+    status: role === 'student' && r.status === 'bolos' ? 'alpha' : r.status,
+    subject_name: subjectBySchedule[r.schedule_id] ?? null,
+  }));
+  const summary = summarize(records);
+  return { summary, records };
 }

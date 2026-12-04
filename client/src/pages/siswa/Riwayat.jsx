@@ -22,7 +22,9 @@ const LABEL = {
   izin: 'Izin',
   sakit: 'Sakit',
   alpha: 'Alfa',
-  alfa: 'Alfa'
+  alfa: 'Alfa',
+  bolos: 'Bolos',
+  dispensasi: 'Dispensasi'
 };
 
 // Format tanggal tanpa pergeseran zona waktu
@@ -135,6 +137,26 @@ function Summary({ s = {} }) {
           <em>Hari</em>
         </div>
       </div>
+
+      <div className="sum-card">
+        <small>Dispensasi</small>
+
+        <div className="val">
+          {s.dispensasi_days ?? 0}
+          <em>Hari</em>
+        </div>
+      </div>
+
+      {(s.bolos_days ?? 0) > 0 && (
+        <div className="sum-card">
+          <small>Bolos</small>
+
+          <div className="val">
+            {s.bolos_days}
+            <em>Hari</em>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -280,6 +302,18 @@ function Calendar({ data, isParent, monthNav }) {
             <i style={{ background: '#fde2e2' }} />
             Alfa
           </span>
+
+          <span>
+            <i style={{ background: '#f3e8ff' }} />
+            Dispensasi
+          </span>
+
+          {isParent && (
+            <span>
+              <i style={{ background: '#fee2e2' }} />
+              Bolos
+            </span>
+          )}
 
           <span>
             <span className="pd" />

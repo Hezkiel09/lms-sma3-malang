@@ -113,6 +113,8 @@ export async function getRecap(userId, role, { classId, subjectId, from, to } = 
     belowThreshold: list.filter((s) => s.needsAttention).length,
     totalIzinSakit: list.reduce((a, s) => a + s.izin + s.sakit, 0),
     totalAlpha: list.reduce((a, s) => a + s.alpha, 0),
+    totalBolos: list.reduce((a, s) => a + s.bolos, 0),
+    totalDispensasi: list.reduce((a, s) => a + s.dispensasi, 0),
   };
 
   summary.label = summary.averagePercent === null ? null : summary.averagePercent >= THRESHOLD ? 'Baik' : 'Perlu perhatian';
