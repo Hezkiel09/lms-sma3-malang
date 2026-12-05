@@ -13,10 +13,12 @@ import StudentCourseAssignmentFields from '../../components/admin/users/StudentC
 import TeacherCourseAssignmentFields from '../../components/admin/academic/TeacherCourseAssignmentFields';
 import AcademicPeriodFields from '../../components/admin/academic/AcademicPeriodFields';
 import { collectAssignmentPairs, findTeacherAssignmentConflicts, groupTeacherAssignments, saveTeacherCourseAssignments } from '../../lib/teacherCourseAssignments';
+import { useAuth } from '../../context/AuthContext';
 
 export default function PenggunaPage() {
+  const { user: currentUser } = useAuth();
   const [activeTab, setActiveTab] = useState('Siswa');
-  const tabs = ['Siswa', 'Guru', 'Orang Tua/Wali', 'Akun Pengguna'];
+  const tabs = ['Siswa', 'Guru', 'Orang Tua/Wali', 'Admin'];
 
   // ==========================================
   // SHARED REFERENCE DATA (KELAS)
@@ -25,6 +27,20 @@ export default function PenggunaPage() {
   const [availableSubjects, setAvailableSubjects] = useState([]);
   const [availableCourses, setAvailableCourses] = useState([]);
   const [availableAcademicYears, setAvailableAcademicYears] = useState([]);
+
+  // Admin accounts are managed here alongside the other user roles.
+  const [admins, setAdmins] = useState([]);
+  const [loadingAdmins, setLoadingAdmins] = useState(false);
+  const [adminSearchQuery, setAdminSearchQuery] = useState('');
+  const [adminCurrentPage, setAdminCurrentPage] = useState(1);
+  const [adminItemsPerPage, setAdminItemsPerPage] = useState(10);
+  const [selectedAdmin, setSelectedAdmin] = useState(null);
+  const [showAdminDetailModal, setShowAdminDetailModal] = useState(false);
+  const [showAdminFormModal, setShowAdminFormModal] = useState(false);
+  const [adminFormMode, setAdminFormMode] = useState('create');
+  const [adminForm, setAdminForm] = useState({ name: '', email: '', password: '', passwordConfirmation: '' });
+  const [savingAdmin, setSavingAdmin] = useState(false);
+  const [deletingAdmin, setDeletingAdmin] = useState(false);
 
   const fetchClasses = async () => {
     try {
@@ -1128,6 +1144,171 @@ export default function PenggunaPage() {
     : [];
 
   // ==========================================
+  // ADMIN ACCOUNT HANDLERS
+  // ==========================================
+  const fetchAdmins = async () => {
+    try {
+      setLoadingAdmins(true);
+      const data = await apiFetch('/master/users/admins');
+      setAdmins(Array.isArray(data) ? data : []);
+    } catch (error) {
+      console.error('Gagal mengambil akun Admin:', error);
+      alert(error.message);
+    } finally {
+      setLoadingAdmins(false);
+    }
+  };
+
+  const handleAdminDetail = (admin) => {
+    setSelectedAdmin(admin);
+    setShowAdminDetailModal(true);
+  };
+
+  const closeAdminDetail = () => {
+    setShowAdminDetailModal(false);
+    setSelectedAdmin(null);
+  };
+
+  const openAdminCreate = () => {
+    setSelectedAdmin(null);
+    setAdminFormMode('create');
+    setAdminForm({ name: '', email: '', password: '', passwordConfirmation: '' });
+    setShowAdminFormModal(true);
+  };
+
+  const openAdminEdit = (admin) => {
+    setSelectedAdmin(admin);
+    setAdminFormMode('edit');
+    setAdminForm({ name: admin.name || '', email: admin.email || '', password: '', passwordConfirmation: '' });
+    setShowAdminDetailModal(false);
+    setShowAdminFormModal(true);
+  };
+
+  const closeAdminForm = () => {
+    if (savingAdmin) return;
+    setShowAdminFormModal(false);
+    setSelectedAdmin(null);
+    setAdminForm({ name: '', email: '', password: '', passwordConfirmation: '' });
+  };
+
+  const handleSaveAdmin = async (event) => {
+    event.preventDefault();
+    const name = adminForm.name.trim();
+    const email = adminForm.email.trim().toLowerCase();
+    if (!name || name.length > 100) {
+      alert('Nama wajib diisi dan maksimal 100 karakter.');
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      alert('Format email tidak valid.');
+      return;
+    }
+    if (adminFormMode === 'create' && (adminForm.password.length < 6 || adminForm.password.length > 50)) {
+      alert('Password harus antara 6 - 50 karakter.');
+      return;
+    }
+    if (adminForm.password && (adminForm.password.length < 6 || adminForm.password.length > 50)) {
+      alert('Password baru harus antara 6 - 50 karakter.');
+      return;
+    }
+    if (adminFormMode === 'create' && adminForm.password !== adminForm.passwordConfirmation) {
+      alert('Konfirmasi password tidak cocok.');
+      return;
+    }
+    if (adminForm.password && adminForm.password !== adminForm.passwordConfirmation) {
+      alert('Konfirmasi password baru tidak cocok.');
+      return;
+    }
+
+    try {
+      setSavingAdmin(true);
+      const editingSelf = adminFormMode === 'edit' && selectedAdmin?.id === currentUser?.id;
+      await apiFetch(adminFormMode === 'create' ? '/master/users/admins' : `/master/users/admins/${selectedAdmin.id}`, {
+        method: adminFormMode === 'create' ? 'POST' : 'PUT',
+        body: JSON.stringify({
+          name,
+          email,
+          ...(adminForm.password ? { password: adminForm.password } : {}),
+          passwordConfirmation: adminForm.passwordConfirmation,
+        }),
+      });
+      alert(adminFormMode === 'create' ? 'Akun Admin berhasil dibuat.' : 'Akun Admin berhasil diperbarui.');
+      setShowAdminFormModal(false);
+      setShowAdminDetailModal(false);
+      setSelectedAdmin(null);
+      setAdminForm({ name: '', email: '', password: '', passwordConfirmation: '' });
+      await fetchAdmins();
+      if (editingSelf) window.location.reload();
+    } catch (error) {
+      console.error('Gagal menyimpan akun Admin:', error);
+      alert(error.message);
+    } finally {
+      setSavingAdmin(false);
+    }
+  };
+
+  const handleDeleteAdmin = async (admin) => {
+    if (!admin) return;
+    if (admin.id === currentUser?.id) {
+      alert('Akun Admin yang sedang digunakan tidak dapat dihapus.');
+      return;
+    }
+    if (!window.confirm(`Hapus akun Admin "${admin.name}" (${admin.email})? Akun tidak dapat dipulihkan.`)) return;
+    try {
+      setDeletingAdmin(true);
+      await apiFetch(`/master/users/admins/${admin.id}`, { method: 'DELETE' });
+      alert('Akun Admin berhasil dihapus.');
+      setShowAdminDetailModal(false);
+      setSelectedAdmin(null);
+      await fetchAdmins();
+    } catch (error) {
+      console.error('Gagal menghapus akun Admin:', error);
+      alert(error.message);
+    } finally {
+      setDeletingAdmin(false);
+    }
+  };
+
+  const filteredAdmins = admins.filter((admin) => {
+    const keyword = adminSearchQuery.toLowerCase();
+    return (admin.name || '').toLowerCase().includes(keyword) || (admin.email || '').toLowerCase().includes(keyword);
+  });
+  const adminTotalPages = Math.ceil(filteredAdmins.length / adminItemsPerPage);
+  const adminStartIndex = (adminCurrentPage - 1) * adminItemsPerPage;
+  const adminEndIndex = adminStartIndex + adminItemsPerPage;
+  const paginatedAdmins = filteredAdmins.slice(adminStartIndex, adminEndIndex);
+  const adminColumns = [
+    {
+      header: 'NAMA ADMIN',
+      render: (row) => (
+        <div className="flex items-center gap-3">
+          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-violet-100 text-xs font-bold text-violet-800">
+            {row.name?.charAt(0)?.toUpperCase() || '?'}
+          </div>
+          <span className="font-bold text-slate-800">{row.name || '-'}</span>
+        </div>
+      ),
+    },
+    { header: 'EMAIL', key: 'email' },
+    { header: 'ROLE', render: () => <span className="rounded-full bg-violet-50 px-2.5 py-1 text-xs font-semibold text-violet-700">Admin</span> },
+    {
+      header: 'STATUS AUTH',
+      render: (row) => (
+        <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${row.auth_linked ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800'}`}>
+          {row.auth_linked ? 'Terhubung' : 'Perlu diperiksa'}
+        </span>
+      ),
+    },
+  ];
+  const adminDetailFields = selectedAdmin ? [
+    { label: 'Nama Lengkap', value: selectedAdmin.name || '-' },
+    { label: 'Email', value: selectedAdmin.email || '-', fullWidth: true },
+    { label: 'Peran Akun', value: 'Administrator' },
+    { label: 'Status Supabase Auth', value: selectedAdmin.auth_linked ? 'Terhubung' : 'Tidak ditemukan', isBadge: true, badgeClass: selectedAdmin.auth_linked ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800' },
+    { label: 'Terdaftar', value: selectedAdmin.created_at ? new Date(selectedAdmin.created_at).toLocaleString('id-ID') : '-' },
+  ] : [];
+
+  // ==========================================
   // INITIAL DATA FETCH
   // ==========================================
   useEffect(() => {
@@ -1140,6 +1321,7 @@ export default function PenggunaPage() {
       fetchTeachers();
       fetchSubjects();
       fetchCourses();
+      fetchAdmins();
     });
     return () => { active = false; };
   }, []);
@@ -1187,6 +1369,16 @@ export default function PenggunaPage() {
             >
               <Plus className="h-4 w-4 stroke-[2.5]" />
               <span>Tambah Wali</span>
+            </button>
+          )}
+
+          {activeTab === 'Admin' && (
+            <button
+              onClick={openAdminCreate}
+              className="flex items-center gap-2 rounded-full bg-[#008994] px-5 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-xs hover:bg-[#007682] transition-colors"
+            >
+              <Plus className="h-4 w-4 stroke-[2.5]" />
+              <span>Tambah Admin</span>
             </button>
           )}
         </div>
@@ -1464,16 +1656,57 @@ export default function PenggunaPage() {
         </>
       )}
 
-      {/* === TAB AKUN PENGGUNA (PLACEHOLDER) === */}
-      {activeTab === 'Akun Pengguna' && (
-        <div className="rounded-2xl border border-slate-100 bg-white p-12 text-center shadow-xs">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 text-slate-600 mb-4">
-            <span className="text-2xl font-bold">A</span>
+      {/* === TAB ADMIN === */}
+      {activeTab === 'Admin' && (
+        <div className="space-y-5">
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+            <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-xs">
+              <span className="text-xs font-medium text-slate-400">Akun Admin terdaftar</span>
+              <div className="mt-2 text-2xl font-bold tracking-tight text-slate-800">{admins.length}</div>
+            </div>
+            <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-xs">
+              <span className="text-xs font-medium text-slate-400">Perlu pemeriksaan Auth</span>
+              <div className="mt-2 text-2xl font-bold tracking-tight text-amber-600">
+                {admins.filter((admin) => !admin.auth_linked).length}
+              </div>
+            </div>
           </div>
-          <h3 className="text-base font-bold text-slate-800">Manajemen Akun Pengguna</h3>
-          <p className="mt-1 text-xs text-slate-400 max-w-md mx-auto">
-            Ringkasan status akun, hak akses role (admin, teacher, student, parent), dan kontrol kredensial terpusat.
-          </p>
+
+          <div className="space-y-5 rounded-2xl border border-slate-100 bg-white p-5 shadow-xs sm:p-6">
+            <div className="relative max-w-md">
+              <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <input
+                type="text"
+                placeholder="Cari nama atau email Admin..."
+                value={adminSearchQuery}
+                onChange={(event) => {
+                  setAdminSearchQuery(event.target.value);
+                  setAdminCurrentPage(1);
+                }}
+                className="w-full rounded-xl border border-slate-200 bg-slate-50/50 py-2 pl-10 pr-4 text-xs text-slate-800 placeholder-slate-400 transition-all focus:border-[#008994] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#008994]/20 sm:text-sm"
+              />
+            </div>
+            <UserTable
+              columns={adminColumns}
+              data={paginatedAdmins}
+              loading={loadingAdmins}
+              emptyMessage="Belum ada akun Admin. Tambahkan akun Admin untuk memberi akses Dashboard."
+              onDetail={handleAdminDetail}
+            />
+            <UserPagination
+              currentPage={adminCurrentPage}
+              totalPages={adminTotalPages}
+              totalItems={filteredAdmins.length}
+              startIndex={adminStartIndex}
+              endIndex={adminEndIndex}
+              itemsPerPage={adminItemsPerPage}
+              onPageChange={setAdminCurrentPage}
+              onItemsPerPageChange={(limit) => {
+                setAdminItemsPerPage(limit);
+                setAdminCurrentPage(1);
+              }}
+            />
+          </div>
         </div>
       )}
 
@@ -2031,6 +2264,96 @@ export default function PenggunaPage() {
         editLabel={selectedParent?.profile_complete ? 'Edit Data' : 'Lengkapi Profil'}
         deleteLabel="Hapus Wali"
       />
+
+      {/* ADMIN: DETAIL MODAL */}
+      <UserDetailModal
+        isOpen={showAdminDetailModal}
+        title="Detail Akun Admin"
+        subtitle="Informasi akun dan status autentikasi Admin"
+        user={selectedAdmin}
+        avatarSubtitle="Administrator"
+        fields={adminDetailFields}
+        onClose={closeAdminDetail}
+        onEdit={openAdminEdit}
+        onDelete={selectedAdmin?.id === currentUser?.id ? null : handleDeleteAdmin}
+        deleting={deletingAdmin}
+        deleteLabel="Hapus Admin"
+      />
+
+      {/* ADMIN: CREATE / EDIT MODAL */}
+      <UserFormModal
+        isOpen={showAdminFormModal}
+        title={adminFormMode === 'create' ? 'Tambah Akun Admin' : 'Edit Akun Admin'}
+        subtitle={adminFormMode === 'create' ? 'Buat akun Admin melalui Supabase Auth dan profil master.' : 'Perbarui nama, email, atau password Admin.'}
+        onClose={closeAdminForm}
+        onSubmit={handleSaveAdmin}
+        saving={savingAdmin}
+        submitLabel={adminFormMode === 'create' ? 'Simpan Admin' : 'Simpan Perubahan'}
+      >
+        <div>
+          <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wide text-slate-500">
+            Nama Lengkap <span className="text-red-500">*</span>
+          </label>
+          <input
+            type="text"
+            required
+            maxLength={100}
+            autoComplete="name"
+            value={adminForm.name}
+            onChange={(event) => setAdminForm((previous) => ({ ...previous, name: event.target.value }))}
+            placeholder="Masukkan nama lengkap"
+            className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-medium text-slate-800 placeholder-slate-400 transition-all focus:border-[#008994] focus:outline-none focus:ring-2 focus:ring-[#008994]/20 sm:text-sm"
+          />
+        </div>
+        <div>
+          <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wide text-slate-500">
+            Email <span className="text-red-500">*</span>
+          </label>
+          <input
+            type="email"
+            required
+            maxLength={254}
+            autoComplete="email"
+            value={adminForm.email}
+            onChange={(event) => setAdminForm((previous) => ({ ...previous, email: event.target.value }))}
+            placeholder="admin@sman3malang.sch.id"
+            className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-medium text-slate-800 placeholder-slate-400 transition-all focus:border-[#008994] focus:outline-none focus:ring-2 focus:ring-[#008994]/20 sm:text-sm"
+          />
+        </div>
+        <div>
+          <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wide text-slate-500">
+            {adminFormMode === 'create' ? 'Password' : 'Password Baru'} {adminFormMode === 'create' && <span className="text-red-500">*</span>}
+          </label>
+          <input
+            type="password"
+            required={adminFormMode === 'create'}
+            minLength={6}
+            maxLength={50}
+            autoComplete={adminFormMode === 'create' ? 'new-password' : 'new-password'}
+            value={adminForm.password}
+            onChange={(event) => setAdminForm((previous) => ({ ...previous, password: event.target.value }))}
+            placeholder={adminFormMode === 'create' ? '6 - 50 karakter' : 'Kosongkan jika tidak diubah'}
+            className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-medium text-slate-800 placeholder-slate-400 transition-all focus:border-[#008994] focus:outline-none focus:ring-2 focus:ring-[#008994]/20 sm:text-sm"
+          />
+        </div>
+        <div>
+          <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wide text-slate-500">
+            Konfirmasi Password {adminFormMode === 'create' && <span className="text-red-500">*</span>}
+          </label>
+          <input
+            type="password"
+            required={adminFormMode === 'create' || Boolean(adminForm.password)}
+            minLength={6}
+            maxLength={50}
+            autoComplete="new-password"
+            value={adminForm.passwordConfirmation}
+            onChange={(event) => setAdminForm((previous) => ({ ...previous, passwordConfirmation: event.target.value }))}
+            placeholder={adminFormMode === 'create' ? 'Ulangi password' : 'Ulangi password baru jika diisi'}
+            className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-medium text-slate-800 placeholder-slate-400 transition-all focus:border-[#008994] focus:outline-none focus:ring-2 focus:ring-[#008994]/20 sm:text-sm"
+          />
+          {adminFormMode === 'edit' && <p className="mt-1 text-[11px] text-slate-400">Kosongkan kedua kolom password untuk mempertahankan password saat ini.</p>}
+        </div>
+      </UserFormModal>
 
       {/* ORANG TUA/WALI: EDIT MODAL */}
       <UserFormModal

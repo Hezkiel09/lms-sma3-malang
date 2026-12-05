@@ -1874,3 +1874,184 @@ export const getDashboardSummaryService = async () => {
     total_courses: courses.count ?? 0,
   };
 };
+
+// --- ADMIN ACCOUNTS ---
+const makeAdminError = (message, status, code) => {
+  const error = new Error(message);
+  error.status = status;
+  error.code = code;
+  return error;
+};
+
+export const getAllAdminsService = async () => {
+  const { data, error } = await supabase.schema('master').from('users')
+    .select('id, name, email, role, created_at')
+    .eq('role', 'admin')
+    .order('name', { ascending: true });
+  if (error) throw error;
+
+  return Promise.all((data || []).map(async (admin) => {
+    const { data: authResult, error: authError } = await supabaseAdmin.auth.admin.getUserById(admin.id);
+    return {
+      ...admin,
+      auth_linked: !authError && Boolean(authResult?.user),
+    };
+  }));
+};
+
+export const createAdminService = async ({ name, email, password }) => {
+  const cleanName = name.trim();
+  const cleanEmail = email.trim().toLowerCase();
+  const { data: duplicate, error: duplicateError } = await supabase.schema('master').from('users')
+    .select('id').ilike('email', cleanEmail).maybeSingle();
+  if (duplicateError) throw duplicateError;
+  if (duplicate) throw makeAdminError('Email sudah digunakan oleh akun lain.', 409, 'EMAIL_ALREADY_EXISTS');
+
+  const { data: authData, error: authError } = await supabaseAdmin.auth.admin.createUser({
+    email: cleanEmail,
+    password,
+    email_confirm: true,
+    user_metadata: { name: cleanName, role: 'admin' },
+  });
+  if (authError) {
+    if (authError.code === 'email_exists' || authError.status === 422) {
+      throw makeAdminError('Email sudah digunakan oleh akun lain.', 409, 'EMAIL_ALREADY_EXISTS');
+    }
+    throw authError;
+  }
+
+  const authUserId = authData.user.id;
+  const { data: profile, error: profileError } = await supabase.schema('master').from('users')
+    .insert([{ id: authUserId, name: cleanName, email: cleanEmail, role: 'admin' }])
+    .select('id, name, email, role, created_at')
+    .single();
+  if (profileError) {
+    const { error: cleanupError } = await supabaseAdmin.auth.admin.deleteUser(authUserId);
+    if (cleanupError) {
+      console.error('Cleanup akun Admin gagal setelah profil tidak tersimpan:', {
+        userId: authUserId,
+        code: cleanupError.code || null,
+      });
+      const cleanupFailure = makeAdminError('Akun Auth berhasil dibuat tetapi profil gagal disimpan dan pembersihan otomatis gagal. Hubungi operator.', 500, 'ADMIN_ACCOUNT_CLEANUP_FAILED');
+      cleanupFailure.cause = profileError;
+      throw cleanupFailure;
+    }
+    if (profileError.code === '23505') {
+      throw makeAdminError('Email sudah digunakan oleh akun lain.', 409, 'EMAIL_ALREADY_EXISTS');
+    }
+    const failure = makeAdminError('Profil Admin gagal disimpan. Silakan periksa data dan coba lagi.', 500, 'ADMIN_PROFILE_SAVE_FAILED');
+    failure.cause = profileError;
+    throw failure;
+  }
+
+  return { ...profile, auth_linked: true };
+};
+
+export const updateAdminService = async (id, { name, email, password }) => {
+  const cleanName = name.trim();
+  const cleanEmail = email.trim().toLowerCase();
+  const { data: current, error: currentError } = await supabase.schema('master').from('users')
+    .select('id, name, email, role, created_at')
+    .eq('id', id).eq('role', 'admin').maybeSingle();
+  if (currentError) throw currentError;
+  if (!current) throw makeAdminError('Akun Admin tidak ditemukan.', 404, 'ADMIN_NOT_FOUND');
+
+  const { data: duplicate, error: duplicateError } = await supabase.schema('master').from('users')
+    .select('id').ilike('email', cleanEmail).neq('id', id).maybeSingle();
+  if (duplicateError) throw duplicateError;
+  if (duplicate) throw makeAdminError('Email sudah digunakan oleh akun lain.', 409, 'EMAIL_ALREADY_EXISTS');
+
+  const { data: authAccount, error: authLookupError } = await supabaseAdmin.auth.admin.getUserById(id);
+  if (authLookupError || !authAccount?.user) {
+    throw makeAdminError('Akun Admin tidak terhubung dengan Supabase Auth.', 409, 'ADMIN_AUTH_ACCOUNT_MISSING');
+  }
+
+  const { data: updatedProfile, error: profileError } = await supabase.schema('master').from('users')
+    .update({ name: cleanName, email: cleanEmail })
+    .eq('id', id).eq('role', 'admin')
+    .select('id, name, email, role, created_at').maybeSingle();
+  if (profileError) {
+    if (profileError.code === '23505') throw makeAdminError('Email sudah digunakan oleh akun lain.', 409, 'EMAIL_ALREADY_EXISTS');
+    throw profileError;
+  }
+  if (!updatedProfile) throw makeAdminError('Akun Admin tidak ditemukan.', 404, 'ADMIN_NOT_FOUND');
+
+  const authUpdates = { user_metadata: { name: cleanName, role: 'admin' } };
+  if (cleanEmail !== current.email) {
+    authUpdates.email = cleanEmail;
+    authUpdates.email_confirm = true;
+  }
+  if (password) authUpdates.password = password;
+
+  const { error: authUpdateError } = await supabaseAdmin.auth.admin.updateUserById(id, authUpdates);
+  if (authUpdateError) {
+    const { error: rollbackError } = await supabase.schema('master').from('users')
+      .update({ name: current.name, email: current.email }).eq('id', id).eq('role', 'admin');
+    if (rollbackError) {
+      console.error('Rollback profil Admin gagal setelah sinkronisasi Auth gagal:', {
+        userId: id,
+        code: rollbackError.code || null,
+      });
+      throw makeAdminError('Sinkronisasi akun gagal dan profil perlu diperiksa oleh operator.', 500, 'ADMIN_PROFILE_ROLLBACK_FAILED');
+    }
+    if (authUpdateError.code === 'email_exists' || authUpdateError.status === 422) {
+      throw makeAdminError('Email sudah digunakan oleh akun lain.', 409, 'EMAIL_ALREADY_EXISTS');
+    }
+    const failure = makeAdminError('Perubahan akun gagal disinkronkan dengan Supabase Auth.', 500, 'ADMIN_AUTH_SYNC_FAILED');
+    failure.cause = authUpdateError;
+    throw failure;
+  }
+
+  return { ...updatedProfile, auth_linked: true };
+};
+
+export const deleteAdminService = async (id, actorId) => {
+  if (id === actorId) {
+    throw makeAdminError('Anda tidak dapat menghapus akun Admin yang sedang digunakan.', 403, 'ADMIN_SELF_DELETE_FORBIDDEN');
+  }
+
+  const { data: admin, error: findError } = await supabase.schema('master').from('users')
+    .select('id, name, email, role, created_at')
+    .eq('id', id).eq('role', 'admin').maybeSingle();
+  if (findError) throw findError;
+  if (!admin) throw makeAdminError('Akun Admin tidak ditemukan.', 404, 'ADMIN_NOT_FOUND');
+
+  const { count, error: countError } = await supabase.schema('master').from('users')
+    .select('id', { count: 'exact', head: true }).eq('role', 'admin');
+  if (countError) throw countError;
+  if (count <= 1) throw makeAdminError('Akun Admin terakhir tidak dapat dihapus.', 409, 'LAST_ADMIN_PROTECTED');
+
+  const { data: deletedProfile, error: deleteProfileError } = await supabase.schema('master').from('users')
+    .delete().eq('id', id).eq('role', 'admin').select('id').maybeSingle();
+  if (deleteProfileError) throw deleteProfileError;
+  if (!deletedProfile) throw makeAdminError('Akun Admin tidak ditemukan.', 404, 'ADMIN_NOT_FOUND');
+
+  // Recheck after deletion to protect the last account even if two admins
+  // submit deletes at nearly the same time. Restore this profile on failure.
+  const restoreAdminProfile = async () => {
+    const { error: restoreError } = await supabase.schema('master').from('users').insert([admin]);
+    if (restoreError) {
+      console.error('Rollback penghapusan akun Admin gagal:', { userId: id, code: restoreError.code || null });
+      throw makeAdminError('Penghapusan akun gagal dan pemulihan profil Admin juga gagal. Hubungi operator.', 500, 'ADMIN_DELETE_ROLLBACK_FAILED');
+    }
+  };
+  const { count: remainingAdmins, error: remainingCountError } = await supabase.schema('master').from('users')
+    .select('id', { count: 'exact', head: true }).eq('role', 'admin');
+  if (remainingCountError) {
+    await restoreAdminProfile();
+    throw remainingCountError;
+  }
+  if (remainingAdmins === 0) {
+    await restoreAdminProfile();
+    throw makeAdminError('Akun Admin terakhir tidak dapat dihapus.', 409, 'LAST_ADMIN_PROTECTED');
+  }
+
+  const { error: authDeleteError } = await supabaseAdmin.auth.admin.deleteUser(id);
+  if (authDeleteError) {
+    await restoreAdminProfile();
+    const failure = makeAdminError('Akun Supabase Auth gagal dihapus; profil Admin telah dipulihkan.', 500, 'ADMIN_AUTH_DELETE_FAILED');
+    failure.cause = authDeleteError;
+    throw failure;
+  }
+  return admin;
+};

@@ -72,6 +72,7 @@ const hasValidUpdateFields = (payload, fields, nullableFields = []) => {
 
 const friendlyMasterError = (error, fallback = 'Operasi gagal. Silakan coba lagi.') => {
   if (error?.status === 404 || error?.message?.includes('tidak ditemukan')) return error.message;
+  if (String(error?.code || '').startsWith('ADMIN_')) return error.message;
   if (error?.code === '23505' || error?.code === 'EMAIL_ALREADY_EXISTS') return 'Data dengan email, NIS, atau identitas tersebut sudah digunakan.';
   if (error?.code === '23503') return 'Data tidak dapat diproses karena masih terhubung dengan data lain.';
   if (error?.code === '22P02') return 'Format data yang dikirim tidak valid.';
@@ -717,5 +718,84 @@ export const deleteCourse = async (req, res) => {
     });
   } catch (error) {
     return handleCourseError(res, error, 'Gagal menghapus course');
+  }
+};
+
+// --- ADMIN ACCOUNTS ---
+export const getAllAdmins = async (req, res) => {
+  try {
+    const admins = await masterService.getAllAdminsService();
+    return res.status(200).json({ success: true, message: 'Berhasil mengambil akun Admin', data: admins });
+  } catch (error) {
+    return handleControllerError(res, 'Gagal mengambil akun Admin. Silakan coba lagi.', error);
+  }
+};
+
+export const createAdmin = async (req, res) => {
+  try {
+    const { name, email, password, passwordConfirmation } = req.body || {};
+    if (!hasNonEmptyFields(req.body || {}, ['name', 'email', 'password'])) {
+      return res.status(400).json({ success: false, message: 'Nama, email, dan password wajib diisi.', data: null });
+    }
+    if (name.trim().length > 100) {
+      return res.status(400).json({ success: false, message: 'Nama maksimal 100 karakter.', data: null });
+    }
+    if (!isValidEmail(email)) {
+      return res.status(400).json({ success: false, message: 'Format email tidak valid.', data: null });
+    }
+    if (password.length < 6 || password.length > 50) {
+      return res.status(400).json({ success: false, message: 'Password harus antara 6 - 50 karakter.', data: null });
+    }
+    if (passwordConfirmation !== undefined && passwordConfirmation !== password) {
+      return res.status(400).json({ success: false, message: 'Konfirmasi password tidak cocok.', data: null });
+    }
+
+    const admin = await masterService.createAdminService({ name, email, password });
+    return res.status(201).json({ success: true, message: 'Akun Admin berhasil dibuat.', data: admin });
+  } catch (error) {
+    // Jangan pernah log request body/password.
+    console.error('Gagal membuat akun Admin:', { code: error?.code || null });
+    const isConflict = error.code === '23505' || error.code === 'EMAIL_ALREADY_EXISTS' || error.status === 409;
+    return res.status(error.status || (isConflict ? 409 : 500)).json({
+      success: false,
+      message: isConflict ? (error.message || 'Email sudah digunakan oleh akun lain.') : friendlyMasterError(error, 'Akun Admin gagal dibuat. Silakan coba lagi.'),
+      data: null,
+      code: error.code || 'ADMIN_CREATE_FAILED',
+    });
+  }
+};
+
+export const updateAdmin = async (req, res) => {
+  try {
+    const { name, email, password, passwordConfirmation } = req.body || {};
+    if (!hasNonEmptyFields(req.body || {}, ['name', 'email'])) {
+      return res.status(400).json({ success: false, message: 'Nama dan email wajib diisi.', data: null });
+    }
+    if (name.trim().length > 100) {
+      return res.status(400).json({ success: false, message: 'Nama maksimal 100 karakter.', data: null });
+    }
+    if (!isValidEmail(email)) {
+      return res.status(400).json({ success: false, message: 'Format email tidak valid.', data: null });
+    }
+    if (password !== undefined && password !== '' && (typeof password !== 'string' || password.length < 6 || password.length > 50)) {
+      return res.status(400).json({ success: false, message: 'Password baru harus antara 6 - 50 karakter.', data: null });
+    }
+    if (password && passwordConfirmation !== password) {
+      return res.status(400).json({ success: false, message: 'Konfirmasi password tidak cocok.', data: null });
+    }
+
+    const admin = await masterService.updateAdminService(req.params.id, { name, email, password: password || undefined });
+    return res.status(200).json({ success: true, message: 'Akun Admin berhasil diperbarui.', data: admin });
+  } catch (error) {
+    return handleUserMutationError(res, error, 'memperbarui', 'akun Admin');
+  }
+};
+
+export const deleteAdmin = async (req, res) => {
+  try {
+    const admin = await masterService.deleteAdminService(req.params.id, req.user.id);
+    return res.status(200).json({ success: true, message: 'Akun Admin berhasil dihapus.', data: admin });
+  } catch (error) {
+    return handleUserMutationError(res, error, 'menghapus', 'akun Admin');
   }
 };

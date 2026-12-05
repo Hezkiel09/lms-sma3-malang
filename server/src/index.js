@@ -4,7 +4,6 @@ import cors from 'cors';
 import { supabase } from './config/supabase.js';
 import masterRoutes from './modules/master/master.routes.js';
 import authRoutes from './modules/auth/auth.routes.js';
-import { seedAdmin } from './scripts/seedAdmin.js';
 
 dotenv.config();
 
@@ -31,11 +30,6 @@ app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/master', masterRoutes);
 
 const PORT = process.env.PORT || 5000;
-app.listen(PORT, async () => {
+app.listen(PORT, () => {
   console.log(`Server is running on port http://localhost:${PORT}`);
-  try {
-    await seedAdmin();
-  } catch (err) {
-    console.error('Seed admin gagal:', err.message);
-  }
 });

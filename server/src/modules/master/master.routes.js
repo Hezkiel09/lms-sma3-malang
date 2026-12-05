@@ -58,6 +58,11 @@ router.put('/users/parents/accounts/:userId/profile', authenticateUser, requireA
 router.put('/users/parents/:id', authenticateUser, requireAdmin, masterController.updateParent);
 router.delete('/users/parents/:id', authenticateUser, requireAdmin, masterController.deleteParent);
 
+router.get('/users/admins', authenticateUser, requireAdmin, masterController.getAllAdmins);
+router.post('/users/admins', authenticateUser, requireAdmin, masterController.createAdmin);
+router.put('/users/admins/:id', authenticateUser, requireAdmin, masterController.updateAdmin);
+router.delete('/users/admins/:id', authenticateUser, requireAdmin, masterController.deleteAdmin);
+
 // Rute Course
 router.get('/courses', authenticateUser, masterController.getAllCourses);
 router.post('/courses', authenticateUser, requireAdmin, masterController.createCourse);
