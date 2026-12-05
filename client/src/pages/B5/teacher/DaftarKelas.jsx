@@ -54,7 +54,10 @@ const DaftarKelas = ({ tingkat = '10', onKembali, onPilihKelas, onKeProfil, onPi
   );
 
   return (
-    <div className="flex min-h-screen bg-white font-sans text-[#17242E] w-full">
+    <div
+      className="flex min-h-screen bg-white text-[#17242E] text-[15px] font-bold w-full"
+      style={{ fontFamily: "'Plus Jakarta Sans', 'Inter', system-ui, sans-serif" }}
+    >
       
       {/* SIDEBAR TERPISAH */}
       <SidebarGuru 
@@ -67,13 +70,13 @@ const DaftarKelas = ({ tingkat = '10', onKembali, onPilihKelas, onKeProfil, onPi
       />
 
       {/* MAIN CONTENT AREA */}
-      <main className="flex-1 p-7 overflow-y-auto w-full bg-white rounded-tl-[32px] rounded-bl-[32px] shadow-[0_0_30px_rgba(0,136,168,0.12)] border-l border-[#DDF6F9]">
+      <main className="flex-1 p-7 overflow-y-auto w-full bg-white rounded-tl-[32px] rounded-bl-[32px] shadow-[0_0_30px_rgba(0,0,128,0.12)] border-l border-[#E6E6FA]">
         
         {/* TOPBAR GURU */}
         <TopbarGuru 
           searchTerm={searchTerm}
           onSearchChange={(val) => setSearchTerm(val)}
-          placeholder="Cari mata pelajaran atau kelas..."
+          placeholder="Cari kelas..."
           onKeProfil={onKeProfil}
           onPilihNotif={onPilihNotif}
         />
@@ -83,54 +86,55 @@ const DaftarKelas = ({ tingkat = '10', onKembali, onPilihKelas, onKeProfil, onPi
           <div className="flex items-center gap-3">
             <button
               onClick={onKembali}
-              className="p-2 rounded-xl bg-[#F8FAFC] border border-gray-200 text-[#71808D] hover:bg-cyan-50 hover:text-[#0088A8] transition cursor-pointer shadow-2xs"
+              className="p-2.5 rounded-xl bg-[#F8FAFC] border border-[#000080]/15 text-[#71808D] hover:bg-[#E6E6FA] hover:text-[#000080] transition cursor-pointer shadow-2xs shrink-0"
             >
               <ArrowLeft size={18} />
             </button>
             <div>
-              <p className="text-[11px] text-[#71808D] mb-0.5">Beranda / Kelas {tingkat}</p>
-              <h2 className="text-2xl font-bold text-[#17242E]">Kelas {tingkat}</h2>
+              <p className="text-[15px] font-bold text-[#71808D] mb-0.5">Beranda / Kelas {tingkat}</p>
+              <h2 className="text-[28px] font-bold text-[#17242E]">Kelas {tingkat}</h2>
             </div>
           </div>
         </div>
 
         {/* STATUS LOADING / ERROR */}
         {loading ? (
-          <div className="py-16 text-center text-xs text-gray-400">
+          <div className="py-16 text-center text-[15px] font-bold text-[#71808D]">
             Memuat daftar kelas...
           </div>
         ) : error ? (
-          <div className="py-16 flex flex-col items-center justify-center gap-2 text-xs text-red-500">
-            <AlertCircle size={24} />
-            <p className="font-semibold">{error}</p>
+          <div className="py-16 flex flex-col items-center justify-center gap-2 text-[15px] font-bold text-red-500">
+            <AlertCircle size={22} />
+            <p className="font-bold">{error}</p>
           </div>
         ) : (
           /* GRID KELAS */
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 w-full">
             {filteredKelas.length > 0 ? (
               filteredKelas.map((kelas) => (
-                <div key={kelas.id} className="bg-white rounded-3xl overflow-hidden shadow-[0_8px_20px_rgba(0,136,168,0.12)] border border-cyan-100/80 flex flex-col justify-between p-2 w-full hover:shadow-[0_12px_25px_rgba(0,136,168,0.2)] transition-all duration-300">
+                <div key={kelas.id} className="bg-white rounded-3xl overflow-hidden shadow-[0_8px_20px_rgba(0,0,128,0.10)] border border-[#000080]/15 flex flex-col justify-between p-2 w-full hover:shadow-[0_12px_25px_rgba(0,0,128,0.18)] transition-all duration-300">
                   <div>
-                    <div className="h-28 bg-[#DDF6F9] rounded-2xl flex flex-col items-center justify-center text-[#007088] p-4 relative overflow-hidden">
-                      <ImageIcon size={28} className="text-[#0088A8] mb-1 opacity-80" />
-                      <span className="text-[10px] font-bold tracking-widest text-[#054C5A] uppercase">
+                    <div className="h-28 bg-gradient-to-br from-[#000080] via-[#1D2B9C] to-[#E6E6FA] rounded-2xl flex flex-col items-center justify-center text-white p-4 relative overflow-hidden">
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#000080]/20 to-transparent"></div>
+                      <ImageIcon size={24} className="text-white mb-1 opacity-90 z-10" />
+                      <span className="text-[15px] font-bold tracking-wider text-white uppercase z-10 text-center">
                         {kelas.subject_name || 'MATA PELAJARAN'}
                       </span>
                     </div>
 
                     <div className="p-4">
-                      <span className="text-[9px] bg-[#EAF7FA] text-[#0088A8] px-2 py-0.5 rounded font-bold uppercase tracking-wider">
+                      <span className="inline-block text-[15px] bg-[#E6E6FA] text-[#000080] px-3 py-0.5 rounded font-bold uppercase tracking-wider">
                         KELAS {kelas.class_name || kelas.id}
                       </span>
-                      <h4 className="font-bold text-sm mt-1 mb-1 text-[#17242E]">{kelas.nama}</h4>
-                      <p className="text-[11px] text-[#71808D] leading-relaxed mb-3">{kelas.desc}</p>
+                      <h4 className="font-bold text-[18px] mt-2 mb-1 text-[#17242E]">{kelas.nama}</h4>
+                      <p className="text-[15px] font-bold text-[#71808D] leading-relaxed mb-3">{kelas.desc}</p>
 
-                      <div className="flex gap-4 text-[11px] text-[#71808D] mb-3">
-                        <span className="flex items-center gap-1"><BookOpen size={12} className="text-cyan-600" /> {kelas.materi} Materi</span>
-                        <span className="flex items-center gap-1"><FileText size={12} className="text-cyan-600" /> {kelas.tugas} Tugas</span>
+                      <div className="flex flex-wrap gap-4 text-[15px] font-bold text-[#000080] mb-3">
+                        <span className="flex items-center gap-1.5"><BookOpen size={16} className="text-[#000080]" /> {kelas.materi} Materi</span>
+                        <span className="flex items-center gap-1.5"><FileText size={16} className="text-[#000080]" /> {kelas.tugas} Tugas</span>
                       </div>
 
-                      <div className="text-[10px] text-[#71808D] pt-2 border-t border-gray-100">
+                      <div className="text-[15px] font-bold text-[#71808D] pt-2 border-t border-gray-100">
                         <p className="font-bold text-[#17242E]">{kelas.tahun} • {kelas.semester}</p>
                       </div>
                     </div>
@@ -140,7 +144,7 @@ const DaftarKelas = ({ tingkat = '10', onKembali, onPilihKelas, onKeProfil, onPi
                   <div className="px-4 pb-2">
                     <button
                       onClick={() => onPilihKelas(kelas)}
-                      className="w-full py-2 bg-[#054C5A] text-white rounded-xl text-xs font-semibold hover:bg-[#033742] transition cursor-pointer shadow-xs"
+                      className="w-full py-2.5 bg-[#000080] text-white rounded-xl text-[15px] font-bold hover:bg-[#000060] transition cursor-pointer shadow-xs"
                     >
                       Lihat Kelas
                     </button>
@@ -148,7 +152,7 @@ const DaftarKelas = ({ tingkat = '10', onKembali, onPilihKelas, onKeProfil, onPi
                 </div>
               ))
             ) : (
-              <div className="col-span-full py-12 text-center text-gray-400 text-xs">
+              <div className="col-span-full py-12 text-center text-[#71808D] font-bold text-[15px]">
                 Belum ada course pada Kelas {tingkat}.
               </div>
             )}

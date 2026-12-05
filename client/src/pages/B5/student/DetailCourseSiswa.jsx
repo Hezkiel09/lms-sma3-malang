@@ -4,9 +4,7 @@ import {
     ChevronUp,
     ArrowLeft,
     FileText,
-    ClipboardList,
     Download,
-    CheckCircle,
     ExternalLink
 } from 'lucide-react';
 import SidebarSiswa from './SidebarSiswa';
@@ -38,19 +36,6 @@ const DetailCourseSiswa = ({ kelasData, onKembali, onKeDashboard, onKeDaftarKela
     const [keywordPencarian, setKeywordPencarian] = useState('');
     const [openBab, setOpenBab] = useState({});
 
-    // State khusus untuk status klik "Tandai Selesai"
-    const [statusSelesai, setStatusSelesai] = useState({});
-
-    const toggleSelesai = (id) => {
-        setStatusSelesai(prev => {
-            const nextState = {
-                ...prev,
-                [id]: !prev[id]
-            };
-            return nextState;
-        });
-    };
-
     const filteredBab = daftarBab.filter(bab =>
         bab.title.toLowerCase().includes(keywordPencarian.toLowerCase())
     );
@@ -64,11 +49,6 @@ const DetailCourseSiswa = ({ kelasData, onKembali, onKeDashboard, onKeDaftarKela
             (linkUrl && linkUrl.toLowerCase().includes(keyword))
         );
     });
-
-    const filteredTugas = daftarTugas.filter(tugas =>
-        (tugas.title && tugas.title.toLowerCase().includes(keywordPencarian.toLowerCase())) ||
-        (tugas.instructions && tugas.instructions.toLowerCase().includes(keywordPencarian.toLowerCase()))
-    );
 
     const infoTab = {
         materi: {
@@ -98,10 +78,6 @@ const DetailCourseSiswa = ({ kelasData, onKembali, onKeDashboard, onKeDaftarKela
     };
 
     useEffect(() => {
-        // Ambil data tugas yang sudah disubmit/selesai dari localStorage browser
-        const savedSelesai = JSON.parse(localStorage.getItem('tugasSelesai_siswa') || '{}');
-        setStatusSelesai(savedSelesai);
-
         const fetchData = async () => {
             try {
                 setLoadingAPI(true);
@@ -133,7 +109,10 @@ const DetailCourseSiswa = ({ kelasData, onKembali, onKeDashboard, onKeDaftarKela
     }, [courseId]);
 
     return (
-        <div className="flex min-h-screen bg-white font-sans text-[#17242E] w-full">
+        <div
+            className="flex min-h-screen bg-white text-[#17242E] text-[15px] font-medium w-full"
+            style={{ fontFamily: "'Plus Jakarta Sans', 'Inter', system-ui, sans-serif" }}
+        >
 
             {/* --- SIDEBAR SISWA --- */}
             <SidebarSiswa
@@ -146,7 +125,7 @@ const DetailCourseSiswa = ({ kelasData, onKembali, onKeDashboard, onKeDaftarKela
             />
 
             {/* --- MAIN CONTENT AREA --- */}
-            <main className="flex-1 p-7 overflow-y-auto w-full bg-white rounded-tl-[32px] rounded-bl-[32px] shadow-[0_0_30px_rgba(0,136,168,0.12)] border-l border-[#DDF6F9]">
+            <main className="flex-1 p-7 overflow-y-auto w-full bg-white rounded-tl-[32px] rounded-bl-[32px] shadow-[0_0_30px_rgba(0,0,128,0.12)] border-l border-[#E6E6FA]">
 
                 {/* TOPBAR SISWA */}
                 <TopbarSiswa
@@ -160,16 +139,16 @@ const DetailCourseSiswa = ({ kelasData, onKembali, onKeDashboard, onKeDaftarKela
                 <div className="mb-4 flex items-center gap-3 mt-2">
                     <button
                         onClick={onKembali}
-                        className="p-2 rounded-xl bg-[#F8FAFC] border border-gray-200 text-[#71808D] hover:bg-cyan-50 hover:text-[#0088A8] transition cursor-pointer shadow-2xs"
+                        className="p-2.5 rounded-xl bg-[#F8FAFC] border border-[#000080]/15 text-[#71808D] hover:bg-[#E6E6FA] hover:text-[#000080] transition cursor-pointer shadow-2xs shrink-0"
                     >
                         <ArrowLeft size={18} />
                     </button>
-                    <p className="text-[11px] text-[#71808D] flex items-center gap-2">
+                    <p className="text-[15px] font-medium text-[#71808D] flex flex-wrap items-center gap-2">
                         {/* 1. Tombol BERANDA ke Dashboard Utama */}
                         <button
                             type="button"
                             onClick={() => { if (onKeDashboard) onKeDashboard(); else if (onKembali) onKembali(); }}
-                            className="hover:text-[#0088A8] hover:underline cursor-pointer font-medium"
+                            className="hover:text-[#000080] hover:underline cursor-pointer font-medium"
                         >
                             BERANDA
                         </button>
@@ -184,29 +163,29 @@ const DetailCourseSiswa = ({ kelasData, onKembali, onKeDashboard, onKeDaftarKela
                                     onKembali();
                                 }
                             }}
-                            className="hover:text-[#0088A8] hover:underline cursor-pointer font-medium"
+                            className="hover:text-[#000080] hover:underline cursor-pointer font-medium"
                         >
                             KELAS SAYA
                         </button>
                         <span>/</span>
                         {/* 3. Posisi Tab Aktif */}
-                        <span className="font-bold text-[#17242E] uppercase">{kontenAktif.breadcrumb}</span>
+                        <span className="font-semibold text-[#17242E] uppercase">{kontenAktif.breadcrumb}</span>
                     </p>
                 </div>
 
                 {/* HEADER COURSE */}
                 <div className="mb-6 w-full">
-                    <h2 className="text-2xl font-bold text-[#17242E]">{kontenAktif.judul}</h2>
-                    <p className="text-xs text-[#71808D] mt-1">{kontenAktif.deskripsi}</p>
+                    <h2 className="text-[28px] font-bold text-[#17242E]">{kontenAktif.judul}</h2>
+                    <p className="text-[15px] font-medium text-[#71808D] mt-1">{kontenAktif.deskripsi}</p>
                 </div>
 
                 {/* TAB NAVIGASI (MATERI / TUGAS / NILAI) */}
-                <div className="flex gap-8 border-b border-gray-200 mb-6 text-sm font-bold">
+                <div className="flex gap-8 border-b border-gray-200 mb-6 text-[15px] font-semibold">
                     <button
                         onClick={() => setTabAktif('materi')}
                         className={`pb-3 transition cursor-pointer ${tabAktif === 'materi'
-                            ? 'text-[#0088A8] border-b-2 border-[#0088A8]'
-                            : 'text-gray-400 hover:text-gray-600'
+                            ? 'text-[#000080] border-b-2 border-[#000080]'
+                            : 'text-[#71808D] hover:text-[#17242E]'
                             }`}
                     >
                         Materi
@@ -214,8 +193,8 @@ const DetailCourseSiswa = ({ kelasData, onKembali, onKeDashboard, onKeDaftarKela
                     <button
                         onClick={() => setTabAktif('tugas')}
                         className={`pb-3 transition cursor-pointer ${tabAktif === 'tugas'
-                            ? 'text-[#0088A8] border-b-2 border-[#0088A8]'
-                            : 'text-gray-400 hover:text-gray-600'
+                            ? 'text-[#000080] border-b-2 border-[#000080]'
+                            : 'text-[#71808D] hover:text-[#17242E]'
                             }`}
                     >
                         Tugas
@@ -223,8 +202,8 @@ const DetailCourseSiswa = ({ kelasData, onKembali, onKeDashboard, onKeDaftarKela
                     <button
                         onClick={() => setTabAktif('nilai')}
                         className={`pb-3 transition cursor-pointer ${tabAktif === 'nilai'
-                            ? 'text-[#0088A8] border-b-2 border-[#0088A8]'
-                            : 'text-gray-400 hover:text-gray-600'
+                            ? 'text-[#000080] border-b-2 border-[#000080]'
+                            : 'text-[#71808D] hover:text-[#17242E]'
                             }`}
                     >
                         Nilai
@@ -236,20 +215,17 @@ const DetailCourseSiswa = ({ kelasData, onKembali, onKeDashboard, onKeDaftarKela
                     <div className="space-y-6 w-full">
 
                         {loadingAPI ? (
-                            <p className="text-sm text-gray-500">Memuat data materi...</p>
+                            <p className="text-[15px] font-medium text-[#71808D]">Memuat data materi...</p>
                         ) : errorAPI ? (
                             <div className="p-4 rounded-xl bg-red-50 border border-red-200">
-                                <p className="text-sm text-red-600">{errorAPI}</p>
+                                <p className="text-[15px] font-medium text-red-600">{errorAPI}</p>
                             </div>
                         ) : filteredBab.length === 0 ? (
-                            <p className="text-sm text-gray-500">Materi atau bab tidak ditemukan.</p>
+                            <p className="text-[15px] font-medium text-[#71808D]">Materi atau bab tidak ditemukan.</p>
                         ) : (
                             filteredBab.map((bab) => {
                                 const materiPerSection = filteredMateri.filter(
                                     (materi) => materi.section_id === bab.id && !isLinkMaterial(materi)
-                                );
-                                const tugasPerSection = filteredTugas.filter(
-                                    (tugas) => tugas.section_id === bab.id
                                 );
                                 const linkPerSection = filteredMateri.filter(
                                     (materi) => materi.section_id === bab.id && isLinkMaterial(materi)
@@ -258,26 +234,26 @@ const DetailCourseSiswa = ({ kelasData, onKembali, onKeDashboard, onKeDaftarKela
                                 return (
                                     <div
                                         key={bab.id}
-                                        className="bg-white rounded-3xl border border-gray-100 shadow-[0_4px_20px_rgba(0,136,168,0.08)] overflow-hidden"
+                                        className="bg-white rounded-3xl border border-[#000080]/15 shadow-[0_8px_20px_rgba(0,0,128,0.08)] overflow-hidden"
                                     >
                                         {/* Header Bab Akordeon */}
                                         <div
                                             onClick={() => toggleBab(bab.id)}
-                                            className="p-5 flex justify-between items-center bg-[#F8FAFC]/60 border-b border-gray-100 cursor-pointer hover:bg-cyan-50/20 transition"
+                                            className="p-5 flex justify-between items-center bg-[#F8FAFC] border-b border-gray-100 cursor-pointer hover:bg-[#E6E6FA]/40 transition gap-3"
                                         >
                                             <div className="flex items-center gap-3">
                                                 {openBab[bab.id] ? (
-                                                    <ChevronUp size={18} className="text-[#0088A8]" />
+                                                    <ChevronUp size={18} className="text-[#000080] shrink-0" />
                                                 ) : (
-                                                    <ChevronDown size={18} className="text-gray-400" />
+                                                    <ChevronDown size={18} className="text-[#71808D] shrink-0" />
                                                 )}
-                                                <h3 className="font-bold text-base text-[#17242E]">
+                                                <h3 className="font-semibold text-[18px] text-[#17242E]">
                                                     {bab.title}
                                                 </h3>
                                             </div>
 
                                             {bab.created_at_formatted || bab.date_formatted ? (
-                                                <span className="text-[11px] text-[#71808D]">
+                                                <span className="text-[15px] font-medium text-[#71808D] shrink-0">
                                                     {bab.created_at_formatted || bab.date_formatted}
                                                 </span>
                                             ) : null}
@@ -286,8 +262,8 @@ const DetailCourseSiswa = ({ kelasData, onKembali, onKeDashboard, onKeDaftarKela
                                         {/* Isi Bab */}
                                         {openBab[bab.id] && (
                                             <div className="p-6 space-y-4">
-                                                {materiPerSection.length === 0 && tugasPerSection.length === 0 && linkPerSection.length === 0 ? (
-                                                    <p className="text-xs text-gray-500">Belum ada materi atau tugas pada bagian ini.</p>
+                                                {materiPerSection.length === 0 && linkPerSection.length === 0 ? (
+                                                    <p className="text-[15px] font-medium text-[#71808D]">Belum ada materi pada bagian ini.</p>
                                                 ) : null}
 
                                                 {/* 1. List Materi Dokumen PDF */}
@@ -299,23 +275,23 @@ const DetailCourseSiswa = ({ kelasData, onKembali, onKeDashboard, onKeDaftarKela
                                                                 onPilihMateri(materi.id);
                                                             }
                                                         }}
-                                                        className="bg-white border border-cyan-100/80 p-4 rounded-2xl shadow-2xs space-y-3 cursor-pointer hover:border-[#0088A8] transition"
+                                                        className="bg-white border border-[#000080]/15 p-4 rounded-2xl shadow-2xs space-y-3 cursor-pointer hover:border-[#000080] transition"
                                                     >
-                                                        <div className="flex items-center justify-between">
-                                                            <div className="flex items-start gap-3">
-                                                                <div className="w-9 h-9 rounded-xl bg-[#E0F7FA] text-[#0088A8] flex items-center justify-center shrink-0 mt-0.5">
+                                                        <div className="flex flex-wrap items-center justify-between gap-3">
+                                                            <div className="flex items-start gap-3 min-w-0">
+                                                                <div className="w-10 h-10 rounded-xl bg-[#E6E6FA] text-[#000080] flex items-center justify-center shrink-0 mt-0.5">
                                                                     <FileText size={18} />
                                                                 </div>
-                                                                <div>
-                                                                    <h4 className="font-bold text-xs text-[#17242E] transition">
+                                                                <div className="min-w-0">
+                                                                    <h4 className="font-semibold text-[16px] text-[#17242E] transition">
                                                                         {materi.title || materi.file_name || ''}
                                                                     </h4>
                                                                     {materi.description && (
-                                                                        <p className="text-xs text-[#71808D] leading-relaxed mt-0.5">
+                                                                        <p className="text-[15px] font-medium text-[#71808D] leading-relaxed mt-0.5">
                                                                             {materi.description}
                                                                         </p>
                                                                     )}
-                                                                    <p className="text-[10px] text-[#71808D] uppercase mt-1">
+                                                                    <p className="text-[12px] font-medium text-[#71808D] uppercase mt-1">
                                                                         {materi.file_name ? materi.file_name : 'DOKUMEN'}{materi.file_size ? ` • ${Math.round(materi.file_size / 1024)} KB` : ''}
                                                                     </p>
                                                                 </div>
@@ -330,15 +306,15 @@ const DetailCourseSiswa = ({ kelasData, onKembali, onKeDashboard, onKeDaftarKela
                                                                         alert(`File materi ${materi.title || ''} belum tersedia.`);
                                                                     }
                                                                 }}
-                                                                className="px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer shrink-0 bg-[#054C5A] text-white hover:bg-[#033742]"
+                                                                className="px-4 py-2 rounded-xl text-[15px] font-semibold flex items-center gap-1.5 transition cursor-pointer shrink-0 bg-[#000080] text-white hover:bg-[#000060]"
                                                             >
-                                                                <Download size={14} /> Unduh
+                                                                <Download size={16} /> Unduh
                                                             </button>
                                                         </div>
                                                     </div>
                                                 ))}
 
-                                                {/* List Tautan (URL) dalam Bab */}
+                                                {/* 2. List Tautan (URL) dalam Bab */}
                                                 {linkPerSection.map((link) => {
                                                     const linkFile =
                                                         link.material_files?.find((f) => f.file_type === 'link') ||
@@ -353,22 +329,22 @@ const DetailCourseSiswa = ({ kelasData, onKembali, onKeDashboard, onKeDaftarKela
                                                                     onPilihMateri(link.id);
                                                                 }
                                                             }}
-                                                            className="bg-white border border-cyan-100/80 p-4 rounded-2xl shadow-2xs space-y-2.5 cursor-pointer hover:border-[#0088A8] transition"
+                                                            className="bg-white border border-[#000080]/15 p-4 rounded-2xl shadow-2xs space-y-2.5 cursor-pointer hover:border-[#000080] transition"
                                                         >
-                                                            <div className="flex items-start justify-between gap-3">
+                                                            <div className="flex flex-wrap items-start justify-between gap-3">
                                                                 <div className="flex items-start gap-3 min-w-0">
-                                                                    <div className="w-9 h-9 rounded-xl bg-[#E0F7FA] text-[#0088A8] flex items-center justify-center shrink-0 mt-0.5">
+                                                                    <div className="w-10 h-10 rounded-xl bg-[#E6E6FA] text-[#000080] flex items-center justify-center shrink-0 mt-0.5">
                                                                         <ExternalLink size={18} />
                                                                     </div>
                                                                     <div className="min-w-0">
-                                                                        <span className="text-[9px] font-bold uppercase tracking-wider bg-cyan-50 text-[#0088A8] px-2 py-0.5 rounded border border-cyan-100 inline-block">
+                                                                        <span className="text-[13px] font-semibold uppercase tracking-wider bg-[#E6E6FA] text-[#000080] px-2.5 py-0.5 rounded-lg border border-[#000080]/15 inline-block">
                                                                             TAUTAN (URL)
                                                                         </span>
-                                                                        <h4 className="font-bold text-xs text-[#17242E] mt-1">
+                                                                        <h4 className="font-semibold text-[16px] text-[#17242E] mt-1">
                                                                             {link.title}
                                                                         </h4>
                                                                         {link.description && (
-                                                                            <p className="text-xs text-[#71808D] leading-relaxed mt-0.5">
+                                                                            <p className="text-[15px] font-medium text-[#71808D] leading-relaxed mt-0.5">
                                                                                 {link.description}
                                                                             </p>
                                                                         )}
@@ -378,7 +354,7 @@ const DetailCourseSiswa = ({ kelasData, onKembali, onKeDashboard, onKeDaftarKela
                                                                                 target="_blank"
                                                                                 rel="noopener noreferrer"
                                                                                 onClick={(e) => e.stopPropagation()}
-                                                                                className="text-[11px] text-[#0088A8] hover:underline break-all inline-block mt-1"
+                                                                                className="text-[13px] font-medium text-[#000080] hover:underline break-all inline-block mt-1"
                                                                             >
                                                                                 {linkUrl}
                                                                             </a>
@@ -393,70 +369,11 @@ const DetailCourseSiswa = ({ kelasData, onKembali, onKeDashboard, onKeDaftarKela
                                                                             e.stopPropagation();
                                                                             window.open(linkUrl, '_blank', 'noopener,noreferrer');
                                                                         }}
-                                                                        className="px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer shrink-0 bg-[#054C5A] text-white hover:bg-[#033742]"
+                                                                        className="px-4 py-2 rounded-xl text-[15px] font-semibold flex items-center gap-1.5 transition cursor-pointer shrink-0 bg-[#000080] text-white hover:bg-[#000060]"
                                                                     >
-                                                                        <ExternalLink size={14} /> Buka
+                                                                        <ExternalLink size={16} /> Buka
                                                                     </button>
                                                                 )}
-                                                            </div>
-                                                        </div>
-                                                    );
-                                                })}
-
-                                                {/* 2. List Tugas dalam Bab */}
-                                                {tugasPerSection.map((tugas) => {
-                                                    // Cek status dari state lokal atau localStorage
-                                                    const savedSelesai = JSON.parse(localStorage.getItem('tugasSelesai_siswa') || '{}');
-                                                    const isSelesai = statusSelesai[tugas.id] || savedSelesai[tugas.id] || savedSelesai[tugas.title];
-
-                                                    return (
-                                                        <div
-                                                            key={tugas.id}
-                                                            onClick={() => {
-                                                                if (onPilihTugas) {
-                                                                    onPilihTugas(tugas.id);
-                                                                }
-                                                            }}
-                                                            className="bg-white border border-cyan-100/80 p-4 rounded-2xl shadow-2xs space-y-3 cursor-pointer hover:border-[#0088A8] transition"
-                                                        >
-                                                            <div className="flex items-start gap-3">
-                                                                <div className="w-9 h-9 rounded-xl bg-pink-100 text-pink-600 flex items-center justify-center shrink-0 mt-0.5">
-                                                                    <ClipboardList size={18} />
-                                                                </div>
-                                                                <div className="flex-1">
-                                                                    <span className="text-[9px] font-bold uppercase tracking-wider bg-pink-50 text-pink-600 px-2 py-0.5 rounded border border-pink-100 inline-block">
-                                                                        TUGAS
-                                                                    </span>
-                                                                    <h4 className="font-bold text-xs text-[#17242E] mt-1">{tugas.title || ''}</h4>
-                                                                    {tugas.instructions && (
-                                                                        <p className="text-xs text-[#71808D] leading-relaxed mt-0.5">{tugas.instructions}</p>
-                                                                    )}
-                                                                </div>
-                                                            </div>
-
-                                                            <div className="flex items-center justify-between pt-2 border-t border-gray-100">
-                                                                {tugas.deadline_formatted ? (
-                                                                    <span className="text-[11px] text-[#71808D]">
-                                                                        Tenggat: <span className="font-semibold text-cyan-800">{tugas.deadline_formatted}</span>
-                                                                    </span>
-                                                                ) : (
-                                                                    <span />
-                                                                )}
-
-                                                                {/* TOMBOL STATUS SELESAI */}
-                                                                <button
-                                                                    onClick={(e) => {
-                                                                        e.stopPropagation();
-                                                                        toggleSelesai(tugas.id);
-                                                                    }}
-                                                                    className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer shrink-0 ${isSelesai
-                                                                        ? 'bg-emerald-600 text-white hover:bg-emerald-700 shadow-xs'
-                                                                        : 'bg-[#E0F7FA] text-[#007088] hover:bg-[#B2EBF2]'
-                                                                        }`}
-                                                                >
-                                                                    {isSelesai ? <CheckCircle size={14} /> : null}
-                                                                    {isSelesai ? 'Selesai' : 'Tandai Selesai'}
-                                                                </button>
                                                             </div>
                                                         </div>
                                                     );

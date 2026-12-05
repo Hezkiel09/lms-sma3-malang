@@ -47,7 +47,10 @@ const TabNilaiSiswa = ({ courseId, onPilihNilai }) => {
 
     if (loading) {
         return (
-            <div className="flex justify-center items-center py-16 text-xs text-gray-400">
+            <div
+                className="flex justify-center items-center py-16 text-[14px] font-medium text-[#71808D]"
+                style={{ fontFamily: "'Plus Jakarta Sans', 'Inter', system-ui, sans-serif" }}
+            >
                 Memuat data nilai...
             </div>
         );
@@ -55,80 +58,92 @@ const TabNilaiSiswa = ({ courseId, onPilihNilai }) => {
 
     if (error) {
         return (
-            <div className="flex flex-col items-center justify-center py-16 gap-3">
-                <AlertCircle size={24} className="text-red-400" />
-                <p className="text-xs text-red-500 font-semibold">{error}</p>
+            <div
+                className="flex flex-col items-center justify-center py-16 gap-3 text-[14px]"
+                style={{ fontFamily: "'Plus Jakarta Sans', 'Inter', system-ui, sans-serif" }}
+            >
+                <AlertCircle size={22} className="text-red-500" />
+                <p className="text-red-500 font-semibold">{error}</p>
             </div>
         );
     }
 
     return (
-        <div className="space-y-6 w-full">
+        <div
+            className="space-y-6 w-full text-[14px] font-medium text-[#17242E]"
+            style={{ fontFamily: "'Plus Jakarta Sans', 'Inter', system-ui, sans-serif" }}
+        >
             {/* 3 KOTAK STATISTIK */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-5 w-full">
-                <div className="bg-white p-6 rounded-3xl border border-gray-200 shadow-2xs flex justify-between items-start">
+                <div className="bg-white p-6 rounded-3xl border border-[#000080]/15 shadow-[0_8px_20px_rgba(0,0,128,0.08)] flex justify-between items-start gap-3">
                     <div>
-                        <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">RATA-RATA NILAI</p>
-                        <h3 className="text-3xl font-extrabold text-[#17242E] tracking-tight">{stats.rata_rata || '0'}</h3>
-                        <p className="text-[11px] text-[#71808D] mt-2">Rata-rata {stats.sudah_dinilai || 0} asesmen<br /><span className="text-gray-400">{stats.terlambat || 0} telat • {stats.terlewat || 0} terlewat</span></p>
+                        <p className="text-[13px] font-semibold text-[#71808D] uppercase tracking-wider mb-1">RATA-RATA NILAI</p>
+                        <h3 className="text-[28px] font-bold text-[#17242E] tracking-tight leading-tight">{stats.rata_rata || '0'}</h3>
+                        <p className="text-[14px] font-medium text-[#71808D] mt-2">
+                            Rata-rata {stats.sudah_dinilai || 0} asesmen<br />
+                            <span className="text-[#71808D]">{stats.terlambat || 0} telat • {stats.terlewat || 0} terlewat</span>
+                        </p>
                     </div>
-                    <div className="p-3 bg-cyan-50 text-[#0088A8] rounded-2xl"><TrendingUp size={20} /></div>
+                    <div className="p-3 bg-[#E6E6FA] text-[#000080] rounded-2xl shrink-0"><TrendingUp size={20} /></div>
                 </div>
 
-                <div className="bg-white p-6 rounded-3xl border border-gray-200 shadow-2xs flex flex-col justify-between">
-                    <div className="flex justify-between items-start">
+                <div className="bg-white p-6 rounded-3xl border border-[#000080]/15 shadow-[0_8px_20px_rgba(0,0,128,0.08)] flex flex-col justify-between">
+                    <div className="flex justify-between items-start gap-3">
                         <div>
-                            <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">PENYELESAIAN</p>
-                            <h3 className="text-3xl font-extrabold text-[#17242E] tracking-tight">{stats.penyelesaian || '0%'}</h3>
+                            <p className="text-[13px] font-semibold text-[#71808D] uppercase tracking-wider mb-1">PENYELESAIAN</p>
+                            <h3 className="text-[28px] font-bold text-[#17242E] tracking-tight leading-tight">{stats.penyelesaian || '0%'}</h3>
                         </div>
-                        <div className="p-3 bg-cyan-50 text-[#0088A8] rounded-2xl"><Award size={20} /></div>
+                        <div className="p-3 bg-[#E6E6FA] text-[#000080] rounded-2xl shrink-0"><Award size={20} /></div>
                     </div>
-                    <div className="w-full bg-gray-100 h-2 rounded-full overflow-hidden mt-4">
-                        <div className="bg-[#0088A8] h-full rounded-full" style={{ width: `${stats.penyelesaian_num || 0}%` }}></div>
+                    <div className="w-full bg-gray-100 h-2.5 rounded-full overflow-hidden mt-4">
+                        <div className="bg-[#000080] h-full rounded-full" style={{ width: `${stats.penyelesaian_num || 0}%` }}></div>
                     </div>
                 </div>
 
-                <div className="bg-white p-6 rounded-3xl border border-gray-200 shadow-2xs flex justify-between items-start">
+                <div className="bg-white p-6 rounded-3xl border border-[#000080]/15 shadow-[0_8px_20px_rgba(0,0,128,0.08)] flex justify-between items-start gap-3">
                     <div>
-                        <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">JUMLAH ASESMEN</p>
-                        <h3 className="text-3xl font-extrabold text-[#17242E] tracking-tight">{stats.total_asesmen || 0}</h3>
-                        <p className="text-[11px] text-[#71808D] mt-2">{stats.sudah_dinilai || 0} asesmen dinilai<br /><span className="text-gray-400">{stats.terlambat || 0} telat • {stats.terlewat || 0} terlewat</span></p>
+                        <p className="text-[13px] font-semibold text-[#71808D] uppercase tracking-wider mb-1">JUMLAH ASESMEN</p>
+                        <h3 className="text-[28px] font-bold text-[#17242E] tracking-tight leading-tight">{stats.total_asesmen || 0}</h3>
+                        <p className="text-[14px] font-medium text-[#71808D] mt-2">
+                            {stats.sudah_dinilai || 0} asesmen dinilai<br />
+                            <span className="text-[#71808D]">{stats.terlambat || 0} telat • {stats.terlewat || 0} terlewat</span>
+                        </p>
                     </div>
-                    <div className="p-3 bg-cyan-50 text-[#0088A8] rounded-2xl"><BookOpen size={20} /></div>
+                    <div className="p-3 bg-[#E6E6FA] text-[#000080] rounded-2xl shrink-0"><BookOpen size={20} /></div>
                 </div>
             </div>
 
             {/* TABEL RINCIAN NILAI */}
-            <div className="bg-white p-6 rounded-3xl border border-gray-200 shadow-2xs space-y-4">
-                <div className="flex justify-between items-center relative">
-                    <h3 className="text-base font-bold text-[#17242E]">Rincian Nilai</h3>
+            <div className="bg-white p-6 rounded-3xl border border-[#000080]/15 shadow-[0_8px_20px_rgba(0,0,128,0.08)] space-y-4">
+                <div className="flex flex-wrap justify-between items-center gap-3 relative">
+                    <h3 className="text-[18px] font-bold text-[#17242E]">Rincian Nilai</h3>
                     
                     {/* TOMBOL & DROPDOWN SORT BY */}
                     <div className="relative">
                         <button
                             onClick={() => setDropdownOpen(!dropdownOpen)}
-                            className="px-4 py-2 bg-white border border-gray-200 hover:bg-cyan-50 hover:border-[#0088A8] rounded-xl text-xs font-bold text-[#17242E] flex items-center gap-2 shadow-2xs cursor-pointer transition"
+                            className="px-4 py-2 bg-white border border-[#000080]/20 hover:bg-[#E6E6FA]/50 hover:border-[#000080] rounded-xl text-[14px] font-semibold text-[#17242E] flex items-center gap-2 shadow-2xs cursor-pointer transition"
                         >
-                            Sort By: <span className="text-[#0088A8] capitalize">{sortBy}</span> <ChevronDown size={14} />
+                            Sort By: <span className="text-[#000080] capitalize">{sortBy}</span> <ChevronDown size={15} />
                         </button>
 
                         {dropdownOpen && (
-                            <div className="absolute right-0 mt-2 w-44 bg-white border border-gray-200 rounded-2xl shadow-lg py-2 z-20 text-xs font-medium">
+                            <div className="absolute right-0 mt-2 w-48 bg-white border border-[#000080]/20 rounded-2xl shadow-lg py-2 z-20 text-[14px] font-medium">
                                 <button
                                     onClick={() => { setSortBy('terbaru'); setDropdownOpen(false); }}
-                                    className={`w-full text-left px-4 py-2 hover:bg-cyan-50 hover:text-[#0088A8] transition ${sortBy === 'terbaru' ? 'font-bold text-[#0088A8] bg-cyan-50/50' : 'text-[#17242E]'}`}
+                                    className={`w-full text-left px-4 py-2 hover:bg-[#E6E6FA]/60 hover:text-[#000080] transition cursor-pointer ${sortBy === 'terbaru' ? 'font-semibold text-[#000080] bg-[#E6E6FA]/40' : 'text-[#17242E]'}`}
                                 >
                                     Terbaru
                                 </button>
                                 <button
                                     onClick={() => { setSortBy('tertinggi'); setDropdownOpen(false); }}
-                                    className={`w-full text-left px-4 py-2 hover:bg-cyan-50 hover:text-[#0088A8] transition ${sortBy === 'tertinggi' ? 'font-bold text-[#0088A8] bg-cyan-50/50' : 'text-[#17242E]'}`}
+                                    className={`w-full text-left px-4 py-2 hover:bg-[#E6E6FA]/60 hover:text-[#000080] transition cursor-pointer ${sortBy === 'tertinggi' ? 'font-semibold text-[#000080] bg-[#E6E6FA]/40' : 'text-[#17242E]'}`}
                                 >
                                     Nilai Tertinggi
                                 </button>
                                 <button
                                     onClick={() => { setSortBy('terendah'); setDropdownOpen(false); }}
-                                    className={`w-full text-left px-4 py-2 hover:bg-cyan-50 hover:text-[#0088A8] transition ${sortBy === 'terendah' ? 'font-bold text-[#0088A8] bg-cyan-50/50' : 'text-[#17242E]'}`}
+                                    className={`w-full text-left px-4 py-2 hover:bg-[#E6E6FA]/60 hover:text-[#000080] transition cursor-pointer ${sortBy === 'terendah' ? 'font-semibold text-[#000080] bg-[#E6E6FA]/40' : 'text-[#17242E]'}`}
                                 >
                                     Nilai Terendah
                                 </button>
@@ -138,39 +153,39 @@ const TabNilaiSiswa = ({ courseId, onPilihNilai }) => {
                 </div>
 
                 {dataNilai.length === 0 ? (
-                    <div className="py-10 text-center text-xs text-gray-400">
+                    <div className="py-10 text-center text-[#71808D] font-medium text-[14px]">
                         Belum ada data asesmen untuk course ini.
                     </div>
                 ) : (
                     <div className="overflow-x-auto">
-                        <table className="w-full text-left border-collapse text-xs">
+                        <table className="w-full text-left border-collapse text-[14px]">
                             <thead>
-                                <tr className="bg-[#E0F7FA]/40 text-[10px] font-bold text-[#006064] uppercase border-b border-cyan-100">
-                                    <th className="py-3.5 px-4">Asesmen</th>
-                                    <th className="py-3.5 px-4">Jenis Asesmen</th>
-                                    <th className="py-3.5 px-4">Dikumpulkan</th>
-                                    <th className="py-3.5 px-4">Status</th>
-                                    <th className="py-3.5 px-4">Nilai</th>
-                                    <th className="py-3.5 px-4 text-right">Aksi</th>
+                                <tr className="bg-[#E6E6FA]/60 text-[13px] font-semibold text-[#000080] uppercase tracking-wider border-b border-[#000080]/15">
+                                    <th className="py-3 px-4">Asesmen</th>
+                                    <th className="py-3 px-4">Jenis Asesmen</th>
+                                    <th className="py-3 px-4">Dikumpulkan</th>
+                                    <th className="py-3 px-4">Status</th>
+                                    <th className="py-3 px-4">Nilai</th>
+                                    <th className="py-3 px-4 text-right">Aksi</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-gray-100">
                                 {sortedDataNilai.map((item) => (
-                                    <tr key={item.id} className="hover:bg-gray-50/50 transition">
-                                        <td className="py-4 px-4 font-bold text-[#17242E]">{item.asesmen}</td>
-                                        <td className="py-4 px-4">
-                                            <span className="px-2.5 py-1 bg-cyan-50 text-[#0088A8] rounded-md font-bold text-[10px] border border-cyan-100">
+                                    <tr key={item.id} className="hover:bg-[#E6E6FA]/20 transition">
+                                        <td className="py-3 px-4 font-semibold text-[#17242E]">{item.asesmen}</td>
+                                        <td className="py-3 px-4">
+                                            <span className="px-2.5 py-1 bg-[#E6E6FA] text-[#000080] rounded-lg font-semibold text-[13px] border border-[#000080]/15 inline-block">
                                                 {item.jenis}
                                             </span>
                                         </td>
-                                        <td className="py-4 px-4 text-[#71808D]">{item.dikumpulkan}</td>
-                                        <td className="py-4 px-4">
-                                            <span className={`px-2.5 py-1 rounded-md font-bold text-[10px] ${item.badgeColor}`}>
+                                        <td className="py-3 px-4 font-medium text-[#71808D]">{item.dikumpulkan}</td>
+                                        <td className="py-3 px-4">
+                                            <span className={`px-2.5 py-1 rounded-lg font-semibold text-[13px] inline-block ${item.badgeColor}`}>
                                                 {item.status}
                                             </span>
                                         </td>
-                                        <td className="py-4 px-4 font-bold text-[#17242E]">{item.nilai}</td>
-                                        <td className="py-4 px-4 text-right">
+                                        <td className="py-3 px-4 font-semibold text-[#17242E]">{item.nilai}</td>
+                                        <td className="py-3 px-4 text-right">
                                             {item.submission_id ? (
                                                 <button
                                                     onClick={() => {
@@ -178,12 +193,12 @@ const TabNilaiSiswa = ({ courseId, onPilihNilai }) => {
                                                             onPilihNilai(item.submission_id);
                                                         }
                                                     }}
-                                                    className="px-4 py-2 bg-white border border-gray-200 hover:bg-cyan-50 hover:border-[#0088A8] text-[#17242E] font-bold rounded-xl transition cursor-pointer shadow-2xs"
+                                                    className="px-3.5 py-1.5 bg-white border border-[#000080]/20 hover:bg-[#E6E6FA]/50 hover:border-[#000080] text-[#17242E] font-semibold text-[13px] rounded-xl transition cursor-pointer shadow-2xs"
                                                 >
                                                     Lihat Penilaian
                                                 </button>
                                             ) : (
-                                                <span className="text-[10px] text-gray-400 italic">Belum dikumpulkan</span>
+                                                <span className="text-[13px] font-medium text-[#71808D] italic">Belum dikumpulkan</span>
                                             )}
                                         </td>
                                     </tr>

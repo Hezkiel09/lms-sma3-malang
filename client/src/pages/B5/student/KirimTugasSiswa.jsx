@@ -189,7 +189,10 @@ const KirimTugasSiswa = ({
     };
 
     return (
-        <div className="flex min-h-screen bg-white font-sans text-[#17242E] w-full">
+        <div
+            className="flex min-h-screen bg-white text-[#17242E] text-[15px] font-medium w-full"
+            style={{ fontFamily: "'Plus Jakarta Sans', 'Inter', system-ui, sans-serif" }}
+        >
             <SidebarSiswa
                 menuAktif="beranda"
                 onPilihMenu={(menu) => {
@@ -197,7 +200,7 @@ const KirimTugasSiswa = ({
                 }}
             />
 
-            <main className="flex-1 p-7 overflow-y-auto w-full bg-white rounded-tl-[32px] rounded-bl-[32px] shadow-[0_0_30px_rgba(0,136,168,0.12)] border-l border-[#DDF6F9]">
+            <main className="flex-1 p-7 overflow-y-auto w-full bg-white rounded-tl-[32px] rounded-bl-[32px] shadow-[0_0_30px_rgba(0,136,168,0.12)] border-l border-[#E6E6FA]">
                 <TopbarSiswa
                     searchTerm={searchTerm}
                     onSearchChange={(val) => setSearchTerm(val)}
@@ -210,18 +213,18 @@ const KirimTugasSiswa = ({
                 <div className="mb-4 flex items-center gap-3 mt-2">
                     <button
                         onClick={onKembali}
-                        className="p-2 rounded-xl bg-[#F8FAFC] border border-gray-200 text-[#71808D] hover:bg-cyan-50 hover:text-[#0088A8] transition cursor-pointer shadow-2xs"
+                        className="p-2.5 rounded-xl bg-[#F8FAFC] border border-[#000080]/15 text-[#71808D] hover:bg-[#E6E6FA] hover:text-[#000080] transition cursor-pointer shadow-2xs shrink-0"
                     >
                         <ArrowLeft size={18} />
                     </button>
-                    <p className="text-[11px] text-[#71808D] flex items-center gap-2">
+                    <p className="text-[15px] font-medium text-[#71808D] flex flex-wrap items-center gap-2">
                         <button
                             type="button"
                             onClick={() => {
                                 if (onKeDashboard) onKeDashboard();
                                 else if (onKembali) onKembali();
                             }}
-                            className="hover:text-[#0088A8] hover:underline cursor-pointer font-medium"
+                            className="hover:text-[#000080] hover:underline cursor-pointer font-medium"
                         >
                             BERANDA
                         </button>
@@ -229,82 +232,82 @@ const KirimTugasSiswa = ({
                         <button
                             type="button"
                             onClick={onKembali}
-                            className="hover:text-[#0088A8] hover:underline cursor-pointer font-medium"
+                            className="hover:text-[#000080] hover:underline cursor-pointer font-medium"
                         >
                             TUGAS
                         </button>
                         <span>/</span>
-                        <span className="font-bold text-[#17242E]">PENGUMPULAN TUGAS</span>
+                        <span className="font-semibold text-[#17242E]">PENGUMPULAN TUGAS</span>
                     </p>
                 </div>
 
                 {/* ALERT ERROR JIKA ADA */}
                 {errorMessage && (
-                    <div className="mb-6 p-4 rounded-2xl bg-red-50 border border-red-200 text-red-700 flex items-center gap-2 text-xs">
+                    <div className="mb-6 p-4 rounded-2xl bg-red-50 border border-red-200 text-red-700 flex items-center gap-2.5 text-[15px]">
                         <AlertCircle size={18} className="shrink-0" />
                         <span className="font-medium">{errorMessage}</span>
                     </div>
                 )}
 
                 {/* KARTU 1: DETAIL TUGAS */}
-                <div className="bg-white p-8 rounded-3xl border border-gray-200 shadow-2xs space-y-6 w-full mb-6">
+                <div className="bg-white p-8 rounded-3xl border border-[#000080]/15 shadow-[0_8px_20px_rgba(0,0,128,0.08)] space-y-6 w-full mb-6">
                     <div>
-                        <h1 className="text-2xl font-bold text-[#17242E]">
+                        <h1 className="text-[28px] font-bold text-[#17242E]">
                             {tugas?.title || 'Latihan Mandiri: Grafik Parabola'}
                         </h1>
-                        <p className="text-xs text-[#71808D] mt-1">
+                        <p className="text-[15px] font-medium text-[#71808D] mt-1">
                             Kelas: {tugas?.kelas_nama || 'Matematika Kelas X-A'}
                         </p>
                     </div>
 
                     <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-full bg-[#E0F7FA] text-[#0088A8] flex items-center justify-center font-bold text-sm shadow-2xs">
+                        <div className="w-10 h-10 rounded-full bg-[#E6E6FA] text-[#000080] flex items-center justify-center font-bold text-[16px] shadow-2xs shrink-0">
                             {tugas?.guru_nama ? tugas.guru_nama.charAt(0).toUpperCase() : 'G'}
                         </div>
                         <div>
-                            <p className="text-xs font-bold text-[#17242E]">
+                            <p className="text-[15px] font-semibold text-[#17242E]">
                                 {tugas?.guru_nama || 'Guru Pengampu'}
                             </p>
-                            <p className="text-[11px] text-[#71808D]">
+                            <p className="text-[15px] font-medium text-[#71808D]">
                                 {tugas?.guru_role || 'Guru Mata Pelajaran'}
                             </p>
                         </div>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                        <div className="p-4 rounded-2xl border border-gray-200 bg-[#F8FAFC]/50 space-y-1">
-                            <p className="text-[10px] font-bold uppercase tracking-wider text-cyan-800">Tanggal Mulai</p>
-                            <div className="flex items-center gap-2 text-xs font-semibold text-[#17242E]">
-                                <Calendar size={14} className="text-[#0088A8]" />
-                                {tugas?.start_date || '20 Jan 2026'}
+                        <div className="p-4 rounded-2xl border border-[#000080]/15 bg-[#F8FAFC] space-y-1">
+                            <p className="text-[12px] font-semibold uppercase tracking-wider text-[#000080]">Tanggal Mulai</p>
+                            <div className="flex items-center gap-2 text-[14px] font-medium text-[#17242E]">
+                                <Calendar size={15} className="text-[#000080] shrink-0" />
+                                <span>{tugas?.start_date || '20 Jan 2026'}</span>
                             </div>
                         </div>
-                        <div className="p-4 rounded-2xl border border-gray-200 bg-[#F8FAFC]/50 space-y-1">
-                            <p className="text-[10px] font-bold uppercase tracking-wider text-cyan-800">Waktu Mulai</p>
-                            <div className="flex items-center gap-2 text-xs font-semibold text-[#17242E]">
-                                <Clock size={14} className="text-[#0088A8]" />
-                                {tugas?.start_time || '10:00 AM'}
+                        <div className="p-4 rounded-2xl border border-[#000080]/15 bg-[#F8FAFC] space-y-1">
+                            <p className="text-[12px] font-semibold uppercase tracking-wider text-[#000080]">Waktu Mulai</p>
+                            <div className="flex items-center gap-2 text-[14px] font-medium text-[#17242E]">
+                                <Clock size={15} className="text-[#000080] shrink-0" />
+                                <span>{tugas?.start_time || '10:00 AM'}</span>
                             </div>
                         </div>
-                        <div className="p-4 rounded-2xl border border-gray-200 bg-[#F8FAFC]/50 space-y-1">
-                            <p className="text-[10px] font-bold uppercase tracking-wider text-cyan-800">Tanggal Selesai</p>
-                            <div className="flex items-center gap-2 text-xs font-semibold text-[#17242E]">
-                                <Calendar size={14} className="text-[#0088A8]" />
-                                {tugas?.due_date || '27 Jan 2026'}
+                        <div className="p-4 rounded-2xl border border-[#000080]/15 bg-[#F8FAFC] space-y-1">
+                            <p className="text-[12px] font-semibold uppercase tracking-wider text-[#000080]">Tanggal Selesai</p>
+                            <div className="flex items-center gap-2 text-[14px] font-medium text-[#17242E]">
+                                <Calendar size={15} className="text-[#000080] shrink-0" />
+                                <span>{tugas?.due_date || '27 Jan 2026'}</span>
                             </div>
                         </div>
-                        <div className="p-4 rounded-2xl border border-gray-200 bg-[#F8FAFC]/50 space-y-1">
-                            <p className="text-[10px] font-bold uppercase tracking-wider text-cyan-800">Waktu Selesai</p>
-                            <div className="flex items-center gap-2 text-xs font-semibold text-[#17242E]">
-                                <Clock size={14} className="text-[#0088A8]" />
-                                {tugas?.due_time || '23:59'}
+                        <div className="p-4 rounded-2xl border border-[#000080]/15 bg-[#F8FAFC] space-y-1">
+                            <p className="text-[12px] font-semibold uppercase tracking-wider text-[#000080]">Waktu Selesai</p>
+                            <div className="flex items-center gap-2 text-[14px] font-medium text-[#17242E]">
+                                <Clock size={15} className="text-[#000080] shrink-0" />
+                                <span>{tugas?.due_time || '23:59'}</span>
                             </div>
                         </div>
                     </div>
 
                     <div className="space-y-3">
-                        <h2 className="text-sm font-bold text-[#17242E]">Instruksi</h2>
-                        <div className="p-5 rounded-2xl bg-[#E0F7FA]/30 border border-cyan-100 space-y-3 text-xs text-[#17242E] leading-relaxed">
+                        <h2 className="text-[18px] font-bold text-[#17242E]">Instruksi</h2>
+                        <div className="p-5 rounded-2xl bg-[#E6E6FA]/40 border border-[#000080]/15 space-y-3 text-[15px] font-medium text-[#17242E] leading-relaxed">
                             <p className="whitespace-pre-line">{tugas?.instructions || 'Selesaikan soal sesuai petunjuk guru.'}</p>
                             {tugas?.instructions_list && (
                                 <ul className="list-disc list-inside space-y-1 font-medium">
@@ -318,16 +321,16 @@ const KirimTugasSiswa = ({
 
                     {tugas?.assignment_files && tugas.assignment_files.length > 0 && (
                         <div className="space-y-3">
-                            <h2 className="text-sm font-bold text-[#17242E]">Lampiran Tugas</h2>
+                            <h2 className="text-[18px] font-bold text-[#17242E]">Lampiran Tugas</h2>
                             {tugas.assignment_files.map((file, idx) => (
-                                <div key={file.id || idx} className="flex items-center justify-between p-4 bg-gray-50 border border-gray-200 rounded-2xl">
-                                    <div className="flex items-center gap-3">
-                                        <div className="p-2.5 bg-cyan-100 text-[#0088A8] rounded-xl">
+                                <div key={file.id || idx} className="flex flex-wrap items-center justify-between gap-3 p-4 bg-gray-50 border border-[#000080]/15 rounded-2xl">
+                                    <div className="flex items-center gap-3 min-w-0">
+                                        <div className="p-2.5 bg-[#E6E6FA] text-[#000080] rounded-xl shrink-0">
                                             <FileText size={20} />
                                         </div>
-                                        <div>
-                                            <p className="text-xs font-bold text-[#17242E]">{file.file_name || 'Lampiran Tugas'}</p>
-                                            <p className="text-[10px] text-gray-400">
+                                        <div className="min-w-0">
+                                            <p className="text-[15px] font-semibold text-[#17242E] truncate">{file.file_name || 'Lampiran Tugas'}</p>
+                                            <p className="text-[15px] font-medium text-[#71808D]">
                                                 {file.file_type || 'PDF'} • {file.file_size_formatted || `${Math.round((file.file_size || 0) / 1024)} KB`}
                                             </p>
                                         </div>
@@ -337,10 +340,10 @@ const KirimTugasSiswa = ({
                                             href={file.signed_url || file.file_url}
                                             target="_blank"
                                             rel="noopener noreferrer"
-                                            className="p-2.5 bg-[#054C5A] hover:bg-[#033742] text-white rounded-xl transition cursor-pointer shadow-xs inline-flex items-center justify-center"
+                                            className="p-2.5 bg-[#000080] hover:bg-[#000060] text-white rounded-xl transition cursor-pointer shadow-xs inline-flex items-center justify-center shrink-0"
                                             title="Unduh lampiran"
                                         >
-                                            <Download size={16} />
+                                            <Download size={18} />
                                         </a>
                                     ) : null}
                                 </div>
@@ -349,14 +352,14 @@ const KirimTugasSiswa = ({
                     )}
 
                     <div className="space-y-3 pt-2 border-t border-gray-100">
-                        <h2 className="text-sm font-bold text-[#17242E]">Jenis Pengumpulan</h2>
+                        <h2 className="text-[18px] font-bold text-[#17242E]">Jenis Pengumpulan</h2>
                         <div className="flex flex-wrap gap-2">
                             {allowedFormats.map((fmt) => (
                                 <span
                                     key={fmt}
-                                    className="px-4 py-2 rounded-xl bg-[#E0F7FA] border border-cyan-200 text-[#007088] font-bold text-xs inline-flex items-center gap-2"
+                                    className="px-4 py-2 rounded-xl bg-[#E6E6FA] border border-[#000080]/20 text-[#000080] font-semibold text-[15px] inline-flex items-center gap-2"
                                 >
-                                    <CheckCircle size={14} className="text-[#0088A8]" /> {fmt}
+                                    <CheckCircle size={16} className="text-[#000080]" /> {fmt}
                                 </span>
                             ))}
                         </div>
@@ -364,14 +367,14 @@ const KirimTugasSiswa = ({
                 </div>
 
                 {/* KARTU 2: FORM PENGUMPULAN & STATUS EDIT */}
-                <div className="bg-white p-8 rounded-3xl border border-gray-200 shadow-2xs space-y-6 w-full">
-                    <div className="flex justify-between items-center border-b border-gray-100 pb-4">
-                        <h2 className="text-lg font-bold text-[#17242E]">Pengumpulan Tugas</h2>
+                <div className="bg-white p-8 rounded-3xl border border-[#000080]/15 shadow-[0_8px_20px_rgba(0,0,128,0.08)] space-y-6 w-full">
+                    <div className="flex flex-wrap justify-between items-center gap-3 border-b border-gray-100 pb-4">
+                        <h2 className="text-[18px] font-bold text-[#17242E]">Pengumpulan Tugas</h2>
                         {existingSubmission && !isEditingMode && (
                             <button
                                 type="button"
                                 onClick={() => setIsEditingMode(true)}
-                                className="px-4 py-2 bg-[#E0F7FA] text-[#0088A8] hover:bg-[#0088A8] hover:text-white rounded-xl text-xs font-bold transition cursor-pointer"
+                                className="px-4 py-2 bg-[#E6E6FA] text-[#000080] hover:bg-[#000080] hover:text-white rounded-xl text-[15px] font-semibold transition cursor-pointer"
                             >
                                 Edit / Unggah Ulang Tugas
                             </button>
@@ -383,26 +386,26 @@ const KirimTugasSiswa = ({
                             <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-2xl flex items-center gap-3">
                                 <CheckCircle2 size={20} className="text-emerald-600 shrink-0" />
                                 <div>
-                                    <p className="text-xs font-bold text-emerald-800">Tugas Telah Dikumpulkan</p>
-                                    <p className="text-[11px] text-emerald-600">Terakhir dikirim: {existingSubmission.updated_at || 'Baru saja'}</p>
+                                    <p className="text-[15px] font-semibold text-emerald-800">Tugas Telah Dikumpulkan</p>
+                                    <p className="text-[15px] font-medium text-emerald-700">Terakhir dikirim: {existingSubmission.updated_at || 'Baru saja'}</p>
                                 </div>
                             </div>
 
                             {existingSubmission.file_url && (
-                                <div className="flex items-center justify-between p-3.5 bg-gray-50 border border-gray-200 rounded-2xl text-xs">
-                                    <div className="flex items-center gap-2">
-                                        <FileText size={16} className="text-[#0088A8]" />
-                                        <span className="font-semibold">{existingSubmission.file_name || 'Berkas Tugas Terkirim.pdf'}</span>
+                                <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 bg-gray-50 border border-[#000080]/15 rounded-2xl text-[15px]">
+                                    <div className="flex items-center gap-2.5 min-w-0">
+                                        <FileText size={18} className="text-[#000080] shrink-0" />
+                                        <span className="font-semibold truncate">{existingSubmission.file_name || 'Berkas Tugas Terkirim.pdf'}</span>
                                     </div>
-                                    <a href={existingSubmission.file_url} target="_blank" rel="noreferrer" className="text-[#0088A8] hover:underline font-bold flex items-center gap-1">
-                                        Lihat Berkas <ExternalLink size={12} />
+                                    <a href={existingSubmission.file_url} target="_blank" rel="noreferrer" className="text-[#000080] hover:underline font-semibold flex items-center gap-1 shrink-0">
+                                        Lihat Berkas <ExternalLink size={15} />
                                     </a>
                                 </div>
                             )}
 
                             {existingSubmission.notes && (
-                                <div className="p-4 bg-gray-50 rounded-2xl text-xs text-gray-700 space-y-1">
-                                    <span className="font-bold block text-[#17242E]">Catatan Siswa:</span>
+                                <div className="p-4 bg-gray-50 rounded-2xl text-[15px] font-medium text-[#17242E] space-y-1 border border-[#000080]/10">
+                                    <span className="font-semibold block text-[#17242E]">Catatan Siswa:</span>
                                     <p>{existingSubmission.notes}</p>
                                 </div>
                             )}
@@ -410,20 +413,20 @@ const KirimTugasSiswa = ({
                     ) : (
                         <form onSubmit={handleSubmit} className="space-y-6">
                             {existingSubmission && (
-                                <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-700 flex items-center justify-between">
-                                    <span>Anda sedang dalam mode <strong>Edit Pengumpulan</strong>. Mengunggah file baru akan menggantikan file sebelumnya.</span>
-                                    <button type="button" onClick={() => setIsEditingMode(false)} className="underline font-bold cursor-pointer">Batal</button>
+                                <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-xl text-[15px] font-medium text-amber-800 flex flex-wrap items-center justify-between gap-2">
+                                    <span>Anda sedang dalam mode <strong className="font-semibold">Edit Pengumpulan</strong>. Mengunggah file baru akan menggantikan file sebelumnya.</span>
+                                    <button type="button" onClick={() => setIsEditingMode(false)} className="underline font-semibold cursor-pointer">Batal</button>
                                 </div>
                             )}
 
                             <div className="space-y-2">
-                                <label className="text-xs font-bold text-[#17242E] block">Catatan Tambahan (Opsional):</label>
-                                <div className="border border-gray-200 rounded-2xl overflow-hidden bg-white">
-                                    <div className="bg-[#F8FAFC] border-b border-gray-200 px-3 py-2 flex flex-wrap items-center gap-2 text-gray-600 text-xs">
-                                        <button type="button" onClick={() => document.execCommand('bold', false, null)} className="p-1 hover:bg-gray-200 rounded"><Bold size={14} /></button>
-                                        <button type="button" onClick={() => document.execCommand('italic', false, null)} className="p-1 hover:bg-gray-200 rounded"><Italic size={14} /></button>
-                                        <button type="button" onClick={() => document.execCommand('underline', false, null)} className="p-1 hover:bg-gray-200 rounded"><Underline size={14} /></button>
-                                        <button type="button" onClick={() => document.execCommand('insertUnorderedList', false, null)} className="p-1 hover:bg-gray-200 rounded"><List size={14} /></button>
+                                <label className="text-[15px] font-semibold text-[#17242E] block">Catatan Tambahan (Opsional):</label>
+                                <div className="border border-[#000080]/20 rounded-2xl overflow-hidden bg-white">
+                                    <div className="bg-[#F8FAFC] border-b border-gray-200 px-3 py-2 flex flex-wrap items-center gap-2 text-[#17242E] text-[15px]">
+                                        <button type="button" onClick={() => document.execCommand('bold', false, null)} className="p-1.5 hover:bg-[#E6E6FA] rounded"><Bold size={15} /></button>
+                                        <button type="button" onClick={() => document.execCommand('italic', false, null)} className="p-1.5 hover:bg-[#E6E6FA] rounded"><Italic size={15} /></button>
+                                        <button type="button" onClick={() => document.execCommand('underline', false, null)} className="p-1.5 hover:bg-[#E6E6FA] rounded"><Underline size={15} /></button>
+                                        <button type="button" onClick={() => document.execCommand('insertUnorderedList', false, null)} className="p-1.5 hover:bg-[#E6E6FA] rounded"><List size={15} /></button>
                                     </div>
 
                                     <div
@@ -431,17 +434,17 @@ const KirimTugasSiswa = ({
                                         dir="ltr"
                                         style={{ direction: 'ltr', unicodeBidi: 'bidi-override', textAlign: 'left' }}
                                         onInput={(e) => setCatatan(e.currentTarget.textContent || '')}
-                                        className="w-full p-4 text-xs text-[#17242E] focus:outline-none min-h-[120px] text-left"
+                                        className="w-full p-4 text-[15px] font-medium text-[#17242E] focus:outline-none min-h-[120px] text-left"
                                         placeholder="Tulis catatan atau keterangan untuk guru di sini..."
                                     ></div>
-                                    <div className="px-4 py-2 border-t border-gray-100 text-[10px] text-gray-400 text-right">
+                                    <div className="px-4 py-2 border-t border-gray-100 text-[15px] font-medium text-[#71808D] text-right">
                                         {catatan.trim().length > 0 ? `${catatan.trim().split(/\s+/).length} kata` : '0 kata'}
                                     </div>
                                 </div>
                             </div>
 
                             <div className="space-y-3">
-                                <h3 className="text-xs font-bold text-[#17242E] uppercase tracking-wider">BERKAS TUGAS *</h3>
+                                <h3 className="text-[15px] font-semibold text-[#17242E] uppercase tracking-wider">BERKAS TUGAS *</h3>
                                 <div
                                     onDragEnter={handleDragEnter}
                                     onDragOver={handleDragOver}
@@ -449,8 +452,8 @@ const KirimTugasSiswa = ({
                                     onDrop={handleDrop}
                                     className={`border-2 border-dashed rounded-2xl p-8 text-center transition ${
                                         isDragging
-                                            ? 'border-[#005969] bg-teal-50/60'
-                                            : 'border-cyan-200 bg-cyan-50/10 hover:bg-cyan-50/30'
+                                            ? 'border-[#000080] bg-[#E6E6FA]/60'
+                                            : 'border-[#000080]/25 bg-[#E6E6FA]/20 hover:bg-[#E6E6FA]/35'
                                     }`}
                                 >
                                     <input
@@ -461,13 +464,13 @@ const KirimTugasSiswa = ({
                                         accept={acceptAttr}
                                     />
                                     <label htmlFor="upload-file-tugas" className="cursor-pointer flex flex-col items-center space-y-2">
-                                        <div className="p-3 bg-white text-[#0088A8] rounded-2xl shadow-xs">
+                                        <div className="p-3 bg-white text-[#000080] rounded-2xl shadow-xs">
                                             <Upload size={24} />
                                         </div>
-                                        <p className="text-xs font-bold text-[#17242E]">
+                                        <p className="text-[15px] font-semibold text-[#17242E]">
                                             {isDragging ? 'Lepaskan berkas di sini' : 'Klik untuk mengunggah atau seret & lepaskan berkas'}
                                         </p>
-                                        <p className="text-[10px] text-gray-400">
+                                        <p className="text-[15px] font-medium text-[#71808D]">
                                             {allowedFormats.join(', ')} (Maksimal 5 MB)
                                         </p>
                                     </label>
@@ -475,14 +478,14 @@ const KirimTugasSiswa = ({
 
                                 {selectedFile ? (
                                     <div className="space-y-2 pt-2">
-                                        <div className="flex items-center justify-between p-3.5 bg-cyan-50/40 border border-cyan-100 rounded-2xl">
-                                            <div className="flex items-center gap-3">
-                                                <div className="p-2 bg-white text-[#0088A8] rounded-xl shadow-2xs">
+                                        <div className="flex items-center justify-between p-3.5 bg-[#E6E6FA]/40 border border-[#000080]/15 rounded-2xl">
+                                            <div className="flex items-center gap-3 min-w-0">
+                                                <div className="p-2 bg-white text-[#000080] rounded-xl shadow-2xs shrink-0">
                                                     <FileText size={18} />
                                                 </div>
-                                                <div>
-                                                    <p className="text-xs font-bold text-[#17242E]">{selectedFile.name}</p>
-                                                    <p className="text-[10px] text-gray-400">
+                                                <div className="min-w-0">
+                                                    <p className="text-[15px] font-semibold text-[#17242E] truncate">{selectedFile.name}</p>
+                                                    <p className="text-[15px] font-medium text-[#71808D]">
                                                         {(selectedFile.size / (1024 * 1024)).toFixed(2)} MB • Siap dikirim
                                                     </p>
                                                 </div>
@@ -490,27 +493,28 @@ const KirimTugasSiswa = ({
                                             <button
                                                 type="button"
                                                 onClick={handleHapusFile}
-                                                className="p-2 text-red-500 hover:bg-red-50 rounded-xl cursor-pointer"
+                                                className="p-2 text-red-500 hover:bg-red-50 rounded-xl cursor-pointer shrink-0"
                                                 title="Hapus berkas"
                                             >
-                                                <Trash2 size={16} />
+                                                <Trash2 size={18} />
                                             </button>
                                         </div>
                                     </div>
                                 ) : (
-                                    <div className="flex items-center gap-1.5 text-amber-600 text-[11px] font-medium pt-1">
-                                        <AlertCircle size={14} /> {existingSubmission ? 'Pilih file baru jika ingin mengganti file sebelumnya' : 'Belum ada berkas tugas yang dipilih'}
+                                    <div className="flex items-center gap-2 text-amber-700 text-[15px] font-medium pt-1">
+                                        <AlertCircle size={16} className="shrink-0" />
+                                        <span>{existingSubmission ? 'Pilih file baru jika ingin mengganti file sebelumnya' : 'Belum ada berkas tugas yang dipilih'}</span>
                                     </div>
                                 )}
                             </div>
 
-                            <div className="flex items-center justify-end gap-3 pt-4 border-t border-gray-100">
+                            <div className="flex flex-wrap items-center justify-end gap-3 pt-4 border-t border-gray-100">
                                 {existingSubmission && (
                                     <button
                                         type="button"
                                         onClick={() => setIsEditingMode(false)}
                                         disabled={isSubmitting}
-                                        className="px-6 py-3 rounded-2xl text-xs font-bold text-gray-600 hover:bg-gray-100 transition cursor-pointer"
+                                        className="px-6 py-3 rounded-2xl text-[15px] font-semibold text-[#71808D] hover:bg-gray-100 transition cursor-pointer"
                                     >
                                         Batal
                                     </button>
@@ -518,20 +522,20 @@ const KirimTugasSiswa = ({
                                 <button
                                     type="submit"
                                     disabled={isSubmitting || (!selectedFile && !existingSubmission)}
-                                    className={`px-8 py-3 rounded-2xl text-xs font-bold text-white transition flex items-center gap-2 shadow-sm ${isSubmitting || (!selectedFile && !existingSubmission)
+                                    className={`px-8 py-3 rounded-2xl text-[15px] font-semibold text-white transition flex items-center gap-2 shadow-sm ${isSubmitting || (!selectedFile && !existingSubmission)
                                             ? 'bg-gray-300 cursor-not-allowed shadow-none'
-                                            : 'bg-[#054C5A] hover:bg-[#033742] cursor-pointer'
+                                            : 'bg-[#000080] hover:bg-[#000060] cursor-pointer'
                                         }`}
                                 >
                                     {isSubmitting ? (
                                         <>
-                                            <Loader2 size={14} className="animate-spin" />
-                                            MENYIMPAN...
+                                            <Loader2 size={16} className="animate-spin" />
+                                            <span>MENYIMPAN...</span>
                                         </>
                                     ) : (
                                         <>
-                                            <Save size={14} />
-                                            {existingSubmission ? 'SIMPAN PERUBAHAN' : 'KIRIM TUGAS'}
+                                            <Save size={16} />
+                                            <span>{existingSubmission ? 'SIMPAN PERUBAHAN' : 'KIRIM TUGAS'}</span>
                                         </>
                                     )}
                                 </button>

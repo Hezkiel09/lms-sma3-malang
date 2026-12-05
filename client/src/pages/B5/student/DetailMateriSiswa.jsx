@@ -130,7 +130,10 @@ const DetailMateriSiswa = ({ materialId, onKembali, onKeDashboard, onKeProfil, o
 
     if (loading) {
         return (
-            <div className="flex justify-center items-center h-screen bg-white font-sans text-xs text-gray-500">
+            <div
+                className="flex justify-center items-center h-screen bg-white text-[15px] font-medium text-[#71808D]"
+                style={{ fontFamily: "'Plus Jakarta Sans', 'Inter', system-ui, sans-serif" }}
+            >
                 Memuat detail materi...
             </div>
         );
@@ -138,11 +141,14 @@ const DetailMateriSiswa = ({ materialId, onKembali, onKeDashboard, onKeProfil, o
 
     if (error) {
         return (
-            <div className="flex flex-col justify-center items-center h-screen bg-white font-sans text-xs text-gray-500 gap-3">
+            <div
+                className="flex flex-col justify-center items-center h-screen bg-white text-[15px] font-medium text-[#71808D] gap-3"
+                style={{ fontFamily: "'Plus Jakarta Sans', 'Inter', system-ui, sans-serif" }}
+            >
                 <p className="text-red-500 font-semibold">{error}</p>
                 <button
                     onClick={onKembali}
-                    className="px-4 py-2 bg-[#054C5A] text-white rounded-xl text-xs font-bold"
+                    className="px-4 py-2 bg-[#000080] hover:bg-[#000060] text-white rounded-xl text-[15px] font-semibold transition cursor-pointer"
                 >
                     Kembali
                 </button>
@@ -151,7 +157,10 @@ const DetailMateriSiswa = ({ materialId, onKembali, onKeDashboard, onKeProfil, o
     }
 
     return (
-        <div className="flex min-h-screen bg-white font-sans text-[#17242E] w-full">
+        <div
+            className="flex min-h-screen bg-white text-[#17242E] text-[15px] font-medium w-full"
+            style={{ fontFamily: "'Plus Jakarta Sans', 'Inter', system-ui, sans-serif" }}
+        >
 
             {/* SIDEBAR SISWA */}
             <SidebarSiswa
@@ -162,7 +171,7 @@ const DetailMateriSiswa = ({ materialId, onKembali, onKeDashboard, onKeProfil, o
             />
 
             {/* MAIN CONTENT AREA */}
-            <main className="flex-1 p-7 overflow-y-auto w-full bg-white rounded-tl-[32px] rounded-bl-[32px] shadow-[0_0_30px_rgba(0,136,168,0.12)] border-l border-[#DDF6F9]">
+            <main className="flex-1 p-7 overflow-y-auto w-full bg-white rounded-tl-[32px] rounded-bl-[32px] shadow-[0_0_30px_rgba(0,0,128,0.12)] border-l border-[#E6E6FA]">
 
                 {/* TOPBAR SISWA */}
                 <TopbarSiswa
@@ -174,53 +183,53 @@ const DetailMateriSiswa = ({ materialId, onKembali, onKeDashboard, onKeProfil, o
                 />
 
                 {/* BREADCRUMB INTERAKTIF */}
-        <div className="mb-4 flex items-center gap-3 mt-2">
-          <button 
-            onClick={onKembali}
-            className="p-2 rounded-xl bg-[#F8FAFC] border border-gray-200 text-[#71808D] hover:bg-cyan-50 hover:text-[#0088A8] transition cursor-pointer shadow-2xs"
-          >
-            <ArrowLeft size={18} />
-          </button>
-          <p className="text-[11px] text-[#71808D] flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => { if (onKeDashboard) onKeDashboard(); }}
-              className="hover:text-[#0088A8] hover:underline cursor-pointer font-medium"
-            >
-              BERANDA
-            </button>
-            <span>/</span>
-            <button
-              type="button"
-              onClick={onKembali}
-              className="hover:text-[#0088A8] hover:underline cursor-pointer font-medium uppercase"
-            >
-              MATERI
-            </button>
-            <span>/</span>
-            <span className="font-bold text-[#17242E] uppercase">DETAIL MATERI</span>
-          </p>
-        </div>
+                <div className="mb-4 flex items-center gap-3 mt-2">
+                    <button 
+                        onClick={onKembali}
+                        className="p-2.5 rounded-xl bg-[#F8FAFC] border border-[#000080]/15 text-[#71808D] hover:bg-[#E6E6FA] hover:text-[#000080] transition cursor-pointer shadow-2xs shrink-0"
+                    >
+                        <ArrowLeft size={18} />
+                    </button>
+                    <p className="text-[15px] font-medium text-[#71808D] flex flex-wrap items-center gap-2">
+                        <button
+                            type="button"
+                            onClick={() => { if (onKeDashboard) onKeDashboard(); }}
+                            className="hover:text-[#000080] hover:underline cursor-pointer font-medium"
+                        >
+                            BERANDA
+                        </button>
+                        <span>/</span>
+                        <button
+                            type="button"
+                            onClick={onKembali}
+                            className="hover:text-[#000080] hover:underline cursor-pointer font-medium uppercase"
+                        >
+                            MATERI
+                        </button>
+                        <span>/</span>
+                        <span className="font-semibold text-[#17242E] uppercase">DETAIL MATERI</span>
+                    </p>
+                </div>
 
                 {/* HEADER JUDUL & TOMBOL MARK AS COMPLETED */}
-                <div className="flex justify-between items-start mb-6 w-full">
+                <div className="flex flex-wrap justify-between items-start gap-4 mb-6 w-full">
                     <div>
-                        <h1 className="text-2xl font-bold text-[#17242E]">{material?.title || 'Tanpa Judul'}</h1>
+                        <h1 className="text-[28px] font-bold text-[#17242E]">{material?.title || 'Tanpa Judul'}</h1>
 
                         {/* SUB-INFO META */}
-                        <div className="flex items-center gap-3 mt-2 text-xs text-[#71808D]">
+                        <div className="flex flex-wrap items-center gap-3 mt-2 text-[15px] font-medium text-[#71808D]">
                             <span className="flex items-center gap-1.5">
-                                <Calendar size={14} className="text-cyan-600" />
+                                <Calendar size={16} className="text-[#000080]" />
                                 {formatSafeDate(material?.created_at, { day: 'numeric', month: 'short', year: 'numeric' }, '12 Okt 2026')}
                             </span>
                             <span>•</span>
                             <span className="flex items-center gap-1.5">
-                                <Layers size={14} className="text-cyan-600" />
+                                <Layers size={16} className="text-[#000080]" />
                                 {material?.section_title || material?.section?.title || material?.class_name || 'X-A'}
                             </span>
                             <span>•</span>
                             <span className="flex items-center gap-1.5">
-                                <BookOpen size={14} className="text-cyan-600" />
+                                <BookOpen size={16} className="text-[#000080]" />
                                 {material?.subject_name || 'Matematika'}
                             </span>
                         </div>
@@ -229,12 +238,12 @@ const DetailMateriSiswa = ({ materialId, onKembali, onKeDashboard, onKeProfil, o
                     {/* TOMBOL INTERAKTIF MARK AS COMPLETED SESUAI FIGMA */}
                     <button
                         onClick={() => setIsCompleted(!isCompleted)}
-                        className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold transition cursor-pointer shadow-xs shrink-0 ${isCompleted
+                        className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-[15px] font-semibold transition cursor-pointer shadow-xs shrink-0 ${isCompleted
                             ? 'bg-emerald-600 text-white hover:bg-emerald-700'
-                            : 'bg-[#E0F7FA] text-[#007088] hover:bg-[#B2EBF2]'
+                            : 'bg-[#E6E6FA] text-[#000080] hover:bg-[#D8D8F6]'
                             }`}
                     >
-                        {isCompleted ? <CheckCircle size={16} /> : <CheckCircle size={16} className="text-[#0088A8]" />}
+                        {isCompleted ? <CheckCircle size={18} /> : <CheckCircle size={18} className="text-[#000080]" />}
                         {isCompleted ? 'Completed' : 'Mark as Completed'}
                     </button>
                 </div>
@@ -246,16 +255,16 @@ const DetailMateriSiswa = ({ materialId, onKembali, onKeDashboard, onKeProfil, o
                     <div className="lg:col-span-2 space-y-6">
 
                         {/* CARD DESKRIPSI MATERI */}
-                        <div className="bg-white p-7 rounded-3xl border border-gray-200 shadow-2xs space-y-4">
-                            <h2 className="text-sm font-bold text-[#17242E]">Deskripsi Materi</h2>
-                            <div className="text-[#17242E] text-xs leading-relaxed whitespace-pre-line">
+                        <div className="bg-white p-7 rounded-3xl border border-[#000080]/15 shadow-[0_8px_20px_rgba(0,0,128,0.08)] space-y-4">
+                            <h2 className="text-[18px] font-bold text-[#17242E]">Deskripsi Materi</h2>
+                            <div className="text-[#17242E] font-medium text-[15px] leading-relaxed whitespace-pre-line">
                                 {material?.description || 'Tidak ada deskripsi materi.'}
                             </div>
                         </div>
 
                         {/* CARD PRATINJAU FILE */}
-                        <div className="bg-white p-7 rounded-3xl border border-gray-200 shadow-2xs space-y-4">
-                            <h2 className="text-sm font-bold text-[#17242E]">
+                        <div className="bg-white p-7 rounded-3xl border border-[#000080]/15 shadow-[0_8px_20px_rgba(0,0,128,0.08)] space-y-4">
+                            <h2 className="text-[18px] font-bold text-[#17242E]">
                                 {material?.material_files?.length > 0 && material.material_files.every((f) => f.file_type === 'link')
                                     ? 'Pratinjau'
                                     : 'Pratinjau File'}
@@ -273,7 +282,7 @@ const DetailMateriSiswa = ({ materialId, onKembali, onKeDashboard, onKeProfil, o
 
                                         return (
                                             <div key={file.id || 1} className="space-y-3">
-                                                <p className="text-xs font-bold text-[#0088A8]">{file.file_name}</p>
+                                                <p className="text-[13px] font-semibold text-[#000080]">{file.file_name}</p>
 
                                                 {isLink ? (
                                                     (() => {
@@ -281,7 +290,7 @@ const DetailMateriSiswa = ({ materialId, onKembali, onKeDashboard, onKeProfil, o
                                                         if (youtubeId) {
                                                             return (
                                                                 <div className="space-y-2.5">
-                                                                    <div className="aspect-video w-full rounded-xl overflow-hidden border border-gray-200 bg-black">
+                                                                    <div className="aspect-video w-full rounded-xl overflow-hidden border border-[#000080]/15 bg-black">
                                                                         <iframe
                                                                             src={`https://www.youtube-nocookie.com/embed/${youtubeId}`}
                                                                             title={file.file_name || 'Video YouTube'}
@@ -290,41 +299,41 @@ const DetailMateriSiswa = ({ materialId, onKembali, onKeDashboard, onKeProfil, o
                                                                             allowFullScreen
                                                                         />
                                                                     </div>
-                                                                    <div className="flex items-center justify-between gap-2 px-1">
-                                                                        <span className="text-[11px] text-gray-500 truncate">{fileLink}</span>
+                                                                    <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+                                                                        <span className="text-[15px] font-medium text-[#71808D] truncate">{fileLink}</span>
                                                                         <button
                                                                             type="button"
                                                                             onClick={() => window.open(fileLink, '_blank', 'noopener,noreferrer')}
-                                                                            className="text-[11px] font-bold text-[#0088A8] hover:underline flex items-center gap-1 shrink-0 cursor-pointer"
+                                                                            className="text-[15px] font-semibold text-[#000080] hover:underline flex items-center gap-1 shrink-0 cursor-pointer"
                                                                         >
-                                                                            <ExternalLink size={12} /> Buka di YouTube
+                                                                            <ExternalLink size={15} /> Buka di YouTube
                                                                         </button>
                                                                     </div>
                                                                 </div>
                                                             );
                                                         }
                                                         return (
-                                                            <div className="p-6 bg-[#E0F7FA]/40 border border-cyan-100 rounded-2xl flex flex-col items-center justify-center text-center space-y-3">
-                                                                <div className="p-3 bg-white text-[#0088A8] rounded-2xl shadow-xs">
+                                                            <div className="p-6 bg-[#E6E6FA]/40 border border-[#000080]/15 rounded-2xl flex flex-col items-center justify-center text-center space-y-3">
+                                                                <div className="p-3 bg-white text-[#000080] rounded-2xl shadow-xs">
                                                                     <ExternalLink size={28} />
                                                                 </div>
-                                                                <span className="text-[9px] font-bold uppercase tracking-wider bg-cyan-50 text-[#0088A8] px-2 py-0.5 rounded border border-cyan-100 inline-block">
+                                                                <span className="text-[15px] font-semibold uppercase tracking-wider bg-[#E6E6FA] text-[#000080] px-2.5 py-0.5 rounded-lg border border-[#000080]/15 inline-block">
                                                                     TAUTAN (URL)
                                                                 </span>
-                                                                <p className="text-xs text-[#0088A8] break-all max-w-lg">{fileLink}</p>
+                                                                <p className="text-[15px] font-medium text-[#000080] break-all max-w-lg">{fileLink}</p>
                                                                 <button
                                                                     type="button"
                                                                     onClick={() => window.open(fileLink, '_blank', 'noopener,noreferrer')}
-                                                                    className="px-5 py-2.5 bg-[#054C5A] hover:bg-[#033742] text-white text-xs font-bold rounded-xl transition flex items-center gap-2 shadow-xs cursor-pointer"
+                                                                    className="px-5 py-2.5 bg-[#000080] hover:bg-[#000060] text-white text-[15px] font-semibold rounded-xl transition flex items-center gap-2 shadow-xs cursor-pointer"
                                                                 >
-                                                                    <ExternalLink size={14} /> Buka Tautan
+                                                                    <ExternalLink size={16} /> Buka Tautan
                                                                 </button>
                                                             </div>
                                                         );
                                                     })()
                                                 ) : isPdfFile(file) ? (
                                                     /* Jika PDF, aman ditampilkan di iframe */
-                                                    <div className="border border-gray-200 rounded-2xl overflow-hidden bg-gray-50">
+                                                    <div className="border border-[#000080]/15 rounded-2xl overflow-hidden bg-gray-50">
                                                         <iframe
                                                             src={fileLink}
                                                             title={file.file_name}
@@ -332,7 +341,7 @@ const DetailMateriSiswa = ({ materialId, onKembali, onKeDashboard, onKeProfil, o
                                                         />
                                                     </div>
                                                 ) : isImageFile(file) ? (
-                                                    <div className="border border-gray-200 rounded-2xl overflow-hidden bg-gray-50 p-3 flex justify-center">
+                                                    <div className="border border-[#000080]/15 rounded-2xl overflow-hidden bg-gray-50 p-3 flex justify-center">
                                                         <img
                                                             src={fileLink}
                                                             alt={file.file_name}
@@ -340,28 +349,28 @@ const DetailMateriSiswa = ({ materialId, onKembali, onKeDashboard, onKeProfil, o
                                                         />
                                                     </div>
                                                 ) : (
-                                                    <div className="p-6 bg-[#E0F7FA]/40 border border-cyan-100 rounded-2xl flex flex-col items-center justify-center text-center space-y-3">
-                                                        <div className="p-3 bg-white text-[#0088A8] rounded-2xl shadow-xs">
+                                                    <div className="p-6 bg-[#E6E6FA]/40 border border-[#000080]/15 rounded-2xl flex flex-col items-center justify-center text-center space-y-3">
+                                                        <div className="p-3 bg-white text-[#000080] rounded-2xl shadow-xs">
                                                             <FileText size={32} />
                                                         </div>
                                                         <div>
-                                                            <p className="text-xs font-bold text-[#17242E]">{getFileTypeLabel(file.file_name, file.file_type)}</p>
-                                                            <p className="text-[11px] text-gray-500 mt-0.5">Pratinjau langsung tidak tersedia untuk format ini. Silakan unduh file untuk melihat isinya.</p>
+                                                            <p className="text-[16px] font-semibold text-[#17242E]">{getFileTypeLabel(file.file_name, file.file_type)}</p>
+                                                            <p className="text-[15px] font-medium text-[#71808D] mt-0.5">Pratinjau langsung tidak tersedia untuk format ini. Silakan unduh file untuk melihat isinya.</p>
                                                         </div>
                                                         <button
                                                             type="button"
                                                             disabled={downloadingFile === file.file_name}
                                                             onClick={() => handleDownloadFile(fileLink, file.file_name)}
-                                                            className="px-5 py-2.5 bg-[#054C5A] hover:bg-[#033742] text-white text-xs font-bold rounded-xl transition flex items-center gap-2 shadow-xs cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                                                            className="px-5 py-2.5 bg-[#000080] hover:bg-[#000060] text-white text-[15px] font-semibold rounded-xl transition flex items-center gap-2 shadow-xs cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
                                                         >
                                                             {downloadingFile === file.file_name ? (
                                                                 <>
-                                                                    <Loader2 size={14} className="animate-spin" />
+                                                                    <Loader2 size={16} className="animate-spin" />
                                                                     <span>Mengunduh...</span>
                                                                 </>
                                                             ) : (
                                                                 <>
-                                                                    <Download size={14} />
+                                                                    <Download size={16} />
                                                                     <span>Unduh Dokumen</span>
                                                                 </>
                                                             )}
@@ -373,7 +382,7 @@ const DetailMateriSiswa = ({ materialId, onKembali, onKeDashboard, onKeProfil, o
                                     })}
                                 </div>
                             ) : (
-                                <div className="border border-gray-200 rounded-2xl overflow-hidden bg-gray-50 p-4">
+                                <div className="border border-[#000080]/15 rounded-2xl overflow-hidden bg-gray-50 p-4">
                                     <iframe
                                         src="https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf"
                                         title="Pratinjau PDF"
@@ -388,9 +397,9 @@ const DetailMateriSiswa = ({ materialId, onKembali, onKeDashboard, onKeProfil, o
                     <div className="space-y-6">
 
                         {/* CARD LAMPIRAN */}
-                        <div className="bg-white p-5 rounded-3xl border border-gray-200 shadow-2xs space-y-3">
-                            <h3 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#005969]">
-                                <Paperclip size={14} />
+                        <div className="bg-white p-5 rounded-3xl border border-[#000080]/15 shadow-[0_8px_20px_rgba(0,0,128,0.08)] space-y-3">
+                            <h3 className="flex items-center gap-2 text-[15px] font-semibold uppercase tracking-wider text-[#000080]">
+                                <Paperclip size={16} />
                                 LAMPIRAN
                             </h3>
                             {material?.material_files && material.material_files.length > 0 ? (
@@ -401,14 +410,14 @@ const DetailMateriSiswa = ({ materialId, onKembali, onKeDashboard, onKeProfil, o
                                     const isLink = file.file_type === 'link';
 
                                     return (
-                                        <div key={file.id || 1} className="flex items-center justify-between p-3.5 bg-[#E0F7FA]/30 border border-cyan-100 rounded-2xl">
+                                        <div key={file.id || 1} className="flex items-center justify-between p-3.5 bg-[#E6E6FA]/40 border border-[#000080]/15 rounded-2xl">
                                             <div className="flex items-center gap-3 min-w-0">
-                                                <div className="p-2.5 bg-cyan-100/50 text-[#0088A8] rounded-xl shrink-0">
+                                                <div className="p-2.5 bg-white text-[#000080] rounded-xl shrink-0">
                                                     {isLink ? <ExternalLink size={18} /> : <FileText size={18} />}
                                                 </div>
                                                 <div className="min-w-0">
-                                                    <p className="text-xs font-bold text-[#17242E] truncate">{file.file_name}</p>
-                                                    <p className="text-[10px] text-gray-400">
+                                                    <p className="text-[13px] font-semibold text-[#17242E] truncate">{file.file_name}</p>
+                                                    <p className="text-[13px] font-medium text-[#71808D]">
                                                         {isLink ? 'Tautan URL' : `${file.file_size ? `${Math.round(file.file_size / 1024)} KB` : '2.4 MB'} • ${getFileTypeLabel(file.file_name, file.file_type)}`}
                                                     </p>
                                                 </div>
@@ -417,23 +426,23 @@ const DetailMateriSiswa = ({ materialId, onKembali, onKeDashboard, onKeProfil, o
                                                 <button
                                                     type="button"
                                                     onClick={() => window.open(fileLink, '_blank', 'noopener,noreferrer')}
-                                                    className="p-2.5 bg-[#054C5A] hover:bg-[#033742] text-white rounded-xl transition cursor-pointer shadow-xs shrink-0 ml-2 inline-flex items-center justify-center"
+                                                    className="p-2.5 bg-[#000080] hover:bg-[#000060] text-white rounded-xl transition cursor-pointer shadow-xs shrink-0 ml-2 inline-flex items-center justify-center"
                                                     title="Buka tautan"
                                                 >
-                                                    <ExternalLink size={14} />
+                                                    <ExternalLink size={16} />
                                                 </button>
                                             ) : (
                                                 <button
                                                     type="button"
                                                     disabled={downloadingFile === file.file_name}
                                                     onClick={() => handleDownloadFile(fileLink, file.file_name)}
-                                                    className="p-2.5 bg-[#054C5A] hover:bg-[#033742] text-white rounded-xl transition cursor-pointer shadow-xs shrink-0 ml-2 disabled:opacity-60 disabled:cursor-not-allowed inline-flex items-center justify-center"
+                                                    className="p-2.5 bg-[#000080] hover:bg-[#000060] text-white rounded-xl transition cursor-pointer shadow-xs shrink-0 ml-2 disabled:opacity-60 disabled:cursor-not-allowed inline-flex items-center justify-center"
                                                     title="Unduh file"
                                                 >
                                                     {downloadingFile === file.file_name ? (
-                                                        <Loader2 size={14} className="animate-spin" />
+                                                        <Loader2 size={16} className="animate-spin" />
                                                     ) : (
-                                                        <Download size={14} />
+                                                        <Download size={16} />
                                                     )}
                                                 </button>
                                             )}
@@ -441,44 +450,44 @@ const DetailMateriSiswa = ({ materialId, onKembali, onKeDashboard, onKeProfil, o
                                     );
                                 })
                             ) : (
-                                <div className="flex items-center justify-between p-3.5 bg-[#E0F7FA]/30 border border-cyan-100 rounded-2xl">
+                                <div className="flex items-center justify-between p-3.5 bg-[#E6E6FA]/40 border border-[#000080]/15 rounded-2xl">
                                     <div className="flex items-center gap-3 min-w-0">
-                                        <div className="p-2.5 bg-cyan-100/50 text-[#0088A8] rounded-xl shrink-0">
+                                        <div className="p-2.5 bg-white text-[#000080] rounded-xl shrink-0">
                                             <FileText size={18} />
                                         </div>
                                         <div className="min-w-0">
-                                            <p className="text-xs font-bold text-[#17242E] truncate">Garis Lurus.pdf</p>
-                                            <p className="text-[10px] text-gray-400">2.4 MB • PDF File</p>
+                                            <p className="text-[15px] font-semibold text-[#17242E] truncate">Garis Lurus.pdf</p>
+                                            <p className="text-[15px] font-medium text-[#71808D]">2.4 MB • PDF File</p>
                                         </div>
                                     </div>
                                     <a
                                         href="#"
                                         onClick={(e) => { e.preventDefault(); alert('Mengunduh file Garis Lurus.pdf'); }}
-                                        className="p-2.5 bg-[#054C5A] hover:bg-[#033742] text-white rounded-xl transition cursor-pointer shadow-xs shrink-0 ml-2"
+                                        className="p-2.5 bg-[#000080] hover:bg-[#000060] text-white rounded-xl transition cursor-pointer shadow-xs shrink-0 ml-2"
                                         title="Unduh file"
                                     >
-                                        <Download size={14} />
+                                        <Download size={16} />
                                     </a>
                                 </div>
                             )}
                         </div>
 
                         {/* CARD INFORMASI TAMBAHAN */}
-                        <div className="bg-white p-6 rounded-3xl border border-gray-200 shadow-2xs space-y-4">
-                            <h3 className="text-[11px] font-bold uppercase tracking-wider text-gray-400">Informasi Tambahan</h3>
+                        <div className="bg-white p-6 rounded-3xl border border-[#000080]/15 shadow-[0_8px_20px_rgba(0,0,128,0.08)] space-y-4">
+                            <h3 className="text-[15px] font-semibold uppercase tracking-wider text-[#71808D]">Informasi Tambahan</h3>
 
-                            <div className="space-y-3 text-xs">
+                            <div className="space-y-3 text-[15px]">
                                 <div>
-                                    <p className="text-[10px] font-bold text-gray-400 tracking-wide">MATA PELAJARAN</p>
-                                    <p className="font-semibold text-[#17242E] mt-0.5">{material?.subject_name || '-'}</p>
+                                    <p className="text-[15px] font-semibold text-[#71808D] tracking-wide">MATA PELAJARAN</p>
+                                    <p className="font-medium text-[#17242E] mt-0.5">{material?.subject_name || '-'}</p>
                                 </div>
                                 <div>
-                                    <p className="text-[10px] font-bold text-gray-400 tracking-wide">KELAS TARGET</p>
-                                    <p className="font-semibold text-[#17242E] mt-0.5">{material?.class_name || '-'}</p>
+                                    <p className="text-[15px] font-semibold text-[#71808D] tracking-wide">KELAS TARGET</p>
+                                    <p className="font-medium text-[#17242E] mt-0.5">{material?.class_name || '-'}</p>
                                 </div>
                                 <div>
-                                    <p className="text-[10px] font-bold text-gray-400 tracking-wide">TANGGAL UNGGAH</p>
-                                    <p className="font-semibold text-[#17242E] mt-0.5">
+                                    <p className="text-[15px] font-semibold text-[#71808D] tracking-wide">TANGGAL UNGGAH</p>
+                                    <p className="font-medium text-[#17242E] mt-0.5">
                                         {formatSafeDate(material?.created_at, { day: 'numeric', month: 'long', year: 'numeric' }, '-')}
                                     </p>
                                 </div>
@@ -486,15 +495,15 @@ const DetailMateriSiswa = ({ materialId, onKembali, onKeDashboard, onKeProfil, o
                         </div>
 
                         {/* CARD DIUNGGAH OLEH */}
-                        <div className="bg-[#054C5A] p-6 rounded-3xl shadow-2xs space-y-3 text-white">
-                            <h3 className="text-[11px] font-bold uppercase tracking-wider text-cyan-200">Diunggah Oleh</h3>
+                        <div className="bg-[#000080] p-6 rounded-3xl shadow-[0_8px_20px_rgba(0,0,128,0.12)] space-y-3 text-white">
+                            <h3 className="text-[15px] font-semibold uppercase tracking-wider text-[#E6E6FA]">Diunggah Oleh</h3>
                             <div className="flex items-center gap-3 pt-1">
-                                <div className="w-10 h-10 rounded-full bg-white text-[#054C5A] flex items-center justify-center font-bold text-sm shadow-xs">
+                                <div className="w-10 h-10 rounded-full bg-white text-[#000080] flex items-center justify-center font-bold text-[16px] shadow-xs shrink-0">
                                     {(material?.teacher_name || material?.teacher?.name || 'G').charAt(0).toUpperCase()}
                                 </div>
                                 <div>
-                                    <p className="text-xs font-bold text-white">{material?.teacher_name || material?.teacher?.name || '-'}</p>
-                                    <p className="text-[11px] text-cyan-100 font-medium">
+                                    <p className="text-[15px] font-semibold text-white">{material?.teacher_name || material?.teacher?.name || '-'}</p>
+                                    <p className="text-[15px] text-[#E6E6FA] font-medium">
                                         {material?.subject_name ? `Guru ${material.subject_name}` : 'Guru Mata Pelajaran'}
                                     </p>
                                 </div>

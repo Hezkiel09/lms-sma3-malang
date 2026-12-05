@@ -309,22 +309,28 @@ const EditAssignmentGuru = ({ assignmentId, onKembali, onSaveSuccess, onKeProfil
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-[500px] w-full">
-        <Loader2 className="w-8 h-8 animate-spin text-[#0088A8]" />
-        <span className="ml-3 text-sm text-[#71808D]">Memuat data tugas...</span>
+      <div
+        className="flex items-center justify-center min-h-[500px] w-full text-[15px] font-bold text-[#71808D]"
+        style={{ fontFamily: "'Plus Jakarta Sans', 'Inter', system-ui, sans-serif" }}
+      >
+        <Loader2 className="w-8 h-8 animate-spin text-[#000080]" />
+        <span className="ml-3">Memuat data tugas...</span>
       </div>
     );
   }
 
   if (loadError) {
     return (
-      <div className="flex items-center justify-center min-h-[400px] w-full">
+      <div
+        className="flex items-center justify-center min-h-[400px] w-full text-[15px] font-bold"
+        style={{ fontFamily: "'Plus Jakarta Sans', 'Inter', system-ui, sans-serif" }}
+      >
         <div className="text-center p-6 bg-red-50 rounded-2xl border border-red-200 max-w-md">
           <AlertCircle className="w-10 h-10 text-red-500 mx-auto mb-3" />
-          <p className="text-sm font-semibold text-red-700 mb-4">{loadError}</p>
+          <p className="text-[15px] font-bold text-red-700 mb-4">{loadError}</p>
           <button
             onClick={onKembali}
-            className="px-5 py-2 bg-[#054C5A] text-white text-xs font-bold rounded-xl hover:bg-[#033742] transition"
+            className="px-5 py-2.5 bg-[#000080] text-white text-[15px] font-bold rounded-xl hover:bg-[#000060] transition cursor-pointer"
           >
             Kembali
           </button>
@@ -334,7 +340,10 @@ const EditAssignmentGuru = ({ assignmentId, onKembali, onSaveSuccess, onKeProfil
   }
 
   return (
-    <div className="flex min-h-screen bg-white font-sans text-[#17242E] w-full">
+    <div
+      className="flex min-h-screen bg-white text-[#17242E] text-[15px] font-bold w-full"
+      style={{ fontFamily: "'Plus Jakarta Sans', 'Inter', system-ui, sans-serif" }}
+    >
       {/* SIDEBAR TERPISAH */}
       <SidebarGuru 
         menuAktif="beranda" 
@@ -344,7 +353,7 @@ const EditAssignmentGuru = ({ assignmentId, onKembali, onSaveSuccess, onKeProfil
       />
 
       {/* MAIN CONTENT */}
-      <main className="flex-1 p-7 overflow-y-auto w-full bg-white rounded-tl-[32px] rounded-bl-[32px] shadow-[0_0_30px_rgba(0,136,168,0.12)] border-l border-[#DDF6F9]">
+      <main className="flex-1 p-7 overflow-y-auto w-full bg-white rounded-tl-[32px] rounded-bl-[32px] shadow-[0_0_30px_rgba(0,0,128,0.12)] border-l border-[#E6E6FA]">
         
         {/* TOPBAR GURU */}
         <TopbarGuru 
@@ -359,11 +368,11 @@ const EditAssignmentGuru = ({ assignmentId, onKembali, onSaveSuccess, onKeProfil
         <div className="mb-4 flex items-center gap-3">
           <button
             onClick={onKembali}
-            className="p-2 rounded-xl bg-[#F8FAFC] border border-gray-200 text-[#71808D] hover:bg-cyan-50 hover:text-[#0088A8] transition cursor-pointer shadow-2xs"
+            className="p-2.5 rounded-xl bg-[#F8FAFC] border border-[#000080]/15 text-[#71808D] hover:bg-[#E6E6FA] hover:text-[#000080] transition cursor-pointer shadow-2xs shrink-0"
           >
             <ArrowLeft size={18} />
           </button>
-          <p className="text-[11px] text-[#71808D]">
+          <p className="text-[15px] font-bold text-[#71808D]">
             BERANDA &nbsp;/&nbsp; KELAS 10 &nbsp;/&nbsp; TUGAS &nbsp;/&nbsp;{' '}
             <span className="font-bold text-[#17242E]">EDIT TUGAS</span>
           </p>
@@ -371,77 +380,77 @@ const EditAssignmentGuru = ({ assignmentId, onKembali, onSaveSuccess, onKeProfil
 
         {/* TITLE */}
         <div className="mb-6">
-          <h2 className="text-2xl font-bold text-[#17242E]">Edit Tugas</h2>
-          <p className="text-xs text-[#71808D] mt-1">
+          <h2 className="text-[28px] font-bold text-[#17242E]">Edit Tugas</h2>
+          <p className="text-[16px] font-bold text-[#71808D] mt-1">
             Edit informasi tugas, instruksi, tenggat waktu pengumpulan, dan kelola file lampiran.
-            {sectionTitle && <span className="font-semibold text-cyan-800"> (Bab: {sectionTitle})</span>}
+            {sectionTitle && <span className="font-bold text-[#000080]"> (Bab: {sectionTitle})</span>}
           </p>
         </div>
 
         {/* ERROR ALERT */}
         {saveError && (
-          <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-2xl flex items-center gap-3 text-red-700 text-xs font-semibold">
+          <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-2xl flex items-center gap-3 text-red-700 text-[15px] font-bold">
             <AlertCircle size={18} className="shrink-0" />
             <span>{saveError}</span>
           </div>
         )}
 
         {/* FORM */}
-        <div className="bg-white p-6 rounded-3xl border border-gray-200 shadow-2xs space-y-6">
+        <div className="bg-white p-6 rounded-3xl border border-[#000080]/15 shadow-[0_8px_20px_rgba(0,0,128,0.08)] space-y-6">
           {/* Judul Tugas */}
           <div>
-            <label className="block text-xs font-bold text-[#71808D] mb-2">
-              Judul Tugas <span className="text-red-500">*</span>
+            <label className="block text-[15px] font-bold text-[#000080] mb-2">
+              Judul Tugas <span className="text-[#E53935]">*</span>
             </label>
             <input
               type="text"
               value={judul}
               onChange={(e) => setJudul(e.target.value)}
               placeholder="Masukkan judul tugas..."
-              className="w-full px-4 py-3 bg-[#E0F7FA]/30 rounded-xl text-xs font-medium text-[#17242E] border border-cyan-100 focus:outline-none focus:ring-1 focus:ring-cyan-500"
+              className="w-full px-4 py-3 bg-[#E6E6FA]/40 rounded-xl text-[15px] font-bold text-[#17242E] border border-[#000080]/15 focus:outline-none focus:ring-1 focus:ring-[#000080] placeholder-[#71808D]"
             />
           </div>
 
           {/* Instruksi dengan Editor Interaktif */}
           <div>
-            <label className="block text-xs font-bold text-[#71808D] mb-2">Instruksi</label>
-            <div className="border border-cyan-100 rounded-xl overflow-hidden bg-white">
-              <div className="bg-[#F8FAFC] border-b border-gray-200 px-3 py-2 flex flex-wrap items-center gap-2 text-gray-600 text-xs">
+            <label className="block text-[15px] font-bold text-[#000080] mb-2">Instruksi</label>
+            <div className="border border-[#000080]/15 rounded-xl overflow-hidden bg-white">
+              <div className="bg-[#F8FAFC] border-b border-[#000080]/15 px-3 py-2 flex flex-wrap items-center gap-2 text-[#17242E] text-[15px] font-bold">
                 <button 
                   type="button" 
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => document.execCommand('bold', false, null)} 
-                  className="p-1.5 hover:bg-gray-200 rounded cursor-pointer" 
+                  className="p-2 hover:bg-[#E6E6FA] hover:text-[#000080] rounded-lg cursor-pointer transition" 
                   title="Tebal"
                 >
-                  <Bold size={14} />
+                  <Bold size={16} />
                 </button>
                 <button 
                   type="button" 
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => document.execCommand('italic', false, null)} 
-                  className="p-1.5 hover:bg-gray-200 rounded cursor-pointer" 
+                  className="p-2 hover:bg-[#E6E6FA] hover:text-[#000080] rounded-lg cursor-pointer transition" 
                   title="Miring"
                 >
-                  <Italic size={14} />
+                  <Italic size={16} />
                 </button>
                 <button 
                   type="button" 
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => document.execCommand('underline', false, null)} 
-                  className="p-1.5 hover:bg-gray-200 rounded cursor-pointer" 
+                  className="p-2 hover:bg-[#E6E6FA] hover:text-[#000080] rounded-lg cursor-pointer transition" 
                   title="Garis Bawah"
                 >
-                  <Underline size={14} />
+                  <Underline size={16} />
                 </button>
                 <button
                   type="button"
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={handleInsertBullet}
-                  className="p-1.5 hover:bg-gray-200 rounded cursor-pointer flex items-center gap-1"
+                  className="p-2 hover:bg-[#E6E6FA] hover:text-[#000080] rounded-lg cursor-pointer flex items-center gap-1 transition"
                   title="Tambah Bullet Point"
                 >
-                  <List size={14} /> <span className="text-[10px]"></span>
+                  <List size={16} /> <span className="text-[15px] font-bold"></span>
                 </button>
               </div>
 
@@ -449,11 +458,11 @@ const EditAssignmentGuru = ({ assignmentId, onKembali, onSaveSuccess, onKeProfil
                 ref={editorRef}
                 contentEditable="true"
                 onInput={(e) => setInstruksi(e.currentTarget.innerHTML || '')}
-                className="w-full p-4 text-xs text-[#17242E] focus:outline-none min-h-[120px] bg-[#E0F7FA]/10"
+                className="w-full p-4 text-[15px] font-bold text-[#17242E] focus:outline-none min-h-[120px] bg-[#E6E6FA]/20"
                 style={{ whiteSpace: 'pre-wrap' }}
               ></div>
 
-              <div className="px-4 py-2 bg-gray-50 text-[10px] text-gray-400 border-t border-gray-100 text-right">
+              <div className="px-4 py-2 bg-gray-50 text-[15px] font-bold text-[#71808D] border-t border-gray-100 text-right">
                 {jumlahKataInstruksi} kata
               </div>
             </div>
@@ -462,20 +471,20 @@ const EditAssignmentGuru = ({ assignmentId, onKembali, onSaveSuccess, onKeProfil
           {/* Tanggal & Waktu Mulai dan Selesai (WIB) */}
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
             <div>
-              <label className="block text-[11px] font-bold text-[#71808D] mb-1">
-                TANGGAL MULAI <span className="text-red-500">*</span>
+              <label className="block text-[15px] font-bold text-[#000080] mb-1.5">
+                TANGGAL MULAI <span className="text-[#E53935]">*</span>
               </label>
               <div className="relative">
                 <input
                   type="date"
                   value={startDate}
                   onChange={(e) => setStartDate(e.target.value)}
-                  className="w-full px-3 py-2 bg-[#E0F7FA]/30 rounded-xl text-xs text-[#17242E] border border-cyan-100 focus:outline-none"
+                  className="w-full px-3 py-2.5 bg-[#E6E6FA]/40 rounded-xl text-[15px] font-bold text-[#17242E] border border-[#000080]/15 focus:outline-none focus:ring-1 focus:ring-[#000080]"
                 />
               </div>
             </div>
             <div>
-              <label className="block text-[11px] font-bold text-[#71808D] mb-1">
+              <label className="block text-[15px] font-bold text-[#000080] mb-1.5">
                 WAKTU MULAI (WIB)
               </label>
               <div className="relative">
@@ -483,25 +492,25 @@ const EditAssignmentGuru = ({ assignmentId, onKembali, onSaveSuccess, onKeProfil
                   type="time"
                   value={startTime}
                   onChange={(e) => setStartTime(e.target.value)}
-                  className="w-full px-3 py-2 bg-[#E0F7FA]/30 rounded-xl text-xs text-[#17242E] border border-cyan-100 focus:outline-none"
+                  className="w-full px-3 py-2.5 bg-[#E6E6FA]/40 rounded-xl text-[15px] font-bold text-[#17242E] border border-[#000080]/15 focus:outline-none focus:ring-1 focus:ring-[#000080]"
                 />
               </div>
             </div>
             <div>
-              <label className="block text-[11px] font-bold text-[#71808D] mb-1">
-                TANGGAL SELESAI <span className="text-red-500">*</span>
+              <label className="block text-[15px] font-bold text-[#000080] mb-1.5">
+                TANGGAL SELESAI <span className="text-[#E53935]">*</span>
               </label>
               <div className="relative">
                 <input
                   type="date"
                   value={deadlineDate}
                   onChange={(e) => setDeadlineDate(e.target.value)}
-                  className="w-full px-3 py-2 bg-[#E0F7FA]/30 rounded-xl text-xs text-[#17242E] border border-cyan-100 focus:outline-none"
+                  className="w-full px-3 py-2.5 bg-[#E6E6FA]/40 rounded-xl text-[15px] font-bold text-[#17242E] border border-[#000080]/15 focus:outline-none focus:ring-1 focus:ring-[#000080]"
                 />
               </div>
             </div>
             <div>
-              <label className="block text-[11px] font-bold text-[#71808D] mb-1">
+              <label className="block text-[15px] font-bold text-[#000080] mb-1.5">
                 WAKTU SELESAI (WIB)
               </label>
               <div className="relative">
@@ -509,7 +518,7 @@ const EditAssignmentGuru = ({ assignmentId, onKembali, onSaveSuccess, onKeProfil
                   type="time"
                   value={deadlineTime}
                   onChange={(e) => setDeadlineTime(e.target.value)}
-                  className="w-full px-3 py-2 bg-[#E0F7FA]/30 rounded-xl text-xs text-[#17242E] border border-cyan-100 focus:outline-none"
+                  className="w-full px-3 py-2.5 bg-[#E6E6FA]/40 rounded-xl text-[15px] font-bold text-[#17242E] border border-[#000080]/15 focus:outline-none focus:ring-1 focus:ring-[#000080]"
                 />
               </div>
             </div>
@@ -520,19 +529,19 @@ const EditAssignmentGuru = ({ assignmentId, onKembali, onSaveSuccess, onKeProfil
             <button
               type="button"
               onClick={() => setAllowLate((v) => !v)}
-              className={`w-10 h-6 rounded-full transition-colors relative cursor-pointer ${
-                allowLate ? 'bg-[#0088A8]' : 'bg-gray-200'
+              className={`w-12 h-7 rounded-full transition-colors relative cursor-pointer ${
+                allowLate ? 'bg-[#000080]' : 'bg-gray-200'
               }`}
             >
               <span
-                className={`block w-4 h-4 rounded-full bg-white shadow transform transition-transform ${
-                  allowLate ? 'translate-x-5' : 'translate-x-1'
+                className={`block w-5 h-5 rounded-full bg-white shadow transform transition-transform ${
+                  allowLate ? 'translate-x-6' : 'translate-x-1'
                 }`}
               />
             </button>
             <label
               onClick={() => setAllowLate((v) => !v)}
-              className="text-xs font-semibold text-[#17242E] cursor-pointer"
+              className="text-[15px] font-bold text-[#17242E] cursor-pointer"
             >
               Izinkan Pengumpulan Terlambat
             </label>
@@ -541,23 +550,23 @@ const EditAssignmentGuru = ({ assignmentId, onKembali, onSaveSuccess, onKeProfil
           {/* LAMPIRAN TERSIMPAN (EXISTING FILES) */}
           {existingFiles.length > 0 && (
             <div>
-              <label className="block text-xs font-bold text-[#71808D] mb-2">
+              <label className="block text-[15px] font-bold text-[#000080] mb-2">
                 LAMPIRAN TERSIMPAN ({existingFiles.length})
               </label>
               <div className="space-y-2">
                 {existingFiles.map((file) => (
                   <div
                     key={file.id}
-                    className="bg-[#E0F7FA]/30 border border-cyan-100 p-3 rounded-xl flex items-center justify-between"
+                    className="bg-[#E6E6FA]/50 border border-[#000080]/15 p-3.5 rounded-xl flex items-center justify-between"
                   >
                     <div className="flex items-center gap-3 min-w-0 pr-4">
-                      <FileIcon size={18} className="text-[#0088A8] shrink-0" />
+                      <FileIcon size={18} className="text-[#000080] shrink-0" />
                       <div className="min-w-0">
-                        <span className="text-xs font-bold text-[#17242E] truncate block">
+                        <span className="text-[15px] font-bold text-[#17242E] truncate block">
                           {file.file_name}
                         </span>
                         {file.file_size && (
-                          <span className="text-[10px] text-[#71808D]">
+                          <span className="text-[15px] font-bold text-[#71808D]">
                             {formatFileSize(file.file_size)}
                           </span>
                         )}
@@ -570,7 +579,7 @@ const EditAssignmentGuru = ({ assignmentId, onKembali, onSaveSuccess, onKeProfil
                           href={file.signed_url || file.file_url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="p-1.5 text-[#0088A8] hover:bg-cyan-100 rounded-lg transition"
+                          className="p-2 text-[#000080] hover:bg-[#E6E6FA] rounded-lg transition"
                           title="Lihat / Unduh File"
                         >
                           <ExternalLink size={16} />
@@ -579,7 +588,7 @@ const EditAssignmentGuru = ({ assignmentId, onKembali, onSaveSuccess, onKeProfil
                       <button
                         type="button"
                         onClick={() => handleRemoveExistingFile(file.id)}
-                        className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition cursor-pointer"
+                        className="p-2 text-[#71808D] hover:text-[#E53935] hover:bg-[#FFF0F0] rounded-lg transition cursor-pointer"
                         title="Hapus Lampiran Ini"
                       >
                         <Trash2 size={16} />
@@ -593,7 +602,7 @@ const EditAssignmentGuru = ({ assignmentId, onKembali, onSaveSuccess, onKeProfil
 
           {/* UPLOAD LAMPIRAN BARU */}
           <div>
-            <label className="block text-xs font-bold text-[#71808D] mb-2">
+            <label className="block text-[15px] font-bold text-[#000080] mb-2">
               TAMBAH LAMPIRAN BARU (OPSIONAL)
             </label>
             <div
@@ -610,8 +619,8 @@ const EditAssignmentGuru = ({ assignmentId, onKembali, onSaveSuccess, onKeProfil
               onClick={() => fileInputRef.current?.click()}
               className={`border-2 border-dashed p-6 rounded-2xl text-center cursor-pointer transition ${
                 isDragging
-                  ? 'border-[#0088A8] bg-[#E0F7FA]/40'
-                  : 'border-cyan-200 bg-[#E0F7FA]/20 hover:bg-[#E0F7FA]/30'
+                  ? 'border-[#000080] bg-[#E6E6FA]/60'
+                  : 'border-[#000080]/25 bg-[#E6E6FA]/30 hover:bg-[#E6E6FA]/50'
               }`}
             >
               <input
@@ -622,16 +631,16 @@ const EditAssignmentGuru = ({ assignmentId, onKembali, onSaveSuccess, onKeProfil
                 className="hidden"
                 onChange={(e) => handleAddNewFiles(e.target.files)}
               />
-              <UploadCloud size={28} className="mx-auto text-[#0088A8] mb-2" />
-              <p className="text-xs font-semibold text-[#17242E]">
+              <UploadCloud size={28} className="mx-auto text-[#000080] mb-2" />
+              <p className="text-[15px] font-bold text-[#17242E]">
                 Klik untuk mengunggah atau seret dan lepaskan file ke sini
               </p>
-              <p className="text-[10px] text-cyan-600 mt-1">
+              <p className="text-[15px] font-bold text-[#71808D] mt-1">
                 PDF, DOC, ZIP, atau PPTX (maks. 5 MB)
               </p>
             </div>
 
-            {fileError && <p className="text-[11px] text-red-500 mt-2">{fileError}</p>}
+            {fileError && <p className="text-[15px] font-bold text-[#E53935] mt-2">{fileError}</p>}
 
             {/* List File Baru */}
             {newFiles.length > 0 && (
@@ -639,21 +648,21 @@ const EditAssignmentGuru = ({ assignmentId, onKembali, onSaveSuccess, onKeProfil
                 {newFiles.map((file, idx) => (
                   <div
                     key={idx}
-                    className="bg-cyan-50/60 border border-cyan-200 p-2.5 rounded-xl flex items-center justify-between"
+                    className="bg-[#E6E6FA]/50 border border-[#000080]/15 p-3 rounded-xl flex items-center justify-between"
                   >
-                    <div className="flex items-center gap-2 min-w-0 pr-4">
-                      <FileIcon size={16} className="text-[#0088A8] shrink-0" />
-                      <span className="text-xs font-medium text-[#17242E] truncate">
+                    <div className="flex items-center gap-2.5 min-w-0 pr-4">
+                      <FileIcon size={16} className="text-[#000080] shrink-0" />
+                      <span className="text-[15px] font-bold text-[#17242E] truncate">
                         {file.name}
                       </span>
-                      <span className="text-[10px] text-[#71808D]">
+                      <span className="text-[15px] font-bold text-[#71808D] shrink-0">
                         ({formatFileSize(file.size)})
                       </span>
                     </div>
                     <button
                       type="button"
                       onClick={() => handleRemoveNewFile(idx)}
-                      className="p-1 text-gray-400 hover:text-red-500 transition cursor-pointer"
+                      className="p-1.5 text-[#71808D] hover:text-[#E53935] transition cursor-pointer shrink-0"
                     >
                       <X size={16} />
                     </button>
@@ -665,15 +674,15 @@ const EditAssignmentGuru = ({ assignmentId, onKembali, onSaveSuccess, onKeProfil
 
           {/* Jenis Pengumpulan */}
           <div>
-            <label className="block text-xs font-bold text-[#71808D] mb-2">Jenis Pengumpulan</label>
-            <div className="grid grid-cols-2 gap-3 text-xs text-[#17242E] font-medium">
+            <label className="block text-[15px] font-bold text-[#000080] mb-2">Jenis Pengumpulan</label>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-[15px] text-[#17242E] font-bold">
               {SUBMISSION_TYPES.map((type) => (
                 <label key={type} className="flex items-center gap-2 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={submissionTypes.includes(type)}
                     onChange={() => toggleSubmissionType(type)}
-                    className="accent-[#0088A8]"
+                    className="accent-[#000080] w-4 h-4 cursor-pointer"
                   />
                   {type.toUpperCase()}
                 </label>
@@ -687,7 +696,7 @@ const EditAssignmentGuru = ({ assignmentId, onKembali, onSaveSuccess, onKeProfil
               type="button"
               onClick={onKembali}
               disabled={isSaving}
-              className="px-6 py-2.5 bg-gray-100 text-gray-600 rounded-xl text-xs font-bold hover:bg-gray-200 cursor-pointer transition disabled:opacity-50"
+              className="px-6 py-2.5 bg-gray-100 text-[#71808D] rounded-xl text-[15px] font-bold hover:bg-gray-200 hover:text-[#17242E] cursor-pointer transition disabled:opacity-50"
             >
               Batal
             </button>
@@ -696,16 +705,16 @@ const EditAssignmentGuru = ({ assignmentId, onKembali, onSaveSuccess, onKeProfil
               type="button"
               onClick={handleSimpanPerubahan}
               disabled={isSaving}
-              className="px-7 py-2.5 bg-[#054C5A] text-white rounded-xl text-xs font-bold hover:bg-[#033742] cursor-pointer transition shadow-xs flex items-center gap-2 disabled:opacity-50"
+              className="px-7 py-2.5 bg-[#000080] text-white rounded-xl text-[15px] font-bold hover:bg-[#000060] cursor-pointer transition shadow-xs flex items-center gap-2 disabled:opacity-50"
             >
               {isSaving ? (
                 <>
-                  <Loader2 size={14} className="animate-spin" />
+                  <Loader2 size={16} className="animate-spin" />
                   <span>Menyimpan...</span>
                 </>
               ) : (
                 <>
-                  <Save size={14} />
+                  <Save size={16} />
                   <span>Simpan Perubahan</span>
                 </>
               )}
