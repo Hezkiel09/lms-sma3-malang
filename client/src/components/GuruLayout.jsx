@@ -40,88 +40,108 @@ const nav = [
 ];
 
 const profileMenus = [
-  { id: 'profil', label: 'Profil saya', icon: UserRound },
-  { id: 'password', label: 'Ubah kata sandi', icon: LockKeyhole },
+  { id: 'profil', label: 'Profil Saya', icon: UserRound },
+  { id: 'password', label: 'Ubah Kata Sandi', icon: LockKeyhole },
   { id: 'notifikasi', label: 'Notifikasi', icon: Bell },
   { id: 'bantuan', label: 'Bantuan', icon: CircleHelp }
 ];
 
 // ==========================================
-// CSS GURU LAYOUT
+// CSS
 // ==========================================
 
 const css = `
-/* LAYOUT UTAMA */
+@import url('https://fonts.googleapis.com/css2?family=Roboto:wght@500;700&display=swap');
 
 .gl-app {
+  --navy: #10058F;
+  --dark: #172554;
+  --blue: #1E3A8A;
+  --light: #EAF1FF;
+  --muted: #52627A;
+  --border: #DFE5F1;
+  --danger: #B42318;
+
   display: grid;
   grid-template-columns: 255px minmax(0, 1fr);
   min-height: 100vh;
   min-height: 100dvh;
   width: 100%;
-  background: #ffffff;
-  color: #192b39;
-  font-family: inherit;
+  background: #F8FAFF;
+  color: var(--dark);
+  font-family: 'Roboto', Arial, sans-serif;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.5;
 }
 
 .gl-app,
 .gl-app * {
   box-sizing: border-box;
+  font-family: 'Roboto', Arial, sans-serif;
 }
 
 .gl-app button,
 .gl-app input {
-  font-family: inherit;
+  font-size: 18px;
 }
 
-/* ==========================================
-   SIDEBAR
-========================================== */
+.gl-app button {
+  cursor: pointer;
+}
+
+.gl-app a {
+  text-decoration: none;
+}
+
+/* SIDEBAR */
 
 .gl-sidebar {
   position: sticky;
   top: 0;
-  height: 100vh;
-  height: 100dvh;
   display: flex;
   flex-direction: column;
-  background: #ffffff;
-  border-right: 1px solid #c8e7ee;
-  border-radius: 0 20px 20px 0;
-  z-index: 110;
+  width: 255px;
+  height: 100vh;
+  height: 100dvh;
   overflow-y: auto;
+  background: #FFFFFF;
+  border-right: 1px solid var(--border);
+  z-index: 110;
 }
 
 .gl-sidebar-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 38px 26px 36px;
+  min-height: 112px;
+  padding: 25px 24px;
 }
 
 .gl-logo {
   display: block;
-  width: 145px;
+  width: 150px;
   max-width: 100%;
   height: auto;
 }
 
 .gl-sidebar-close {
   display: none;
-  border: 0;
+  align-items: center;
+  justify-content: center;
+  border: none;
   background: transparent;
-  color: #07576c;
-  cursor: pointer;
+  color: var(--navy);
 }
 
-/* NAVIGASI SIDEBAR */
+/* NAVIGASI */
 
 .gl-nav {
   display: flex;
   flex-direction: column;
   gap: 9px;
   flex: 1;
-  padding: 0 16px;
+  padding: 8px 15px;
 }
 
 .gl-nav-link {
@@ -129,73 +149,75 @@ const css = `
   align-items: center;
   gap: 14px;
   width: 100%;
-  min-height: 48px;
+  min-height: 53px;
   padding: 12px 15px;
   border-radius: 12px;
-  color: #344b66;
-  font-size: 14px;
+  color: var(--dark);
+  font-size: 18px;
   font-weight: 500;
-  text-decoration: none;
   transition: background .2s, color .2s;
 }
 
 .gl-nav-link svg {
+  width: 22px;
+  height: 22px;
   flex-shrink: 0;
 }
 
 .gl-nav-link:hover {
-  background: #f0f9fb;
-  color: #008da8;
+  background: var(--light);
+  color: var(--navy);
 }
 
-.gl-nav-link.active,
-.gl-nav-link.active:hover {
-  background: #e3f4f8;
-  color: #008da8;
+.gl-nav-link.active {
+  background: var(--navy);
+  color: #FFFFFF;
   font-weight: 700;
 }
 
 .gl-nav-link.disabled {
   cursor: default;
+  opacity: .65;
 }
 
 .gl-nav-link.disabled:hover {
   background: transparent;
-  color: #344b66;
+  color: var(--dark);
 }
 
 /* LOGOUT SIDEBAR */
 
 .gl-sidebar-bottom {
-  padding: 15px 0 28px;
   margin-top: auto;
+  padding: 15px 15px 25px;
 }
 
 .gl-logout {
-  width: 100%;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 14px 26px;
+  gap: 12px;
+  width: 100%;
+  min-height: 53px;
+  padding: 12px 17px;
   border: none;
-  background: #fff0f0;
-  color: #e63939;
-  font-size: 14px;
-  cursor: pointer;
+  border-radius: 12px;
+  background: #FFF0F0;
+  color: #B42318;
+  font-size: 18px;
+  font-weight: 700;
 }
 
 .gl-logout:hover {
-  background: #ffe5e5;
+  background: #FEE2E2;
 }
 
-/* ==========================================
-   MAIN
-========================================== */
+/* MAIN */
 
 .gl-main {
   width: 100%;
   min-width: 0;
-  background: #ffffff;
+  background: #F8FAFF;
 }
 
 .gl-content {
@@ -203,27 +225,26 @@ const css = `
   min-width: 0;
   max-width: 1600px;
   margin: 0 auto;
-  padding: 24px 34px 55px;
+  padding: 24px 34px 45px;
 }
 
 .gl-content > * {
   min-width: 0;
 }
 
-/* ==========================================
-   TOPBAR
-========================================== */
+/* TOPBAR */
 
 .gl-topbar {
   position: relative;
   z-index: 40;
   display: flex;
   align-items: center;
-  gap: 26px;
+  gap: 25px;
   width: 100%;
-  min-height: 120px;
-  padding: 25px 34px;
-  background: #ffffff;
+  min-height: 105px;
+  padding: 20px 34px;
+  background: #FFFFFF;
+  border-bottom: 1px solid var(--border);
 }
 
 .gl-mobile-head {
@@ -235,20 +256,20 @@ const css = `
 .gl-search {
   display: flex;
   align-items: center;
-  gap: 13px;
+  gap: 12px;
   flex: 1;
   min-width: 0;
-  height: 47px;
+  height: 53px;
   padding: 0 18px;
-  border: 1px solid #b7e5ee;
-  border-radius: 30px;
-  background: #ffffff;
-  color: #0099b2;
+  border: 1px solid #CBD5E1;
+  border-radius: 14px;
+  background: #FFFFFF;
+  color: var(--navy);
 }
 
 .gl-search:focus-within {
-  border-color: #0e9bb5;
-  box-shadow: 0 0 0 3px rgba(14, 155, 181, .08);
+  border-color: var(--navy);
+  box-shadow: 0 0 0 3px rgba(16,5,143,.08);
 }
 
 .gl-search svg {
@@ -256,29 +277,28 @@ const css = `
 }
 
 .gl-search input {
-  flex: 1;
-  min-width: 0;
   width: 100%;
+  min-width: 0;
   height: 100%;
   padding: 0;
   border: none;
   outline: none;
   background: transparent;
-  font-size: 14px;
-  color: #172b38;
+  color: var(--dark);
 }
 
 .gl-search input::placeholder {
-  color: #83929e;
+  color: #718096;
+  opacity: 1;
 }
 
-/* BAGIAN KANAN TOPBAR */
+/* TOPBAR RIGHT */
 
 .gl-topbar-right {
   display: flex;
   align-items: center;
   flex-shrink: 0;
-  gap: 18px;
+  gap: 16px;
 }
 
 /* NOTIFIKASI */
@@ -287,18 +307,16 @@ const css = `
   display: flex;
   align-items: center;
   justify-content: center;
-  flex-shrink: 0;
   width: 48px;
   height: 48px;
-  border: 1px solid #b7e5ee;
+  flex-shrink: 0;
+  border: 1px solid var(--border);
   border-radius: 50%;
-  background: #e7f6fa;
-  color: #07576c;
+  background: var(--light);
+  color: var(--navy);
 }
 
-/* ==========================================
-   PROFIL GURU
-========================================== */
+/* PROFILE */
 
 .gl-profile {
   position: relative;
@@ -309,49 +327,47 @@ const css = `
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 5px 7px;
+  padding: 5px 8px;
   border: none;
-  border-radius: 14px;
+  border-radius: 13px;
   background: transparent;
   text-align: left;
-  cursor: pointer;
-  transition: background .2s;
 }
 
 .gl-profile-trigger:hover,
 .gl-profile-trigger[aria-expanded="true"] {
-  background: #e9f8fb;
+  background: var(--light);
 }
 
-/* AVATAR INISIAL */
+/* AVATAR */
 
 .gl-avatar {
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  width: 49px;
-  height: 49px;
+  width: 48px;
+  height: 48px;
   border-radius: 50%;
-  background: #e3f4f8;
-  color: #008da6;
-  font-size: 20px;
+  background: var(--light);
+  color: var(--navy);
+  font-size: 21px;
   font-weight: 700;
 }
 
-/* INFORMASI PROFIL */
+/* PROFILE INFO */
 
 .gl-profile-info {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
   min-width: 0;
-  max-width: 180px;
+  max-width: 190px;
 }
 
 .gl-profile-info b {
-  color: #172b38;
-  font-size: 14px;
+  color: var(--dark);
+  font-size: 18px;
   font-weight: 700;
   white-space: nowrap;
   overflow: hidden;
@@ -359,8 +375,9 @@ const css = `
 }
 
 .gl-profile-info small {
-  color: #7b8c9c;
-  font-size: 12px;
+  color: var(--muted);
+  font-size: 18px;
+  font-weight: 500;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -368,7 +385,7 @@ const css = `
 
 .gl-profile-chevron {
   flex-shrink: 0;
-  color: #008da6;
+  color: var(--navy);
   transition: transform .2s;
 }
 
@@ -376,10 +393,7 @@ const css = `
   transform: rotate(180deg);
 }
 
-/* ==========================================
-   DROPDOWN PROFIL
-   SAMA SEPERTI LAYOUT ORANG TUA
-========================================== */
+/* DROPDOWN */
 
 .gl-dropdown {
   position: absolute;
@@ -390,75 +404,72 @@ const css = `
   max-width: calc(100vw - 24px);
   max-height: calc(100dvh - 110px);
   overflow-y: auto;
-  border: 1px solid #bce4ed;
-  border-radius: 22px;
-  background: #ffffff;
-  box-shadow: 0 16px 45px rgba(0, 65, 85, .14);
+  border: 1px solid var(--border);
+  border-radius: 19px;
+  background: #FFFFFF;
+  box-shadow: 0 14px 40px rgba(23,37,84,.14);
 }
 
-/* HEADER DROPDOWN */
+/* DROPDOWN HEADER */
 
 .gl-dropdown-head {
   display: flex;
   align-items: center;
   gap: 15px;
-  padding: 22px;
-  background: #e6f7fa;
-  border-bottom: 1px solid #b9e6ef;
+  padding: 21px;
+  background: var(--light);
+  border-bottom: 1px solid var(--border);
 }
 
 .gl-dropdown-head .gl-avatar {
-  width: 58px;
-  height: 58px;
+  width: 57px;
+  height: 57px;
   font-size: 24px;
-  background: #d7f0f5;
-  color: #008ca5;
 }
 
 .gl-dropdown-identity {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
   min-width: 0;
 }
 
 .gl-dropdown-identity b {
-  color: #172b38;
-  font-size: 17px;
+  color: var(--dark);
+  font-size: 19px;
   font-weight: 700;
   overflow-wrap: anywhere;
 }
 
 .gl-dropdown-identity small {
-  color: #718595;
-  font-size: 13px;
+  color: var(--muted);
+  font-size: 18px;
 }
 
-/* MENU DROPDOWN */
+/* DROPDOWN MENU */
 
 .gl-dropdown-menu {
-  padding: 13px;
+  padding: 12px;
 }
 
 .gl-dropdown-item {
   display: flex;
   align-items: center;
-  gap: 15px;
+  gap: 14px;
   width: 100%;
-  min-height: 60px;
-  padding: 8px 10px;
+  min-height: 59px;
+  padding: 9px 11px;
   border: none;
   border-radius: 12px;
   background: transparent;
-  color: #172b38;
-  font-size: 14px;
+  color: var(--dark);
+  font-size: 18px;
+  font-weight: 500;
   text-align: left;
-  cursor: pointer;
-  transition: background .2s;
 }
 
 .gl-dropdown-item:hover {
-  background: #e9f7fa;
+  background: var(--light);
 }
 
 .gl-dropdown-icon {
@@ -466,104 +477,105 @@ const css = `
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  width: 42px;
-  height: 42px;
-  border-radius: 12px;
-  background: #e5f5f8;
-  color: #0095b0;
+  width: 43px;
+  height: 43px;
+  border-radius: 11px;
+  background: var(--light);
+  color: var(--navy);
 }
 
 .gl-dropdown-divider {
   height: 1px;
-  margin: 12px 8px;
-  background: #cceaf0;
+  margin: 12px 7px;
+  background: var(--border);
 }
 
-/* TOMBOL KELUAR */
+/* LOGOUT DROPDOWN */
 
 .gl-dropdown-item.danger {
-  color: #d72828;
+  color: #B42318;
 }
 
 .gl-dropdown-item.danger .gl-dropdown-icon {
-  background: #ffe9e9;
-  color: #d72828;
+  background: #FFF0F0;
+  color: #B42318;
 }
 
 .gl-dropdown-item.danger:hover {
-  background: #fff0f0;
+  background: #FFF0F0;
 }
 
-/* SUBMENU PROFIL */
+/* DROPDOWN DETAIL */
 
 .gl-dropdown-back {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 18px 20px 8px;
+  gap: 7px;
+  min-height: 51px;
+  padding: 12px 19px;
   border: none;
   background: transparent;
-  color: #008fa8;
-  cursor: pointer;
+  color: var(--navy);
+  font-size: 18px;
+  font-weight: 700;
 }
 
 .gl-dropdown-detail {
-  padding: 15px 22px 25px;
+  padding: 15px 22px 24px;
 }
 
 .gl-dropdown-detail h3 {
-  margin: 0 0 14px;
-  font-size: 18px;
-  color: #172b38;
+  margin: 0 0 15px;
+  color: var(--dark);
+  font-size: 21px;
 }
 
 .gl-dropdown-detail p {
-  margin: 10px 0;
-  font-size: 13px;
+  margin: 12px 0;
+  color: var(--muted);
+  font-size: 18px;
   line-height: 1.6;
-  color: #718595;
   overflow-wrap: anywhere;
 }
 
 .gl-dropdown-detail p b {
-  color: #172b38;
+  color: var(--dark);
 }
 
-/* ==========================================
-   MOBILE MENU
-========================================== */
+/* MOBILE MENU */
 
 .gl-menu-button {
   display: none;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  width: 42px;
-  height: 42px;
-  border: 1px solid #d4e9ee;
+  width: 45px;
+  height: 45px;
+  border: 1px solid var(--border);
   border-radius: 11px;
-  background: #ffffff;
-  color: #008fa8;
-  cursor: pointer;
+  background: #FFFFFF;
+  color: var(--navy);
 }
 
 .gl-mobile-brand {
-  color: #07576c;
-  font-size: 15px;
+  color: var(--navy);
+  font-size: 18px;
   font-weight: 700;
   white-space: nowrap;
 }
 
-/* ==========================================
-   TABLET
-========================================== */
+/* OVERLAY */
+
+.gl-overlay {
+  display: none;
+}
+
+/* RESPONSIVE TABLET */
 
 @media (max-width: 960px) {
   .gl-app {
     display: block;
   }
-
-  /* SIDEBAR DRAWER */
 
   .gl-sidebar {
     position: fixed;
@@ -574,8 +586,7 @@ const css = `
     height: 100dvh;
     transform: translateX(-105%);
     transition: transform .25s ease;
-    border-radius: 0 18px 18px 0;
-    box-shadow: 4px 0 26px rgba(0, 40, 60, .09);
+    box-shadow: 4px 0 26px rgba(23,37,84,.12);
     z-index: 110;
   }
 
@@ -584,6 +595,7 @@ const css = `
   }
 
   .gl-overlay {
+    display: block;
     position: fixed;
     inset: 0;
     z-index: 100;
@@ -591,122 +603,85 @@ const css = `
     height: 100%;
     padding: 0;
     border: none;
-    background: rgba(13, 32, 45, .35);
-    cursor: pointer;
+    background: rgba(15,23,42,.4);
   }
 
   .gl-sidebar-close {
     display: flex;
-    align-items: center;
-    justify-content: center;
   }
 
   .gl-menu-button {
     display: flex;
   }
 
-  /* TOPBAR DUA BARIS */
-
   .gl-topbar {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    column-gap: 12px;
-    row-gap: 14px;
+    grid-template-columns: minmax(0,1fr) auto;
+    gap: 14px;
     min-height: auto;
-    padding: 18px 22px;
-    border-bottom: 1px solid #edf4f6;
+    padding: 17px 22px;
   }
 
   .gl-mobile-head {
     display: flex;
     align-items: center;
     gap: 12px;
-    grid-column: 1;
-    grid-row: 1;
     min-width: 0;
   }
 
   .gl-topbar-right {
-    grid-column: 2;
-    grid-row: 1;
-    gap: 12px;
     justify-self: end;
   }
 
   .gl-search {
     grid-column: 1 / -1;
-    grid-row: 2;
     width: 100%;
   }
 
   .gl-content {
-    padding: 24px 22px 45px;
-  }
-
-  /* KONTEN PRESENSI */
-
-  .gl-content .tbl,
-  .gl-content .table-wrap,
-  .gl-content .table-container {
-    max-width: 100%;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-  }
-
-  .gl-content .tbl .tr {
-    min-width: 690px;
-  }
-
-  .gl-content .panel {
-    min-width: 0;
+    padding: 23px 22px 40px;
   }
 }
 
-/* ==========================================
-   HANDPHONE
-========================================== */
+/* RESPONSIVE HP */
 
 @media (max-width: 560px) {
   .gl-topbar {
-    padding: 14px 15px;
+    padding: 13px 15px;
     gap: 12px;
   }
 
   .gl-mobile-head {
-    gap: 8px;
-  }
-
-  .gl-mobile-brand {
-    font-size: 13px;
+    gap: 9px;
   }
 
   .gl-menu-button {
-    width: 40px;
-    height: 40px;
+    width: 42px;
+    height: 42px;
+  }
+
+  .gl-mobile-brand {
+    font-size: 18px;
   }
 
   .gl-topbar-right {
     gap: 9px;
   }
 
-  /* NOTIFIKASI */
-
   .gl-bell {
-    width: 40px;
-    height: 40px;
+    width: 42px;
+    height: 42px;
   }
 
   .gl-bell svg {
-    width: 20px;
-    height: 20px;
+    width: 21px;
+    height: 21px;
   }
 
-  /* PROFIL */
-
   .gl-avatar {
-    width: 40px;
-    height: 40px;
-    font-size: 17px;
+    width: 42px;
+    height: 42px;
+    font-size: 19px;
   }
 
   .gl-profile-info,
@@ -718,44 +693,29 @@ const css = `
     padding: 2px;
   }
 
-  /* DROPDOWN MOBILE */
-
   .gl-dropdown {
     position: fixed;
     top: 75px;
     right: 12px;
     width: min(360px, calc(100vw - 24px));
     max-height: calc(100dvh - 90px);
-    overflow-y: auto;
   }
 
   .gl-dropdown-head {
-    padding: 18px;
+    padding: 17px;
   }
 
   .gl-dropdown-menu {
     padding: 10px;
   }
 
-  .gl-dropdown-item {
-    min-height: 54px;
-  }
-
-  /* SEARCH */
-
   .gl-search {
-    height: 44px;
+    height: 48px;
     padding: 0 14px;
   }
 
-  .gl-search input {
-    font-size: 14px;
-  }
-
-  /* KONTEN */
-
   .gl-content {
-    padding: 20px 15px 38px;
+    padding: 19px 15px 32px;
   }
 
   .gl-content .panel {
@@ -764,43 +724,48 @@ const css = `
   }
 
   .gl-content .title {
-    font-size: clamp(22px, 6vw, 30px);
+    font-size: 25px;
     overflow-wrap: anywhere;
-  }
-
-  /* TABEL */
-
-  .gl-content table {
-    max-width: 100%;
   }
 
   .gl-content .tbl,
   .gl-content .table-wrap,
   .gl-content .table-container {
+    max-width: 100%;
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
   }
 }
 
-/* LAYAR SANGAT KECIL */
-
 @media (max-width: 360px) {
-  .gl-mobile-brand {
-    font-size: 12px;
+  .gl-topbar {
+    padding: 12px;
   }
 
   .gl-topbar-right {
     gap: 6px;
   }
 
+  .gl-mobile-brand {
+    font-size: 18px;
+  }
+
   .gl-content {
-    padding: 16px 12px 30px;
+    padding: 16px 12px 28px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gl-app *,
+  .gl-app *::before,
+  .gl-app *::after {
+    transition: none !important;
   }
 }
 `;
 
 // ==========================================
-// KOMPONEN GURU LAYOUT
+// KOMPONEN UTAMA
 // ==========================================
 
 export default function GuruLayout() {
@@ -812,7 +777,6 @@ export default function GuruLayout() {
   const [profileOpen, setProfileOpen] = useState(false);
   const [profilePanel, setProfilePanel] = useState('');
 
-  // Identitas guru dari akun login.
   const user = getUser();
 
   const teacher = {
@@ -821,18 +785,19 @@ export default function GuruLayout() {
     email: user?.email || '-'
   };
 
-  // Avatar menggunakan huruf inisial nama.
   const teacherInitial =
     String(teacher.name).trim().charAt(0).toUpperCase() || 'G';
 
-  // Tutup menu ketika pindah halaman.
+  // Tutup menu ketika berpindah halaman
+
   useEffect(() => {
     setMenuOpen(false);
     setProfileOpen(false);
     setProfilePanel('');
   }, [location.pathname]);
 
-  // Klik di luar dropdown dan tombol Escape.
+  // Klik di luar dropdown dan Escape
+
   useEffect(() => {
     function handleOutside(event) {
       if (
@@ -862,12 +827,18 @@ export default function GuruLayout() {
   }, []);
 
   // Logout
+
   const handleLogout = async () => {
-    await logout();
-    navigate('/login', { replace: true });
+    try {
+      await logout();
+      navigate('/login', { replace: true });
+    } catch (error) {
+      console.error('Gagal logout:', error);
+    }
   };
 
-  // Avatar yang sama digunakan pada header dan dropdown.
+  // Avatar
+
   const avatar = (
     <span className="gl-avatar">
       {teacherInitial}
@@ -877,10 +848,10 @@ export default function GuruLayout() {
   return (
     <div className="gl-app">
 
-      {/* CSS LANGSUNG DI JSX */}
       <style>{css}</style>
 
       {/* OVERLAY MOBILE */}
+
       {menuOpen && (
         <button
           type="button"
@@ -890,15 +861,15 @@ export default function GuruLayout() {
         />
       )}
 
-      {/* ======================================
-          SIDEBAR
-      ====================================== */}
+      {/* SIDEBAR */}
 
       <aside
         className={`gl-sidebar ${menuOpen ? 'open' : ''}`}
         aria-label="Navigasi Guru"
       >
+
         <div className="gl-sidebar-head">
+
           <img
             className="gl-logo"
             src="/logo.svg"
@@ -911,12 +882,15 @@ export default function GuruLayout() {
             aria-label="Tutup sidebar"
             onClick={() => setMenuOpen(false)}
           >
-            <X size={22} />
+            <X size={23} />
           </button>
+
         </div>
 
-        {/* MENU NAVIGASI */}
+        {/* MENU */}
+
         <nav className="gl-nav">
+
           {nav.map((item) => {
             const Icon = item.icon;
 
@@ -928,7 +902,7 @@ export default function GuruLayout() {
                   title="Fitur belum tersedia"
                   aria-disabled="true"
                 >
-                  <Icon size={20} />
+                  <Icon size={22} />
                   {item.label}
                 </span>
               );
@@ -943,37 +917,43 @@ export default function GuruLayout() {
                   `gl-nav-link ${isActive ? 'active' : ''}`
                 }
               >
-                <Icon size={20} />
+                <Icon size={22} />
                 {item.label}
               </NavLink>
             );
           })}
+
         </nav>
 
         {/* LOGOUT SIDEBAR */}
+
         <div className="gl-sidebar-bottom">
+
           <button
             type="button"
             className="gl-logout"
             onClick={handleLogout}
           >
             <span>Keluar</span>
-            <LogOut size={19} />
+            <LogOut size={21} />
           </button>
+
         </div>
+
       </aside>
 
-      {/* ======================================
-          MAIN
-      ====================================== */}
+      {/* MAIN */}
 
       <div className="gl-main">
 
         {/* TOPBAR */}
+
         <header className="gl-topbar">
 
-          {/* HEADER MOBILE */}
+          {/* MOBILE HEADER */}
+
           <div className="gl-mobile-head">
+
             <button
               type="button"
               className="gl-menu-button"
@@ -981,54 +961,65 @@ export default function GuruLayout() {
               aria-expanded={menuOpen}
               onClick={() => setMenuOpen(true)}
             >
-              <Menu size={23} />
+              <Menu size={24} />
             </button>
 
             <span className="gl-mobile-brand">
               SMANTI Connect
             </span>
+
           </div>
 
           {/* SEARCH */}
+
           <label className="gl-search">
-            <Search size={20} />
+
+            <Search size={22} />
 
             <input
               type="search"
               placeholder="Cari siswa"
               aria-label="Cari siswa"
             />
+
           </label>
 
           {/* TOPBAR RIGHT */}
+
           <div className="gl-topbar-right">
 
             {/* NOTIFIKASI */}
+
             <div
               className="gl-bell"
               title="Notifikasi"
               aria-label="Notifikasi"
             >
-              <Bell size={22} />
+              <Bell size={23} />
             </div>
 
-            {/* PROFIL GURU */}
-            <div className="gl-profile" ref={profileRef}>
+            {/* PROFIL */}
 
-              {/* TOMBOL PROFIL */}
+            <div
+              className="gl-profile"
+              ref={profileRef}
+            >
+
               <button
                 type="button"
                 className="gl-profile-trigger"
                 aria-label={`Profil ${teacher.name}`}
                 aria-expanded={profileOpen}
                 onClick={() => {
-                  setProfileOpen((v) => !v);
+                  setProfileOpen((value) => !value);
                   setProfilePanel('');
                 }}
               >
+
                 {avatar}
 
                 <div className="gl-profile-info">
+
                   <b title={teacher.name}>
                     {teacher.name}
                   </b>
@@ -1036,36 +1027,44 @@ export default function GuruLayout() {
                   <small title={teacher.subject}>
                     {teacher.subject}
                   </small>
+
                 </div>
 
                 <ChevronDown
-                  size={17}
+                  size={20}
                   className={`gl-profile-chevron ${
                     profileOpen ? 'open' : ''
                   }`}
                 />
+
               </button>
 
-              {/* ==================================
-                  DROPDOWN PROFIL GURU
-              ================================== */}
+              {/* DROPDOWN PROFIL */}
 
               {profileOpen && (
+
                 <div className="gl-dropdown">
+
                   {!profilePanel ? (
+
                     <>
-                      {/* HEADER DROPDOWN */}
+
                       <div className="gl-dropdown-head">
+
                         {avatar}
 
                         <div className="gl-dropdown-identity">
+
                           <b>{teacher.name}</b>
+
                           <small>{teacher.subject}</small>
+
                         </div>
+
                       </div>
 
-                      {/* MENU DROPDOWN */}
                       <div className="gl-dropdown-menu">
+
                         {profileMenus.map((item) => {
                           const Icon = item.icon;
 
@@ -1074,48 +1073,56 @@ export default function GuruLayout() {
                               key={item.id}
                               type="button"
                               className="gl-dropdown-item"
-                              onClick={() => setProfilePanel(item.id)}
+                              onClick={() =>
+                                setProfilePanel(item.id)
+                              }
                             >
+
                               <span className="gl-dropdown-icon">
-                                <Icon size={20} />
+                                <Icon size={22} />
                               </span>
 
                               {item.label}
+
                             </button>
                           );
                         })}
 
                         <div className="gl-dropdown-divider" />
 
-                        {/* KELUAR */}
                         <button
                           type="button"
                           className="gl-dropdown-item danger"
                           onClick={handleLogout}
                         >
+
                           <span className="gl-dropdown-icon">
-                            <LogOut size={20} />
+                            <LogOut size={22} />
                           </span>
+
                           Keluar
+
                         </button>
+
                       </div>
+
                     </>
+
                   ) : (
+
                     <>
-                      {/* KEMBALI */}
+
                       <button
                         type="button"
                         className="gl-dropdown-back"
                         onClick={() => setProfilePanel('')}
                       >
-                        <ChevronLeft size={18} />
+                        <ChevronLeft size={21} />
                         Kembali
                       </button>
 
-                      {/* DETAIL MENU */}
                       <div className="gl-dropdown-detail">
 
-                        {/* PROFIL SAYA */}
                         {profilePanel === 'profil' && (
                           <>
                             <h3>Profil Saya</h3>
@@ -1138,7 +1145,6 @@ export default function GuruLayout() {
                           </>
                         )}
 
-                        {/* UBAH KATA SANDI */}
                         {profilePanel === 'password' && (
                           <>
                             <h3>Ubah Kata Sandi</h3>
@@ -1150,7 +1156,6 @@ export default function GuruLayout() {
                           </>
                         )}
 
-                        {/* NOTIFIKASI */}
                         {profilePanel === 'notifikasi' && (
                           <>
                             <h3>Notifikasi</h3>
@@ -1162,7 +1167,6 @@ export default function GuruLayout() {
                           </>
                         )}
 
-                        {/* BANTUAN */}
                         {profilePanel === 'bantuan' && (
                           <>
                             <h3>Bantuan</h3>
@@ -1173,23 +1177,31 @@ export default function GuruLayout() {
                             </p>
                           </>
                         )}
+
                       </div>
+
                     </>
+
                   )}
+
                 </div>
+
               )}
+
             </div>
+
           </div>
+
         </header>
 
-        {/* ======================================
-            HALAMAN GURU
-        ====================================== */}
+        {/* HALAMAN GURU */}
 
         <main className="gl-content">
           <Outlet />
         </main>
+
       </div>
+
     </div>
   );
 }
