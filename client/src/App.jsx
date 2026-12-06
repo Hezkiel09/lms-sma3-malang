@@ -7,7 +7,6 @@ import AdminDashboard from './pages/admin/Dashboard';
 import PenggunaPage from './pages/admin/Pengguna';
 import AkademikPage from './pages/admin/Akademik';
 import MonitoringPage from './pages/admin/Monitoring';
-import PengumumanPage from './pages/admin/Pengumuman';
 import LaporanPage from './pages/admin/Laporan';
 import ProfilPage from './pages/admin/Profil';
 import LoginPage from './pages/auth/Login';
@@ -26,19 +25,19 @@ import BuatSoal from './pages/b6/BuatSoal';
 import SiswaDashboard from './pages/siswa/SiswaDashboard';
 import OrtuDashboard from './pages/ortu/OrtuDashboard';
 
-import DashboardGuru from './pages/B5/teacher/DashboardGuru';
-import ProfilGuru from './pages/B5/teacher/ProfilGuru';
-import DaftarKelas from './pages/B5/teacher/DaftarKelas';
-import DetailCourseGuru from './pages/B5/teacher/DetailCourseGuru';
-import KelolaCourseGuru from './pages/B5/teacher/KelolaCourseGuru';
-import DetailFileGuru from './pages/B5/teacher/DetailFileGuru';
-import DetailTugasGuru from './pages/B5/teacher/DetailTugasGuru';
-import EditAssignmentGuru from './pages/B5/teacher/EditAssignmentGuru';
-import TinjauNilaiGuru from './pages/B5/teacher/TinjauNilaiGuru';
-import DetailNilaiGuru from './pages/B5/teacher/DetailNilaiGuru';
+import DashboardGuru from './pages/b5/teacher/DashboardGuru';
+import ProfilGuru from './pages/b5/teacher/ProfilGuru';
+import DaftarKelas from './pages/b5/teacher/DaftarKelas';
+import DetailCourseGuru from './pages/b5/teacher/DetailCourseGuru';
+import KelolaCourseGuru from './pages/b5/teacher/KelolaCourseGuru';
+import DetailFileGuru from './pages/b5/teacher/DetailFileGuru';
+import DetailTugasGuru from './pages/b5/teacher/DetailTugasGuru';
+import EditAssignmentGuru from './pages/b5/teacher/EditAssignmentGuru';
+import TinjauNilaiGuru from './pages/b5/teacher/TinjauNilaiGuru';
+import DetailNilaiGuru from './pages/b5/teacher/DetailNilaiGuru';
 
-import DashboardSiswa from './pages/B5/student/DashboardSiswa';
-import ProfilSiswa from './pages/B5/student/ProfilSiswa';
+import DashboardSiswa from './pages/b5/student/DashboardSiswa';
+import ProfilSiswa from './pages/b5/student/ProfilSiswa';
 
 const getActiveTeacherCourseId = () =>
   localStorage.getItem('teacher_active_course_id') || '';
@@ -263,7 +262,6 @@ function AppRoutes() {
         <Route path="pengguna" element={<PenggunaPage />} />
         <Route path="akademik" element={<AkademikPage />} />
         <Route path="monitoring" element={<MonitoringPage />} />
-        <Route path="pengumuman" element={<PengumumanPage />} />
         <Route path="laporan" element={<LaporanPage />} />
         <Route path="profil" element={<ProfilPage />} />
         <Route path="siswa" element={<Navigate to="/admin/pengguna" replace />} />

@@ -9,7 +9,6 @@ import {
   Eye,
   EyeOff,
   Loader2,
-  Mail,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
@@ -56,24 +55,24 @@ const roleDetails = {
   siswa: {
     role: 'student',
     name: 'Siswa',
-    identifier: 'Email / NIS',
-    placeholder: 'Masukkan email atau Nomor Induk Siswa',
+    identifier: 'NIS / Email',
+    placeholder: 'Masukkan NIS atau email akun siswa',
     forgotPath: '/lupa-kata-sandi/siswa',
     image: studentImage,
   },
   ortu: {
     role: 'parent',
     name: 'Orang Tua',
-    identifier: 'Email',
-    placeholder: 'Masukkan email orang tua',
+    identifier: 'Email / NIS',
+    placeholder: 'Masukkan email atau NIS siswa terdaftar',
     forgotPath: '/lupa-kata-sandi/ortu',
     image: parentImage,
   },
   guru: {
     role: 'teacher',
     name: 'Guru',
-    identifier: 'Email / NIP',
-    placeholder: 'Masukkan email atau Nomor Induk Pegawai',
+    identifier: 'Email',
+    placeholder: 'Masukkan email akun guru',
     forgotPath: '/lupa-kata-sandi/guru',
     image: teacherImage,
   },
@@ -163,6 +162,15 @@ function LandingPage() {
           >
             Masuk sebagai Guru
           </Link>
+
+          <Link
+            to="/login/admin"
+            onMouseEnter={() => setActiveRole('admin')}
+            onFocus={() => setActiveRole('admin')}
+            className={roleButtonClass('admin')}
+          >
+            Masuk sebagai Admin
+          </Link>
         </div>
 
         <HelpText />
@@ -176,7 +184,6 @@ function LoginForm({ audience }) {
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [remember, setRemember] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
@@ -289,16 +296,7 @@ function LoginForm({ audience }) {
             </div>
           </div>
 
-          <div className="flex items-center justify-between text-xs text-stone-500">
-            <label className="flex cursor-pointer items-center gap-2">
-              <input
-                type="checkbox"
-                checked={remember}
-                onChange={(event) => setRemember(event.target.checked)}
-                className="h-4 w-4 rounded border-stone-300 accent-cyan-600"
-              />
-              Ingat saya
-            </label>
+          <div className="flex justify-end text-xs text-stone-500">
             <Link
               to={config.forgotPath}
               className="font-medium tracking-[0.12em] text-stone-500 underline underline-offset-4 hover:text-cyan-700"
@@ -324,8 +322,6 @@ function LoginForm({ audience }) {
 
 function ForgotPasswordForm({ audience }) {
   const config = roleDetails[audience];
-  const [email, setEmail] = useState('');
-  const [sent, setSent] = useState(false);
 
   return (
     <SplitLayout image={config.image}>
@@ -334,58 +330,9 @@ function ForgotPasswordForm({ audience }) {
         <h1 className="mt-5 text-3xl font-bold tracking-tight text-stone-900">
           Lupa Kata Sandi
         </h1>
-        <p className="mt-3 text-sm leading-6 text-stone-500">
-          Masukkan email akun {config.name.toLowerCase()} untuk meminta bantuan reset kata sandi SMANTI Connect.
+        <p className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-900">
+          Reset kata sandi otomatis belum tersedia. Silakan hubungi Administrator IT Sekolah untuk meminta bantuan.
         </p>
-
-        {sent ? (
-          <div
-            role="status"
-            className="mt-7 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm leading-6 text-emerald-800"
-          >
-            Permintaan Anda sudah dicatat. Silakan hubungi Administrator IT Sekolah
-            untuk menyelesaikan reset kata sandi.
-          </div>
-        ) : (
-          <form
-            className="mt-7 space-y-5"
-            onSubmit={(event) => {
-              event.preventDefault();
-              setSent(true);
-            }}
-          >
-            <div>
-              <label
-                htmlFor="reset-email"
-                className="mb-2 block text-[10px] font-semibold tracking-[0.2em] text-cyan-700"
-              >
-                EMAIL
-              </label>
-              <div className="relative">
-                <Mail
-                  size={18}
-                  className="absolute left-4 top-1/2 -translate-y-1/2 text-stone-400"
-                />
-                <input
-                  id="reset-email"
-                  type="email"
-                  required
-                  autoComplete="email"
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                  placeholder="Masukkan alamat email"
-                  className="w-full rounded-xl border border-stone-200 bg-stone-50 py-3.5 pl-11 pr-4 text-sm text-stone-900 placeholder:text-stone-400 focus:border-cyan-600 focus:outline-none focus:ring-4 focus:ring-cyan-600/10"
-                />
-              </div>
-            </div>
-            <button
-              type="submit"
-              className="min-h-14 w-full cursor-pointer rounded-xl bg-cyan-600 px-5 py-4 font-semibold text-white transition hover:bg-cyan-700"
-            >
-              Kirim Permintaan
-            </button>
-          </form>
-        )}
 
         <p className="mt-6 text-center text-xs leading-5 text-stone-500">
           Sudah ingat kata sandi Anda?{' '}

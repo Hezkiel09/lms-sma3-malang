@@ -1,22 +1,13 @@
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api/v1';
 
-const clearStoredTokens = () => {
-  ['token', 'admin_token', 'user', 'admin_user'].forEach((key) => localStorage.removeItem(key));
-  ['b8-token', 'b8-teacher-token', 'b8-auth-v1'].forEach((key) => sessionStorage.removeItem(key));
-};
-
 export async function apiFetch(path, options = {}) {
-  const token = localStorage.getItem('token')
-    || localStorage.getItem('admin_token')
-    || sessionStorage.getItem('b8-token')
-    || sessionStorage.getItem('b8-teacher-token');
-  const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;
+  const token = localStorage.getItem('admin_token');
 
   const response = await fetch(`${API_BASE_URL}${path}`, {
     ...options,
     headers: {
       Accept: 'application/json',
-      ...(options.body && !isFormData ? { 'Content-Type': 'application/json' } : {}),
+      ...(options.body ? { 'Content-Type': 'application/json' } : {}),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...options.headers,
     },
@@ -30,15 +21,25 @@ export async function apiFetch(path, options = {}) {
   }
 
   if (response.status === 401 && !path.includes('/auth/login')) {
-    clearStoredTokens();
-    if (window.location.pathname !== '/login') window.location.href = '/login';
+    // Sesi berakhir / token kadaluwarsa
+    localStorage.removeItem('admin_token');
+    localStorage.removeItem('admin_user');
+    if (window.location.pathname.startsWith('/admin')) {
+      window.location.href = '/login';
+    }
   }
 
   if (!response.ok || result.success === false) {
-    const message = result.error
+    const errorMsg = result.error
       ? `${result.message || 'Permintaan gagal'}: ${result.error}`
-      : (result.message || `Permintaan gagal (HTTP ${response.status}).`);
-    throw new Error(message);
+      : result.details
+        ? `${result.message || 'Permintaan gagal'}: ${result.details}`
+        : (result.message || `Permintaan gagal (HTTP ${response.status}).`);
+    const error = new Error(errorMsg);
+    error.status = response.status;
+    error.code = result.code || null;
+    error.conflict = result.conflict || null;
+    throw error;
   }
 
   return result.data;

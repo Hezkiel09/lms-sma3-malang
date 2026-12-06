@@ -64,7 +64,7 @@ export default function UserDetailModal({
                     {f.value || 'Aktif'}
                   </span>
                 ) : (
-                  <p className="mt-1 text-sm font-semibold text-slate-700">
+                  <p className={`mt-1 text-sm font-semibold text-slate-700 ${f.multiline ? 'whitespace-pre-line' : ''}`}>
                     {f.value || '-'}
                   </p>
                 )}

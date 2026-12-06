@@ -1,4 +1,4 @@
-import { Menu, Search, Bell } from 'lucide-react';
+import { Menu, Search } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
 export default function AdminHeader({ onToggleSidebar }) {
@@ -29,13 +29,8 @@ export default function AdminHeader({ onToggleSidebar }) {
         </div>
       </div>
 
-      {/* Right: Notification & Profile */}
+      {/* Right: Profile */}
       <div className="flex items-center gap-5 ml-4">
-        {/* Bell Icon with Cyan Circular Background */}
-        <button className="flex h-10 w-10 items-center justify-center rounded-full bg-cyan-100/70 text-cyan-700 hover:bg-cyan-200/70 transition-colors">
-          <Bell className="h-5 w-5 fill-cyan-700/20" />
-        </button>
-
         {/* User profile */}
         <div className="flex items-center gap-3 cursor-pointer select-none">
           <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#008994] text-white font-bold text-sm shadow-xs ring-2 ring-slate-100">
