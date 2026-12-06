@@ -1,799 +1,955 @@
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from "react";
 import {
   NavLink,
   Outlet,
   useLocation,
-  useNavigate
-} from 'react-router-dom';
+  useNavigate,
+} from "react-router-dom";
+
+import { getUser, logout } from "../services/auth";
 
 import {
   LayoutDashboard,
+  BookOpen,
+  ClipboardList,
   CalendarDays,
   MessageSquare,
   LogOut,
   Search,
+  Bell,
   Menu,
-  X
-} from 'lucide-react';
-
-import ProfileMenu from './ProfileMenu';
-import NotifMenu from './NotifMenu';
-
-import { getUser, logout } from '../services/auth';
-import { todayMock } from '../mocks/todayMock';
+  X,
+  ChevronDown,
+  ChevronLeft,
+  UserRound,
+  LockKeyhole,
+  CircleHelp,
+  CheckCheck,
+} from "lucide-react";
 
 // ==========================================
-// NAVIGASI SISWA
+// TEMA
+// ==========================================
+
+const C = {
+  navy: "#10058F",
+  navyDark: "#172554",
+  background: "#F4F5FC",
+  white: "#FFFFFF",
+  light: "#EAF1FF",
+  muted: "#52627A",
+  border: "#DFE5F1",
+  danger: "#CE3333",
+};
+
+const FONT = "Roboto, Arial, sans-serif";
+
+// ==========================================
+// NAVBAR
 // ==========================================
 
 const nav = [
   {
-    to: '/siswa/beranda',
-    label: 'Beranda',
+    to: "/guru/beranda",
+    label: "Beranda",
     icon: LayoutDashboard,
-    soon: true
   },
   {
-    to: '/siswa/presensi',
-    label: 'Presensi',
-    icon: CalendarDays
+    to: "/b6/bank-soal",
+    label: "Bank Soal",
+    icon: BookOpen,
   },
   {
-    to: '/siswa/pesan',
-    label: 'Pesan',
+    to: "/b6/rekap-nilai",
+    label: "Rekap Nilai",
+    icon: ClipboardList,
+  },
+  {
+    to: "/guru/presensi",
+    label: "Presensi Siswa",
+    icon: CalendarDays,
+  },
+  {
+    to: "/guru/pesan",
+    label: "Pesan",
     icon: MessageSquare,
-    soon: true
-  }
+  },
+];
+
+const profileMenus = [
+  { id: "profil", label: "Profil Saya", icon: UserRound },
+  { id: "password", label: "Ubah Kata Sandi", icon: LockKeyhole },
+  { id: "notifikasi", label: "Notifikasi", icon: Bell },
+  { id: "bantuan", label: "Bantuan", icon: CircleHelp },
 ];
 
 // ==========================================
-// CSS SISWA
+// STYLE
 // ==========================================
 
-const css = `
-@import url('https://fonts.googleapis.com/css2?family=Roboto:wght@500;700&display=swap');
-
-.sl-app {
-  --navy: #10058F;
-  --dark: #172554;
-  --blue: #1E3A8A;
-  --light: #EAF1FF;
-  --muted: #52627A;
-  --border: #DFE5F1;
-
-  display: grid;
-  grid-template-columns: 255px minmax(0, 1fr);
-  width: 100%;
-  min-height: 100vh;
-  min-height: 100dvh;
-  background: #F8FAFF;
-  color: var(--dark);
-  font-family: 'Roboto', Arial, sans-serif;
-  font-size: 18px;
-  font-weight: 500;
-  line-height: 1.5;
-}
-
-.sl-app,
-.sl-app * {
-  box-sizing: border-box;
-  font-family: 'Roboto', Arial, sans-serif;
-}
-
-.sl-app button,
-.sl-app input {
-  font-size: 18px;
-}
-
-/* SIDEBAR */
-
-.sl-sidebar {
-  position: sticky;
-  top: 0;
-  display: flex;
-  flex-direction: column;
-  width: 255px;
-  height: 100vh;
-  height: 100dvh;
-  overflow-y: auto;
-  background: #FFFFFF;
-  border-right: 1px solid var(--border);
-  z-index: 110;
-}
-
-.sl-sidebar-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 112px;
-  padding: 25px 24px;
-}
-
-.sl-logo {
-  display: block;
-  width: 150px;
-  max-width: 100%;
-  height: auto;
-}
-
-.sl-sidebar-close {
-  display: none;
-  align-items: center;
-  justify-content: center;
-  width: 42px;
-  height: 42px;
-  border: none;
-  border-radius: 10px;
-  background: transparent;
-  color: var(--navy);
-  cursor: pointer;
-}
-
-/* NAVIGASI */
-
-.sl-nav {
-  display: flex;
-  flex-direction: column;
-  gap: 9px;
-  flex: 1;
-  padding: 8px 15px;
-}
-
-.sl-nav-link {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  width: 100%;
-  min-height: 53px;
-  padding: 12px 15px;
-  border-radius: 12px;
-  color: var(--dark);
-  font-size: 18px;
-  font-weight: 500;
-  text-decoration: none;
-  transition: background .2s, color .2s;
-}
-
-.sl-nav-link svg {
-  width: 22px;
-  height: 22px;
-  flex-shrink: 0;
-}
-
-.sl-nav-link:hover {
-  background: var(--light);
-  color: var(--navy);
-}
-
-.sl-nav-link.active {
-  background: var(--navy);
-  color: #FFFFFF;
-  font-weight: 700;
-}
-
-.sl-nav-link.disabled {
-  cursor: default;
-  opacity: .65;
-}
-
-.sl-nav-link.disabled:hover {
-  background: transparent;
-  color: var(--dark);
-}
-
-/* LOGOUT */
-
-.sl-sidebar-bottom {
-  margin-top: auto;
-  padding: 15px 15px 25px;
-}
-
-.sl-logout {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  width: 100%;
-  min-height: 53px;
-  padding: 12px 17px;
-  border: none;
-  border-radius: 12px;
-  background: #FFF0F0;
-  color: #B42318;
-  font-size: 18px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.sl-logout:hover {
-  background: #FEE2E2;
-}
-
-/* MAIN */
-
-.sl-main {
-  width: 100%;
-  min-width: 0;
-  background: #F8FAFF;
-}
-
-.sl-content {
-  width: 100%;
-  min-width: 0;
-  max-width: 1600px;
-  margin: 0 auto;
-  padding: 24px 34px 45px;
-}
-
-.sl-content > * {
-  min-width: 0;
-}
-
-/* TOPBAR */
-
-.sl-topbar {
-  position: relative;
-  z-index: 40;
-  display: flex;
-  align-items: center;
-  gap: 25px;
-  width: 100%;
-  min-height: 105px;
-  padding: 20px 34px;
-  background: #FFFFFF;
-  border-bottom: 1px solid var(--border);
-}
-
-.sl-mobile-head {
-  display: none;
-}
-
-.sl-mobile-brand {
-  color: var(--navy);
-  font-size: 18px;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.sl-menu-button {
-  display: none;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 45px;
-  height: 45px;
-  border: 1px solid var(--border);
-  border-radius: 11px;
-  background: #FFFFFF;
-  color: var(--navy);
-  cursor: pointer;
-}
-
-/* SEARCH */
-
-.sl-search {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex: 1;
-  min-width: 0;
-  height: 53px;
-  padding: 0 18px;
-  border: 1px solid #CBD5E1;
-  border-radius: 14px;
-  background: #FFFFFF;
-  color: var(--navy);
-}
-
-.sl-search:focus-within {
-  border-color: var(--navy);
-  box-shadow: 0 0 0 3px rgba(16,5,143,.08);
-}
-
-.sl-search svg {
-  flex-shrink: 0;
-}
-
-.sl-search input {
-  width: 100%;
-  min-width: 0;
-  height: 100%;
-  padding: 0;
-  border: none;
-  outline: none;
-  background: transparent;
-  color: var(--dark);
-}
-
-.sl-search input::placeholder {
-  color: #718096;
-  opacity: 1;
-}
-
-/* TOPBAR KANAN */
-
-.sl-topbar-right {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  flex-shrink: 0;
-  gap: 16px;
-  min-width: 0;
-}
-
-.sl-notification,
-.sl-profile {
-  position: relative;
-  display: flex;
-  align-items: center;
-  flex-shrink: 0;
-  min-width: 0;
-}
-
-/* JAGA DROPDOWN AGAR TIDAK TERPOTONG */
-
-.sl-topbar,
-.sl-topbar-right,
-.sl-notification,
-.sl-profile {
-  overflow: visible;
-}
-
-/* OVERLAY MOBILE */
-
-.sl-overlay {
-  display: block;
-  position: fixed;
-  inset: 0;
-  z-index: 100;
-  width: 100%;
-  height: 100%;
-  padding: 0;
-  border: none;
-  background: rgba(15,23,42,.4);
-  cursor: pointer;
-}
-
-/* TABEL */
-
-.sl-content .tbl,
-.sl-content .table-wrap,
-.sl-content .table-container {
-  max-width: 100%;
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-}
-
-/* ==========================================
-   TABLET
-========================================== */
-
-@media (max-width: 960px) {
-  .sl-app {
-    display: block;
-  }
-
-  .sl-sidebar {
-    position: fixed;
-    top: 0;
-    left: 0;
-    bottom: 0;
-    width: min(285px, 85vw);
-    height: 100dvh;
-    transform: translateX(-105%);
-    transition: transform .25s ease;
-    border-radius: 0 18px 18px 0;
-    box-shadow: 4px 0 26px rgba(23,37,84,.12);
-    z-index: 110;
-  }
-
-  .sl-sidebar.open {
-    transform: translateX(0);
-  }
-
-  .sl-sidebar-close {
-    display: flex;
-  }
-
-  .sl-menu-button {
-    display: flex;
-  }
-
-  .sl-topbar {
-    display: grid;
-    grid-template-columns: minmax(0,1fr) auto;
-    grid-template-rows: auto auto;
-    gap: 14px;
-    min-height: auto;
-    padding: 17px 22px;
-  }
-
-  .sl-mobile-head {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    grid-column: 1;
-    grid-row: 1;
-    min-width: 0;
-  }
-
-  .sl-topbar-right {
-    grid-column: 2;
-    grid-row: 1;
-    justify-self: end;
-  }
-
-  .sl-search {
-    grid-column: 1 / -1;
-    grid-row: 2;
-    width: 100%;
-  }
-
-  .sl-content {
-    padding: 23px 22px 40px;
-  }
-
-  .sl-content .tbl .tr {
-    min-width: 690px;
-  }
-
-  .sl-content .panel {
-    min-width: 0;
-  }
-}
-
-/* ==========================================
-   MOBILE
-========================================== */
-
-@media (max-width: 640px) {
-  .sl-topbar {
-    padding: 14px 15px;
-    column-gap: 10px;
-    row-gap: 13px;
-  }
-
-  .sl-mobile-head {
-    gap: 9px;
-  }
-
-  .sl-menu-button {
-    width: 42px;
-    height: 42px;
-  }
-
-  .sl-mobile-brand {
-    font-size: 18px;
-  }
-
-  .sl-topbar-right {
-    gap: 9px;
-  }
-
-  .sl-notification {
-    justify-content: center;
-  }
-
-  .sl-profile {
-    justify-content: center;
-  }
-
-  .sl-search {
-    height: 48px;
-    padding: 0 14px;
-  }
-
-  .sl-content {
-    padding: 19px 15px 32px;
-  }
-
-  .sl-content .title {
-    font-size: 25px;
-    line-height: 1.3;
-    overflow-wrap: anywhere;
-  }
-
-  .sl-content .panel {
-    min-width: 0;
-    padding: 15px;
-  }
-
-  .sl-content .tbl,
-  .sl-content .table-wrap,
-  .sl-content .table-container {
-    max-width: 100%;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-  }
-
-  .sl-content .tbl .tr {
-    min-width: 690px;
-  }
-
-  .sl-content .subj-head {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 12px;
-  }
-
-  .sl-content .semester {
-    max-width: 100%;
-  }
-}
-
-/* HP KECIL */
-
-@media (max-width: 420px) {
-  .sl-topbar {
-    padding: 12px;
-    column-gap: 8px;
-    row-gap: 12px;
-  }
-
-  .sl-mobile-head {
-    gap: 7px;
-  }
-
-  .sl-mobile-brand {
-    font-size: 18px;
-  }
-
-  .sl-topbar-right {
-    gap: 7px;
-  }
-
-  .sl-content {
-    padding: 18px 13px 30px;
-  }
-}
-
-/* HP SANGAT KECIL */
-
-@media (max-width: 350px) {
-  .sl-mobile-brand {
-    display: none;
-  }
-
-  .sl-content {
-    padding: 16px 12px 28px;
-  }
-}
-
-/* REDUCED MOTION */
-
-@media (prefers-reduced-motion: reduce) {
-  .sl-sidebar,
-  .sl-nav-link {
-    transition: none;
-  }
-}
-`;
+const appStyle = {
+  display: "grid",
+  gridTemplateColumns: "255px minmax(0, 1fr)",
+  minHeight: "100vh",
+  width: "100%",
+  background: C.background,
+  color: C.navyDark,
+  fontFamily: FONT,
+  fontSize: 16,
+};
+
+const sidebarStyle = {
+  position: "sticky",
+  top: 0,
+  display: "flex",
+  flexDirection: "column",
+  width: 255,
+  height: "100vh",
+  background: C.white,
+  borderRight: `1px solid ${C.border}`,
+  zIndex: 110,
+  overflowY: "auto",
+};
+
+const navLinkStyle = {
+  display: "flex",
+  alignItems: "center",
+  gap: 14,
+  width: "100%",
+  minHeight: 53,
+  padding: "12px 15px",
+  borderRadius: 12,
+  color: C.navyDark,
+  fontSize: 16,
+  fontWeight: 500,
+  textDecoration: "none",
+  boxSizing: "border-box",
+  transition: "all .2s ease",
+};
+
+const dropdownStyle = {
+  position: "absolute",
+  top: "calc(100% + 12px)",
+  right: 0,
+  zIndex: 160,
+  width: 330,
+  maxWidth: "calc(100vw - 24px)",
+  background: C.white,
+  border: `1px solid ${C.border}`,
+  borderRadius: 16,
+  boxShadow: "0 14px 40px rgba(23,43,77,.14)",
+  overflow: "hidden",
+};
+
+const dropdownItemStyle = {
+  display: "flex",
+  alignItems: "center",
+  gap: 13,
+  width: "100%",
+  minHeight: 48,
+  padding: "10px 12px",
+  border: "none",
+  borderRadius: 10,
+  background: "transparent",
+  color: C.navyDark,
+  fontSize: 15,
+  textAlign: "left",
+  cursor: "pointer",
+  fontFamily: FONT,
+};
+
+const iconBoxStyle = {
+  width: 40,
+  height: 40,
+  flexShrink: 0,
+  borderRadius: 10,
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
+  background: C.light,
+  color: C.navy,
+};
 
 // ==========================================
-// KOMPONEN LAYOUT SISWA
+// AVATAR
 // ==========================================
 
-export default function SiswaLayout() {
+function Avatar({ user, large = false }) {
+  const [broken, setBroken] = useState(false);
+
+  const name =
+    user?.name ||
+    user?.full_name ||
+    user?.email ||
+    "Guru";
+
+  const initial = String(name).trim().charAt(0).toUpperCase();
+
+  const photo =
+    user?.avatar_url ||
+    user?.photo_url ||
+    user?.profile_picture ||
+    user?.photo ||
+    null;
+
+  useEffect(() => {
+    setBroken(false);
+  }, [photo]);
+
+  return (
+    <span
+      style={{
+        width: large ? 60 : 47,
+        height: large ? 60 : 47,
+        minWidth: large ? 60 : 47,
+        borderRadius: "50%",
+        background: C.light,
+        color: C.navy,
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        fontSize: large ? 25 : 21,
+        fontWeight: 800,
+        overflow: "hidden",
+        flexShrink: 0,
+      }}
+    >
+      {photo && !broken ? (
+        <img
+          src={photo}
+          alt={`Foto ${name}`}
+          onError={() => setBroken(true)}
+          style={{
+            width: "100%",
+            height: "100%",
+            objectFit: "cover",
+          }}
+        />
+      ) : (
+        initial
+      )}
+    </span>
+  );
+}
+
+// ==========================================
+// GURU LAYOUT
+// ==========================================
+
+export default function GuruLayout() {
   const navigate = useNavigate();
   const location = useLocation();
 
+  const profileRef = useRef(null);
+
   const [menuOpen, setMenuOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [profilePanel, setProfilePanel] = useState("");
+  const [notificationOpen, setNotificationOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const [isMobile, setIsMobile] = useState(
+    typeof window !== "undefined" &&
+      window.innerWidth <= 960
+  );
 
-  // Identitas siswa dari akun login.
-  // Mode mock tetap didukung.
+  const [loggingOut, setLoggingOut] = useState(false);
 
-  const user = getUser();
+  const user = getUser() || {};
 
-  const student = user
-    ? {
-        name: user.name ?? user.email,
-        class_name: user.class_name,
-        nis: user.nis
-      }
-    : todayMock.student;
+  const teacher = {
+    name:
+      user.name ||
+      user.full_name ||
+      user.email ||
+      "Guru",
 
-  // Tutup sidebar ketika berpindah halaman.
+    email: user.email || "-",
+
+    subject:
+      user.subject_label ||
+      user.subject?.name ||
+      user.mapel ||
+      "Guru",
+
+    nip: user.nip || "-",
+
+    phone:
+      user.phone ||
+      user.phone_number ||
+      "-",
+
+    address: user.address || "-",
+  };
+
+  // ==========================================
+  // RESPONSIVE
+  // ==========================================
+
+  useEffect(() => {
+    const handleResize = () => {
+      const mobile = window.innerWidth <= 960;
+
+      setIsMobile(mobile);
+
+      if (!mobile) setMenuOpen(false);
+    };
+
+    handleResize();
+
+    window.addEventListener("resize", handleResize);
+
+    return () =>
+      window.removeEventListener("resize", handleResize);
+  }, []);
+
+  // ==========================================
+  // TUTUP MENU SAAT PINDAH HALAMAN
+  // ==========================================
 
   useEffect(() => {
     setMenuOpen(false);
+    setProfileOpen(false);
+    setProfilePanel("");
+    setNotificationOpen(false);
   }, [location.pathname]);
 
-  // Tutup sidebar dengan Escape.
+  // ==========================================
+  // KLIK DI LUAR DROPDOWN
+  // ==========================================
 
   useEffect(() => {
-    function handleEscape(event) {
-      if (event.key === 'Escape') {
+    const handleOutside = (event) => {
+      if (
+        profileRef.current &&
+        !profileRef.current.contains(event.target)
+      ) {
+        setProfileOpen(false);
+        setProfilePanel("");
+      }
+    };
+
+    const handleEscape = (event) => {
+      if (event.key === "Escape") {
+        setProfileOpen(false);
+        setProfilePanel("");
+        setNotificationOpen(false);
         setMenuOpen(false);
       }
-    }
+    };
 
-    document.addEventListener('keydown', handleEscape);
+    document.addEventListener("pointerdown", handleOutside);
+    document.addEventListener("keydown", handleEscape);
 
     return () => {
-      document.removeEventListener('keydown', handleEscape);
+      document.removeEventListener("pointerdown", handleOutside);
+      document.removeEventListener("keydown", handleEscape);
     };
   }, []);
 
-  // Logout.
+  // ==========================================
+  // LOGOUT
+  // ==========================================
 
   const handleLogout = async () => {
+    if (loggingOut) return;
+
     try {
+      setLoggingOut(true);
+
       await logout();
-      navigate('/login', { replace: true });
+
+      navigate("/login", { replace: true });
     } catch (error) {
-      console.error('Gagal logout:', error);
+      console.error("Gagal logout:", error);
+      setLoggingOut(false);
     }
   };
 
+  // ==========================================
+  // NAVIGASI
+  // ==========================================
+
+  const handleSearch = (event) => {
+    if (event.key !== "Enter") return;
+
+    const keyword = search.trim().toLowerCase();
+
+    if (!keyword) return;
+
+    const found = nav.find((item) =>
+      item.label.toLowerCase().includes(keyword)
+    );
+
+    if (found) {
+      navigate(found.to);
+      setSearch("");
+    }
+  };
+
+  const getNavStyle = (isActive) => ({
+    ...navLinkStyle,
+    background: isActive ? C.navy : "transparent",
+    color: isActive ? C.white : C.navyDark,
+    fontWeight: isActive ? 700 : 500,
+  });
+
+  // ==========================================
+  // MENU PROFIL
+  // ==========================================
+
+  const renderProfilePanel = () => {
+    if (profilePanel === "profil") {
+      return (
+        <div style={{ display: "flex", flexDirection: "column", gap: 13 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+            <Avatar user={user} large />
+            <div>
+              <b>{teacher.name}</b>
+              <div style={{ color: C.muted, fontSize: 13 }}>
+                {teacher.subject}
+              </div>
+            </div>
+          </div>
+
+          {[
+            ["Nama", teacher.name],
+            ["Email", teacher.email],
+            ["Mata Pelajaran", teacher.subject],
+            ["NIP", teacher.nip],
+            ["Nomor HP", teacher.phone],
+            ["Alamat", teacher.address],
+          ].map(([label, value]) => (
+            <div key={label}>
+              <small style={{ color: C.muted }}>{label}</small>
+              <b style={{ display: "block", overflowWrap: "anywhere" }}>
+                {value}
+              </b>
+            </div>
+          ))}
+        </div>
+      );
+    }
+
+    if (profilePanel === "password") {
+      return (
+        <p style={{ color: C.muted }}>
+          Fitur ubah kata sandi belum tersedia.
+          Silakan hubungi administrator sekolah.
+        </p>
+      );
+    }
+
+    if (profilePanel === "notifikasi") {
+      return (
+        <p style={{ color: C.muted }}>
+          Notifikasi akun guru akan ditampilkan di sini.
+        </p>
+      );
+    }
+
+    if (profilePanel === "bantuan") {
+      return (
+        <p style={{ color: C.muted }}>
+          Silakan hubungi administrator sekolah
+          jika membutuhkan bantuan teknis.
+        </p>
+      );
+    }
+
+    return null;
+  };
+
+  // ==========================================
+  // TAMPILAN
+  // ==========================================
+
   return (
-    <div className="sl-app">
-
-      <style>{css}</style>
-
+    <div
+      style={{
+        ...appStyle,
+        display: isMobile ? "block" : "grid",
+      }}
+    >
       {/* OVERLAY MOBILE */}
 
-      {menuOpen && (
+      {menuOpen && isMobile && (
         <button
           type="button"
-          className="sl-overlay"
           aria-label="Tutup navigasi"
           onClick={() => setMenuOpen(false)}
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 100,
+            border: "none",
+            background: "rgba(15,23,42,.45)",
+          }}
         />
       )}
 
       {/* SIDEBAR */}
 
       <aside
-        className={`sl-sidebar ${menuOpen ? 'open' : ''}`}
-        aria-label="Navigasi Siswa"
+        style={{
+          ...sidebarStyle,
+          position: isMobile ? "fixed" : "sticky",
+          top: 0,
+          left: 0,
+          bottom: 0,
+          width: isMobile ? "min(285px, 85vw)" : 255,
+          height: "100dvh",
+          transform:
+            isMobile && !menuOpen
+              ? "translateX(-110%)"
+              : "translateX(0)",
+          transition: "transform .25s ease",
+          boxShadow:
+            isMobile && menuOpen
+              ? "4px 0 26px rgba(23,43,77,.15)"
+              : "none",
+        }}
       >
+        {/* LOGO */}
 
-        <div className="sl-sidebar-head">
-
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            minHeight: 105,
+            padding: "22px 20px",
+          }}
+        >
           <img
-            className="sl-logo"
             src="/logo.svg"
             alt="SMANTI Connect"
+            style={{
+              width: 155,
+              maxWidth: "100%",
+              height: "auto",
+              objectFit: "contain",
+            }}
           />
 
-          <button
-            type="button"
-            className="sl-sidebar-close"
-            aria-label="Tutup sidebar"
-            onClick={() => setMenuOpen(false)}
-          >
-            <X size={23} />
-          </button>
-
+          {isMobile && (
+            <button
+              type="button"
+              onClick={() => setMenuOpen(false)}
+              aria-label="Tutup sidebar"
+              style={{ border: "none", background: "transparent", cursor: "pointer" }}
+            >
+              <X size={24} />
+            </button>
+          )}
         </div>
 
-        {/* NAVIGASI */}
+        {/* NAVIGASI SEMUA AKTIF */}
 
-        <nav className="sl-nav">
-
+        <nav
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            gap: 9,
+            flex: 1,
+            padding: "10px 15px",
+          }}
+        >
           {nav.map((item) => {
             const Icon = item.icon;
-
-            if (item.soon) {
-              return (
-                <span
-                  key={item.to}
-                  className="sl-nav-link disabled"
-                  title="Fitur belum tersedia"
-                  aria-disabled="true"
-                >
-                  <Icon size={22} />
-                  {item.label}
-                </span>
-              );
-            }
 
             return (
               <NavLink
                 key={item.to}
                 to={item.to}
+                end
                 onClick={() => setMenuOpen(false)}
-                className={({ isActive }) =>
-                  `sl-nav-link ${isActive ? 'active' : ''}`
-                }
+                style={({ isActive }) => getNavStyle(isActive)}
               >
                 <Icon size={22} />
                 {item.label}
               </NavLink>
             );
           })}
-
         </nav>
 
         {/* LOGOUT */}
 
-        <div className="sl-sidebar-bottom">
-
+        <div style={{ marginTop: "auto", padding: "15px 15px 25px" }}>
           <button
             type="button"
-            className="sl-logout"
             onClick={handleLogout}
+            disabled={loggingOut}
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: 12,
+              width: "100%",
+              minHeight: 53,
+              padding: "12px 17px",
+              border: "none",
+              borderRadius: 12,
+              background: "#FFF0F0",
+              color: C.danger,
+              fontSize: 16,
+              fontWeight: 700,
+              cursor: "pointer",
+              fontFamily: FONT,
+            }}
           >
-            <span>Keluar</span>
+            <span>{loggingOut ? "Memproses..." : "Keluar"}</span>
             <LogOut size={21} />
           </button>
-
         </div>
-
       </aside>
 
-      {/* MAIN */}
+      {/* KONTEN UTAMA */}
 
-      <div className="sl-main">
-
+      <div
+        style={{
+          width: "100%",
+          minWidth: 0,
+          background: C.background,
+        }}
+      >
         {/* TOPBAR */}
 
-        <header className="sl-topbar">
+        <header
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 18,
+            width: "100%",
+            minHeight: 95,
+            padding: isMobile ? "14px 16px" : "18px 30px",
+            background: C.white,
+            borderBottom: `1px solid ${C.border}`,
+            boxSizing: "border-box",
+            flexWrap: "wrap",
+            position: "relative",
+            zIndex: 40,
+          }}
+        >
+          {/* MENU MOBILE */}
 
-          {/* HEADER MOBILE */}
-
-          <div className="sl-mobile-head">
-
+          {isMobile && (
             <button
               type="button"
-              className="sl-menu-button"
-              aria-label="Buka menu navigasi"
-              aria-expanded={menuOpen}
               onClick={() => setMenuOpen(true)}
+              aria-label="Buka navigasi"
+              style={{
+                width: 43,
+                height: 43,
+                display: "grid",
+                placeItems: "center",
+                border: `1px solid ${C.border}`,
+                borderRadius: 11,
+                background: C.white,
+                color: C.navy,
+                cursor: "pointer",
+              }}
             >
               <Menu size={24} />
             </button>
-
-            <span className="sl-mobile-brand">
-              SMANTI Connect
-            </span>
-
-          </div>
+          )}
 
           {/* SEARCH */}
 
-          <label className="sl-search">
-
-            <Search size={22} />
+          <label
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 12,
+              flex: 1,
+              minWidth: 150,
+              height: 51,
+              padding: "0 17px",
+              border: `1px solid ${C.border}`,
+              borderRadius: 999,
+              background: C.white,
+            }}
+          >
+            <Search size={22} color={C.navy} />
 
             <input
               type="search"
-              placeholder="Cari informasi"
-              aria-label="Cari informasi"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              onKeyDown={handleSearch}
+              placeholder="Cari halaman, tekan Enter..."
+              style={{
+                width: "100%",
+                height: "100%",
+                border: "none",
+                outline: "none",
+                background: "transparent",
+                color: C.navyDark,
+                fontSize: 15,
+                fontFamily: FONT,
+              }}
             />
-
           </label>
 
-          {/* TOPBAR KANAN */}
+          {/* NOTIFIKASI DAN PROFIL */}
 
-          <div className="sl-topbar-right">
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 14,
+              marginLeft: "auto",
+            }}
+          >
+            {/* TOMBOL NOTIFIKASI */}
 
-            {/* NOTIFIKASI */}
+            <div style={{ position: "relative" }}>
+              <button
+                type="button"
+                onClick={() => {
+                  setNotificationOpen((v) => !v);
+                  setProfileOpen(false);
+                }}
+                title="Notifikasi"
+                aria-label="Buka notifikasi"
+                aria-expanded={notificationOpen}
+                style={{
+                  width: 47,
+                  height: 47,
+                  display: "grid",
+                  placeItems: "center",
+                  border: `1px solid ${C.border}`,
+                  borderRadius: "50%",
+                  background: C.light,
+                  color: C.navy,
+                  cursor: "pointer",
+                }}
+              >
+                <Bell size={23} />
+              </button>
 
-            <div className="sl-notification">
-              <NotifMenu />
+              {notificationOpen && (
+                <div
+                  style={{
+                    ...dropdownStyle,
+                    width: 320,
+                  }}
+                >
+                  <div
+                    style={{
+                      padding: 17,
+                      borderBottom: `1px solid ${C.border}`,
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 10,
+                    }}
+                  >
+                    <Bell size={20} color={C.navy} />
+                    <b>Notifikasi</b>
+                  </div>
+
+                  <div
+                    style={{
+                      padding: 24,
+                      textAlign: "center",
+                      color: C.muted,
+                    }}
+                  >
+                    <CheckCheck size={30} color={C.navy} />
+                    <p>Belum ada notifikasi baru.</p>
+                  </div>
+                </div>
+              )}
             </div>
 
-            {/* PROFIL SISWA */}
+            {/* PROFIL */}
 
-            <div className="sl-profile">
-              <ProfileMenu student={student} />
+            <div ref={profileRef} style={{ position: "relative" }}>
+              <button
+                type="button"
+                onClick={() => {
+                  setProfileOpen((v) => !v);
+                  setProfilePanel("");
+                  setNotificationOpen(false);
+                }}
+                aria-label="Menu profil"
+                aria-expanded={profileOpen}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 11,
+                  padding: 6,
+                  border: "none",
+                  borderRadius: 12,
+                  background: "transparent",
+                  cursor: "pointer",
+                  textAlign: "left",
+                  fontFamily: FONT,
+                }}
+              >
+                <Avatar user={user} />
+
+                {!isMobile && (
+                  <div style={{ display: "flex", flexDirection: "column" }}>
+                    <b style={{ color: C.navyDark, fontSize: 16 }}>
+                      {teacher.name}
+                    </b>
+
+                    <small style={{ color: C.muted, fontSize: 14 }}>
+                      {teacher.subject}
+                    </small>
+                  </div>
+                )}
+
+                <ChevronDown
+                  size={19}
+                  color={C.navy}
+                  style={{
+                    transform: profileOpen
+                      ? "rotate(180deg)"
+                      : "rotate(0deg)",
+                    transition: ".2s",
+                  }}
+                />
+              </button>
+
+              {/* DROPDOWN PROFIL */}
+
+              {profileOpen && (
+                <div style={dropdownStyle}>
+                  {!profilePanel ? (
+                    <>
+                      <div
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 12,
+                          padding: 16,
+                          background: C.light,
+                          borderBottom: `1px solid ${C.border}`,
+                        }}
+                      >
+                        <Avatar user={user} large />
+
+                        <div style={{ minWidth: 0 }}>
+                          <b style={{ display: "block" }}>
+                            {teacher.name}
+                          </b>
+
+                          <small style={{ color: C.muted }}>
+                            {teacher.email}
+                          </small>
+                        </div>
+                      </div>
+
+                      <div style={{ padding: 9 }}>
+                        {profileMenus.map((item) => {
+                          const Icon = item.icon;
+
+                          return (
+                            <button
+                              key={item.id}
+                              type="button"
+                              onClick={() => setProfilePanel(item.id)}
+                              style={dropdownItemStyle}
+                              onMouseEnter={(e) =>
+                                e.currentTarget.style.background = C.light
+                              }
+                              onMouseLeave={(e) =>
+                                e.currentTarget.style.background = "transparent"
+                              }
+                            >
+                              <span style={iconBoxStyle}>
+                                <Icon size={20} />
+                              </span>
+                              {item.label}
+                            </button>
+                          );
+                        })}
+
+                        <button
+                          type="button"
+                          onClick={handleLogout}
+                          disabled={loggingOut}
+                          style={{
+                            ...dropdownItemStyle,
+                            color: C.danger,
+                          }}
+                        >
+                          <span
+                            style={{
+                              ...iconBoxStyle,
+                              background: "#FFF0F0",
+                              color: C.danger,
+                            }}
+                          >
+                            <LogOut size={20} />
+                          </span>
+                          {loggingOut ? "Memproses..." : "Keluar"}
+                        </button>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 10,
+                          padding: 15,
+                          background: C.light,
+                          borderBottom: `1px solid ${C.border}`,
+                        }}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => setProfilePanel("")}
+                          aria-label="Kembali"
+                          style={{
+                            border: "none",
+                            background: C.white,
+                            borderRadius: 9,
+                            width: 35,
+                            height: 35,
+                            cursor: "pointer",
+                          }}
+                        >
+                          <ChevronLeft size={21} />
+                        </button>
+
+                        <b>
+                          {profileMenus.find(
+                            (item) => item.id === profilePanel
+                          )?.label}
+                        </b>
+                      </div>
+
+                      <div style={{ padding: 16 }}>
+                        {renderProfilePanel()}
+                      </div>
+                    </>
+                  )}
+                </div>
+              )}
             </div>
-
           </div>
-
         </header>
 
-        {/* HALAMAN SISWA */}
+        {/* HALAMAN */}
 
-        <main className="sl-content">
+        <main
+          style={{
+            width: "100%",
+            maxWidth: 1600,
+            minWidth: 0,
+            margin: "0 auto",
+            padding: isMobile ? "20px 15px 35px" : "26px 30px 45px",
+            boxSizing: "border-box",
+          }}
+        >
           <Outlet />
         </main>
-
       </div>
-
     </div>
   );
 }

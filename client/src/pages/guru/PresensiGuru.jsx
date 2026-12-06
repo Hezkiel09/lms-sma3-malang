@@ -11,10 +11,12 @@ import {
   MoreHorizontal,
   Pencil,
   Trash2,
-  X,
   AlertCircle,
   CheckCircle2,
   FilePenLine,
+  X,
+  ClipboardList,
+  BookOpen,
 } from "lucide-react";
 
 import {
@@ -22,79 +24,80 @@ import {
   PRESENSI_SOURCE,
 } from "../../services/presensiGuruApi";
 
+/* =========================================
+   TEMA
+========================================= */
+
 const C = {
   navy: "#172338",
-  teal: "#005b6d",
-  cyan: "#0095b3",
-  muted: "#718096",
-  line: "#d5e9ef",
-  danger: "#ff0000",
+  navyLight: "#243b5a",
+  blue: "#253b91",
+  blueLight: "#eef2ff",
+  muted: "#64748b",
+  line: "#e2e8f0",
+  background: "#f7f8fc",
+  white: "#ffffff",
+  success: "#15803d",
+  successBg: "#ecfdf3",
+  warning: "#b45309",
+  warningBg: "#fff7ed",
+  danger: "#dc2626",
+  dangerBg: "#fef2f2",
 };
 
 const S = {
   panel: {
-    background: "#fff",
+    background: C.white,
     border: `1px solid ${C.line}`,
     borderRadius: 18,
-    marginBottom: 18,
+    marginBottom: 22,
     overflow: "hidden",
   },
+
   row: {
     display: "flex",
     alignItems: "center",
     justifyContent: "space-between",
-    gap: 14,
+    gap: 16,
   },
+
   muted: {
     color: C.muted,
-    fontSize: 12,
-    margin: "6px 0 0",
-    lineHeight: 1.5,
+    fontSize: 18,
+    margin: "7px 0 0",
+    lineHeight: 1.6,
   },
-  outline: {
-    display: "inline-flex",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 7,
-    border: `1px solid ${C.line}`,
-    borderRadius: 25,
-    padding: "10px 15px",
-    background: "#fff",
-    color: C.teal,
-    fontSize: 12,
-    fontWeight: 700,
-    cursor: "pointer",
-    fontFamily: "inherit",
-  },
+
   primary: {
     display: "inline-flex",
     alignItems: "center",
     justifyContent: "center",
-    gap: 8,
+    gap: 9,
     border: "none",
-    borderRadius: 25,
-    padding: "12px 18px",
-    background: C.teal,
-    color: "#fff",
-    fontSize: 12,
+    borderRadius: 11,
+    padding: "13px 19px",
+    background: C.navy,
+    color: C.white,
+    fontSize: 18,
     fontWeight: 700,
     cursor: "pointer",
     fontFamily: "inherit",
   },
-  th: {
-    padding: "13px 15px",
-    background: "#eef7f9",
-    color: "#718096",
-    fontSize: 10,
-    fontWeight: 700,
-    textAlign: "left",
-    whiteSpace: "nowrap",
-  },
-  td: {
-    padding: 15,
-    fontSize: 12,
-    borderBottom: "1px solid #edf1f4",
-    verticalAlign: "middle",
+
+  outline: {
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 9,
+    border: `1px solid ${C.line}`,
+    borderRadius: 11,
+    padding: "12px 17px",
+    background: C.white,
+    color: C.navy,
+    fontSize: 18,
+    fontWeight: 600,
+    cursor: "pointer",
+    fontFamily: "inherit",
   },
 };
 
@@ -102,6 +105,10 @@ function getToken() {
   if (PRESENSI_SOURCE === "mock") return null;
   return sessionStorage.getItem("b8-teacher-token");
 }
+
+/* =========================================
+   KOMPONEN INFORMASI
+========================================= */
 
 function InfoRow({ label, value }) {
   return (
@@ -112,9 +119,36 @@ function InfoRow({ label, value }) {
   );
 }
 
-// ======================================
-// JADWAL CARD
-// ======================================
+function StatusBadge({ state, label }) {
+  const closed = state === "closed";
+  const ended = state === "ended";
+
+  const background = closed
+    ? C.successBg
+    : ended
+      ? C.warningBg
+      : C.blueLight;
+
+  const color = closed
+    ? C.success
+    : ended
+      ? C.warning
+      : C.blue;
+
+  return (
+    <span
+      className="pg-status"
+      style={{ background, color }}
+    >
+      <span className="pg-status-dot" />
+      {label || state || "-"}
+    </span>
+  );
+}
+
+/* =========================================
+   KARTU JADWAL
+========================================= */
 
 function JadwalCard({ jadwal, selected, onSelect }) {
   const states = {
@@ -129,111 +163,97 @@ function JadwalCard({ jadwal, selected, onSelect }) {
       type="button"
       className={`pg-jadwal ${selected ? "selected" : ""}`}
       onClick={() => onSelect(jadwal.schedule_id)}
+      aria-pressed={selected}
     >
-      <div style={{ ...S.row, width: "100%" }}>
-        <b style={{ color: C.cyan, fontSize: 13 }}>
-          SESI {jadwal.session_number}
-        </b>
+      <div className="pg-jadwal-top">
+        <span className="pg-session">
+          SESI {jadwal.session_number ?? "-"}
+        </span>
 
         {selected && (
           <span className="pg-check">
-            <Check size={13} />
+            <Check size={17} />
           </span>
         )}
       </div>
 
-      <b style={{ color: C.navy, fontSize: 14 }}>
+      <div className="pg-jadwal-class">
         Kelas {jadwal.class?.name || "-"}
-      </b>
+      </div>
 
-      <span style={{ color: C.muted, fontSize: 12 }}>
+      <div className="pg-jadwal-subject">
+        <BookOpen size={18} />
         {jadwal.subject?.name || "-"}
-      </span>
+      </div>
 
       {jadwal.session?.state && (
-        <span style={{ color: C.cyan, fontSize: 11 }}>
+        <span className="pg-jadwal-state">
           {states[jadwal.session.state] ||
             jadwal.session.state}
         </span>
       )}
 
       <div className="pg-jadwal-bottom">
-        <span style={{ display: "flex", alignItems: "center", gap: 5 }}>
-          <Clock3 size={13} />
+        <span>
+          <Clock3 size={17} />
           {jadwal.time?.start || "-"} -{" "}
           {jadwal.time?.end || "-"}
         </span>
+
         <span>{jadwal.room || ""}</span>
       </div>
     </button>
   );
 }
 
-// ======================================
-// KELAS TERPILIH
-// ======================================
+/* =========================================
+   KELAS TERPILIH
+========================================= */
 
 function KelasTerpilih({ jadwal, onCreate, onView }) {
   return (
-    <section style={{
-      ...S.panel,
-      background: "#f4fbfd",
-      padding: 20,
-      display: "flex",
-      gap: 16,
-      alignItems: "center",
-      flexWrap: "wrap",
-    }}>
-      <div className="pg-calendar-icon">
-        <CalendarDays size={22} />
+    <section className="pg-selected">
+      <div className="pg-selected-icon">
+        <CalendarDays size={28} />
       </div>
 
-      <div style={{ flex: 1, minWidth: 185 }}>
-        <b style={{ color: C.cyan, fontSize: 12 }}>
+      <div className="pg-selected-info">
+        <span className="pg-eyebrow">
           KELAS TERPILIH
-        </b>
+        </span>
 
-        <h3 style={{
-          fontSize: 15,
-          margin: "6px 0",
-        }}>
+        <h3>
           {jadwal
-            ? `Kelas ${jadwal.class?.name} · ${jadwal.subject?.name}`
+            ? `Kelas ${jadwal.class?.name || "-"} · ${
+                jadwal.subject?.name || "-"
+              }`
             : "Belum ada kelas dipilih"}
         </h3>
 
-        <p style={S.muted}>
+        <p>
           {jadwal
-            ? `Sesi ${jadwal.session_number} · ${jadwal.time?.start} - ${jadwal.time?.end} · ${jadwal.room || "-"}`
+            ? `Sesi ${jadwal.session_number ?? "-"} · ${
+                jadwal.time?.start || "-"
+              } - ${jadwal.time?.end || "-"} · ${
+                jadwal.room || "-"
+              }`
             : "Pilih jadwal mengajar terlebih dahulu."}
         </p>
       </div>
 
-      <div style={{
-        display: "flex",
-        gap: 10,
-        alignItems: "center",
-        color: C.teal,
-        paddingRight: 10,
-      }}>
-        <Users size={21} />
-
+      <div className="pg-student-count">
+        <Users size={25} />
         <div>
-          <b style={{ display: "block", fontSize: 18 }}>
+          <strong>
             {jadwal?.student_count ?? "-"}
-          </b>
-          <small style={{ color: C.muted, fontSize: 11 }}>
-            Total siswa
-          </small>
+          </strong>
+          <span>Total Siswa</span>
         </div>
       </div>
 
       <button
         type="button"
-        style={{
-          ...S.primary,
-          opacity: jadwal ? 1 : .5,
-        }}
+        className="pg-primary"
         disabled={!jadwal}
         onClick={() => {
           if (!jadwal) return;
@@ -247,11 +267,13 @@ function KelasTerpilih({ jadwal, onCreate, onView }) {
       >
         {jadwal?.session?.id ? (
           <>
-            Lihat Presensi <ChevronRight size={16} />
+            Lihat Presensi
+            <ChevronRight size={19} />
           </>
         ) : (
           <>
-            <Plus size={16} /> Buat Presensi
+            <Plus size={19} />
+            Buat Presensi
           </>
         )}
       </button>
@@ -259,20 +281,24 @@ function KelasTerpilih({ jadwal, onCreate, onView }) {
   );
 }
 
-// ======================================
-// MODAL EDIT MATERI
-// ======================================
+/* =========================================
+   MODAL EDIT MATERI
+========================================= */
 
 function EditModal({ item, onClose, onSave, saving }) {
   const [topic, setTopic] = useState(item.topic || "");
-  const [learningOutcome, setLearningOutcome] = useState(
-    item.learning_outcome || ""
-  );
+  const [learningOutcome, setLearningOutcome] =
+    useState(item.learning_outcome || "");
   const [error, setError] = useState("");
 
   async function submit(e) {
     e.preventDefault();
     setError("");
+
+    if (!topic.trim() || !learningOutcome.trim()) {
+      setError("Materi dan sub capaian pembelajaran wajib diisi.");
+      return;
+    }
 
     try {
       await onSave(item.id, {
@@ -280,12 +306,14 @@ function EditModal({ item, onClose, onSave, saving }) {
         learningOutcome: learningOutcome.trim(),
       });
     } catch (err) {
-      setError(err.message);
+      setError(err.message || "Gagal memperbarui materi.");
     }
   }
 
   return (
-    <div className="pg-overlay">
+    <div className="pg-overlay" onMouseDown={(e) => {
+      if (e.target === e.currentTarget && !saving) onClose();
+    }}>
       <form
         className="pg-modal"
         onSubmit={submit}
@@ -293,72 +321,82 @@ function EditModal({ item, onClose, onSave, saving }) {
         aria-modal="true"
         aria-labelledby="pg-edit-title"
       >
-        <div className="pg-modal-icon pg-edit-icon">
-          <FilePenLine size={29} />
+        <div className="pg-modal-top">
+          <div className="pg-modal-icon edit">
+            <FilePenLine size={30} />
+          </div>
+
+          <button
+            type="button"
+            className="pg-close"
+            onClick={onClose}
+            disabled={saving}
+            aria-label="Tutup"
+          >
+            <X size={22} />
+          </button>
         </div>
 
-        <h2 id="pg-edit-title" className="pg-modal-title">
-          Ubah materi presensi?
+        <h2 id="pg-edit-title">
+          Ubah Materi Presensi
         </h2>
 
         <p className="pg-modal-description">
-          Perbaiki materi atau sub capaian pembelajaran.
-          Perubahan ini tidak akan menghapus data kehadiran siswa.
+          Perbarui materi pembelajaran dan sub capaian
+          pembelajaran pada sesi ini.
         </p>
 
         <div className="pg-modal-details">
           <InfoRow
             label="Kelas"
-            value={`Kelas ${item.schedule?.class?.name} · ${item.schedule?.subject?.name}`}
+            value={`Kelas ${item.schedule?.class?.name || "-"} · ${
+              item.schedule?.subject?.name || "-"
+            }`}
           />
           <InfoRow label="Tanggal" value={item.date_label} />
-          <InfoRow
-            label="Materi lama"
-            value={item.topic}
-          />
+          <InfoRow label="Materi Lama" value={item.topic} />
         </div>
 
-        <div style={{ textAlign: "left", marginTop: 22 }}>
-          <label className="pg-label">
+        <div className="pg-form-group">
+          <label htmlFor="pg-topic">
             Materi Pembelajaran *
           </label>
           <input
+            id="pg-topic"
             className="pg-field"
             value={topic}
             onChange={(e) => setTopic(e.target.value)}
             required
             maxLength={200}
+            placeholder="Masukkan materi pembelajaran"
           />
 
-          <label className="pg-label">
+          <label htmlFor="pg-outcome">
             Sub Capaian Pembelajaran *
           </label>
           <textarea
+            id="pg-outcome"
             className="pg-field"
             value={learningOutcome}
-            onChange={(e) =>
-              setLearningOutcome(e.target.value)
-            }
+            onChange={(e) => setLearningOutcome(e.target.value)}
             required
             rows={4}
             maxLength={1000}
+            placeholder="Masukkan sub capaian pembelajaran"
           />
         </div>
 
         {error && (
-          <p role="alert" style={{
-            color: "#dc2626",
-            fontSize: 12,
-            textAlign: "left",
-          }}>
+          <div className="pg-modal-error" role="alert">
+            <AlertCircle size={19} />
             {error}
-          </p>
+          </div>
         )}
 
         <div className="pg-modal-actions">
           <button
             type="button"
-            style={S.outline}
+            className="pg-secondary"
             disabled={saving}
             onClick={onClose}
           >
@@ -367,11 +405,7 @@ function EditModal({ item, onClose, onSave, saving }) {
 
           <button
             type="submit"
-            style={{
-              ...S.primary,
-              minWidth: 170,
-              opacity: saving ? .55 : 1,
-            }}
+            className="pg-primary"
             disabled={saving}
           >
             {saving ? "Menyimpan..." : "Simpan Perubahan"}
@@ -382,53 +416,69 @@ function EditModal({ item, onClose, onSave, saving }) {
   );
 }
 
-// ======================================
-// MODAL HAPUS SESI
-// ======================================
+/* =========================================
+   MODAL HAPUS PRESENSI
+========================================= */
 
-function DeleteModal({ item, onClose, onConfirm, deleting }) {
+function DeleteModal({
+  item,
+  onClose,
+  onConfirm,
+  deleting,
+}) {
   return (
-    <div className="pg-overlay">
+    <div className="pg-overlay" onMouseDown={(e) => {
+      if (e.target === e.currentTarget && !deleting) onClose();
+    }}>
       <div
         className="pg-modal"
         role="dialog"
         aria-modal="true"
         aria-labelledby="pg-delete-title"
       >
-        <div className="pg-modal-icon pg-delete-icon">
-          <Trash2 size={29} />
+        <div className="pg-modal-top">
+          <div className="pg-modal-icon delete">
+            <Trash2 size={30} />
+          </div>
+
+          <button
+            type="button"
+            className="pg-close"
+            onClick={onClose}
+            disabled={deleting}
+            aria-label="Tutup"
+          >
+            <X size={22} />
+          </button>
         </div>
 
-        <h2 id="pg-delete-title" className="pg-modal-title">
-          Hapus presensi ini?
+        <h2 id="pg-delete-title">
+          Hapus Presensi?
         </h2>
 
         <p className="pg-modal-description">
-          Data presensi dan catatan kehadiran siswa pada sesi
-          ini akan dihapus. Anda dapat membuat presensi ulang
-          untuk jadwal dan tanggal yang sama.
+          Data presensi dan catatan kehadiran siswa
+          pada sesi ini akan dihapus. Jadwal dapat
+          digunakan kembali untuk membuat presensi.
         </p>
 
         <div className="pg-modal-details">
           <InfoRow
             label="Kelas"
-            value={`Kelas ${item.schedule?.class?.name} · ${item.schedule?.subject?.name}`}
+            value={`Kelas ${item.schedule?.class?.name || "-"} · ${
+              item.schedule?.subject?.name || "-"
+            }`}
           />
 
           <InfoRow
             label="Jadwal"
-            value={`${item.time?.start || "-"} - ${item.time?.end || "-"}`}
+            value={`${item.time?.start || "-"} - ${
+              item.time?.end || "-"
+            }`}
           />
 
-          <InfoRow
-            label="Tanggal"
-            value={item.date_label}
-          />
-
-          <InfoRow
-            label="Materi"
-            value={item.topic}
-          />
+          <InfoRow label="Tanggal" value={item.date_label} />
+          <InfoRow label="Materi" value={item.topic} />
 
           <InfoRow
             label="Status"
@@ -436,24 +486,15 @@ function DeleteModal({ item, onClose, onConfirm, deleting }) {
           />
         </div>
 
-        <p style={{
-          fontSize: 12,
-          color: "#d12a2a",
-          lineHeight: 1.6,
-          textAlign: "left",
-          margin: "18px 0 0",
-        }}>
-          <AlertCircle
-            size={16}
-            style={{ verticalAlign: "middle", marginRight: 6 }}
-          />
+        <div className="pg-delete-warning">
+          <AlertCircle size={20} />
           Tindakan ini tidak dapat dibatalkan.
-        </p>
+        </div>
 
         <div className="pg-modal-actions">
           <button
             type="button"
-            style={S.outline}
+            className="pg-secondary"
             disabled={deleting}
             onClick={onClose}
           >
@@ -462,14 +503,9 @@ function DeleteModal({ item, onClose, onConfirm, deleting }) {
 
           <button
             type="button"
+            className="pg-danger-button"
             disabled={deleting}
             onClick={() => onConfirm(item)}
-            style={{
-              ...S.primary,
-              background: "#ff0000",
-              minWidth: 180,
-              opacity: deleting ? .55 : 1,
-            }}
           >
             {deleting ? "Menghapus..." : "Ya, Hapus Presensi"}
           </button>
@@ -479,9 +515,9 @@ function DeleteModal({ item, onClose, onConfirm, deleting }) {
   );
 }
 
-// ======================================
-// MENU TITIK TIGA
-// ======================================
+/* =========================================
+   MENU AKSI
+========================================= */
 
 function AksiMenu({ item, onEdit, onDelete }) {
   const [open, setOpen] = useState(false);
@@ -510,7 +546,7 @@ function AksiMenu({ item, onEdit, onDelete }) {
   }, [open]);
 
   return (
-    <div ref={ref} style={{ position: "relative" }}>
+    <div ref={ref} className="pg-action-wrap">
       <button
         type="button"
         className="pg-three-dots"
@@ -519,7 +555,7 @@ function AksiMenu({ item, onEdit, onDelete }) {
         aria-haspopup="menu"
         onClick={() => setOpen((v) => !v)}
       >
-        <MoreHorizontal size={20} />
+        <MoreHorizontal size={22} />
       </button>
 
       {open && (
@@ -532,7 +568,7 @@ function AksiMenu({ item, onEdit, onDelete }) {
               onEdit(item);
             }}
           >
-            <Pencil size={15} />
+            <Pencil size={19} />
             Edit Materi
           </button>
 
@@ -547,7 +583,7 @@ function AksiMenu({ item, onEdit, onDelete }) {
               onDelete(item);
             }}
           >
-            <Trash2 size={15} />
+            <Trash2 size={19} />
             Hapus Presensi
           </button>
         </div>
@@ -556,9 +592,9 @@ function AksiMenu({ item, onEdit, onDelete }) {
   );
 }
 
-// ======================================
-// TABEL RIWAYAT
-// ======================================
+/* =========================================
+   TABEL RIWAYAT
+========================================= */
 
 function RiwayatPresensi({
   history,
@@ -580,39 +616,34 @@ function RiwayatPresensi({
     ).values(),
   ];
 
-  const filtered = filter === "semua"
-    ? history
-    : history.filter(
-        (item) =>
-          String(item.schedule?.class?.id) === filter
-      );
+  const filtered =
+    filter === "semua"
+      ? history
+      : history.filter(
+          (item) =>
+            String(item.schedule?.class?.id) === filter
+        );
 
   return (
-    <section style={{ ...S.panel, overflow: "visible" }}>
-      <div style={{
-        ...S.row,
-        padding: "22px 20px 20px",
-        flexWrap: "wrap",
-      }}>
+    <section className="pg-history">
+      <div className="pg-history-heading">
         <div>
-          <h2 style={{ margin: 0, fontSize: 18 }}>
-            Riwayat presensi
-          </h2>
-          <p style={S.muted}>
+          <div className="pg-section-title">
+            <ClipboardList size={24} />
+            <h2>Riwayat Presensi</h2>
+          </div>
+
+          <p>
             Rekap sesi presensi kelas yang pernah dibuat.
           </p>
         </div>
 
-        <div style={{
-          display: "flex",
-          alignItems: "center",
-          flexWrap: "wrap",
-          gap: 9,
-        }}>
+        <div className="pg-history-tools">
           <select
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
-            style={{ ...S.outline, borderRadius: 10 }}
+            className="pg-select"
+            aria-label="Filter kelas"
           >
             <option value="semua">Semua Kelas</option>
             {classes.map((kelas) => (
@@ -627,143 +658,97 @@ function RiwayatPresensi({
 
           <button
             type="button"
-            style={S.outline}
+            className="pg-secondary"
             onClick={onRecap}
           >
             Lihat Rekap
+            <ChevronRight size={19} />
           </button>
         </div>
       </div>
 
-      <div style={{
-        overflowX: "auto",
-        paddingBottom: 95,
-      }}>
-        <table style={{
-          width: "100%",
-          minWidth: 930,
-          borderCollapse: "collapse",
-          textAlign: "left",
-        }}>
+      <div className="pg-table-wrapper">
+        <table className="pg-table">
           <thead>
             <tr>
-              {[
-                "TANGGAL",
-                "KELAS & JADWAL",
-                "MATERI PEMBELAJARAN",
-                "RINGKASAN KEHADIRAN",
-                "STATUS",
-                "AKSI",
-              ].map((label) => (
-                <th key={label} style={S.th}>
-                  {label}
-                </th>
-              ))}
+              <th>Tanggal</th>
+              <th>Kelas & Jadwal</th>
+              <th>Materi Pembelajaran</th>
+              <th>Ringkasan Kehadiran</th>
+              <th>Status</th>
+              <th>Aksi</th>
             </tr>
           </thead>
 
           <tbody>
             {filtered.map((item) => (
               <tr key={item.id}>
-                <td style={S.td}>
-                  <b>{item.date_label || "-"}</b>
-                  <small style={{
-                    ...S.muted,
-                    display: "block",
-                  }}>
-                    {item.day_name || ""}
-                  </small>
+                <td>
+                  <strong>{item.date_label || "-"}</strong>
+                  <small>{item.day_name || "-"}</small>
                 </td>
 
-                <td style={S.td}>
-                  <b>
+                <td>
+                  <strong>
                     Kelas {item.schedule?.class?.name || "-"}
-                  </b>
-                  <small style={{
-                    ...S.muted,
-                    display: "block",
-                  }}>
+                  </strong>
+                  <small>
                     {item.time?.start || "-"} -{" "}
                     {item.time?.end || "-"}
                   </small>
                 </td>
 
-                <td style={{ ...S.td, maxWidth: 260 }}>
-                  <b>{item.topic || "-"}</b>
-                  <small style={{
-                    ...S.muted,
-                    display: "block",
-                  }}>
+                <td className="pg-topic-cell">
+                  <strong>{item.topic || "-"}</strong>
+                  <small>
                     {item.learning_outcome || "-"}
                   </small>
                 </td>
 
-                <td style={{
-                  ...S.td,
-                  whiteSpace: "nowrap",
-                }}>
-                  <span style={{ color: C.cyan }}>
-                    {item.summary?.hadir ?? 0}
-                  </span>{" "}
-                  Hadir{" "}
-                  <span style={{ color: "#e59529" }}>
-                    {item.summary?.izin ?? 0}
-                  </span>{" "}
-                  Izin{" "}
-                  <span style={{ color: "#ec6876" }}>
-                    {item.summary?.sakit ?? 0}
-                  </span>{" "}
-                  Sakit{" "}
-                  {item.summary?.alpha ?? 0} Alfa{" "}
-                  <span style={{ color: "#991b1b" }}>
-                    {item.summary?.bolos ?? 0}
-                  </span>{" "}
-                  Bolos{" "}
-                  <span style={{ color: "#6d28d9" }}>
-                    {item.summary?.dispensasi ?? 0}
-                  </span>{" "}
-                  Dispensasi
+                <td>
+                  <div className="pg-attendance-list">
+                    <span className="hadir">
+                      {item.summary?.hadir ?? 0} Hadir
+                    </span>
+
+                    <span className="izin">
+                      {item.summary?.izin ?? 0} Izin
+                    </span>
+
+                    <span className="sakit">
+                      {item.summary?.sakit ?? 0} Sakit
+                    </span>
+
+                    <span className="alpha">
+                      {item.summary?.alpha ?? 0} Alfa
+                    </span>
+
+                    <span className="bolos">
+                      {item.summary?.bolos ?? 0} Tidak Mengikuti Mapel
+                    </span>
+
+                    <span className="dispensasi">
+                      {item.summary?.dispensasi ?? 0} Dispensasi
+                    </span>
+                  </div>
                 </td>
 
-                <td style={S.td}>
-                  <span style={{
-                    display: "inline-block",
-                    background:
-                      item.state === "closed"
-                        ? "#eaf8ef"
-                        : "#e6f5f9",
-                    color:
-                      item.state === "closed"
-                        ? "#18855b"
-                        : "#00819d",
-                    borderRadius: 25,
-                    padding: "7px 10px",
-                    fontSize: 11,
-                    fontWeight: 700,
-                    whiteSpace: "nowrap",
-                  }}>
-                    ● {item.state_label || item.state}
-                  </span>
+                <td>
+                  <StatusBadge
+                    state={item.state}
+                    label={item.state_label}
+                  />
                 </td>
 
-                <td style={S.td}>
-                  <div style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 8,
-                    whiteSpace: "nowrap",
-                  }}>
+                <td>
+                  <div className="pg-row-actions">
                     <button
                       type="button"
-                      style={{
-                        ...S.outline,
-                        padding: "8px 12px",
-                        fontSize: 11,
-                      }}
+                      className="pg-detail-button"
                       onClick={() => onDetail(item.id)}
                     >
                       Detail
-                      <ChevronRight size={14} />
+                      <ChevronRight size={17} />
                     </button>
 
                     <AksiMenu
@@ -779,23 +764,23 @@ function RiwayatPresensi({
         </table>
 
         {filtered.length === 0 && (
-          <p style={{
-            textAlign: "center",
-            padding: 24,
-            color: C.muted,
-            fontSize: 13,
-          }}>
-            Belum ada riwayat presensi.
-          </p>
+          <div className="pg-empty">
+            <ClipboardList size={40} />
+            <h3>Belum Ada Riwayat Presensi</h3>
+            <p>
+              Riwayat presensi untuk kelas ini
+              belum tersedia.
+            </p>
+          </div>
         )}
       </div>
     </section>
   );
 }
 
-// ======================================
-// DASHBOARD UTAMA
-// ======================================
+/* =========================================
+   HALAMAN UTAMA
+========================================= */
 
 export default function PresensiGuru() {
   const navigate = useNavigate();
@@ -849,7 +834,9 @@ export default function PresensiGuru() {
 
       setError("");
     } catch (err) {
-      setError(err.message);
+      setError(
+        err.message || "Gagal memuat data presensi."
+      );
     } finally {
       setLoading(false);
     }
@@ -913,13 +900,15 @@ export default function PresensiGuru() {
       );
 
       await ambilData();
-
       setDeleting(null);
+
       setMessage(
-        "Presensi berhasil dihapus. Jadwal bisa digunakan kembali untuk membuat presensi."
+        "Presensi berhasil dihapus. Jadwal dapat digunakan kembali."
       );
     } catch (err) {
-      setError(err.message);
+      setError(
+        err.message || "Gagal menghapus presensi."
+      );
       setDeleting(null);
     } finally {
       setBusy(false);
@@ -929,277 +918,865 @@ export default function PresensiGuru() {
   return (
     <div className="pg-page">
       <style>{`
-        .pg-page { color:#172338; padding-bottom:40px; }
-        .pg-page * { box-sizing:border-box; }
+
+        @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700;800&display=swap');
+
+        .pg-page {
+          color: ${C.navy};
+          font-family: 'Roboto', sans-serif;
+          font-size: 18px;
+          padding-bottom: 40px;
+          width: 100%;
+        }
+
+        .pg-page * {
+          box-sizing: border-box;
+        }
+
+        .pg-page button,
+        .pg-page input,
+        .pg-page textarea,
+        .pg-page select {
+          font-family: 'Roboto', sans-serif;
+        }
+
+        .pg-page button:focus-visible,
+        .pg-page input:focus-visible,
+        .pg-page textarea:focus-visible,
+        .pg-page select:focus-visible {
+          outline: 3px solid #a5b4fc;
+          outline-offset: 3px;
+        }
+
+        .pg-page button:disabled {
+          opacity: .55;
+          cursor: not-allowed;
+        }
+
+        .pg-page h1.title {
+          color: ${C.navy};
+          font-size: 30px;
+          font-weight: 800;
+          margin-bottom: 8px;
+        }
+
+        .pg-page p.subtitle {
+          font-size: 18px;
+          line-height: 1.6;
+          color: ${C.muted};
+        }
+
+        /* JADWAL */
 
         .pg-jadwal {
-          display:flex;
-          flex-direction:column;
-          align-items:stretch;
-          gap:7px;
-          padding:16px;
-          min-height:150px;
-          width:100%;
-          text-align:left;
-          border:1px solid #dce9ed;
-          border-radius:12px;
-          background:white;
-          cursor:pointer;
-          font-family:inherit;
+          display: flex;
+          flex-direction: column;
+          align-items: stretch;
+          gap: 13px;
+          padding: 20px;
+          min-height: 210px;
+          width: 100%;
+          text-align: left;
+          border: 1px solid ${C.line};
+          border-radius: 15px;
+          background: white;
+          cursor: pointer;
+          transition: border-color .2s, background .2s, box-shadow .2s;
         }
+
+        .pg-jadwal:hover {
+          border-color: ${C.navy};
+          box-shadow: 0 5px 18px rgba(23,35,56,.07);
+        }
+
         .pg-jadwal.selected {
-          background:#f3fbfd;
-          border:1.5px solid #0095b3;
-          box-shadow:0 0 0 2px #e6f5f9;
+          background: ${C.blueLight};
+          border: 2px solid ${C.blue};
+          box-shadow: 0 0 0 3px rgba(37,59,145,.08);
         }
+
+        .pg-jadwal-top {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+        }
+
+        .pg-session {
+          color: ${C.blue};
+          font-size: 18px;
+          font-weight: 800;
+        }
+
         .pg-check {
-          width:20px;
-          height:20px;
-          border-radius:50%;
-          display:grid;
-          place-items:center;
-          background:#0095b3;
-          color:white;
+          width: 27px;
+          height: 27px;
+          display: grid;
+          place-items: center;
+          border-radius: 50%;
+          background: ${C.blue};
+          color: white;
         }
+
+        .pg-jadwal-class {
+          font-size: 20px;
+          font-weight: 800;
+          color: ${C.navy};
+        }
+
+        .pg-jadwal-subject {
+          display: flex;
+          align-items: center;
+          gap: 9px;
+          color: ${C.muted};
+          font-size: 18px;
+        }
+
+        .pg-jadwal-state {
+          color: ${C.blue};
+          font-size: 18px;
+          font-weight: 600;
+        }
+
         .pg-jadwal-bottom {
-          display:flex;
-          justify-content:space-between;
-          gap:10px;
-          width:100%;
-          margin-top:auto;
-          padding-top:12px;
-          border-top:1px solid #edf1f4;
-          color:#8391a4;
-          font-size:11px;
+          display: flex;
+          justify-content: space-between;
+          flex-wrap: wrap;
+          gap: 10px;
+          margin-top: auto;
+          padding-top: 14px;
+          border-top: 1px solid ${C.line};
+          color: ${C.muted};
+          font-size: 18px;
         }
-        .pg-calendar-icon {
-          width:46px;
-          height:46px;
-          display:grid;
-          place-items:center;
-          background:white;
-          border-radius:12px;
-          color:#0095b3;
-          flex-shrink:0;
+
+        .pg-jadwal-bottom span {
+          display: flex;
+          align-items: center;
+          gap: 7px;
+        }
+
+        /* KELAS TERPILIH */
+
+        .pg-selected {
+          display: flex;
+          align-items: center;
+          gap: 20px;
+          flex-wrap: wrap;
+          padding: 25px;
+          margin-bottom: 22px;
+          border: 1px solid ${C.line};
+          border-radius: 17px;
+          background: white;
+        }
+
+        .pg-selected-icon {
+          width: 58px;
+          height: 58px;
+          display: grid;
+          place-items: center;
+          flex-shrink: 0;
+          color: ${C.navy};
+          background: ${C.blueLight};
+          border-radius: 15px;
+        }
+
+        .pg-selected-info {
+          flex: 1;
+          min-width: 210px;
+        }
+
+        .pg-eyebrow {
+          color: ${C.blue};
+          font-size: 18px;
+          font-weight: 800;
+          letter-spacing: .5px;
+        }
+
+        .pg-selected-info h3 {
+          font-size: 20px;
+          margin: 7px 0;
+          color: ${C.navy};
+        }
+
+        .pg-selected-info p {
+          margin: 0;
+          color: ${C.muted};
+          font-size: 18px;
+          line-height: 1.5;
+        }
+
+        .pg-student-count {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          color: ${C.navy};
+          padding: 0 10px;
+        }
+
+        .pg-student-count strong {
+          display: block;
+          font-size: 23px;
+        }
+
+        .pg-student-count span {
+          display: block;
+          color: ${C.muted};
+          font-size: 18px;
+        }
+
+        .pg-primary {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 9px;
+          padding: 13px 19px;
+          border: none;
+          border-radius: 11px;
+          background: ${C.navy};
+          color: white;
+          font-size: 18px;
+          font-weight: 700;
+          cursor: pointer;
+          transition: background .2s;
+        }
+
+        .pg-primary:hover:not(:disabled) {
+          background: ${C.navyLight};
+        }
+
+        /* RIWAYAT */
+
+        .pg-history {
+          background: white;
+          border: 1px solid ${C.line};
+          border-radius: 17px;
+          overflow: visible;
+        }
+
+        .pg-history-heading {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          flex-wrap: wrap;
+          gap: 20px;
+          padding: 25px;
+        }
+
+        .pg-section-title {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          color: ${C.navy};
+        }
+
+        .pg-section-title h2 {
+          margin: 0;
+          font-size: 22px;
+          font-weight: 800;
+        }
+
+        .pg-history-heading p {
+          margin: 8px 0 0;
+          font-size: 18px;
+          color: ${C.muted};
+          line-height: 1.5;
+        }
+
+        .pg-history-tools {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          flex-wrap: wrap;
+        }
+
+        .pg-secondary {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
+          padding: 12px 17px;
+          background: white;
+          color: ${C.navy};
+          border: 1px solid ${C.line};
+          border-radius: 10px;
+          font-size: 18px;
+          font-weight: 600;
+          cursor: pointer;
+        }
+
+        .pg-secondary:hover {
+          background: ${C.background};
+        }
+
+        .pg-select {
+          padding: 12px 15px;
+          min-height: 47px;
+          border: 1px solid ${C.line};
+          border-radius: 10px;
+          background: white;
+          color: ${C.navy};
+          font-size: 18px;
+          cursor: pointer;
+        }
+
+        .pg-table-wrapper {
+          width: 100%;
+          overflow-x: auto;
+          padding-bottom: 10px;
+        }
+
+        .pg-table {
+          width: 100%;
+          min-width: 1150px;
+          border-collapse: collapse;
+          text-align: left;
+        }
+
+        .pg-table th {
+          padding: 17px 16px;
+          background: #f1f3f9;
+          color: ${C.navy};
+          font-size: 18px;
+          font-weight: 800;
+          white-space: nowrap;
+          border-bottom: 1px solid ${C.line};
+        }
+
+        .pg-table td {
+          padding: 17px 16px;
+          font-size: 18px;
+          vertical-align: top;
+          border-bottom: 1px solid ${C.line};
+          line-height: 1.5;
+        }
+
+        .pg-table tbody tr:hover {
+          background: #fafbff;
+        }
+
+        .pg-table td strong {
+          display: block;
+          color: ${C.navy};
+          font-weight: 700;
+        }
+
+        .pg-table td small {
+          display: block;
+          color: ${C.muted};
+          font-size: 18px;
+          margin-top: 6px;
+          line-height: 1.5;
+        }
+
+        .pg-topic-cell {
+          max-width: 260px;
+          overflow-wrap: anywhere;
+        }
+
+        .pg-attendance-list {
+          display: flex;
+          flex-direction: column;
+          align-items: flex-start;
+          gap: 6px;
+          min-width: 190px;
+        }
+
+        .pg-attendance-list span {
+          font-size: 18px;
+          font-weight: 600;
+        }
+
+        .pg-attendance-list .hadir {
+          color: ${C.success};
+        }
+
+        .pg-attendance-list .izin,
+        .pg-attendance-list .dispensasi {
+          color: ${C.warning};
+        }
+
+        .pg-attendance-list .sakit {
+          color: #2563eb;
+        }
+
+        .pg-attendance-list .alpha,
+        .pg-attendance-list .bolos {
+          color: ${C.danger};
+        }
+
+        .pg-status {
+          display: inline-flex;
+          align-items: center;
+          gap: 9px;
+          border-radius: 30px;
+          padding: 9px 13px;
+          font-size: 18px;
+          font-weight: 700;
+          white-space: nowrap;
+        }
+
+        .pg-status-dot {
+          width: 9px;
+          height: 9px;
+          border-radius: 50%;
+          background: currentColor;
+        }
+
+        .pg-row-actions {
+          display: flex;
+          align-items: center;
+          gap: 9px;
+          white-space: nowrap;
+        }
+
+        .pg-detail-button {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          padding: 10px 12px;
+          border: 1px solid ${C.line};
+          border-radius: 9px;
+          color: ${C.navy};
+          background: white;
+          font-size: 18px;
+          font-weight: 600;
+          cursor: pointer;
+        }
+
+        .pg-detail-button:hover {
+          background: ${C.blueLight};
+          border-color: ${C.blue};
+        }
+
+        .pg-action-wrap {
+          position: relative;
         }
 
         .pg-three-dots {
-          width:35px;
-          height:35px;
-          display:grid;
-          place-items:center;
-          border:1px solid #d5e9ef;
-          border-radius:9px;
-          background:#fff;
-          color:#005b6d;
-          cursor:pointer;
+          width: 43px;
+          height: 43px;
+          display: grid;
+          place-items: center;
+          border: 1px solid ${C.line};
+          border-radius: 9px;
+          background: white;
+          color: ${C.navy};
+          cursor: pointer;
         }
+
         .pg-three-dots:hover {
-          background:#eff9fc;
+          background: ${C.background};
         }
+
         .pg-dropdown {
-          position:absolute;
-          right:0;
-          top:calc(100% + 5px);
-          min-width:185px;
-          background:#fff;
-          border:1px solid #d5e9ef;
-          border-radius:11px;
-          padding:5px;
-          box-shadow:0 12px 28px rgba(15,23,42,.14);
-          z-index:100;
+          position: absolute;
+          right: 0;
+          top: calc(100% + 7px);
+          min-width: 225px;
+          background: white;
+          border: 1px solid ${C.line};
+          border-radius: 12px;
+          padding: 7px;
+          box-shadow: 0 12px 28px rgba(15,23,42,.14);
+          z-index: 100;
         }
+
         .pg-dropdown button {
-          display:flex;
-          align-items:center;
-          gap:10px;
-          width:100%;
-          padding:11px 12px;
-          background:transparent;
-          border:0;
-          border-radius:7px;
-          text-align:left;
-          font:inherit;
-          font-size:12px;
-          color:#172338;
-          cursor:pointer;
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          width: 100%;
+          padding: 13px;
+          background: transparent;
+          border: 0;
+          border-radius: 8px;
+          text-align: left;
+          font-size: 18px;
+          color: ${C.navy};
+          cursor: pointer;
         }
-        .pg-dropdown button:hover { background:#eff9fc; }
-        .pg-dropdown button.danger { color:#dc2626; }
-        .pg-dropdown button.danger:hover { background:#fff1f2; }
+
+        .pg-dropdown button:hover {
+          background: ${C.blueLight};
+        }
+
+        .pg-dropdown button.danger {
+          color: ${C.danger};
+        }
+
+        .pg-dropdown button.danger:hover {
+          background: ${C.dangerBg};
+        }
+
         .pg-dropdown-divider {
-          height:1px;
-          background:#edf1f4;
-          margin:4px 0;
+          height: 1px;
+          background: ${C.line};
+          margin: 5px 0;
         }
+
+        .pg-empty {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          gap: 10px;
+          padding: 55px 20px;
+          text-align: center;
+          color: ${C.muted};
+        }
+
+        .pg-empty h3 {
+          margin: 5px 0;
+          font-size: 21px;
+          color: ${C.navy};
+        }
+
+        .pg-empty p {
+          font-size: 18px;
+          margin: 0;
+        }
+
+        /* MODAL */
 
         .pg-overlay {
-          position:fixed;
-          inset:0;
-          background:rgba(4,54,70,.65);
-          display:flex;
-          align-items:center;
-          justify-content:center;
-          padding:20px;
-          z-index:1000;
-        }
-        .pg-modal {
-          width:min(100%,570px);
-          max-height:90vh;
-          overflow-y:auto;
-          background:#fff;
-          border-radius:23px;
-          padding:36px;
-          box-shadow:0 22px 70px rgba(0,0,0,.2);
-          text-align:center;
-        }
-        .pg-modal-icon {
-          width:66px;
-          height:66px;
-          border-radius:50%;
-          display:grid;
-          place-items:center;
-          margin:0 auto 22px;
-        }
-        .pg-delete-icon {
-          background:#fff0f0;
-          color:#ff0000;
-        }
-        .pg-edit-icon {
-          background:#e6f6fa;
-          color:#0095b3;
-        }
-        .pg-modal-title {
-          margin:0 0 12px;
-          font-size:23px;
-          font-weight:800;
-          color:#172338;
-        }
-        .pg-modal-description {
-          font-size:14px;
-          color:#718096;
-          line-height:1.6;
-          max-width:430px;
-          margin:0 auto 22px;
-        }
-        .pg-modal-details {
-          border:1px solid #d5e9ef;
-          border-radius:19px;
-          padding:12px 20px;
-          text-align:left;
-        }
-        .pg-info-row {
-          display:grid;
-          grid-template-columns:125px 1fr;
-          gap:10px;
-          padding:10px 0;
-          font-size:13px;
-          line-height:1.5;
-        }
-        .pg-info-row span { color:#81909f; }
-        .pg-info-row b { color:#172338; }
-        .pg-label {
-          display:block;
-          font-size:13px;
-          font-weight:700;
-          margin:16px 0 8px;
-          text-align:left;
-        }
-        .pg-field {
-          width:100%;
-          border:1px solid #d5e9ef;
-          border-radius:10px;
-          padding:12px;
-          background:white;
-          color:#172338;
-          font:inherit;
-          resize:vertical;
-        }
-        .pg-modal-actions {
-          display:flex;
-          justify-content:flex-end;
-          gap:10px;
-          flex-wrap:wrap;
-          margin-top:27px;
+          position: fixed;
+          inset: 0;
+          background: rgba(15,23,42,.58);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          padding: 20px;
+          z-index: 1000;
         }
 
-        @media(max-width:540px) {
-          .pg-modal { padding:24px; }
-          .pg-info-row { grid-template-columns:90px 1fr; }
-          .pg-modal-actions button { flex:1; }
+        .pg-modal {
+          width: min(100%, 620px);
+          max-height: 90vh;
+          overflow-y: auto;
+          background: white;
+          border-radius: 20px;
+          padding: 30px;
+          box-shadow: 0 22px 70px rgba(0,0,0,.2);
         }
+
+        .pg-modal-top {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+        }
+
+        .pg-modal-icon {
+          width: 58px;
+          height: 58px;
+          border-radius: 15px;
+          display: grid;
+          place-items: center;
+        }
+
+        .pg-modal-icon.edit {
+          background: ${C.blueLight};
+          color: ${C.navy};
+        }
+
+        .pg-modal-icon.delete {
+          background: ${C.dangerBg};
+          color: ${C.danger};
+        }
+
+        .pg-close {
+          width: 42px;
+          height: 42px;
+          border: none;
+          border-radius: 10px;
+          display: grid;
+          place-items: center;
+          background: ${C.background};
+          color: ${C.navy};
+          cursor: pointer;
+        }
+
+        .pg-modal h2 {
+          font-size: 25px;
+          font-weight: 800;
+          margin: 22px 0 10px;
+          color: ${C.navy};
+        }
+
+        .pg-modal-description {
+          font-size: 18px;
+          color: ${C.muted};
+          line-height: 1.6;
+          margin: 0 0 22px;
+        }
+
+        .pg-modal-details {
+          border: 1px solid ${C.line};
+          border-radius: 13px;
+          padding: 12px 18px;
+          text-align: left;
+        }
+
+        .pg-info-row {
+          display: grid;
+          grid-template-columns: 130px 1fr;
+          gap: 12px;
+          padding: 12px 0;
+          font-size: 18px;
+          line-height: 1.5;
+          border-bottom: 1px solid ${C.line};
+        }
+
+        .pg-info-row:last-child {
+          border-bottom: none;
+        }
+
+        .pg-info-row span {
+          color: ${C.muted};
+        }
+
+        .pg-info-row b {
+          color: ${C.navy};
+          overflow-wrap: anywhere;
+        }
+
+        .pg-form-group {
+          text-align: left;
+          margin-top: 22px;
+        }
+
+        .pg-form-group label {
+          display: block;
+          font-size: 18px;
+          font-weight: 700;
+          margin: 17px 0 9px;
+          color: ${C.navy};
+        }
+
+        .pg-field {
+          width: 100%;
+          border: 1px solid ${C.line};
+          border-radius: 10px;
+          padding: 14px;
+          background: white;
+          color: ${C.navy};
+          font-size: 18px;
+          resize: vertical;
+        }
+
+        .pg-field:focus {
+          border-color: ${C.blue};
+          outline: 2px solid ${C.blueLight};
+        }
+
+        .pg-modal-error {
+          display: flex;
+          align-items: center;
+          gap: 9px;
+          color: ${C.danger};
+          background: ${C.dangerBg};
+          padding: 13px;
+          border-radius: 10px;
+          margin-top: 17px;
+          font-size: 18px;
+        }
+
+        .pg-delete-warning {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          color: ${C.danger};
+          font-size: 18px;
+          margin-top: 20px;
+        }
+
+        .pg-modal-actions {
+          display: flex;
+          justify-content: flex-end;
+          gap: 12px;
+          flex-wrap: wrap;
+          margin-top: 25px;
+        }
+
+        .pg-danger-button {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          padding: 13px 18px;
+          border: none;
+          border-radius: 10px;
+          background: ${C.danger};
+          color: white;
+          font-size: 18px;
+          font-weight: 700;
+          cursor: pointer;
+        }
+
+        /* NOTIFIKASI */
+
+        .pg-alert {
+          display: flex;
+          align-items: flex-start;
+          gap: 12px;
+          padding: 16px;
+          margin: 18px 0;
+          border-radius: 12px;
+          font-size: 18px;
+          line-height: 1.5;
+        }
+
+        .pg-alert.error {
+          background: ${C.dangerBg};
+          border: 1px solid #fecaca;
+          color: #b91c1c;
+        }
+
+        .pg-alert.success {
+          background: ${C.successBg};
+          border: 1px solid #bbf7d0;
+          color: ${C.success};
+        }
+
+        .pg-loading {
+          padding: 25px 0;
+          color: ${C.muted};
+          font-size: 18px;
+        }
+
+        /* RESPONSIVE */
+
+        @media(max-width: 850px) {
+          .pg-selected {
+            align-items: flex-start;
+          }
+
+          .pg-student-count {
+            width: 100%;
+          }
+
+          .pg-history-heading {
+            align-items: flex-start;
+          }
+
+          .pg-history-tools {
+            width: 100%;
+          }
+
+          .pg-history-tools > * {
+            flex: 1;
+          }
+        }
+
+        @media(max-width: 560px) {
+          .pg-selected {
+            padding: 18px;
+          }
+
+          .pg-selected .pg-primary {
+            width: 100%;
+          }
+
+          .pg-history-heading {
+            padding: 18px;
+          }
+
+          .pg-history-tools {
+            flex-direction: column;
+          }
+
+          .pg-history-tools > * {
+            width: 100%;
+          }
+
+          .pg-modal {
+            padding: 22px;
+          }
+
+          .pg-info-row {
+            grid-template-columns: 1fr;
+            gap: 4px;
+          }
+
+          .pg-modal-actions {
+            flex-direction: column-reverse;
+          }
+
+          .pg-modal-actions button {
+            width: 100%;
+          }
+        }
+
       `}</style>
 
+      {/* JUDUL */}
+
       <h1 className="title">Presensi</h1>
+
       <p className="subtitle">
-        Kelola kehadiran siswa berdasarkan kelas dan jadwal mengajar.
+        Kelola kehadiran siswa berdasarkan kelas
+        dan jadwal mengajar.
       </p>
 
+      {/* PESAN ERROR */}
+
       {error && (
-        <div role="alert" style={{
-          display: "flex",
-          gap: 10,
-          padding: 14,
-          margin: "18px 0",
-          background: "#fff1f2",
-          border: "1px solid #fecaca",
-          borderRadius: 12,
-          color: "#be123c",
-          fontSize: 13,
-        }}>
-          <AlertCircle size={18} />
-          {error}
+        <div className="pg-alert error" role="alert">
+          <AlertCircle size={22} />
+          <span>{error}</span>
         </div>
       )}
+
+      {/* PESAN BERHASIL */}
 
       {message && (
-        <div role="status" style={{
-          display: "flex",
-          gap: 10,
-          padding: 14,
-          margin: "18px 0",
-          background: "#eaf8ef",
-          border: "1px solid #c6ecdc",
-          borderRadius: 12,
-          color: "#15803d",
-          fontSize: 13,
-        }}>
-          <CheckCircle2 size={18} />
-          {message}
+        <div className="pg-alert success" role="status">
+          <CheckCircle2 size={22} />
+          <span>{message}</span>
         </div>
       )}
 
+      {/* LOADING */}
+
       {loading && !jadwal.length && (
-        <p style={{ color: C.muted, marginTop: 20 }}>
+        <div className="pg-loading">
           Memuat data presensi...
-        </p>
+        </div>
       )}
+
+      {/* JADWAL HARI INI */}
 
       <section style={{
         ...S.panel,
-        padding: "26px 28px",
+        padding: "25px",
         marginTop: 24,
       }}>
         <div style={{
           ...S.row,
           flexWrap: "wrap",
-          marginBottom: 22,
+          marginBottom: 23,
         }}>
           <div>
-            <h2 style={{ margin: 0, fontSize: 18 }}>
-              Jadwal Hari Ini
-            </h2>
+            <div className="pg-section-title">
+              <CalendarDays size={25} />
+              <h2 style={{
+                margin: 0,
+                fontSize: 22,
+                fontWeight: 800,
+              }}>
+                Jadwal Hari Ini
+              </h2>
+            </div>
+
             <p style={S.muted}>
               {dateLabel || "Menunggu tanggal..."}
             </p>
           </div>
 
           <span style={{
-            background: "#e6f5f9",
-            color: C.cyan,
-            borderRadius: 25,
-            padding: "8px 13px",
-            fontSize: 12,
+            background: C.blueLight,
+            color: C.blue,
+            borderRadius: 30,
+            padding: "10px 16px",
+            fontSize: 18,
             fontWeight: 700,
           }}>
             {jadwal.length} Kelas
@@ -1207,12 +1784,7 @@ export default function PresensiGuru() {
         </div>
 
         {jadwal.length ? (
-          <div style={{
-            display: "grid",
-            gridTemplateColumns:
-              "repeat(auto-fit,minmax(195px,1fr))",
-            gap: 13,
-          }}>
+          <div className="pg-jadwal-grid">
             {jadwal.map((item) => (
               <JadwalCard
                 key={item.schedule_id}
@@ -1226,17 +1798,28 @@ export default function PresensiGuru() {
             ))}
           </div>
         ) : (
-          <p style={S.muted}>
-            Tidak ada jadwal yang tersedia.
-          </p>
+          !loading && (
+            <div className="pg-empty">
+              <CalendarDays size={40} />
+              <h3>Tidak Ada Jadwal Hari Ini</h3>
+              <p>
+                Belum terdapat jadwal mengajar
+                yang tersedia untuk hari ini.
+              </p>
+            </div>
+          )
         )}
       </section>
+
+      {/* KELAS TERPILIH */}
 
       <KelasTerpilih
         jadwal={selected}
         onCreate={bukaBuatPresensi}
         onView={bukaDetail}
       />
+
+      {/* RIWAYAT */}
 
       <RiwayatPresensi
         history={riwayat}
@@ -1245,6 +1828,8 @@ export default function PresensiGuru() {
         onDelete={setDeleting}
         onRecap={() => navigate("/guru/presensi/rekap")}
       />
+
+      {/* MODAL EDIT */}
 
       {editing && (
         <EditModal
@@ -1256,6 +1841,8 @@ export default function PresensiGuru() {
         />
       )}
 
+      {/* MODAL HAPUS */}
+
       {deleting && (
         <DeleteModal
           item={deleting}
@@ -1264,6 +1851,17 @@ export default function PresensiGuru() {
           onConfirm={handleDelete}
         />
       )}
+
+      <style>{`
+        .pg-jadwal-grid {
+          display: grid;
+          grid-template-columns: repeat(
+            auto-fit,
+            minmax(min(100%, 230px), 1fr)
+          );
+          gap: 16px;
+        }
+      `}</style>
     </div>
   );
 }

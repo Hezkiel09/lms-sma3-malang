@@ -10,7 +10,12 @@ import {
   Clock3,
   Info,
   LockKeyhole,
+  Users,
+  BookOpen,
   X,
+  ClipboardList,
+  AlertCircle,
+  CheckCircle2,
 } from "lucide-react";
 
 import {
@@ -18,54 +23,66 @@ import {
   PRESENSI_SOURCE,
 } from "../../services/presensiGuruApi";
 
+/* =========================================
+   TEMA
+========================================= */
+
 const C = {
   navy: "#172338",
-  teal: "#005b6d",
-  cyan: "#0095b3",
-  muted: "#718096",
-  line: "#d5e9ef",
+  navyLight: "#243b5a",
+  blue: "#253b91",
+  blueLight: "#eef2ff",
+  muted: "#64748b",
+  line: "#e2e8f0",
+  background: "#f7f8fc",
+  white: "#ffffff",
+  success: "#15803d",
+  successBg: "#ecfdf3",
+  danger: "#dc2626",
+  dangerBg: "#fef2f2",
 };
 
 const panel = {
-  padding: 22,
-  background: "#fff",
+  padding: 25,
+  background: C.white,
   border: `1px solid ${C.line}`,
   borderRadius: 17,
 };
 
 const inputStyle = {
   width: "100%",
-  minHeight: 42,
+  minHeight: 49,
   border: `1px solid ${C.line}`,
   borderRadius: 10,
-  padding: "11px 13px",
+  padding: "12px 14px",
   fontFamily: "inherit",
-  fontSize: 12,
-  background: "#fff",
+  fontSize: 18,
+  background: C.white,
   color: C.navy,
 };
 
 const outlineButton = {
   border: `1px solid ${C.line}`,
-  borderRadius: 25,
-  background: "#fff",
-  color: C.teal,
-  padding: "11px 17px",
-  fontSize: 12,
-  fontWeight: 700,
+  borderRadius: 10,
+  background: C.white,
+  color: C.navy,
+  padding: "13px 18px",
+  fontSize: 18,
+  fontWeight: 600,
   fontFamily: "inherit",
   cursor: "pointer",
 };
 
 const primaryButton = {
   ...outlineButton,
-  borderColor: C.teal,
-  background: C.teal,
-  color: "#fff",
+  borderColor: C.navy,
+  background: C.navy,
+  color: C.white,
   display: "inline-flex",
   justifyContent: "center",
   alignItems: "center",
-  gap: 8,
+  gap: 9,
+  fontWeight: 700,
 };
 
 function getToken() {
@@ -73,21 +90,60 @@ function getToken() {
   return sessionStorage.getItem("b8-teacher-token");
 }
 
+function getToday() {
+  return new Intl.DateTimeFormat("en-CA", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    timeZone: "Asia/Jakarta",
+  }).format(new Date());
+}
+
+function formatDate(date) {
+  if (!date) return "-";
+
+  const parsed = new Date(`${date}T12:00:00+07:00`);
+
+  if (Number.isNaN(parsed.getTime())) return "-";
+
+  return new Intl.DateTimeFormat("id-ID", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "Asia/Jakarta",
+  }).format(parsed);
+}
+
+/* =========================================
+   KOMPONEN UMUM
+========================================= */
+
 function Label({ children, required = false }) {
   return (
     <label className="bp-label">
       {children}
-      {required && <span style={{ color: "#dc2626" }}> *</span>}
+      {required && (
+        <span style={{ color: C.danger }}> *</span>
+      )}
     </label>
   );
 }
 
-function Section({ number, title, children }) {
+function Section({ number, title, description, children }) {
   return (
-    <section style={panel}>
-      <h2 style={{ fontSize: 19, margin: "0 0 18px" }}>
-        {number}. {title}
-      </h2>
+    <section className="bp-section">
+      <div className="bp-section-heading">
+        <span className="bp-section-number">
+          {number}
+        </span>
+
+        <div>
+          <h2>{title}</h2>
+          {description && <p>{description}</p>}
+        </div>
+      </div>
+
       {children}
     </section>
   );
@@ -101,37 +157,25 @@ function Toggle({ value, onChange, disabled = false }) {
       aria-checked={value}
       disabled={disabled}
       onClick={() => onChange(!value)}
-      style={{
-        width: 38,
-        height: 23,
-        borderRadius: 25,
-        border: 0,
-        background: value ? C.cyan : "#cbd5e1",
-        padding: 3,
-        cursor: disabled ? "not-allowed" : "pointer",
-        opacity: disabled ? 0.45 : 1,
-        flexShrink: 0,
-      }}
+      className={`bp-toggle ${value ? "active" : ""}`}
     >
-      <span style={{
-        display: "block",
-        width: 17,
-        height: 17,
-        borderRadius: "50%",
-        background: "#fff",
-        marginLeft: value ? 15 : 0,
-        transition: "margin .15s",
-      }} />
+      <span />
     </button>
   );
 }
 
-function Setting({ title, description, value, onChange, disabled }) {
+function Setting({
+  title,
+  description,
+  value,
+  onChange,
+  disabled,
+}) {
   return (
     <div className="bp-setting">
-      <div>
-        <b style={{ fontSize: 12 }}>{title}</b>
-        <p className="bp-muted">{description}</p>
+      <div className="bp-setting-info">
+        <b>{title}</b>
+        <p>{description}</p>
       </div>
 
       <Toggle
@@ -146,13 +190,38 @@ function Setting({ title, description, value, onChange, disabled }) {
 function SummaryRow({ label, value }) {
   return (
     <div className="bp-summary-row">
-      <span style={{ color: "#81909f" }}>{label}</span>
+      <span>{label}</span>
       <b>{value || "-"}</b>
     </div>
   );
 }
 
-function SuccessModal({ session, jadwal, onDashboard, onView }) {
+function AlertMessage({ type = "error", children }) {
+  return (
+    <div
+      className={`bp-alert ${type}`}
+      role={type === "error" ? "alert" : "status"}
+    >
+      {type === "error" ? (
+        <AlertCircle size={21} />
+      ) : (
+        <CheckCircle2 size={21} />
+      )}
+      <span>{children}</span>
+    </div>
+  );
+}
+
+/* =========================================
+   MODAL SUKSES
+========================================= */
+
+function SuccessModal({
+  session,
+  jadwal,
+  onDashboard,
+  onView,
+}) {
   const manual = session.method === "manual";
 
   return (
@@ -163,70 +232,83 @@ function SuccessModal({ session, jadwal, onDashboard, onView }) {
         aria-modal="true"
         aria-labelledby="bp-success-title"
       >
-        <div className="bp-modal-icon success">
-          <Check size={31} strokeWidth={3} />
+        <div className="bp-success-icon">
+          <Check size={35} strokeWidth={3} />
         </div>
 
-        <h2 id="bp-success-title" className="bp-modal-title">
-          Presensi berhasil dibuat dan dibuka
+        <h2 id="bp-success-title">
+          Presensi Berhasil Dibuat!
         </h2>
 
         <p className="bp-modal-description">
           {manual
-            ? "Daftar siswa siap untuk diabsen secara manual oleh guru."
-            : "Sesi presensi berhasil dibuka. Siswa dapat mulai mengisi melalui aplikasi saat sistem Backend terhubung."}
+            ? "Daftar siswa sudah siap untuk diabsen secara manual oleh guru."
+            : "Sesi presensi berhasil dibuat. Siswa dapat mulai mengisi melalui aplikasi sesuai pengaturan sesi."}
         </p>
 
         <div className="bp-modal-details">
           <SummaryRow
             label="Kelas"
-            value={`Kelas ${jadwal?.class?.name} · ${jadwal?.subject?.name}`}
+            value={`Kelas ${jadwal?.class?.name || "-"} · ${
+              jadwal?.subject?.name || "-"
+            }`}
           />
+
           <SummaryRow
             label="Jadwal"
-            value={`Sesi ${session.session_number} · ${jadwal?.time?.start} - ${jadwal?.time?.end}`}
+            value={`Sesi ${session.session_number ?? "-"} · ${
+              jadwal?.time?.start || "-"
+            } - ${jadwal?.time?.end || "-"}`}
           />
+
           <SummaryRow
             label="Tanggal"
-            value={new Intl.DateTimeFormat("id-ID", {
-              day: "numeric",
-              month: "long",
-              year: "numeric",
-              timeZone: "Asia/Jakarta",
-            }).format(new Date(`${session.date}T12:00:00+07:00`))}
+            value={formatDate(session.date)}
           />
+
           <SummaryRow
             label="Pertemuan"
-            value={`#${session.meeting_number}`}
+            value={`#${session.meeting_number ?? "-"}`}
           />
-          <SummaryRow label="Materi" value={session.topic} />
+
+          <SummaryRow
+            label="Materi"
+            value={session.topic}
+          />
+
           <SummaryRow
             label="Metode"
-            value={manual ? "Manual oleh guru" : "Diisi siswa"}
+            value={
+              manual ? "Manual oleh Guru" : "Diisi Siswa"
+            }
           />
         </div>
 
         <div className="bp-modal-notes">
           <div>
-            <Check size={15} />
+            <Check size={19} />
             <span>
               {manual
                 ? "Semua siswa memiliki pilihan awal Hadir."
-                : "Siswa yang belum mengisi akan tampil sebagai Belum mengisi."}
+                : "Siswa yang belum mengisi akan tampil sebagai Belum Mengisi."}
             </span>
           </div>
+
           <div>
-            <Clock3 size={15} />
+            <Clock3 size={19} />
             <span>
               {manual
-                ? "Guru harus menekan Simpan Presensi setelah melakukan absensi."
-                : "Guru bisa memantau status siswa melalui Sesi Berlangsung."}
+                ? "Guru perlu menekan Simpan Presensi setelah melakukan absensi."
+                : "Guru dapat memantau status siswa melalui halaman Sesi Berlangsung."}
             </span>
           </div>
+
           {PRESENSI_SOURCE === "mock" && (
             <div>
-              <Info size={15} />
-              <span>Mode demo: data tersimpan di browser.</span>
+              <Info size={19} />
+              <span>
+                Mode demo: data tersimpan di browser.
+              </span>
             </div>
           )}
         </div>
@@ -234,19 +316,21 @@ function SuccessModal({ session, jadwal, onDashboard, onView }) {
         <div className="bp-modal-actions">
           <button
             type="button"
-            style={outlineButton}
+            className="bp-secondary"
             onClick={onDashboard}
           >
-            Kembali ke Dashboard
+            Kembali ke Presensi
           </button>
 
           <button
             type="button"
-            style={primaryButton}
+            className="bp-primary"
             onClick={onView}
           >
-            {manual ? "Mulai Absensi Manual" : "Lihat Presensi"}
-            <ArrowRight size={16} />
+            {manual
+              ? "Mulai Absensi Manual"
+              : "Lihat Presensi"}
+            <ArrowRight size={19} />
           </button>
         </div>
       </div>
@@ -254,82 +338,118 @@ function SuccessModal({ session, jadwal, onDashboard, onView }) {
   );
 }
 
+/* =========================================
+   HALAMAN UTAMA
+========================================= */
+
 export default function BuatPresensi() {
   const navigate = useNavigate();
   const location = useLocation();
+
   const incomingId = location.state?.scheduleId;
 
   const [schedules, setSchedules] = useState([]);
-  const [scheduleId, setScheduleId] = useState(incomingId || "");
-  const [date, setDate] = useState("");
+  const [scheduleId, setScheduleId] = useState(
+    incomingId || ""
+  );
+
+  const [date, setDate] = useState(getToday());
   const [preview, setPreview] = useState(null);
 
   const [topic, setTopic] = useState("");
-  const [learningOutcome, setLearningOutcome] = useState("");
+  const [learningOutcome, setLearningOutcome] =
+    useState("");
 
   const [method, setMethod] = useState("siswa");
   const [openMode, setOpenMode] = useState("now");
+
   const [notifyOnOpen, setNotifyOnOpen] = useState(true);
-  const [remindUnfilled, setRemindUnfilled] = useState(true);
-  const [notifyOnClose, setNotifyOnClose] = useState(true);
-  const [remindAfterMinutes, setRemindAfterMinutes] = useState(15);
+  const [remindUnfilled, setRemindUnfilled] =
+    useState(true);
+  const [notifyOnClose, setNotifyOnClose] =
+    useState(true);
+
+  const [remindAfterMinutes, setRemindAfterMinutes] =
+    useState(15);
 
   const [loading, setLoading] = useState(true);
+  const [previewLoading, setPreviewLoading] =
+    useState(false);
   const [saving, setSaving] = useState(false);
+
   const [error, setError] = useState("");
-  const [successSession, setSuccessSession] = useState(null);
+  const [successSession, setSuccessSession] =
+    useState(null);
+
+  /* =====================================
+     LOAD JADWAL
+  ===================================== */
 
   useEffect(() => {
     let active = true;
 
     async function load() {
       setLoading(true);
+      setError("");
 
       try {
-        const [teaching, today] = await Promise.all([
-          presensiGuruApi.getTeaching(getToken()),
-          presensiGuruApi.getJadwalHariIni(getToken()),
-        ]);
+        const today =
+          await presensiGuruApi.getJadwalHariIni(
+            getToken()
+          );
 
         if (!active) return;
 
-        const list = today.schedules || [];
+        const list = Array.isArray(today?.schedules)
+          ? today.schedules
+          : [];
 
         const unique = [
           ...new Map(
-            list.map((item) => [String(item.schedule_id), item])
+            list.map((item) => [
+              String(item.schedule_id),
+              item,
+            ])
           ).values(),
         ];
 
         setSchedules(unique);
 
-        setScheduleId(
-          unique.some(
-            (item) => String(item.schedule_id) === String(incomingId)
-          )
-            ? incomingId
-            : unique[0]?.schedule_id || ""
-        );
+        setScheduleId((old) => {
+          const target = incomingId || old;
 
-        setDate(
-          today.date ||
-          new Intl.DateTimeFormat("en-CA", {
-            year: "numeric",
-            month: "2-digit",
-            day: "2-digit",
-            timeZone: "Asia/Jakarta",
-          }).format(new Date())
-        );
+          const exists = unique.find(
+            (item) =>
+              String(item.schedule_id) === String(target)
+          );
+
+          return exists?.schedule_id ??
+            unique[0]?.schedule_id ??
+            "";
+        });
+
+        setDate(today?.date || getToday());
       } catch (err) {
-        if (active) setError(err.message);
+        if (active) {
+          setError(
+            err.message || "Gagal memuat jadwal mengajar."
+          );
+        }
       } finally {
         if (active) setLoading(false);
       }
     }
 
     load();
-    return () => { active = false; };
+
+    return () => {
+      active = false;
+    };
   }, [incomingId]);
+
+  /* =====================================
+     PREVIEW PERTEMUAN
+  ===================================== */
 
   useEffect(() => {
     if (!scheduleId || !date) {
@@ -341,52 +461,74 @@ export default function BuatPresensi() {
 
     async function loadPreview() {
       setPreview(null);
+      setPreviewLoading(true);
 
       try {
-        const result = await presensiGuruApi.getPreview(
-          getToken(),
-          scheduleId,
-          date
-        );
+        const result =
+          await presensiGuruApi.getPreview(
+            getToken(),
+            scheduleId,
+            date
+          );
 
         if (active) {
           setPreview(result);
           setError("");
         }
       } catch (err) {
-        if (active) setError(err.message);
+        if (active) {
+          setError(
+            err.message || "Gagal memuat preview presensi."
+          );
+        }
+      } finally {
+        if (active) setPreviewLoading(false);
       }
     }
 
     loadPreview();
-    return () => { active = false; };
+
+    return () => {
+      active = false;
+    };
   }, [scheduleId, date]);
 
+  /* =====================================
+     DATA TERPILIH
+  ===================================== */
+
   const selected = schedules.find(
-    (item) => String(item.schedule_id) === String(scheduleId)
+    (item) =>
+      String(item.schedule_id) === String(scheduleId)
   );
 
   const classes = [
     ...new Map(
-      schedules.map((item) => [
-        String(item.class.id),
-        item.class,
-      ])
+      schedules
+        .filter((item) => item.class?.id)
+        .map((item) => [
+          String(item.class.id),
+          item.class,
+        ])
     ).values(),
   ];
 
-  const formattedDate = date
-    ? new Intl.DateTimeFormat("id-ID", {
-        weekday: "long",
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-        timeZone: "Asia/Jakarta",
-      }).format(new Date(`${date}T12:00:00+07:00`))
-    : "-";
+  const classSchedules = schedules.filter(
+    (item) =>
+      String(item.class?.id) ===
+      String(selected?.class?.id)
+  );
+
+  const formattedDate = formatDate(date);
+
+  /* =====================================
+     VALIDASI
+  ===================================== */
 
   const canSubmit =
     !saving &&
+    !loading &&
+    !previewLoading &&
     Boolean(selected) &&
     Boolean(preview) &&
     Boolean(date) &&
@@ -398,40 +540,53 @@ export default function BuatPresensi() {
 
   function chooseClass(id) {
     const next = schedules.find(
-      (item) => String(item.class.id) === String(id)
+      (item) =>
+        String(item.class?.id) === String(id)
     );
-    if (next) setScheduleId(next.schedule_id);
+
+    if (next) {
+      setScheduleId(next.schedule_id);
+    }
   }
+
+  /* =====================================
+     SUBMIT
+  ===================================== */
 
   async function handleSubmit(e) {
     e.preventDefault();
+
     if (!canSubmit) return;
 
     setSaving(true);
     setError("");
 
     try {
-      const result = await presensiGuruApi.buatPresensi(
-        getToken(),
-        {
-          scheduleId,
-          date,
-          topic: topic.trim(),
-          learningOutcome: learningOutcome.trim(),
-          method,
-          openMode,
-          notifyOnOpen,
-          remindUnfilled: method === "siswa"
-            ? remindUnfilled
-            : false,
-          remindAfterMinutes,
-          notifyOnClose,
-        }
-      );
+      const result =
+        await presensiGuruApi.buatPresensi(
+          getToken(),
+          {
+            scheduleId,
+            date,
+            topic: topic.trim(),
+            learningOutcome: learningOutcome.trim(),
+            method,
+            openMode,
+            notifyOnOpen,
+            remindUnfilled:
+              method === "siswa"
+                ? remindUnfilled
+                : false,
+            remindAfterMinutes,
+            notifyOnClose,
+          }
+        );
 
       setSuccessSession(result);
     } catch (err) {
-      setError(err.message);
+      setError(
+        err.message || "Gagal membuat presensi."
+      );
     } finally {
       setSaving(false);
     }
@@ -447,110 +602,837 @@ export default function BuatPresensi() {
     );
   }
 
+  /* =====================================
+     RENDER
+  ===================================== */
+
   return (
     <div className="bp-page">
+
       <style>{`
-        .bp-page { color:#172338; padding-bottom:40px; }
-        .bp-page * { box-sizing:border-box; }
-        .bp-muted { color:#718096; font-size:12px; line-height:1.6; margin:5px 0 0; }
-        .bp-label { display:block; font-size:12px; font-weight:800; margin:16px 0 9px; }
-        .bp-layout { display:grid; grid-template-columns:minmax(0,1.55fr) minmax(270px,1fr); gap:14px; align-items:start; margin-top:24px; }
-        .bp-main,.bp-side { display:flex; flex-direction:column; gap:15px; min-width:0; }
-        .bp-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
-        .bp-chips { display:flex; flex-wrap:wrap; gap:9px; }
-        .bp-chip { border:1px solid #d5e9ef; background:#fff; border-radius:25px; padding:10px 16px; color:#42536a; font:inherit; font-size:12px; cursor:pointer; }
-        .bp-chip.selected { background:#005b6d; color:#fff; border-color:#005b6d; font-weight:800; }
-        .bp-methods { display:grid; grid-template-columns:1fr 1fr; gap:9px; }
-        .bp-method { border:1px solid #d5e9ef; border-radius:12px; padding:14px; background:#fff; cursor:pointer; text-align:left; font-family:inherit; }
-        .bp-method.selected { border-color:#0095b3; background:#ebf8fb; }
-        .bp-method b { font-size:12px; }
-        .bp-method p { font-size:11px; color:#718096; line-height:1.5; }
-        .bp-setting { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:15px 0; border-bottom:1px solid #edf2f5; }
-        .bp-summary-row { display:grid; grid-template-columns:95px 1fr; gap:12px; font-size:12px; padding:10px 0; line-height:1.5; }
-        .bp-summary-row b { color:#172338; }
-        .bp-overlay { position:fixed; inset:0; z-index:1000; background:rgba(4,54,70,.65); padding:20px; display:flex; justify-content:center; align-items:center; }
-        .bp-modal { background:#fff; width:min(100%,570px); max-height:90vh; overflow-y:auto; border-radius:23px; padding:36px; text-align:center; box-shadow:0 22px 70px rgba(0,0,0,.2); }
-        .bp-modal-icon { width:66px; height:66px; border-radius:50%; display:grid; place-items:center; margin:0 auto 22px; }
-        .bp-modal-icon.success { background:#0095b3; color:white; }
-        .bp-modal-title { font-size:23px; margin:0 0 12px; }
-        .bp-modal-description { font-size:14px; color:#718096; line-height:1.6; margin:0 auto 22px; max-width:420px; }
-        .bp-modal-details { border:1px solid #d5e9ef; border-radius:19px; padding:12px 20px; text-align:left; }
-        .bp-modal-notes { text-align:left; display:flex; flex-direction:column; gap:12px; margin:20px 0 28px; }
-        .bp-modal-notes div { display:flex; align-items:flex-start; gap:10px; color:#42536a; font-size:12px; line-height:1.5; }
-        .bp-modal-notes svg { flex-shrink:0; color:#0095b3; }
-        .bp-modal-actions { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:10px; }
-        @media(max-width:900px) { .bp-layout { grid-template-columns:1fr; } }
-        @media(max-width:520px) { .bp-grid,.bp-methods { grid-template-columns:1fr; } .bp-modal { padding:24px; } .bp-modal-actions button { flex:1; } }
+
+        @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700;800&display=swap');
+
+        .bp-page {
+          color: ${C.navy};
+          font-family: 'Roboto', sans-serif;
+          font-size: 18px;
+          padding-bottom: 45px;
+          width: 100%;
+        }
+
+        .bp-page * {
+          box-sizing: border-box;
+        }
+
+        .bp-page button,
+        .bp-page input,
+        .bp-page select,
+        .bp-page textarea {
+          font-family: 'Roboto', sans-serif;
+        }
+
+        .bp-page button:focus-visible,
+        .bp-page input:focus-visible,
+        .bp-page select:focus-visible,
+        .bp-page textarea:focus-visible {
+          outline: 3px solid #a5b4fc;
+          outline-offset: 3px;
+        }
+
+        .bp-page button:disabled {
+          cursor: not-allowed;
+          opacity: .55;
+        }
+
+        /* HEADER */
+
+        .bp-breadcrumb {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          margin-bottom: 22px;
+          color: ${C.muted};
+          font-size: 18px;
+        }
+
+        .bp-breadcrumb button {
+          border: none;
+          background: none;
+          color: ${C.blue};
+          padding: 0;
+          font-size: 18px;
+          font-weight: 600;
+          cursor: pointer;
+        }
+
+        .bp-breadcrumb strong {
+          color: ${C.navy};
+        }
+
+        .bp-heading {
+          margin-bottom: 25px;
+        }
+
+        .bp-heading h1 {
+          font-size: 30px;
+          font-weight: 800;
+          margin: 0 0 9px;
+          color: ${C.navy};
+        }
+
+        .bp-heading p {
+          font-size: 18px;
+          line-height: 1.6;
+          color: ${C.muted};
+          margin: 0;
+        }
+
+        /* LAYOUT */
+
+        .bp-layout {
+          display: grid;
+          grid-template-columns:
+            minmax(0, 1.6fr)
+            minmax(300px, .85fr);
+          gap: 22px;
+          align-items: start;
+          margin-top: 24px;
+        }
+
+        .bp-main,
+        .bp-side {
+          display: flex;
+          flex-direction: column;
+          gap: 20px;
+          min-width: 0;
+        }
+
+        /* SECTION */
+
+        .bp-section {
+          background: white;
+          border: 1px solid ${C.line};
+          border-radius: 17px;
+          padding: 25px;
+        }
+
+        .bp-section-heading {
+          display: flex;
+          align-items: center;
+          gap: 14px;
+          margin-bottom: 22px;
+        }
+
+        .bp-section-number {
+          width: 43px;
+          height: 43px;
+          flex-shrink: 0;
+          display: grid;
+          place-items: center;
+          background: ${C.blueLight};
+          color: ${C.blue};
+          border-radius: 12px;
+          font-size: 20px;
+          font-weight: 800;
+        }
+
+        .bp-section-heading h2 {
+          font-size: 21px;
+          font-weight: 800;
+          margin: 0;
+          color: ${C.navy};
+        }
+
+        .bp-section-heading p {
+          margin: 5px 0 0;
+          font-size: 18px;
+          line-height: 1.5;
+          color: ${C.muted};
+        }
+
+        /* LABEL & INPUT */
+
+        .bp-label {
+          display: block;
+          font-size: 18px;
+          font-weight: 700;
+          margin: 18px 0 10px;
+          color: ${C.navy};
+        }
+
+        .bp-input {
+          width: 100%;
+          min-height: 49px;
+          border: 1px solid ${C.line};
+          border-radius: 10px;
+          padding: 12px 14px;
+          background: white;
+          color: ${C.navy};
+          font-size: 18px;
+        }
+
+        .bp-input:focus {
+          border-color: ${C.blue};
+        }
+
+        .bp-input:disabled {
+          background: ${C.background};
+          cursor: not-allowed;
+        }
+
+        .bp-textarea {
+          min-height: 115px;
+          resize: vertical;
+          line-height: 1.6;
+        }
+
+        .bp-input-info {
+          display: flex;
+          justify-content: space-between;
+          gap: 10px;
+          margin-top: 7px;
+          color: ${C.muted};
+          font-size: 18px;
+        }
+
+        /* GRID FORM */
+
+        .bp-grid {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 12px 18px;
+          margin-top: 6px;
+        }
+
+        .bp-grid-item {
+          min-width: 0;
+        }
+
+        /* CLASS CHIPS */
+
+        .bp-chips {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 10px;
+        }
+
+        .bp-chip {
+          border: 1px solid ${C.line};
+          background: white;
+          border-radius: 10px;
+          padding: 11px 17px;
+          color: ${C.navy};
+          font-size: 18px;
+          font-weight: 600;
+          cursor: pointer;
+          transition: .2s;
+        }
+
+        .bp-chip:hover:not(:disabled) {
+          border-color: ${C.blue};
+          background: ${C.blueLight};
+        }
+
+        .bp-chip.selected {
+          background: ${C.navy};
+          color: white;
+          border-color: ${C.navy};
+          font-weight: 700;
+        }
+
+        /* METHOD */
+
+        .bp-methods {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 13px;
+        }
+
+        .bp-method {
+          display: flex;
+          flex-direction: column;
+          gap: 12px;
+          text-align: left;
+          border: 1px solid ${C.line};
+          border-radius: 13px;
+          padding: 19px;
+          background: white;
+          cursor: pointer;
+          transition: .2s;
+        }
+
+        .bp-method:hover {
+          border-color: ${C.blue};
+        }
+
+        .bp-method.selected {
+          border: 2px solid ${C.blue};
+          background: ${C.blueLight};
+        }
+
+        .bp-method-top {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 10px;
+        }
+
+        .bp-method-icon {
+          width: 39px;
+          height: 39px;
+          display: grid;
+          place-items: center;
+          border-radius: 10px;
+          background: #f1f3f9;
+          color: ${C.navy};
+        }
+
+        .bp-method.selected .bp-method-icon {
+          background: white;
+          color: ${C.blue};
+        }
+
+        .bp-method-check {
+          width: 23px;
+          height: 23px;
+          border: 1px solid ${C.line};
+          border-radius: 50%;
+          display: grid;
+          place-items: center;
+          color: white;
+        }
+
+        .bp-method.selected .bp-method-check {
+          background: ${C.blue};
+          border-color: ${C.blue};
+        }
+
+        .bp-method b {
+          font-size: 19px;
+          color: ${C.navy};
+        }
+
+        .bp-method p {
+          font-size: 18px;
+          color: ${C.muted};
+          line-height: 1.6;
+          margin: 0;
+        }
+
+        /* SETTINGS */
+
+        .bp-setting {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 18px;
+          padding: 17px 0;
+          border-bottom: 1px solid ${C.line};
+        }
+
+        .bp-setting:last-child {
+          border-bottom: none;
+        }
+
+        .bp-setting-info {
+          flex: 1;
+        }
+
+        .bp-setting-info b {
+          display: block;
+          font-size: 18px;
+          color: ${C.navy};
+        }
+
+        .bp-setting-info p {
+          font-size: 18px;
+          line-height: 1.5;
+          color: ${C.muted};
+          margin: 6px 0 0;
+        }
+
+        .bp-toggle {
+          width: 49px;
+          height: 27px;
+          border: 0;
+          border-radius: 30px;
+          padding: 3px;
+          background: #cbd5e1;
+          cursor: pointer;
+          flex-shrink: 0;
+          transition: background .2s;
+        }
+
+        .bp-toggle.active {
+          background: ${C.navy};
+        }
+
+        .bp-toggle span {
+          display: block;
+          width: 21px;
+          height: 21px;
+          border-radius: 50%;
+          background: white;
+          transition: transform .2s;
+        }
+
+        .bp-toggle.active span {
+          transform: translateX(22px);
+        }
+
+        /* SUMMARY */
+
+        .bp-summary {
+          background: white;
+          border: 1px solid ${C.line};
+          border-radius: 17px;
+          padding: 24px;
+        }
+
+        .bp-summary-heading {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          padding-bottom: 18px;
+          border-bottom: 1px solid ${C.line};
+        }
+
+        .bp-summary-heading svg {
+          color: ${C.blue};
+        }
+
+        .bp-summary-heading h2 {
+          font-size: 21px;
+          font-weight: 800;
+          margin: 0;
+        }
+
+        .bp-summary-row {
+          display: grid;
+          grid-template-columns: 105px 1fr;
+          gap: 12px;
+          padding: 14px 0;
+          border-bottom: 1px solid ${C.line};
+          font-size: 18px;
+          line-height: 1.5;
+        }
+
+        .bp-summary-row:last-child {
+          border-bottom: none;
+        }
+
+        .bp-summary-row span {
+          color: ${C.muted};
+        }
+
+        .bp-summary-row b {
+          color: ${C.navy};
+          overflow-wrap: anywhere;
+          font-weight: 700;
+        }
+
+        /* NOTIFICATION PREVIEW */
+
+        .bp-notification {
+          background: white;
+          border: 1px solid ${C.line};
+          border-radius: 17px;
+          padding: 23px;
+        }
+
+        .bp-notification h3 {
+          font-size: 20px;
+          font-weight: 800;
+          margin: 0 0 17px;
+        }
+
+        .bp-notification-card {
+          display: flex;
+          align-items: flex-start;
+          gap: 14px;
+          padding: 17px;
+          background: ${C.blueLight};
+          border: 1px solid #d9def7;
+          border-radius: 12px;
+        }
+
+        .bp-notification-icon {
+          width: 42px;
+          height: 42px;
+          display: grid;
+          place-items: center;
+          background: white;
+          border-radius: 11px;
+          color: ${C.blue};
+          flex-shrink: 0;
+        }
+
+        .bp-notification-card b {
+          font-size: 18px;
+          color: ${C.navy};
+        }
+
+        .bp-notification-card p {
+          font-size: 18px;
+          color: ${C.muted};
+          line-height: 1.5;
+          margin: 7px 0 0;
+        }
+
+        .bp-muted {
+          color: ${C.muted};
+          font-size: 18px;
+          line-height: 1.6;
+          margin: 10px 0 0;
+        }
+
+        /* BUTTONS */
+
+        .bp-primary,
+        .bp-secondary {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 9px;
+          padding: 14px 18px;
+          border-radius: 10px;
+          font-size: 18px;
+          font-weight: 700;
+          cursor: pointer;
+          transition: .2s;
+        }
+
+        .bp-primary {
+          border: 1px solid ${C.navy};
+          background: ${C.navy};
+          color: white;
+        }
+
+        .bp-primary:hover:not(:disabled) {
+          background: ${C.navyLight};
+        }
+
+        .bp-secondary {
+          border: 1px solid ${C.line};
+          background: white;
+          color: ${C.navy};
+        }
+
+        .bp-secondary:hover:not(:disabled) {
+          background: ${C.background};
+        }
+
+        .bp-submit {
+          width: 100%;
+          min-height: 55px;
+          font-size: 18px;
+        }
+
+        .bp-cancel {
+          width: 100%;
+          min-height: 51px;
+        }
+
+        /* ALERT */
+
+        .bp-alert {
+          display: flex;
+          align-items: flex-start;
+          gap: 12px;
+          padding: 16px;
+          margin: 18px 0;
+          border-radius: 12px;
+          font-size: 18px;
+          line-height: 1.5;
+        }
+
+        .bp-alert.error {
+          background: ${C.dangerBg};
+          border: 1px solid #fecaca;
+          color: ${C.danger};
+        }
+
+        .bp-alert.success {
+          background: ${C.successBg};
+          border: 1px solid #bbf7d0;
+          color: ${C.success};
+        }
+
+        /* PREVIEW EXISTING */
+
+        .bp-existing {
+          display: flex;
+          align-items: flex-start;
+          gap: 10px;
+          padding: 15px;
+          margin-top: 17px;
+          border: 1px solid #fed7aa;
+          background: #fff7ed;
+          color: #9a3412;
+          border-radius: 11px;
+          font-size: 18px;
+          line-height: 1.5;
+        }
+
+        /* EMPTY */
+
+        .bp-empty {
+          text-align: center;
+          padding: 35px 15px;
+          color: ${C.muted};
+        }
+
+        .bp-empty h3 {
+          color: ${C.navy};
+          font-size: 20px;
+        }
+
+        .bp-empty p {
+          font-size: 18px;
+          line-height: 1.5;
+        }
+
+        /* MODAL */
+
+        .bp-overlay {
+          position: fixed;
+          inset: 0;
+          z-index: 1000;
+          background: rgba(15,23,42,.60);
+          padding: 20px;
+          display: flex;
+          justify-content: center;
+          align-items: center;
+        }
+
+        .bp-modal {
+          background: white;
+          width: min(100%, 620px);
+          max-height: 90vh;
+          overflow-y: auto;
+          border-radius: 21px;
+          padding: 30px;
+          box-shadow: 0 22px 70px rgba(0,0,0,.2);
+        }
+
+        .bp-success-icon {
+          width: 70px;
+          height: 70px;
+          display: grid;
+          place-items: center;
+          margin: 0 auto 22px;
+          border-radius: 50%;
+          background: ${C.successBg};
+          color: ${C.success};
+        }
+
+        .bp-modal h2 {
+          color: ${C.navy};
+          font-size: 25px;
+          font-weight: 800;
+          text-align: center;
+          margin: 0 0 12px;
+        }
+
+        .bp-modal-description {
+          font-size: 18px;
+          color: ${C.muted};
+          line-height: 1.6;
+          text-align: center;
+          margin: 0 auto 22px;
+        }
+
+        .bp-modal-details {
+          border: 1px solid ${C.line};
+          border-radius: 13px;
+          padding: 12px 18px;
+        }
+
+        .bp-modal-notes {
+          display: flex;
+          flex-direction: column;
+          gap: 13px;
+          margin: 20px 0 25px;
+        }
+
+        .bp-modal-notes div {
+          display: flex;
+          align-items: flex-start;
+          gap: 11px;
+          color: ${C.muted};
+          font-size: 18px;
+          line-height: 1.5;
+        }
+
+        .bp-modal-notes svg {
+          flex-shrink: 0;
+          color: ${C.blue};
+        }
+
+        .bp-modal-actions {
+          display: flex;
+          justify-content: flex-end;
+          flex-wrap: wrap;
+          gap: 11px;
+        }
+
+        /* RESPONSIVE */
+
+        @media(max-width: 1050px) {
+          .bp-layout {
+            grid-template-columns: 1fr;
+          }
+
+          .bp-side {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            align-items: start;
+          }
+
+          .bp-side > button {
+            grid-column: 1 / -1;
+          }
+        }
+
+        @media(max-width: 650px) {
+          .bp-page {
+            padding-bottom: 25px;
+          }
+
+          .bp-heading h1 {
+            font-size: 26px;
+          }
+
+          .bp-section {
+            padding: 19px;
+          }
+
+          .bp-grid,
+          .bp-methods {
+            grid-template-columns: 1fr;
+          }
+
+          .bp-side {
+            display: flex;
+          }
+
+          .bp-summary {
+            padding: 19px;
+          }
+
+          .bp-modal {
+            padding: 22px;
+          }
+
+          .bp-modal-actions {
+            flex-direction: column-reverse;
+          }
+
+          .bp-modal-actions button {
+            width: 100%;
+          }
+        }
+
       `}</style>
 
-      <div style={{
-        display: "flex",
-        alignItems: "center",
-        gap: 8,
-        color: C.cyan,
-        fontSize: 12,
-        marginBottom: 17,
-      }}>
+      {/* =================================
+          BREADCRUMB
+      ================================= */}
+
+      <div className="bp-breadcrumb">
         <button
           type="button"
           onClick={() => navigate("/guru/presensi")}
-          style={{
-            border: 0,
-            background: "none",
-            color: C.cyan,
-            cursor: "pointer",
-            padding: 0,
-            font: "inherit",
-          }}
         >
           Presensi
         </button>
-        <ChevronRight size={14} />
-        <u>Buat Presensi</u>
+
+        <ChevronRight size={18} />
+
+        <strong>Buat Presensi</strong>
       </div>
 
-      <h1 style={{ margin: "0 0 7px", fontSize: 28 }}>
-        Buat Presensi
-      </h1>
-      <p style={{ color: C.muted, fontSize: 14, margin: 0 }}>
-        Atur sesi presensi sesuai jadwal mengajarmu. Siswa diberi
-        tahu saat presensi dibuka.
-      </p>
+      {/* =================================
+          HEADER
+      ================================= */}
+
+      <div className="bp-heading">
+        <h1>Buat Presensi</h1>
+
+        <p>
+          Atur sesi presensi berdasarkan jadwal mengajar,
+          materi pembelajaran, dan metode absensi.
+        </p>
+      </div>
+
+      {/* =================================
+          ERROR
+      ================================= */}
 
       {error && (
-        <div role="alert" style={{
-          padding: 14,
-          background: "#fff1f2",
-          border: "1px solid #fecaca",
-          color: "#be123c",
-          borderRadius: 12,
-          marginTop: 16,
-          fontSize: 13,
-        }}>
+        <AlertMessage type="error">
           {error}
-        </div>
+        </AlertMessage>
       )}
 
-      {loading ? (
-        <p style={{ color: C.muted, marginTop: 24 }}>
-          Memuat kelas dan jadwal...
-        </p>
-      ) : (
-        <form className="bp-layout" onSubmit={handleSubmit}>
-          <div className="bp-main">
-            <Section number="1" title="Kelas dan jadwal">
-              <p className="bp-muted">
-                Hanya kelas dan jadwal yang Anda ajar yang tersedia.
-              </p>
+      {/* =================================
+          LOADING
+      ================================= */}
 
+      {loading ? (
+        <div className="bp-empty">
+          <CalendarDays size={38} />
+          <h3>Memuat Jadwal</h3>
+          <p>Mohon tunggu, data jadwal sedang disiapkan.</p>
+        </div>
+      ) : schedules.length === 0 ? (
+        <div className="bp-section bp-empty">
+          <CalendarDays size={42} />
+          <h3>Jadwal Tidak Tersedia</h3>
+          <p>
+            Belum terdapat jadwal mengajar yang tersedia.
+            Silakan periksa kembali jadwal mengajar Anda.
+          </p>
+
+          <button
+            type="button"
+            className="bp-primary"
+            onClick={() => navigate("/guru/presensi")}
+          >
+            Kembali ke Presensi
+          </button>
+        </div>
+      ) : (
+
+        /* =================================
+           FORM UTAMA
+        ================================= */
+
+        <form
+          className="bp-layout"
+          onSubmit={handleSubmit}
+        >
+
+          <div className="bp-main">
+
+            {/* SECTION 1 */}
+
+            <Section
+              number="1"
+              title="Kelas dan Jadwal"
+              description="Pilih kelas, jadwal, dan tanggal presensi."
+            >
               <Label>Kelas</Label>
+
               <div className="bp-chips">
                 {classes.map((kelas) => (
                   <button
                     key={kelas.id}
                     type="button"
                     className={`bp-chip ${
-                      String(kelas.id) === String(selected?.class?.id)
+                      String(kelas.id) ===
+                      String(selected?.class?.id)
                         ? "selected"
                         : ""
                     }`}
@@ -562,86 +1444,112 @@ export default function BuatPresensi() {
               </div>
 
               <div className="bp-grid">
-                <div>
-                  <Label>Mata pelajaran</Label>
-                  <div style={{
-                    ...inputStyle,
-                    background: "#edf2f4",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                  }}>
-                    <b>{selected?.subject?.name || "-"}</b>
-                    <LockKeyhole size={15} color="#64748b" />
+
+                <div className="bp-grid-item">
+                  <Label>Mata Pelajaran</Label>
+
+                  <div
+                    className="bp-input"
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      background: C.background,
+                    }}
+                  >
+                    <b>
+                      {selected?.subject?.name || "-"}
+                    </b>
+
+                    <LockKeyhole
+                      size={19}
+                      color={C.muted}
+                    />
                   </div>
                 </div>
 
-                <div>
-                  <Label>Jadwal</Label>
+                <div className="bp-grid-item">
+                  <Label>Jadwal Mengajar</Label>
+
                   <select
-                    style={inputStyle}
+                    className="bp-input"
                     value={scheduleId}
-                    onChange={(e) => setScheduleId(e.target.value)}
+                    onChange={(e) =>
+                      setScheduleId(e.target.value)
+                    }
+                    required
                   >
-                    {schedules
-                      .filter((item) =>
-                        String(item.class.id) ===
-                        String(selected?.class?.id)
-                      )
-                      .map((item) => (
-                        <option
-                          key={item.schedule_id}
-                          value={item.schedule_id}
-                        >
-                          Sesi {item.session_number} ·{" "}
-                          {item.time.start} - {item.time.end}
-                        </option>
-                      ))}
+                    {classSchedules.map((item) => (
+                      <option
+                        key={item.schedule_id}
+                        value={item.schedule_id}
+                      >
+                        Sesi {item.session_number} ·{" "}
+                        {item.time?.start || "-"} -{" "}
+                        {item.time?.end || "-"}
+                      </option>
+                    ))}
                   </select>
                 </div>
 
-                <div>
-                  <Label>Tanggal</Label>
+                <div className="bp-grid-item">
+                  <Label>Tanggal Presensi</Label>
+
                   <input
                     type="date"
-                    style={inputStyle}
+                    className="bp-input"
                     value={date}
                     onChange={(e) => setDate(e.target.value)}
                     required
                   />
                 </div>
 
-                <div>
-                  <Label>Pertemuan ke</Label>
-                  <div style={{
-                    ...inputStyle,
-                    background: "#edf2f4",
-                    fontWeight: 700,
-                  }}>
-                    {preview
-                      ? `#${preview.meeting_number} otomatis`
-                      : "Memuat..."}
+                <div className="bp-grid-item">
+                  <Label>Pertemuan Ke</Label>
+
+                  <div
+                    className="bp-input"
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      background: C.background,
+                      fontWeight: 700,
+                    }}
+                  >
+                    {previewLoading
+                      ? "Memuat..."
+                      : preview
+                        ? `#${preview.meeting_number} (Otomatis)`
+                        : "-"}
                   </div>
                 </div>
               </div>
 
               {preview?.existing_session_id && (
-                <p style={{
-                  color: "#b45309",
-                  fontSize: 12,
-                  marginTop: 12,
-                }}>
-                  Presensi untuk jadwal dan tanggal ini sudah ada.
-                  Kamu bisa membukanya dari Dashboard.
-                </p>
+                <div className="bp-existing">
+                  <AlertCircle size={21} />
+
+                  <span>
+                    Presensi untuk jadwal dan tanggal ini
+                    sudah tersedia. Silakan buka sesi tersebut
+                    melalui halaman Dashboard Presensi.
+                  </span>
+                </div>
               )}
             </Section>
 
-            <Section number="2" title="Materi pembelajaran">
-              <Label required>Materi</Label>
+            {/* SECTION 2 */}
+
+            <Section
+              number="2"
+              title="Materi Pembelajaran"
+              description="Isi materi dan sub capaian pembelajaran."
+            >
+              <Label required>Materi Pembelajaran</Label>
+
               <input
                 type="text"
-                style={inputStyle}
+                className="bp-input"
                 placeholder="Contoh: Persamaan Linear Dua Variabel"
                 value={topic}
                 onChange={(e) => setTopic(e.target.value)}
@@ -649,235 +1557,378 @@ export default function BuatPresensi() {
                 required
               />
 
-              <Label required>Sub capaian pembelajaran</Label>
+              <div className="bp-input-info">
+                <span>Nama materi yang akan dipelajari siswa.</span>
+                <span>{topic.length}/200</span>
+              </div>
+
+              <Label required>
+                Sub Capaian Pembelajaran
+              </Label>
+
               <textarea
-                style={{
-                  ...inputStyle,
-                  minHeight: 95,
-                  resize: "vertical",
-                }}
-                placeholder="Tuliskan sub capaian pembelajaran..."
+                className="bp-input bp-textarea"
+                placeholder="Tuliskan sub capaian pembelajaran yang ingin dicapai..."
                 value={learningOutcome}
-                onChange={(e) => setLearningOutcome(e.target.value)}
+                onChange={(e) =>
+                  setLearningOutcome(e.target.value)
+                }
                 maxLength={1000}
                 required
               />
-            </Section>
 
-            <Section number="3" title="Metode presensi">
-              <div className="bp-methods">
-                {[
-                  {
-                    value: "siswa",
-                    title: "Diisi siswa",
-                    detail:
-                      "Siswa mengisi Hadir, Izin, atau Sakit melalui aplikasi. Guru dapat mengoreksi.",
-                  },
-                  {
-                    value: "manual",
-                    title: "Manual oleh guru",
-                    detail:
-                      "Guru memanggil siswa satu per satu. Semua siswa default Hadir, lalu guru menyimpan hasil absensi.",
-                  },
-                ].map((option) => (
-                  <button
-                    key={option.value}
-                    type="button"
-                    className={`bp-method ${
-                      method === option.value ? "selected" : ""
-                    }`}
-                    onClick={() => setMethod(option.value)}
-                  >
-                    <b>
-                      {method === option.value ? "◉" : "◯"}{" "}
-                      {option.title}
-                    </b>
-                    <p>{option.detail}</p>
-                  </button>
-                ))}
+              <div className="bp-input-info">
+                <span>
+                  Jelaskan kompetensi yang diharapkan.
+                </span>
+                <span>{learningOutcome.length}/1000</span>
               </div>
             </Section>
 
+            {/* SECTION 3 */}
+
             <Section
-              number="4"
-              title="Pembukaan dan pengingat otomatis"
+              number="3"
+              title="Metode Presensi"
+              description="Tentukan cara siswa melakukan absensi."
             >
-              <Label>Waktu pembukaan</Label>
-              <div className="bp-chips">
-                  <button
-                    type="button"
-                    className={`bp-chip ${openMode === "now" ? "selected" : ""}`}
-                    onClick={() => setOpenMode("now")}
-                  >
-                    Buka sekarang
-                  </button>
-                  <button
-                    type="button"
-                    className={`bp-chip ${openMode === "scheduled" ? "selected" : ""}`}
-                    onClick={() => setOpenMode("scheduled")}
-                  >
-                    Buka otomatis pukul {selected?.time?.start || "-"}
-                  </button>
+              <div className="bp-methods">
+                <button
+                  type="button"
+                  className={`bp-method ${
+                    method === "siswa" ? "selected" : ""
+                  }`}
+                  onClick={() => setMethod("siswa")}
+                  aria-pressed={method === "siswa"}
+                >
+                  <div className="bp-method-top">
+                    <span className="bp-method-icon">
+                      <Users size={22} />
+                    </span>
+
+                    <span className="bp-method-check">
+                      {method === "siswa" && (
+                        <Check size={16} />
+                      )}
+                    </span>
                   </div>
 
-                  <p className="bp-muted" style={{ marginTop: 12 }}>
-                    {openMode === "scheduled"
-                      ? "Sesi disimpan sekarang dan otomatis terbuka untuk siswa pada jam mulai pelajaran."
-                      : "Siswa bisa langsung mengisi presensi setelah sesi dibuat."}
+                  <b>Diisi Siswa</b>
+
+                  <p>
+                    Siswa mengisi status Hadir, Izin,
+                    atau Sakit melalui aplikasi.
+                    Guru dapat mengoreksi hasilnya.
                   </p>
+                </button>
 
-              <Setting
-                title="Beri tahu siswa saat presensi dibuka"
-                description='Notifikasi "Presensi dibuka" ke siswa.'
-                value={notifyOnOpen}
-                onChange={setNotifyOnOpen}
-              />
+                <button
+                  type="button"
+                  className={`bp-method ${
+                    method === "manual" ? "selected" : ""
+                  }`}
+                  onClick={() => setMethod("manual")}
+                  aria-pressed={method === "manual"}
+                >
+                  <div className="bp-method-top">
+                    <span className="bp-method-icon">
+                      <ClipboardList size={22} />
+                    </span>
 
-              <Setting
-                title="Ingatkan siswa yang belum mengisi"
-                description={
-                  method === "manual"
-                    ? "Tidak digunakan pada metode Manual."
-                    : "Pengaturan disimpan, pengiriman otomatis belum tersedia."
-                }
-                value={method === "siswa" && remindUnfilled}
-                onChange={setRemindUnfilled}
-                disabled={method === "manual"}
-              />
+                    <span className="bp-method-check">
+                      {method === "manual" && (
+                        <Check size={16} />
+                      )}
+                    </span>
+                  </div>
 
-              <Setting
-                title="Beri tahu siswa saat presensi ditutup"
-                description="Notifikasi penutupan beserta status siswa."
-                value={notifyOnClose}
-                onChange={setNotifyOnClose}
-              />
+                  <b>Manual oleh Guru</b>
 
-              <Label>Pengingat pertama setelah</Label>
+                  <p>
+                    Guru memanggil siswa satu per satu,
+                    menentukan status kehadiran,
+                    lalu menyimpan hasil absensi.
+                  </p>
+                </button>
+              </div>
+            </Section>
+
+            {/* SECTION 4 */}
+
+            <Section
+              number="4"
+              title="Pembukaan dan Pengingat"
+              description="Atur waktu pembukaan dan notifikasi presensi."
+            >
+              <Label>Waktu Pembukaan Presensi</Label>
+
+              <div className="bp-methods">
+                <button
+                  type="button"
+                  className={`bp-method ${
+                    openMode === "now" ? "selected" : ""
+                  }`}
+                  onClick={() => setOpenMode("now")}
+                  aria-pressed={openMode === "now"}
+                >
+                  <div className="bp-method-top">
+                    <span className="bp-method-icon">
+                      <Clock3 size={22} />
+                    </span>
+
+                    <span className="bp-method-check">
+                      {openMode === "now" && (
+                        <Check size={16} />
+                      )}
+                    </span>
+                  </div>
+
+                  <b>Buka Sekarang</b>
+
+                  <p>
+                    Sesi presensi langsung dibuka
+                    setelah berhasil dibuat.
+                  </p>
+                </button>
+
+                <button
+                  type="button"
+                  className={`bp-method ${
+                    openMode === "scheduled"
+                      ? "selected"
+                      : ""
+                  }`}
+                  onClick={() => setOpenMode("scheduled")}
+                  aria-pressed={openMode === "scheduled"}
+                >
+                  <div className="bp-method-top">
+                    <span className="bp-method-icon">
+                      <CalendarDays size={22} />
+                    </span>
+
+                    <span className="bp-method-check">
+                      {openMode === "scheduled" && (
+                        <Check size={16} />
+                      )}
+                    </span>
+                  </div>
+
+                  <b>Buka Sesuai Jadwal</b>
+
+                  <p>
+                    Sesi dijadwalkan terbuka pada pukul{" "}
+                    {selected?.time?.start || "-"}.
+                  </p>
+                </button>
+              </div>
+
+              <p className="bp-muted">
+                {openMode === "scheduled"
+                  ? "Presensi akan mengikuti waktu mulai jadwal mengajar."
+                  : "Siswa dapat mulai mengisi presensi setelah sesi dibuat."}
+              </p>
+
+              <div style={{ marginTop: 20 }}>
+                <Setting
+                  title="Notifikasi saat presensi dibuka"
+                  description="Memberi tahu siswa ketika sesi presensi dimulai."
+                  value={notifyOnOpen}
+                  onChange={setNotifyOnOpen}
+                />
+
+                <Setting
+                  title="Pengingat siswa yang belum mengisi"
+                  description={
+                    method === "manual"
+                      ? "Tidak berlaku untuk metode manual."
+                      : "Pengingat untuk siswa yang belum mengisi presensi."
+                  }
+                  value={
+                    method === "siswa" && remindUnfilled
+                  }
+                  onChange={setRemindUnfilled}
+                  disabled={method === "manual"}
+                />
+
+                <Setting
+                  title="Notifikasi saat presensi ditutup"
+                  description="Memberi tahu siswa ketika sesi presensi berakhir."
+                  value={notifyOnClose}
+                  onChange={setNotifyOnClose}
+                />
+              </div>
+
+              <Label>Pengingat Pertama Setelah</Label>
+
               <div className="bp-chips">
                 {[10, 15, 30].map((minute) => (
                   <button
                     key={minute}
                     type="button"
                     disabled={
-                      method === "manual" || !remindUnfilled
+                      method === "manual" ||
+                      !remindUnfilled
                     }
-                    onClick={() => setRemindAfterMinutes(minute)}
+                    onClick={() =>
+                      setRemindAfterMinutes(minute)
+                    }
                     className={`bp-chip ${
-                      remindAfterMinutes === minute ? "selected" : ""
+                      remindAfterMinutes === minute
+                        ? "selected"
+                        : ""
                     }`}
-                    style={{
-                      opacity:
-                        method === "manual" || !remindUnfilled
-                          ? .45
-                          : 1,
-                    }}
                   >
-                    {minute} menit
+                    {minute} Menit
                   </button>
                 ))}
               </div>
             </Section>
           </div>
 
-          <aside className="bp-side">
-            <section style={{
-              ...panel,
-              background: "#f7fbfc",
-            }}>
-              <h2 style={{ margin: "0 0 18px", fontSize: 19 }}>
-                Ringkasan
-              </h2>
+          {/* =================================
+              SIDEBAR RINGKASAN
+          ================================= */}
 
-              <SummaryRow
-                label="Kelas"
-                value={
-                  selected
-                    ? `Kelas ${selected.class.name} · ${selected.subject.name}`
-                    : "-"
-                }
-              />
-              <SummaryRow
-                label="Jadwal"
-                value={
-                  selected
-                    ? `Sesi ${selected.session_number} · ${selected.time.start} - ${selected.time.end}`
-                    : "-"
-                }
-              />
-              <SummaryRow label="Tanggal" value={formattedDate} />
-              <SummaryRow
-                label="Pertemuan"
-                value={preview ? `#${preview.meeting_number}` : "-"}
-              />
-              <SummaryRow label="Materi" value={topic} />
-              <SummaryRow
-                label="Metode"
-                value={method === "manual"
-                  ? "Manual oleh guru"
-                  : "Diisi siswa"}
-              />
-              <SummaryRow label="Pembukaan" value="openMode" />
-              <SummaryRow
-                label="Pengingat"
-                value={
-                  method === "manual" || !remindUnfilled
-                    ? "Nonaktif"
-                    : `Pengaturan ${remindAfterMinutes} menit`
-                }
-              />
+          <aside className="bp-side">
+
+            {/* RINGKASAN */}
+
+            <section className="bp-summary">
+              <div className="bp-summary-heading">
+                <ClipboardList size={25} />
+                <h2>Ringkasan Presensi</h2>
+              </div>
+
+              <div style={{ paddingTop: 10 }}>
+                <SummaryRow
+                  label="Kelas"
+                  value={
+                    selected
+                      ? `Kelas ${selected.class?.name || "-"} · ${
+                          selected.subject?.name || "-"
+                        }`
+                      : "-"
+                  }
+                />
+
+                <SummaryRow
+                  label="Jadwal"
+                  value={
+                    selected
+                      ? `Sesi ${selected.session_number ?? "-"} · ${
+                          selected.time?.start || "-"
+                        } - ${selected.time?.end || "-"}`
+                      : "-"
+                  }
+                />
+
+                <SummaryRow
+                  label="Tanggal"
+                  value={formattedDate}
+                />
+
+                <SummaryRow
+                  label="Pertemuan"
+                  value={
+                    preview
+                      ? `#${preview.meeting_number}`
+                      : "-"
+                  }
+                />
+
+                <SummaryRow
+                  label="Materi"
+                  value={topic}
+                />
+
+                <SummaryRow
+                  label="Metode"
+                  value={
+                    method === "manual"
+                      ? "Manual oleh Guru"
+                      : "Diisi Siswa"
+                  }
+                />
+
+                <SummaryRow
+                  label="Pembukaan"
+                  value={
+                    openMode === "now"
+                      ? "Buka Sekarang"
+                      : `Sesuai Jadwal (${selected?.time?.start || "-"})`
+                  }
+                />
+
+                <SummaryRow
+                  label="Pengingat"
+                  value={
+                    method === "manual" || !remindUnfilled
+                      ? "Nonaktif"
+                      : `${remindAfterMinutes} Menit`
+                  }
+                />
+              </div>
             </section>
 
-            <section style={panel}>
-              <h3 style={{ fontSize: 16, margin: "0 0 15px" }}>
-                Yang diterima siswa
-              </h3>
+            {/* NOTIFIKASI */}
 
-              <div style={{
-                display: "flex",
-                gap: 10,
-                background: "#edf9fc",
-                padding: 14,
-                borderRadius: 12,
-                border: `1px solid ${C.line}`,
-              }}>
-                <Bell size={20} color={C.cyan} />
+            <section className="bp-notification">
+              <h3>Notifikasi Siswa</h3>
+
+              <div className="bp-notification-card">
+                <div className="bp-notification-icon">
+                  <Bell size={22} />
+                </div>
 
                 <div>
-                  <b style={{ fontSize: 12 }}>
-                    Presensi {selected?.subject?.name || "-"} dibuka
+                  <b>
+                    Presensi {selected?.subject?.name || "-"} Dibuka
                   </b>
-                  <p className="bp-muted">
+
+                  <p>
                     Kelas {selected?.class?.name || "-"} ·
                     Sesi {selected?.session_number || "-"}.
                   </p>
                 </div>
               </div>
 
+              <p className="bp-muted">
+                {notifyOnOpen
+                  ? "Notifikasi pembukaan diaktifkan."
+                  : "Notifikasi pembukaan dinonaktifkan."}
+              </p>
+
               {PRESENSI_SOURCE === "mock" && (
-                <p className="bp-muted" style={{ marginTop: 12 }}>
-                  Simulasi tampilan notifikasi. Belum dikirim ke akun siswa.
+                <p className="bp-muted">
+                  <Info
+                    size={18}
+                    style={{
+                      verticalAlign: "middle",
+                      marginRight: 7,
+                    }}
+                  />
+                  Mode demo: notifikasi hanya berupa simulasi.
                 </p>
               )}
             </section>
 
+            {/* TOMBOL SUBMIT */}
+
             <button
               type="submit"
               disabled={!canSubmit}
-              style={{
-                ...primaryButton,
-                width: "100%",
-                padding: 15,
-                opacity: canSubmit ? 1 : .5,
-                cursor: canSubmit ? "pointer" : "not-allowed",
-              }}
+              className="bp-primary bp-submit"
             >
-              {saving ? "Menyimpan..." : "Buat dan Buka Presensi"}
-              <ArrowRight size={16} />
+              {saving
+                ? "Menyimpan Presensi..."
+                : "Buat dan Buka Presensi"}
+
+              {!saving && <ArrowRight size={20} />}
             </button>
 
             <button
               type="button"
-              style={{ ...outlineButton, padding: 14 }}
+              className="bp-secondary bp-cancel"
               onClick={() => navigate("/guru/presensi")}
             >
               Batal
@@ -886,11 +1937,17 @@ export default function BuatPresensi() {
         </form>
       )}
 
+      {/* =================================
+          MODAL SUKSES
+      ================================= */}
+
       {successSession && (
         <SuccessModal
           session={successSession}
           jadwal={selected}
-          onDashboard={() => navigate("/guru/presensi")}
+          onDashboard={() =>
+            navigate("/guru/presensi")
+          }
           onView={viewSuccess}
         />
       )}
