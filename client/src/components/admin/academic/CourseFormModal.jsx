@@ -45,6 +45,7 @@ export default function CourseFormModal({
       <TeacherCourseAssignmentFields
         assignments={form.assignments || []}
         conflicts={conflicts}
+        allowMultiple={!isEdit}
         setAssignments={(update) => setForm((current) => ({ ...current, assignments: update(current.assignments || []) }))}
         classes={classes}
         subjects={subjects}

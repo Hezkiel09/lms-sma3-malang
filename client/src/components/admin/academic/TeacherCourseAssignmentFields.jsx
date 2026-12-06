@@ -6,6 +6,7 @@ export default function TeacherCourseAssignmentFields({
   classes = [],
   subjects = [],
   conflicts = [],
+  allowMultiple = true,
 }) {
   const updateAssignment = (index, key, value) => {
     const next = assignments.map((assignment, rowIndex) => (
@@ -31,9 +32,9 @@ export default function TeacherCourseAssignmentFields({
           <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">Assignment Mengajar</p>
           <p className="mt-1 text-xs text-slate-400">Setiap baris menyimpan satu pasangan kelas dan mata pelajaran.</p>
         </div>
-        <button type="button" onClick={addAssignment} className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-teal-200 px-3 py-2 text-xs font-semibold text-[#007682] hover:bg-teal-50">
+        {allowMultiple && <button type="button" onClick={addAssignment} className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-teal-200 px-3 py-2 text-xs font-semibold text-[#007682] hover:bg-teal-50">
           <Plus className="h-3.5 w-3.5" /> Tambah Assignment
-        </button>
+        </button>}
       </div>
 
       <div className="space-y-2">
@@ -48,7 +49,7 @@ export default function TeacherCourseAssignmentFields({
                 <option value="">-- Pilih Mata Pelajaran --</option>
                 {subjects.map((subject) => <option key={subject.id} value={subject.id}>{subject.name}</option>)}
               </select>
-              <button type="button" onClick={() => removeAssignment(index)} aria-label={`Hapus assignment ${index + 1}`} className="rounded-lg p-2 text-rose-500 hover:bg-rose-50"><Trash2 className="h-4 w-4" /></button>
+              {allowMultiple && <button type="button" onClick={() => removeAssignment(index)} aria-label={`Hapus assignment ${index + 1}`} className="rounded-lg p-2 text-rose-500 hover:bg-rose-50"><Trash2 className="h-4 w-4" /></button>}
             </div>
             {conflicts.filter((conflict) => conflict.classId === assignment.class_id && conflict.subjectId === assignment.subject_id).map((conflict) => (
               <div key={`${conflict.classId}-${conflict.subjectId}`} role="alert" className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">

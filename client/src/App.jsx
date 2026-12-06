@@ -25,19 +25,19 @@ import BuatSoal from './pages/b6/BuatSoal';
 import SiswaDashboard from './pages/siswa/SiswaDashboard';
 import OrtuDashboard from './pages/ortu/OrtuDashboard';
 
-import DashboardGuru from './pages/B5/teacher/DashboardGuru';
-import ProfilGuru from './pages/B5/teacher/ProfilGuru';
-import DaftarKelas from './pages/B5/teacher/DaftarKelas';
-import DetailCourseGuru from './pages/B5/teacher/DetailCourseGuru';
-import KelolaCourseGuru from './pages/B5/teacher/KelolaCourseGuru';
-import DetailFileGuru from './pages/B5/teacher/DetailFileGuru';
-import DetailTugasGuru from './pages/B5/teacher/DetailTugasGuru';
-import EditAssignmentGuru from './pages/B5/teacher/EditAssignmentGuru';
-import TinjauNilaiGuru from './pages/B5/teacher/TinjauNilaiGuru';
-import DetailNilaiGuru from './pages/B5/teacher/DetailNilaiGuru';
+import DashboardGuru from './pages/b5/teacher/DashboardGuru';
+import ProfilGuru from './pages/b5/teacher/ProfilGuru';
+import DaftarKelas from './pages/b5/teacher/DaftarKelas';
+import DetailCourseGuru from './pages/b5/teacher/DetailCourseGuru';
+import KelolaCourseGuru from './pages/b5/teacher/KelolaCourseGuru';
+import DetailFileGuru from './pages/b5/teacher/DetailFileGuru';
+import DetailTugasGuru from './pages/b5/teacher/DetailTugasGuru';
+import EditAssignmentGuru from './pages/b5/teacher/EditAssignmentGuru';
+import TinjauNilaiGuru from './pages/b5/teacher/TinjauNilaiGuru';
+import DetailNilaiGuru from './pages/b5/teacher/DetailNilaiGuru';
 
-import DashboardSiswa from './pages/B5/student/DashboardSiswa';
-import ProfilSiswa from './pages/B5/student/ProfilSiswa';
+import DashboardSiswa from './pages/b5/student/DashboardSiswa';
+import ProfilSiswa from './pages/b5/student/ProfilSiswa';
 
 const getActiveTeacherCourseId = () =>
   localStorage.getItem('teacher_active_course_id') || '';

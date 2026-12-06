@@ -5,7 +5,7 @@ export default function AcademicPeriodFields({
   onAcademicYearChange,
   onSemesterChange,
 }) {
-  const activeYears = academicYears.filter((year) => year.is_active !== false);
+  const activeYears = academicYears.filter((year) => year.is_active !== false || year.name === academicYear);
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
       <label className="text-[11px] font-bold uppercase tracking-wide text-slate-500">

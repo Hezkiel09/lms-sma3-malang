@@ -26,6 +26,8 @@ export default function PenggunaPage() {
   const [availableClasses, setAvailableClasses] = useState([]);
   const [availableSubjects, setAvailableSubjects] = useState([]);
   const [availableCourses, setAvailableCourses] = useState([]);
+  const [coursesCatalogLoaded, setCoursesCatalogLoaded] = useState(false);
+  const [coursesCatalogError, setCoursesCatalogError] = useState('');
   const [availableAcademicYears, setAvailableAcademicYears] = useState([]);
 
   // Admin accounts are managed here alongside the other user roles.
@@ -64,9 +66,14 @@ export default function PenggunaPage() {
     try {
       const data = await apiFetch('/master/courses');
       setAvailableCourses(Array.isArray(data) ? data : []);
+      setCoursesCatalogLoaded(true);
+      setCoursesCatalogError('');
+      return true;
     } catch (error) {
       console.error('Gagal mengambil assignment guru:', error);
-      alert(error.message);
+      setCoursesCatalogLoaded(false);
+      setCoursesCatalogError(error.message || 'Katalog course gagal dimuat.');
+      return false;
     }
   };
 
@@ -84,6 +91,8 @@ export default function PenggunaPage() {
     setAvailableSubjects(nextSubjects);
     setAvailableClasses(nextClasses);
     setAvailableCourses(nextCourses);
+    setCoursesCatalogLoaded(true);
+    setCoursesCatalogError('');
     setAvailableAcademicYears(nextAcademicYears);
     return { subjects: nextSubjects, classes: nextClasses, courses: nextCourses, academicYears: nextAcademicYears };
   };
@@ -140,6 +149,7 @@ export default function PenggunaPage() {
 
   // Siswa Handlers
   const handleStudentDetail = async (siswa) => {
+    if (!coursesCatalogLoaded) void fetchCourses();
     setSelectedStudent(siswa);
     setStudentCourseIds([]);
     setStudentCourseDataLoaded(false);
@@ -161,6 +171,7 @@ export default function PenggunaPage() {
   };
 
   const handleOpenStudentEdit = async (siswa) => {
+    if (!coursesCatalogLoaded) await fetchCourses();
     setSelectedStudent(siswa);
     setStudentCourseIds([]);
     setStudentCourseDataLoaded(false);
@@ -202,8 +213,8 @@ export default function PenggunaPage() {
 
     try {
       setSavingStudentEdit(true);
-      if (!studentCourseDataLoaded && studentEditForm.class_id !== (selectedStudent.class_id || selectedStudent.classes?.id || '')) {
-        alert('Mata pelajaran siswa belum termuat. Muat ulang data sebelum mengubah kelas agar assignment tidak terlepas.');
+      if ((!studentCourseDataLoaded || !coursesCatalogLoaded) && studentEditForm.class_id !== (selectedStudent.class_id || selectedStudent.classes?.id || '')) {
+        alert('Data assignment mata pelajaran belum termuat. Muat ulang katalog course sebelum mengubah kelas agar assignment tidak terlepas.');
         return;
       }
       const studentUpdate = {
@@ -255,7 +266,8 @@ export default function PenggunaPage() {
     }
   };
 
-  const handleOpenStudentAdd = () => {
+  const handleOpenStudentAdd = async () => {
+    if (!coursesCatalogLoaded) await fetchCourses();
     setStudentAddForm({
       name: '',
       nis: '',
@@ -422,7 +434,9 @@ export default function PenggunaPage() {
   ];
 
   const studentCourseSummary = studentCourseDataLoaded
-    ? availableCourses.filter((course) => studentCourseIds.includes(course.id)).map((course) => (
+    ? !coursesCatalogLoaded
+      ? `Katalog course tidak tersedia: ${coursesCatalogError || 'gagal dimuat.'}`
+      : availableCourses.filter((course) => studentCourseIds.includes(course.id)).map((course) => (
       `• ${course.subject?.name || course.subjects?.name || 'Mata Pelajaran'} — ${course.academic_year || 'Tahun belum ditetapkan'} ${course.semester || 'Ganjil'}`
     )).join('\n') || 'Belum ada mata pelajaran.'
     : studentCourseLoadError || 'Memuat mata pelajaran siswa…';
@@ -494,6 +508,7 @@ export default function PenggunaPage() {
 
   // Guru Handlers
   const handleTeacherDetail = (guru) => {
+    if (!coursesCatalogLoaded) void fetchCourses();
     setSelectedTeacher(guru);
     setShowTeacherDetailModal(true);
   };
@@ -815,6 +830,7 @@ export default function PenggunaPage() {
   // Guru Detail Fields
   const teacherAssignmentSummary = selectedTeacher
     ? (() => {
+      if (!coursesCatalogLoaded) return `Data assignment belum dapat dimuat: ${coursesCatalogError || 'katalog course belum dimuat.'}`;
       const periodGroups = new Map();
       availableCourses.filter((course) => course.teacher_id === selectedTeacher.id).forEach((course) => {
         const period = `${course.academic_year || 'Tahun belum ditetapkan'} — ${course.semester || 'Ganjil'}`;
@@ -1320,7 +1336,6 @@ export default function PenggunaPage() {
       fetchParents();
       fetchTeachers();
       fetchSubjects();
-      fetchCourses();
       fetchAdmins();
     });
     return () => { active = false; };
@@ -1588,7 +1603,7 @@ export default function PenggunaPage() {
             <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-xs">
               <span className="text-xs text-slate-400 font-medium">Total data wali</span>
               <div className="mt-2 text-2xl font-bold tracking-tight text-slate-800">
-                {parents.length}
+                {parents.filter((parent) => parent.profile_complete).length}
               </div>
             </div>
 
@@ -1602,7 +1617,7 @@ export default function PenggunaPage() {
             <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-xs">
               <span className="text-xs text-slate-400 font-medium">Perlu dilengkapi</span>
               <div className="mt-2 text-2xl font-bold tracking-tight text-amber-600">
-                {parents.filter((p) => !p.phone || !p.address).length}
+                {parents.filter((parent) => !parent.profile_complete).length}
               </div>
             </div>
           </div>
@@ -1808,6 +1823,7 @@ export default function PenggunaPage() {
         </div>
 
         {studentCourseLoadError && <p role="status" className="rounded-lg bg-amber-50 p-3 text-xs text-amber-800">{studentCourseLoadError}</p>}
+        {coursesCatalogError && <p role="status" className="rounded-lg bg-amber-50 p-3 text-xs text-amber-800">Katalog mata pelajaran belum tersedia: {coursesCatalogError}</p>}
         <StudentCourseAssignmentFields
           classId={studentEditForm.class_id}
           courses={availableCourses}
@@ -1849,6 +1865,7 @@ export default function PenggunaPage() {
         saving={savingStudentAdd}
         submitLabel="Simpan Siswa"
       >
+        {coursesCatalogError && <p role="status" className="rounded-lg bg-amber-50 p-3 text-xs text-amber-800">Siswa dapat didaftarkan tanpa course. Untuk memilih mata pelajaran, perbaiki katalog course terlebih dahulu: {coursesCatalogError}</p>}
         <div>
           <label className="text-[11px] font-bold uppercase tracking-wide text-slate-500 mb-1.5 block">
             Nama Lengkap <span className="text-red-500">*</span>

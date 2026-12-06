@@ -590,6 +590,26 @@ export const getAllParents = async (req, res) => {
 
 // --- COURSES ---
 const handleCourseError = (res, error, defaultMessage = 'Terjadi kesalahan') => {
+  console.error('[master-courses] operasi gagal:', {
+    endpoint: error?.operation || null,
+    code: error?.code || null,
+    message: error?.message || 'Unknown error',
+    details: error?.details || null,
+    hint: error?.hint || null,
+  });
+
+  const originalError = `${error?.message || ''} ${error?.details || ''} ${error?.hint || ''}`.toLowerCase();
+  const referencesAcademicYearRelation = /academic_year_id|academic_years|courses_academic_year_id_fkey/.test(originalError);
+  if (referencesAcademicYearRelation && ['42703', 'PGRST200', 'PGRST201', 'PGRST204', 'PGRST205'].includes(String(error?.code || '').toUpperCase())) {
+    return res.status(503).json({
+      success: false,
+      message: 'Relasi tahun ajaran pada course belum tersedia. Tinjau dan terapkan migration 20261206_academic_year_course_fk.sql, lalu muat ulang schema Supabase.',
+      code: 'ACADEMIC_YEAR_MIGRATION_REQUIRED',
+      details: process.env.NODE_ENV === 'production' ? undefined : error.message,
+      data: null,
+    });
+  }
+
   if (error.code === 'TEACHER_ASSIGNMENT_CONFLICT') {
     return res.status(409).json({
       success: false,
@@ -614,6 +634,7 @@ const handleCourseError = (res, error, defaultMessage = 'Terjadi kesalahan') => 
     message: status === 500 ? `${defaultMessage}. Silakan coba lagi.` : friendlyMasterError(error, defaultMessage),
     data: null,
     code: error.code || 'COURSE_OPERATION_FAILED',
+    details: process.env.NODE_ENV === 'production' ? undefined : error.message,
   });
 };
 
@@ -636,6 +657,7 @@ export const getAllCourses = async (req, res) => {
       data: courses,
     });
   } catch (error) {
+    error.operation = 'GET /api/v1/master/courses';
     return handleCourseError(res, error, 'Gagal mengambil data course');
   }
 };

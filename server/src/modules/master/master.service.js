@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { supabase, supabaseAdmin } from '../../config/supabase.js';
 
 const inferParentNis = (email) => email?.match(/^ortu\.(\d{5,10})@sman3malang\.sch\.id$/i)?.[1] || null;
@@ -164,7 +165,7 @@ export const createAcademicYearService = async (name) => {
   const { data, error } = await supabase
     .schema('master')
     .from('academic_years')
-    .insert([{ name: cleanName }])
+    .insert([{ id: randomUUID(), name: cleanName, is_active: false }])
     .select('id, name, is_active, created_at, updated_at')
     .single();
   if (error) throw error;
@@ -193,31 +194,27 @@ export const updateAcademicYearService = async (id, name, isActive) => {
     throw error;
   }
 
-  if (isActive === false) {
-    const { data: currentYear, error: currentError } = await supabase
+  const { data: currentYear, error: currentError } = await supabase
+    .schema('master')
+    .from('academic_years')
+    .select('id')
+    .eq('id', id)
+    .maybeSingle();
+  if (currentError) throw currentError;
+  if (!currentYear) {
+    const notFound = new Error('Tahun ajaran tidak ditemukan.');
+    notFound.status = 404;
+    throw notFound;
+  }
+
+  if (isActive === true) {
+    const { error: deactivateError } = await supabase
       .schema('master')
       .from('academic_years')
-      .select('name')
-      .eq('id', id)
-      .maybeSingle();
-    if (currentError) throw currentError;
-    if (!currentYear) {
-      const notFound = new Error('Tahun ajaran tidak ditemukan.');
-      notFound.status = 404;
-      throw notFound;
-    }
-
-    const { count, error: usageError } = await supabase
-      .schema('master')
-      .from('courses')
-      .select('id', { count: 'exact', head: true })
-      .eq('academic_year', currentYear.name);
-    if (usageError) throw usageError;
-    if (count > 0) {
-      const conflict = new Error('Tahun ajaran yang masih dipakai assignment Guru tidak dapat dinonaktifkan.');
-      conflict.status = 409;
-      throw conflict;
-    }
+      .update({ is_active: false, updated_at: new Date().toISOString() })
+      .eq('is_active', true)
+      .neq('id', id);
+    if (deactivateError) throw deactivateError;
   }
 
   const updates = { name: cleanName, updated_at: new Date().toISOString() };
@@ -242,7 +239,7 @@ export const deleteAcademicYearService = async (id) => {
   const { data: year, error: findError } = await supabase
     .schema('master')
     .from('academic_years')
-    .select('id, name')
+    .select('id, name, is_active')
     .eq('id', id)
     .maybeSingle();
   if (findError) throw findError;
@@ -252,11 +249,17 @@ export const deleteAcademicYearService = async (id) => {
     throw notFound;
   }
 
+  if (year.is_active) {
+    const conflict = new Error('Tahun ajaran aktif tidak dapat dihapus. Nonaktifkan atau aktifkan tahun ajaran pengganti terlebih dahulu.');
+    conflict.status = 409;
+    throw conflict;
+  }
+
   const { count, error: usageError } = await supabase
     .schema('master')
     .from('courses')
     .select('id', { count: 'exact', head: true })
-    .eq('academic_year', year.name);
+    .eq('academic_year_id', year.id);
   if (usageError) throw usageError;
   if (count > 0) {
     const conflict = new Error('Tahun ajaran tidak dapat dihapus karena masih digunakan oleh assignment Guru.');
@@ -280,7 +283,7 @@ export const deleteAcademicYearService = async (id) => {
   return data;
 };
 
-const requireMasterAcademicYear = async (name) => {
+const requireMasterAcademicYear = async (name, { allowInactive = false } = {}) => {
   const cleanName = String(name || '').trim();
   if (!cleanName) {
     const error = new Error('Pilih tahun ajaran dari Master Tahun Ajaran.');
@@ -290,7 +293,7 @@ const requireMasterAcademicYear = async (name) => {
   const { data, error: lookupError } = await supabase
     .schema('master')
     .from('academic_years')
-    .select('name, is_active')
+    .select('id, name, is_active')
     .eq('name', cleanName)
     .maybeSingle();
   if (lookupError) throw lookupError;
@@ -299,12 +302,12 @@ const requireMasterAcademicYear = async (name) => {
     error.status = 400;
     throw error;
   }
-  if (!data.is_active) {
+  if (!data.is_active && !allowInactive) {
     const error = new Error('Tahun ajaran ini tidak aktif untuk assignment baru.');
     error.status = 400;
     throw error;
   }
-  return data.name;
+  return data;
 };
 
 export const createSubjectService = async (subject) => {
@@ -1369,15 +1372,15 @@ export const getAllParentsService = async () => {
 };
 
 // COURSES
-const findCourseAssignmentCollision = async ({ classId, subjectId, academicYear, semester, excludeId, requestedTeacherId }) => {
+const findCourseAssignmentCollision = async ({ classId, subjectId, academicYearId, semester, excludeId, requestedTeacherId }) => {
   const buildQuery = () => {
     let query = supabase
       .schema('master')
       .from('courses')
-      .select('id, teacher_id, class_id, subject_id, academic_year, semester, teachers!courses_teacher_id_fkey(id, name, nip), classes!courses_class_id_fkey(name), subjects!courses_subject_id_fkey(name)')
+      .select('id, teacher_id, class_id, subject_id, academic_year_id, academic_year, semester, teachers!courses_teacher_id_fkey(id, name, nip), classes!courses_class_id_fkey(name), subjects!courses_subject_id_fkey(name)')
       .eq('class_id', classId)
       .eq('subject_id', subjectId)
-      .eq('academic_year', academicYear)
+      .eq('academic_year_id', academicYearId)
       .eq('semester', semester)
       .limit(1);
     if (excludeId) query = query.neq('id', excludeId);
@@ -1463,7 +1466,8 @@ const formatCourseRow = (item, studentCountMap = null, sectionCountMap = null) =
     class_id: item.class_id,
     subject_id: item.subject_id,
     teacher_id: item.teacher_id,
-    academic_year: item.academic_year || null,
+    academic_year_id: item.academic_year_id || null,
+    academic_year: item.academic_years?.name || item.academic_year || null,
     semester: item.semester || 'Ganjil',
     created_at: item.created_at,
     subject: subjectObj,
@@ -1478,20 +1482,42 @@ const formatCourseRow = (item, studentCountMap = null, sectionCountMap = null) =
   };
 };
 
+const isMissingAcademicYearCourseRelation = (error) => {
+  const code = String(error?.code || '').toUpperCase();
+  const message = `${error?.message || ''} ${error?.details || ''} ${error?.hint || ''}`.toLowerCase();
+  const referencesAcademicYearRelation = /academic_year_id|academic_years|courses_academic_year_id_fkey/.test(message);
+  return referencesAcademicYearRelation && ['42703', 'PGRST200', 'PGRST201', 'PGRST204', 'PGRST205'].includes(code);
+};
+
 export const getAllCoursesService = async (filters = {}) => {
   const { search, class_id, semester, academic_year } = filters;
+
+  let academicYearIdFilter = null;
+  if (academic_year && academic_year.trim()) {
+    const { data: academicYear, error: yearLookupError } = await supabase
+      .schema('master')
+      .from('academic_years')
+      .select('id')
+      .eq('name', academic_year.trim())
+      .maybeSingle();
+    if (yearLookupError) throw yearLookupError;
+    if (!academicYear) return [];
+    academicYearIdFilter = academicYear.id;
+  }
 
   const courseSelect = `
     id,
     class_id,
     subject_id,
     teacher_id,
+    academic_year_id,
     academic_year,
     semester,
     created_at,
     classes:classes!courses_class_id_fkey(id, name, level, major, students(count)),
     subjects:subjects!courses_subject_id_fkey(id, name),
     teachers:teachers!courses_teacher_id_fkey(id, name, nip),
+    academic_years:academic_years!courses_academic_year_id_fkey(id, name, is_active),
     course_sections:course_sections!course_sections_course_id_fkey(count)
   `;
 
@@ -1507,14 +1533,15 @@ export const getAllCoursesService = async (filters = {}) => {
   if (semester && semester !== 'Semua Semester') {
     query = query.eq('semester', semester);
   }
-  if (academic_year && academic_year.trim()) {
-    query = query.eq('academic_year', academic_year.trim());
+  if (academicYearIdFilter) {
+    query = query.eq('academic_year_id', academicYearIdFilter);
   }
 
   let { data, error } = await query;
   let coursesList = [];
 
   if (error) {
+    if (isMissingAcademicYearCourseRelation(error)) throw error;
     // Fallback jika relasi nested atau alias postgrest berbeda
     let fallbackQuery = supabase
       .schema('master')
@@ -1524,6 +1551,7 @@ export const getAllCoursesService = async (filters = {}) => {
         class_id,
         subject_id,
         teacher_id,
+        academic_year_id,
         academic_year,
         semester,
         created_at,
@@ -1539,8 +1567,8 @@ export const getAllCoursesService = async (filters = {}) => {
     if (semester && semester !== 'Semua Semester') {
       fallbackQuery = fallbackQuery.eq('semester', semester);
     }
-    if (academic_year && academic_year.trim()) {
-      fallbackQuery = fallbackQuery.eq('academic_year', academic_year.trim());
+    if (academicYearIdFilter) {
+      fallbackQuery = fallbackQuery.eq('academic_year_id', academicYearIdFilter);
     }
 
     const { data: fbData, error: fbError } = await fallbackQuery;
@@ -1661,7 +1689,7 @@ export const createCourseService = async ({ class_id, subject_id, teacher_id, ac
 
   // Satu course adalah kombinasi unik guru + kelas + mapel + periode.
   const collision = await findCourseAssignmentCollision({
-    classId: class_id, subjectId: subject_id, academicYear, semester: semesterVal, requestedTeacherId: teacher_id,
+    classId: class_id, subjectId: subject_id, academicYearId: academicYear.id, semester: semesterVal, requestedTeacherId: teacher_id,
   });
   throwCourseAssignmentCollision(collision, teacher_id);
 
@@ -1674,7 +1702,8 @@ export const createCourseService = async ({ class_id, subject_id, teacher_id, ac
         class_id,
         subject_id,
         teacher_id,
-        academic_year: academicYear,
+        academic_year: academicYear.name,
+        academic_year_id: academicYear.id,
         semester: semesterVal,
       },
     ])
@@ -1683,7 +1712,7 @@ export const createCourseService = async ({ class_id, subject_id, teacher_id, ac
 
   if (insertErr?.code === '23505') {
     const collision = await findCourseAssignmentCollision({
-      classId: class_id, subjectId: subject_id, academicYear, semester: semesterVal, requestedTeacherId: teacher_id,
+      classId: class_id, subjectId: subject_id, academicYearId: academicYear.id, semester: semesterVal, requestedTeacherId: teacher_id,
     });
     throwCourseAssignmentCollision(collision, teacher_id);
     const conflict = new Error('Assignment Guru untuk kombinasi ini sudah terdaftar.');
@@ -1714,7 +1743,9 @@ export const updateCourseService = async (id, { class_id, subject_id, teacher_id
   const targetClassId = class_id || currentCourse.class_id;
   const targetSubjectId = subject_id || currentCourse.subject_id;
   const targetTeacherId = teacher_id || currentCourse.teacher_id;
-  const targetAcademicYear = await requireMasterAcademicYear(academic_year || currentCourse.academic_year);
+  const targetAcademicYear = await requireMasterAcademicYear(academic_year || currentCourse.academic_year, {
+    allowInactive: !academic_year || academic_year === currentCourse.academic_year,
+  });
   const targetSemester = semester?.trim() || currentCourse.semester || 'Ganjil';
 
   // 2. Validasi foreign keys jika diperbarui
@@ -1763,7 +1794,7 @@ export const updateCourseService = async (id, { class_id, subject_id, teacher_id
   // 3. Cek duplikasi untuk kombinasi guru + kelas + mapel + periode.
   const collision = await findCourseAssignmentCollision({
     classId: targetClassId, subjectId: targetSubjectId,
-    academicYear: targetAcademicYear, semester: targetSemester, excludeId: id, requestedTeacherId: targetTeacherId,
+    academicYearId: targetAcademicYear.id, semester: targetSemester, excludeId: id, requestedTeacherId: targetTeacherId,
   });
   throwCourseAssignmentCollision(collision, targetTeacherId);
 
@@ -1775,7 +1806,8 @@ export const updateCourseService = async (id, { class_id, subject_id, teacher_id
       class_id: targetClassId,
       subject_id: targetSubjectId,
       teacher_id: targetTeacherId,
-      academic_year: targetAcademicYear,
+      academic_year: targetAcademicYear.name,
+      academic_year_id: targetAcademicYear.id,
       semester: targetSemester,
     })
     .eq('id', id);
@@ -1783,7 +1815,7 @@ export const updateCourseService = async (id, { class_id, subject_id, teacher_id
   if (updateErr?.code === '23505') {
     const collision = await findCourseAssignmentCollision({
       classId: targetClassId, subjectId: targetSubjectId,
-      academicYear: targetAcademicYear, semester: targetSemester, excludeId: id, requestedTeacherId: targetTeacherId,
+      academicYearId: targetAcademicYear.id, semester: targetSemester, excludeId: id, requestedTeacherId: targetTeacherId,
     });
     throwCourseAssignmentCollision(collision, targetTeacherId);
     const conflict = new Error('Assignment Guru untuk kombinasi ini sudah terdaftar.');

@@ -2,6 +2,7 @@ import { GraduationCap, Edit2, Trash2, Users } from 'lucide-react';
 
 export default function CourseTable({
   courses = [],
+  academicYears = [],
   loading = false,
   onEdit,
   onDelete,
@@ -41,7 +42,8 @@ export default function CourseTable({
               const teacherName = course.teacher?.name || course.teachers?.name || 'Belum Ditentukan';
               const studentCount = course.student_count ?? 0;
               const sectionCount = course.section_count ?? 0;
-              const academicYear = course.academic_year || 'Belum ditetapkan';
+              const yearRecord = academicYears.find((year) => year.id === course.academic_year_id);
+              const academicYear = yearRecord?.name || course.academic_year || 'Belum ditetapkan';
               const semester = course.semester || 'Ganjil';
 
               return (
@@ -91,8 +93,8 @@ export default function CourseTable({
                       <span className="text-xs font-semibold text-slate-700">
                         {academicYear} • {semester}
                       </span>
-                      <span className="inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
-                        Aktif
+                      <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${yearRecord?.is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'}`}>
+                        {yearRecord ? (yearRecord.is_active ? 'Aktif' : 'Nonaktif') : 'Status belum tersedia'}
                       </span>
                     </div>
                   </td>
