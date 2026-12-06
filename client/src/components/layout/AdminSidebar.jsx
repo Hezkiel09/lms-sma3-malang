@@ -1,5 +1,4 @@
-import { NavLink, useNavigate } from 'react-router-dom';
-import { useAuth } from '../../context/AuthContext';
+import { NavLink } from 'react-router-dom';
 import {
   LayoutDashboard,
   Users,
@@ -7,28 +6,21 @@ import {
   Activity,
   FileText,
   User,
-  LogOut,
   X,
 } from 'lucide-react';
 import logosmanti from '../../assets/logo smanti.png';
+import SidebarFooter from './SidebarFooter';
 
 const menuItems = [
   { name: 'Dashboard', path: '/admin/dashboard', icon: LayoutDashboard },
   { name: 'Data Pengguna', path: '/admin/pengguna', icon: Users },
   { name: 'Akademik', path: '/admin/akademik', icon: GraduationCap },
-  { name: 'Monitoring', path: '/admin/monitoring', icon: Activity },
+  { name: 'Monitoring', path: '/admin/monitoring', icon: Activity, badge: '4' },
   { name: 'Laporan', path: '/admin/laporan', icon: FileText },
   { name: 'Profil', path: '/admin/profil', icon: User },
 ];
 
 export default function AdminSidebar({ isOpen, onClose }) {
-  const { logout } = useAuth();
-  const navigate = useNavigate();
-
-  const handleLogout = async () => {
-    await logout();
-    navigate('/login');
-  };
   return (
     <>
       {/* Mobile backdrop */}
@@ -106,17 +98,7 @@ export default function AdminSidebar({ isOpen, onClose }) {
           </nav>
         </div>
 
-        {/* Logout */}
-        <div className="p-4 border-t border-slate-100 space-y-2">
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="w-full flex items-center justify-between rounded-xl bg-red-50/80 px-4 py-2.5 text-sm font-semibold text-red-500 hover:bg-red-100/80 transition-colors cursor-pointer"
-          >
-            <span>Keluar</span>
-            <LogOut className="h-4 w-4" />
-          </button>
-        </div>
+        <SidebarFooter onClose={onClose} />
       </aside>
     </>
   );

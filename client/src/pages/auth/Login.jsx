@@ -14,8 +14,8 @@ import { useAuth } from '../../context/AuthContext';
 
 const roleHome = (role) => {
   if (role === 'admin') return '/admin/dashboard';
-  if (role === 'teacher') return '/guru/buat-kuis';
-  if (role === 'student') return '/siswa';
+  if (role === 'teacher') return '/dashboard';
+  if (role === 'student') return '/dashboard-siswa';
   if (role === 'parent') return '/ortu';
   return '/login';
 };
