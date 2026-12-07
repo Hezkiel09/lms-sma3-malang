@@ -366,7 +366,7 @@ export default function ImportSoalExcelPage() {
             <ul className="list-disc list-inside space-y-1.5 text-slate-500">
               <li>Pilih tab Pilihan Ganda, Benar Salah, atau Esai sesuai jenis soal yang ingin dibuat.</li>
               <li>Guru dapat mengisi satu tab saja atau beberapa tab sekaligus.</li>
-              <li>PG wajib memiliki pilihan A–E dan kunci A/B/C/D/E.</li>
+              <li>PG wajib memiliki pilihan A–E dan kunci A–E; gunakan koma untuk beberapa jawaban benar, misalnya A,C,E.</li>
               <li>True/False memakai kunci TRUE/FALSE; pilihan A–E dikosongkan.</li>
               <li>Essay memakai Jawaban Acuan opsional; pilihan A–E dikosongkan.</li>
               <li>Bobot wajib lebih dari 0; bobot Essay maksimal 10.</li>
@@ -478,7 +478,10 @@ export default function ImportSoalExcelPage() {
                   ? (question.reference_answer || '—')
                   : question.question_type === 'BENAR_SALAH'
                     ? (question.options?.find((option) => option.is_correct)?.option_text || '—')
-                    : (question.options?.find((option) => option.is_correct)?.option_label || '—')}</td>
+                    : ((question.options || []).filter((option) => option.is_correct)
+                        .map((option) => option.option_label)
+                        .filter(Boolean)
+                        .join(', ') || '—')}</td>
                 <td className="py-2.5 px-3">{question.default_points}</td>
                 <td className="py-2.5 px-3 text-right text-emerald-700">Valid</td>
               </tr>)}

@@ -60,6 +60,18 @@ test('imports five options and accepts E as the correct answer', () => {
   assert.equal(questions[0].options[4].is_correct, true);
 });
 
+test('imports multiple correct answers for PG and marks all matching options', () => {
+  const questions = parseQuestionWorkbook(makeWorkbook(QUESTION_IMPORT_HEADERS, [
+    ['Pilih dua jawaban?', 'A', 'B', 'C', 'D', 'E', 'A,C,E', 2, 'PG', ''],
+  ]));
+
+  assert.equal(questions.length, 1);
+  assert.deepEqual(
+    questions[0].options.filter((option) => option.is_correct).map((option) => option.option_label),
+    ['A', 'C', 'E'],
+  );
+});
+
 test('rejects answer keys beyond option E', () => {
   const workbook = makeWorkbook(QUESTION_IMPORT_HEADERS, [
     ['Pilih opsi?', 'A', 'B', 'C', 'D', 'E', 'F', 2, 'PG', ''],

@@ -7,11 +7,12 @@ export async function b6ApiFetch(path, options = {}) {
     || localStorage.getItem('admin_token')
     || sessionStorage.getItem('b8-token')
     || sessionStorage.getItem('b8-teacher-token');
+  const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;
   const response = await fetch(`${API_BASE_URL}${path}`, {
     ...options,
     headers: {
       Accept: 'application/json',
-      ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+      ...(options.body && !isFormData ? { 'Content-Type': 'application/json' } : {}),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...options.headers,
     },

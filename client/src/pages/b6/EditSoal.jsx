@@ -13,7 +13,7 @@ const EMPTY_FORM = {
   jenis: "Pilihan Ganda",
   pertanyaan: "",
   pilihan: ["", "", "", "", ""],
-  kunci: 0,
+  kunci: [0],
   pembahasan: "",
   bobot: 1,
 };
@@ -25,6 +25,15 @@ function toEditForm(question, bank = {}, classId) {
     || option.key === question.kunciJawaban
     || option.key === question.kunci
   ));
+  const correctIndices = options
+    .map((option, index) => (
+      option.is_correct
+        || option.key === question.kunciJawaban
+        || option.key === question.kunci
+        ? index
+        : -1
+    ))
+    .filter((index) => index >= 0);
   const jenis = question.tipe || question.jenis || getQuestionTypeLabel(question.question_type);
   const pilihan = jenis === "Esai"
     ? []
@@ -43,7 +52,11 @@ function toEditForm(question, bank = {}, classId) {
     jenis,
     pertanyaan: question.question_text || question.pertanyaan || "",
     pilihan,
-    kunci: Math.max(correctIndex, 0),
+    kunci: correctIndices.length
+      ? correctIndices
+      : Math.max(correctIndex, 0) >= 0
+        ? [Math.max(correctIndex, 0)]
+        : [0],
     pembahasan: question.explanation || question.pembahasan || "",
     bobot: question.default_points ?? question.points ?? question.bobot ?? 1,
   };
@@ -58,6 +71,9 @@ export default function EditSoal() {
   const questionId = location.state?.questionId || search.get("questionId");
   const returnKelas = location.state?.returnKelas;
   const returnMapel = location.state?.returnMapel;
+  const fromQuiz = location.state?.fromQuiz;
+  const quizId = location.state?.quizId;
+  const quizContext = location.state?.quizContext;
   const [form, setForm] = useState(
     location.state?.question
       ? toEditForm(location.state.question, location.state.bank, location.state.classId)
@@ -72,6 +88,8 @@ export default function EditSoal() {
   const [previewGambar, setPreviewGambar] = useState(
     location.state?.question?.image_url || null,
   );
+  const [imageFile, setImageFile] = useState(null);
+  const [removeImage, setRemoveImage] = useState(false);
 
   const navigateToBankStep = (step) => {
     navigate("/b6/bank-soal", {
@@ -108,6 +126,8 @@ export default function EditSoal() {
         setBankRecord(bank || {});
         setForm(toEditForm(question, bank || {}, location.state?.classId));
         setPreviewGambar(question.image_url || null);
+        setImageFile(null);
+        setRemoveImage(false);
         setLoadError("");
       })
       .catch((error) => {
@@ -156,7 +176,7 @@ export default function EditSoal() {
       kunci = -1;
     } else if (form.jenis !== "Pilihan Ganda") {
       pilihan = ["", "", "", "", ""];
-      kunci = 0;
+      kunci = [0];
     }
 
     setForm((prev) => ({
@@ -185,6 +205,8 @@ export default function EditSoal() {
       return;
     }
 
+    setImageFile(file);
+    setRemoveImage(false);
     setPreviewGambar(URL.createObjectURL(file));
   };
 
@@ -195,6 +217,8 @@ export default function EditSoal() {
     }
 
     setPreviewGambar(null);
+    setImageFile(null);
+    setRemoveImage(true);
   };
 
   // Simpan perubahan
@@ -216,7 +240,7 @@ export default function EditSoal() {
 
     if (
       form.jenis !== "Esai" &&
-      form.kunci < 0
+      (Array.isArray(form.kunci) ? form.kunci.length === 0 : form.kunci < 0)
     ) {
       showFeedback("Silakan tentukan kunci jawaban.", 'error');
       return;
@@ -240,11 +264,30 @@ export default function EditSoal() {
             ? (index === 0 ? "B" : "S")
             : String.fromCharCode(65 + index),
           option_text: optionText.trim(),
-          is_correct: index === form.kunci,
+          is_correct: form.jenis === "Benar / Salah"
+            ? index === form.kunci
+            : (Array.isArray(form.kunci) ? form.kunci.includes(index) : index === form.kunci),
         }));
 
     setIsSaving(true);
-    b6ApiFetch(`/banks/${encodeURIComponent(bankId)}/questions/${encodeURIComponent(questionId)}`, {
+    let imageUrl = questionRecord.image_url || null;
+    (async () => {
+      if (removeImage) {
+        await b6ApiFetch(
+          `/banks/${encodeURIComponent(bankId)}/questions/${encodeURIComponent(questionId)}/image`,
+          { method: "DELETE" },
+        );
+        imageUrl = null;
+      } else if (imageFile) {
+        const imageForm = new FormData();
+        imageForm.append("image", imageFile);
+        const uploadedQuestion = await b6ApiFetch(
+          `/banks/${encodeURIComponent(bankId)}/questions/${encodeURIComponent(questionId)}/image`,
+          { method: "POST", body: imageForm },
+        );
+        imageUrl = uploadedQuestion?.image_url || null;
+      }
+      return b6ApiFetch(`/banks/${encodeURIComponent(bankId)}/questions/${encodeURIComponent(questionId)}`, {
       method: "PUT",
       body: JSON.stringify({
         question_text: form.pertanyaan.trim(),
@@ -254,10 +297,11 @@ export default function EditSoal() {
         reference_answer: questionRecord.reference_answer,
         grading_rubric: questionRecord.grading_rubric,
         scoring_method: questionRecord.scoring_method,
-        image_url: questionRecord.image_url,
+        image_url: imageUrl,
         options,
       }),
-    })
+      });
+    })()
       .then((savedQuestion) => {
         setQuestionRecord(savedQuestion);
       showFeedback("Perubahan soal berhasil disimpan!", "success");
@@ -273,6 +317,9 @@ export default function EditSoal() {
             returnKelas: location.state?.returnKelas,
             returnMapel: location.state?.returnMapel,
             hasReachedStepFour: location.state?.hasReachedStepFour,
+            fromQuiz,
+            quizId,
+            quizContext,
           },
         });
       })
@@ -302,25 +349,38 @@ export default function EditSoal() {
           <div className="editsoal-breadcrumb">
             <button type="button" onClick={() => navigate("/b6/beranda")}>Beranda</button>
             <b>›</b>
-            <button type="button" onClick={() => navigateToBankStep(1)}>Bank Soal</button>
-            {returnKelas && (
+            {fromQuiz ? (
+              <button
+                type="button"
+                onClick={() => navigate("/b6/buat-kuis", {
+                  state: { ...quizContext, quizId, bankId },
+                })}
+              >
+                Buat Kuis
+              </button>
+            ) : (
               <>
-                <b>›</b>
-                <button type="button" onClick={() => navigateToBankStep(2)}>
-                  Kelas {returnKelas.romawi}
-                </button>
-              </>
-            )}
-            {returnMapel && (
-              <>
-                <b>›</b>
-                <button type="button" onClick={() => navigateToBankStep(2)}>
-                  Mapel
-                </button>
-                <b>›</b>
-                <button type="button" onClick={() => navigateToBankStep(3)}>
-                  {returnMapel.nama}
-                </button>
+                <button type="button" onClick={() => navigateToBankStep(1)}>Bank Soal</button>
+                {returnKelas && (
+                  <>
+                    <b>›</b>
+                    <button type="button" onClick={() => navigateToBankStep(2)}>
+                      Kelas {returnKelas.romawi}
+                    </button>
+                  </>
+                )}
+                {returnMapel && (
+                  <>
+                    <b>›</b>
+                    <button type="button" onClick={() => navigateToBankStep(2)}>
+                      Mapel
+                    </button>
+                    <b>›</b>
+                    <button type="button" onClick={() => navigateToBankStep(3)}>
+                      {returnMapel.nama}
+                    </button>
+                  </>
+                )}
               </>
             )}
             <b>›</b>
@@ -566,8 +626,7 @@ export default function EditSoal() {
               </label>
 
               <p className="field-hint answer-hint">
-                Pilih lingkaran pada satu jawaban yang benar sebagai
-                kunci.
+                Pilih satu atau beberapa jawaban yang benar sebagai kunci.
               </p>
 
               <div className="edit-answer-list">
@@ -576,20 +635,33 @@ export default function EditSoal() {
                   <div
                     key={index}
                     className={
-                      form.kunci === index
+                      (form.jenis === "Pilihan Ganda"
+                        ? (Array.isArray(form.kunci) && form.kunci.includes(index))
+                        : form.kunci === index)
                         ? "edit-answer-item answer-selected"
                         : "edit-answer-item"
                     }
                   >
 
-                    <input
-                      type="radio"
-                      name="kunci-jawaban"
-                      checked={form.kunci === index}
-                      onChange={() =>
-                        handleChange("kunci", index)
-                      }
-                    />
+                    {form.jenis === "Pilihan Ganda" ? (
+                      <input
+                        type="checkbox"
+                        checked={Array.isArray(form.kunci) && form.kunci.includes(index)}
+                        onChange={(e) => {
+                          const current = Array.isArray(form.kunci) ? form.kunci : [];
+                          handleChange("kunci", e.target.checked
+                            ? [...current, index]
+                            : current.filter((item) => item !== index));
+                        }}
+                      />
+                    ) : (
+                      <input
+                        type="radio"
+                        name="kunci-jawaban"
+                        checked={form.kunci === index}
+                        onChange={() => handleChange("kunci", index)}
+                      />
+                    )}
 
                     <strong>
                       {form.jenis === "Benar / Salah"
@@ -613,7 +685,11 @@ export default function EditSoal() {
                       />
                     )}
 
-                    {form.kunci === index && (
+                    {(
+                      form.jenis === "Pilihan Ganda"
+                        ? (Array.isArray(form.kunci) && form.kunci.includes(index))
+                        : form.kunci === index
+                    ) && (
                       <span className="answer-key-label">
                         Kunci jawaban
                       </span>

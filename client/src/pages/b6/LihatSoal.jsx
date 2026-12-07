@@ -18,10 +18,12 @@ function toQuestionDetails(question, bank = {}, className) {
       isCorrect: Boolean(option.is_correct),
     };
   });
-  const correctOption = normalizedOptions.find((option) => option.isCorrect);
-  const correctKey = String(
-    question.kunciJawaban || question.kunci || correctOption?.key || "",
-  ).replace(/\.$/, "");
+  const correctOptions = normalizedOptions.filter((option) => option.isCorrect);
+  const correctKey = correctOptions.length
+    ? correctOptions.map((option) => option.key).filter(Boolean).join(", ")
+    : String(
+        question.kunciJawaban || question.kunci || "",
+      ).replace(/\.$/, "");
   const date = question.created_at
     ? new Intl.DateTimeFormat("id-ID", { dateStyle: "medium" }).format(new Date(question.created_at))
     : question.tanggal || "—";
@@ -162,6 +164,9 @@ export default function LihatSoal() {
         returnKelas: location.state?.returnKelas,
         returnMapel: location.state?.returnMapel,
         hasReachedStepFour: location.state?.hasReachedStepFour,
+        fromQuiz,
+        quizId,
+        quizContext,
       },
     });
   };
@@ -311,6 +316,16 @@ export default function LihatSoal() {
             <p>{isLoading ? "Memuat soal..." : soal?.pertanyaan || "Soal tidak tersedia."}</p>
 
           </div>
+
+          {soal?.imageUrl && (
+            <div className="detail-question-image">
+              <img
+                src={soal.imageUrl}
+                alt="Gambar soal"
+                className="max-h-80 w-full object-contain"
+              />
+            </div>
+          )}
 
           {/* PILIHAN JAWABAN */}
           {soal?.pilihan.length > 0 && <div className="detail-answers">

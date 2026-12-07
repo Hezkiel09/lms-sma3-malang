@@ -301,14 +301,18 @@ export const getQuizAttemptRecap = async (quizId, userId) => {
       const selectedOptionIds = (answer?.student_answer_options || [])
         .map((option) => String(option.option_id))
         .sort();
-      const isCorrect = selectedOptionIds.length > 0
-        && selectedOptionIds.length === correctOptionIds.length
-        && selectedOptionIds.every((id, index) => id === correctOptionIds[index]);
+      const matchedCorrectOptionIds = selectedOptionIds.filter((id) => correctOptionIds.includes(id));
+      const isCorrect = matchedCorrectOptionIds.length === correctOptionIds.length
+        && selectedOptionIds.length === correctOptionIds.length;
       if (isCorrect) {
         correctCount += 1;
-        earnedPoints += points;
       } else if (selectedOptionIds.length > 0) {
         incorrectCount += 1;
+      }
+      if (correctOptionIds.length > 0) {
+        earnedPoints += roundScore(
+          (matchedCorrectOptionIds.length / correctOptionIds.length) * points,
+        );
       }
     });
 
@@ -389,7 +393,7 @@ export const getAttemptRecapDetail = async (attemptId, userId) => {
 
   const [{ data: quizQuestions, error: questionError }, { data: answers, error: answerError }, { data: student, error: studentError }] = await Promise.all([
     supabase.schema('b6').from('quiz_questions')
-      .select('id, question_id, points, question_order, questions(id, question_text, question_type, type, reference_answer, grading_rubric, question_options(id, option_label, option_text, is_correct))')
+      .select('id, question_id, points, question_order, questions(id, question_text, question_type, type, image_url, reference_answer, grading_rubric, question_options(id, option_label, option_text, is_correct))')
       .eq('quiz_id', attempt.quiz_id).order('question_order', { ascending: true }),
     supabase.schema('b6').from('student_answers')
       .select('*, student_answer_options(option_id)').eq('attempt_id', attemptId),
@@ -421,6 +425,7 @@ export const getAttemptRecapDetail = async (attemptId, userId) => {
       question_order: quizQuestion.question_order,
       question_text: question.question_text,
       question_type: question.question_type || question.type || null,
+      image_url: question.image_url || null,
       ...(canViewCorrectAnswers ? {
         reference_answer: question.reference_answer || null,
         grading_rubric: question.grading_rubric || null,

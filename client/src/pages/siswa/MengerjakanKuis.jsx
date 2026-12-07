@@ -45,7 +45,7 @@ export default function MengerjakanKuis() {
   const [attemptId, setAttemptId] = useState(null);
 
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [answers, setAnswers] = useState({});        // { [questionId]: { key: 'A', optionId: '...', textAnswer: '' } }
+  const [answers, setAnswers] = useState({});        // { [questionId]: { optionIds: ['...'], textAnswer: '' } }
   const [doubted, setDoubted] = useState({});         // { [questionId]: true }
   const [timeLeft, setTimeLeft] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -193,16 +193,15 @@ export default function MengerjakanKuis() {
         const restored = {};
         (Array.isArray(savedAnswers) ? savedAnswers : []).forEach((ans) => {
           const optionIds = (ans.student_answer_options || []).map((row) => row.option_id);
-          const firstOptionId = optionIds[0] || '';
           const matchedQuestion = formattedQuestions.find(
             (q) => String(q.id) === String(ans.question_id),
           );
-          const matchedOption = matchedQuestion?.options.find(
-            (opt) => String(opt.id) === String(firstOptionId),
-          );
+          const matchedKeys = matchedQuestion?.options
+            .filter((opt) => optionIds.some((id) => String(id) === String(opt.id)))
+            .map((opt) => opt.key) || [];
           restored[ans.question_id] = {
-            optionId: firstOptionId,
-            key: matchedOption?.key || '',
+            optionIds,
+            keys: matchedKeys,
             textAnswer: ans.text_answer || '',
           };
         });
@@ -255,7 +254,7 @@ export default function MengerjakanKuis() {
       body: JSON.stringify({
         attempt_id: attemptId,
         question_id: question.id,
-        option_ids: answer?.optionId ? [answer.optionId] : [],
+        option_ids: Array.isArray(answer?.optionIds) ? answer.optionIds : [],
       }),
     });
   }, [attemptId]);
@@ -308,8 +307,23 @@ export default function MengerjakanKuis() {
   // ── 3. Pemilihan Jawaban (Menyimpan secara Realtime via API) ─────────────
   const selectAnswer = async (opt) => {
     if (!currentQuestion || isSubmitting) return;
-
-    const nextAnswer = { key: opt.key, optionId: opt.id, textAnswer: '' };
+    const isTrueFalse = ['BENARSALAH', 'TRUEFALSE'].includes(
+      String(currentQuestion.questionType || '').toUpperCase().replace(/[^A-Z0-9]/g, ''),
+    );
+    const previousIds = answers[currentQuestion.id]?.optionIds || [];
+    const isSelected = previousIds.some((id) => String(id) === String(opt.id));
+    const optionIds = isTrueFalse
+      ? [opt.id]
+      : isSelected
+        ? previousIds.filter((id) => String(id) !== String(opt.id))
+        : [...previousIds, opt.id];
+    const nextAnswer = {
+      optionIds,
+      keys: (currentQuestion.options || [])
+        .filter((item) => optionIds.some((id) => String(id) === String(item.id)))
+        .map((item) => item.key),
+      textAnswer: '',
+    };
     setAnswers((prev) => ({
       ...prev,
       [currentQuestion.id]: nextAnswer,
@@ -434,7 +448,7 @@ export default function MengerjakanKuis() {
     if (idx === currentIndex)
       return 'bg-[#004d57] text-white ring-2 ring-[#008994]';
     const ans = answers[qId];
-    if (ans?.optionId || ans?.textAnswer?.trim())
+    if ((Array.isArray(ans?.optionIds) && ans.optionIds.length > 0) || ans?.textAnswer?.trim())
       return 'bg-[#008994] text-white';
     return 'bg-white text-slate-600 border border-slate-200';
   };
@@ -551,8 +565,16 @@ export default function MengerjakanKuis() {
             </div>
           ) : (
             <div className="space-y-3">
+              {['PILIHANGANDA', 'MULTIPLECHOICE', 'MCQ'].includes(
+                String(currentQuestion.questionType || '').toUpperCase().replace(/[^A-Z0-9]/g, ''),
+              ) && (
+                <p className="text-xs text-slate-400">
+                  Pilih satu atau beberapa jawaban yang menurutmu benar.
+                </p>
+              )}
               {currentQuestion.options.map((opt) => {
-                const isSelected = String(answers[currentQuestion.id]?.optionId) === String(opt.id);
+                const optionIds = answers[currentQuestion.id]?.optionIds || [];
+                const isSelected = optionIds.some((id) => String(id) === String(opt.id));
                 return (
                   <button
                     key={opt.id || opt.key}

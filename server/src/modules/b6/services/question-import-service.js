@@ -147,6 +147,10 @@ export const parseQuestionWorkbook = (buffer) => {
       }
 
       const normalizedAnswer = answerKey.toUpperCase();
+      const normalizedAnswerKeys = normalizedAnswer
+        .split(/[,;]/)
+        .map((key) => key.trim())
+        .filter(Boolean);
       let options = [];
       let referenceAnswer = null;
       let answerValid = true;
@@ -161,14 +165,15 @@ export const parseQuestionWorkbook = (buffer) => {
         if (!answerKey) {
           errors.push({ row: rowNumber, field: 'Kunci', message: `Kunci PG wajib diisi dengan A sampai ${OPTION_LABELS[format.optionCount - 1]}.` });
           answerValid = false;
-        } else if (!OPTION_LABELS.slice(0, format.optionCount).includes(normalizedAnswer)) {
-          errors.push({ row: rowNumber, field: 'Kunci', message: `Kunci PG harus berupa A sampai ${OPTION_LABELS[format.optionCount - 1]}.` });
+        } else if (normalizedAnswerKeys.some((key) =>
+          !OPTION_LABELS.slice(0, format.optionCount).includes(key))) {
+          errors.push({ row: rowNumber, field: 'Kunci', message: `Kunci PG harus berupa A sampai ${OPTION_LABELS[format.optionCount - 1]}, dipisahkan koma untuk beberapa jawaban benar.` });
           answerValid = false;
         }
         options = optionValues.map((optionText, optionIndex) => ({
           option_label: OPTION_LABELS[optionIndex],
           option_text: optionText,
-          is_correct: OPTION_LABELS[optionIndex] === normalizedAnswer,
+          is_correct: normalizedAnswerKeys.includes(OPTION_LABELS[optionIndex]),
         }));
       } else if (questionType === 'BENAR_SALAH') {
         if (optionValues.some(Boolean)) {

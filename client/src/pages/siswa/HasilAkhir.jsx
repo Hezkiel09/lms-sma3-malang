@@ -385,6 +385,12 @@ export default function HasilAkhir() {
                               <CheckCircle2 className="h-4 w-4" />
                               Benar
                             </span>
+                          ) : stats.resultsPublished && !isEssay && question.answer?.score != null
+                            && Number(question.answer.score) > 0
+                            && Number(question.answer.score) < Number(question.points) ? (
+                            <span className="text-xs font-semibold text-amber-700">
+                              Sebagian benar · Nilai: {question.answer.score} / {question.points}
+                            </span>
                           ) : stats.resultsPublished && isIncorrect ? (
                             <span className="inline-flex items-center gap-1 text-xs font-semibold text-rose-700">
                               <XCircle className="h-4 w-4" />
@@ -396,6 +402,16 @@ export default function HasilAkhir() {
                         <p className="whitespace-pre-wrap font-medium leading-relaxed text-slate-800">
                           {question.question_text || 'Teks soal tidak tersedia.'}
                         </p>
+
+                        {question.image_url && (
+                          <div className="mt-3 overflow-hidden rounded-lg border border-slate-100 bg-slate-50 p-2">
+                            <img
+                              src={question.image_url}
+                              alt={`Gambar Soal ${question.question_order || index + 1}`}
+                              className="max-h-80 w-full object-contain"
+                            />
+                          </div>
+                        )}
 
                         {isAnswered ? (
                           <div className="mt-3 rounded-lg bg-slate-50 p-3">

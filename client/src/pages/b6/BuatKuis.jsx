@@ -659,7 +659,7 @@ export default function BuatKuisPage() {
 
             {attachedQuestions.map((item, index) => {
               const question = item.questions || {};
-              const correctOption = (question.question_options || []).find((option) => option.is_correct);
+              const correctOptions = (question.question_options || []).filter((option) => option.is_correct);
               return (
                 <div key={item.id || question.id} className="rounded-2xl border border-slate-100 bg-white p-4 shadow-2xs space-y-2">
                   <div className="flex items-start justify-between">
@@ -700,9 +700,12 @@ export default function BuatKuisPage() {
                       Bobot: <span className="text-[#005b64]">{item.points}</span>
                     </div>
                   </div>
-                  {correctOption && (
+                  {correctOptions.length > 0 && (
                     <p className="pl-10 text-[11px] text-slate-500">
-                      Kunci jawaban: {correctOption.option_label || correctOption.option_text}
+                      Kunci jawaban: {correctOptions
+                        .map((option) => option.option_label || option.option_text)
+                        .filter(Boolean)
+                        .join(', ')}
                     </p>
                   )}
                   <div className="flex flex-wrap items-center justify-end gap-2 pl-10 pt-1">

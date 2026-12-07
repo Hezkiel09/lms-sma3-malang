@@ -192,10 +192,16 @@ export const gradeAttempt = async (attemptId) => {
   for (const quizQuestion of gradableQuestions) {
     const answer = answerByQuestion.get(String(quizQuestion.question_id));
     const selectedOptionIds = (answer?.student_answer_options || []).map((option) => String(option.option_id)).sort();
-    const isCorrect = selectedOptionIds.length > 0
-      && selectedOptionIds.length === quizQuestion.correctOptionIds.length
-      && selectedOptionIds.every((id, index) => id === quizQuestion.correctOptionIds[index]);
-    const score = isCorrect ? quizQuestion.points : 0;
+    const matchedCorrectOptionIds = selectedOptionIds.filter((id) =>
+      quizQuestion.correctOptionIds.includes(id));
+    const correctAnswerCount = quizQuestion.correctOptionIds.length;
+    const isCorrect = matchedCorrectOptionIds.length === correctAnswerCount
+      && selectedOptionIds.length === correctAnswerCount;
+    const score = roundScore(
+      correctAnswerCount > 0
+        ? (matchedCorrectOptionIds.length / correctAnswerCount) * quizQuestion.points
+        : 0,
+    );
     earnedPoints += score;
     maxPoints += quizQuestion.points;
     if (isCorrect) correctCount += 1;

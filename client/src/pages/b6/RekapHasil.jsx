@@ -505,8 +505,8 @@ export default function RekapHasilPage() {
           Beranda
         </Link>
         <ChevronRight className="h-3.5 w-3.5 text-slate-300" />
-        <Link to="/b6/buat-kuis" className="hover:text-slate-600 transition-colors">
-          Asesmen
+        <Link to="/b6/lihat-kuis" className="hover:text-slate-600 transition-colors">
+          Kuis
         </Link>
         <ChevronRight className="h-3.5 w-3.5 text-slate-300" />
         <span className="text-[#005b64] font-semibold">Rekap Hasil</span>
@@ -1247,6 +1247,16 @@ export default function RekapHasilPage() {
                         <p className="whitespace-pre-wrap font-medium leading-relaxed text-slate-800">
                           {question.question_text || 'Teks soal tidak tersedia.'}
                         </p>
+
+                        {question.image_url && (
+                          <div className="mt-3 overflow-hidden rounded-lg border border-slate-100 bg-slate-50 p-2">
+                            <img
+                              src={question.image_url}
+                              alt={`Gambar Soal ${question.question_order || index + 1}`}
+                              className="max-h-80 w-full object-contain"
+                            />
+                          </div>
+                        )}
 
                         <div className="mt-3 rounded-lg bg-slate-50 p-3">
                           <div className="flex items-start justify-between gap-3">

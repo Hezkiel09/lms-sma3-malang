@@ -250,9 +250,19 @@ export default function AmbilDariBankSoalPage() {
           Beranda
         </Link>
         <ChevronRight className="h-3.5 w-3.5 text-slate-300" />
-        <Link to="/b6/buat-kuis" className="hover:text-slate-600">
+        <button
+          type="button"
+          onClick={() => navigate('/b6/buat-kuis', {
+            state: {
+              quizId,
+              formData: location.state?.formData,
+              returnKelas: location.state?.returnKelas,
+            },
+          })}
+          className="hover:text-slate-600"
+        >
           Buat Kuis
-        </Link>
+        </button>
         <ChevronRight className="h-3.5 w-3.5 text-slate-300" />
         <span className="text-[#005b64] font-semibold">Ambil dari Bank Soal</span>
       </nav>

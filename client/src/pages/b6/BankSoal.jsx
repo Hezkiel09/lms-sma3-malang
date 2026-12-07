@@ -4,7 +4,6 @@ import { useAuth } from '../../context/AuthContext';
 import {
   BarChart2,
   Edit3,
-  FileUp,
   Book,
   FileText,
   Calculator,
@@ -106,7 +105,6 @@ export default function BankSoalPage() {
   const [masterClasses, setMasterClasses] = useState([]);
   const [masterCourses, setMasterCourses] = useState([]);
   const [questionsByBank, setQuestionsByBank] = useState({});
-  const [importedQuestionCount, setImportedQuestionCount] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [provisioningCourseId, setProvisioningCourseId] = useState('');
   const [editingQuestionId, setEditingQuestionId] = useState(null);
@@ -129,6 +127,7 @@ export default function BankSoalPage() {
     pilihanD: '',
     pilihanE: '',
     kunci: 'A',
+    kunciPilihanGanda: ['A'],
   });
 
   useEffect(() => {
@@ -146,9 +145,8 @@ export default function BankSoalPage() {
     const loadBanks = async () => {
       const initialContext = initialBankSoalContext.current;
       try {
-        const [bankResult, importResult, subjectResult, classResult, courseResult] = await Promise.allSettled([
+        const [bankResult, subjectResult, classResult, courseResult] = await Promise.allSettled([
           b6ApiFetch('/banks'),
-          b6ApiFetch('/imports'),
           b6ApiFetch('/master/academic/subjects'),
           b6ApiFetch('/master/classes'),
           b6ApiFetch('/master/courses'),
@@ -201,23 +199,6 @@ export default function BankSoalPage() {
             'error',
           );
         }
-        if (importResult.status === 'fulfilled') {
-          const teacherId = courseList[0]?.teacher_id;
-          const importList = Array.isArray(importResult.value) ? importResult.value : [];
-          setImportedQuestionCount(
-            (isTeacher
-              ? importList.filter((entry) => (
-                  teacherId && String(entry.teacher_id) === String(teacherId)
-                ))
-              : importList).reduce(
-              (total, entry) => total + Number(entry.total_valid || 0),
-              0,
-            ),
-          );
-        } else {
-          showFeedback(importResult.reason.message, 'error');
-        }
-
         const questionEntries = await Promise.all(
           bankList.map(async (bank) => [
             bank.id,
@@ -632,7 +613,7 @@ export default function BankSoalPage() {
       ? ['A', 'B', 'C', 'D', 'E'].map((optionLabel) => ({
           option_label: optionLabel,
           option_text: newQuestion[`pilihan${optionLabel}`].trim(),
-          is_correct: newQuestion.kunci === optionLabel,
+          is_correct: (newQuestion.kunciPilihanGanda || []).includes(optionLabel),
         }))
       : [
           { option_label: 'B', option_text: 'Benar', is_correct: newQuestion.kunci === 'B' },
@@ -641,6 +622,11 @@ export default function BankSoalPage() {
 
     if (options.some((option) => !option.option_text)) {
       showFeedback('Lengkapi semua pilihan jawaban sebelum menyimpan.', 'error');
+      return;
+    }
+    if (newQuestion.tipe === 'Pilihan Ganda'
+      && !(newQuestion.kunciPilihanGanda || []).length) {
+      showFeedback('Pilih minimal satu kunci jawaban benar.', 'error');
       return;
     }
 
@@ -677,6 +663,7 @@ export default function BankSoalPage() {
         pilihanD: '',
         pilihanE: '',
         kunci: 'A',
+        kunciPilihanGanda: ['A'],
       });
       showFeedback(editingQuestionId ? 'Soal berhasil diperbarui.' : 'Soal baru berhasil ditambahkan!', 'success');
     } catch (error) {
@@ -749,12 +736,12 @@ export default function BankSoalPage() {
             <div>
               <h1 className="text-2xl font-bold tracking-tight text-slate-800 sm:text-3xl">Bank Soal</h1>
               <p className="mt-1 text-xs sm:text-sm text-slate-400">
-                Kelola dan gunakan kembali soal sesuai kelas dan materi.
+                Kelola soal untuk setiap kelas dan mata pelajaran.
               </p>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
             <div className="flex items-center gap-4 rounded-2xl border border-slate-100 bg-white p-5 shadow-xs">
               <div className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl bg-[#e0f7fa] text-[#00838f]">
                 <BarChart2 className="h-5 w-5" />
@@ -779,20 +766,7 @@ export default function BankSoalPage() {
                   <span className="text-2xl font-bold text-slate-800">{banks.length}</span>
                   <span className="text-xs font-semibold text-slate-700">bank soal</span>
                 </div>
-                <p className="text-xs text-slate-400 mt-0.5">Tersedia di database</p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-4 rounded-2xl border border-slate-100 bg-white p-5 shadow-xs">
-              <div className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl bg-[#e0f7fa] text-[#00838f]">
-                <FileUp className="h-5 w-5" />
-              </div>
-              <div>
-                <div className="flex items-baseline gap-2">
-                  <span className="text-2xl font-bold text-slate-800">{importedQuestionCount ?? '—'}</span>
-                  <span className="text-xs font-semibold text-slate-700">soal valid diimpor</span>
-                </div>
-                <p className="text-xs text-slate-400 mt-0.5">Ditambahkan dari Excel</p>
+                <p className="text-xs text-slate-400 mt-0.5">Siap digunakan dalam kuis</p>
               </div>
             </div>
           </div>
@@ -807,9 +781,9 @@ export default function BankSoalPage() {
             <ChevronRight className="h-3.5 w-3.5 text-slate-300" />
             <button onClick={() => navigateToStep(1)} className="hover:text-slate-600 transition-colors">Bank Soal</button>
             <ChevronRight className="h-3.5 w-3.5 text-slate-300" />
-            <button onClick={() => navigateToStep(1)} className="hover:text-slate-600 transition-colors">
+            <span className="text-slate-500">
               Kelas {selectedKelas.romawi}
-            </button>
+            </span>
             <ChevronRight className="h-3.5 w-3.5 text-slate-300" />
             <span className="text-[#005b64] font-semibold" aria-current="page">Mapel</span>
           </nav>
@@ -1255,14 +1229,14 @@ export default function BankSoalPage() {
                           <div
                             key={p.key}
                             className={`flex items-center gap-2 p-2 rounded-xl border ${
-                              p.key === q.kunciJawaban
+                              String(q.kunciJawaban || '').split(',').map((key) => key.trim()).includes(p.key)
                                 ? 'bg-cyan-50/60 border-cyan-300 font-semibold text-[#005b64]'
                                 : 'bg-slate-50/40 border-slate-100'
                             }`}
                           >
                             <span className="font-bold">{p.key}.</span>
                             <span>{p.teks}</span>
-                            {p.key === q.kunciJawaban && (
+                            {String(q.kunciJawaban || '').split(',').map((key) => key.trim()).includes(p.key) && (
                               <span className="ml-auto text-[10px] font-bold text-[#008994]">Kunci</span>
                             )}
                           </div>
@@ -1448,14 +1422,6 @@ export default function BankSoalPage() {
         )}
       </div>
 
-      {/* BOTTOM CAPTION */}
-      <div className="flex items-start gap-2.5 text-xs text-slate-400 leading-relaxed">
-        <FileText className="h-4 w-4 text-slate-400 flex-shrink-0 mt-0.5" />
-        <span>
-          Bank soal tersinkronisasi otomatis dengan portal ujian dan presensi SMAN 3 Malang. Gunakan kembali materi yang telah diuji untuk efisiensi pembuatan kuis.
-        </span>
-      </div>
-
       {/* MODAL 1: TAMBAH / EDIT SOAL */}
       {showAddModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-xs">
@@ -1484,6 +1450,9 @@ export default function BankSoalPage() {
                     ...newQuestion,
                     tipe: e.target.value,
                     kunci: e.target.value === 'Pilihan Ganda' ? 'A' : 'B',
+                    kunciPilihanGanda: e.target.value === 'Pilihan Ganda'
+                      ? (newQuestion.kunciPilihanGanda?.length ? newQuestion.kunciPilihanGanda : ['A'])
+                      : newQuestion.kunciPilihanGanda,
                   })}
                   className="w-full rounded-xl border border-slate-200 p-2.5 text-xs font-medium text-slate-700 focus:border-[#004d57] focus:outline-none"
                 >
@@ -1523,15 +1492,27 @@ export default function BankSoalPage() {
                   ))}
                   <div className="pt-2">
                     <label className="block text-xs font-semibold text-slate-700 mb-1">Kunci Jawaban Benar</label>
-                    <select
-                      value={newQuestion.kunci}
-                      onChange={(e) => setNewQuestion({ ...newQuestion, kunci: e.target.value })}
-                      className="w-full rounded-xl border border-slate-200 p-2 text-xs font-semibold text-[#004d57]"
-                    >
-                      {['A', 'B', 'C', 'D', 'E'].map((option) => (
-                        <option key={option} value={option}>Pilihan {option}</option>
-                      ))}
-                    </select>
+                    <div className="grid grid-cols-5 gap-2">
+                      {['A', 'B', 'C', 'D', 'E'].map((option) => {
+                        const selected = (newQuestion.kunciPilihanGanda || []).includes(option);
+                        return (
+                          <label key={option} className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 px-2 py-2 text-xs font-semibold text-[#004d57]">
+                            <input
+                              type="checkbox"
+                              checked={selected}
+                              onChange={(e) => setNewQuestion((prev) => ({
+                                ...prev,
+                                kunciPilihanGanda: e.target.checked
+                                  ? [...(prev.kunciPilihanGanda || []), option]
+                                  : (prev.kunciPilihanGanda || []).filter((key) => key !== option),
+                              }))}
+                              className="accent-[#008994]"
+                            />
+                            {option}
+                          </label>
+                        );
+                      })}
+                    </div>
                   </div>
                 </div>
               ) : (

@@ -31,8 +31,47 @@ const handleExcelUpload = (req, res, next) => upload.single('excel_file')(req, r
     });
 });
 
+const imageUpload = multer({
+    storage: multer.memoryStorage(),
+    limits: { fileSize: 5 * 1024 * 1024, files: 1 },
+    fileFilter: (_req, file, callback) => {
+        if (!['image/png', 'image/jpeg'].includes(file.mimetype)) {
+            const error = new Error('Format gambar harus PNG atau JPG.');
+            error.code = 'INVALID_IMAGE_TYPE';
+            return callback(error);
+        }
+        return callback(null, true);
+    },
+});
+
+const handleImageUpload = (req, res, next) => imageUpload.single('image')(req, res, (error) => {
+    if (!error) return next();
+    if (error.code === 'LIMIT_FILE_SIZE') {
+        return res.status(413).json({ success: false, message: 'Ukuran gambar maksimal 5 MB.' });
+    }
+    return res.status(400).json({
+        success: false,
+        message: error.code === 'INVALID_IMAGE_TYPE'
+            ? error.message
+            : 'Unggahan gambar tidak valid.',
+    });
+});
+
 router.get('/', QuestionController.getQuestionsByBankId);
 router.post('/manual', QuestionController.createQuestion);
+router.post(
+    '/:questionId/image',
+    authenticateUser,
+    requireRole(['teacher', 'admin']),
+    handleImageUpload,
+    QuestionController.uploadQuestionImage,
+);
+router.delete(
+    '/:questionId/image',
+    authenticateUser,
+    requireRole(['teacher', 'admin']),
+    QuestionController.deleteQuestionImage,
+);
 router.post(
     '/import',
     authenticateUser,

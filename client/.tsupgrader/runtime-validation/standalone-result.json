@@ -1,13 +1,13 @@
 {
   "planHash": "d689fea26797b12cd81bed44940203ff22aa7d2d3e3d872701b176f6d3a2c4d7",
   "phase": "standalone",
-  "recordedAtUtc": "2026-12-04T09:54:07.9108570Z",
-  "retryCount": 1,
+  "recordedAtUtc": "2026-12-06T13:27:33.9215680Z",
+  "retryCount": 0,
   "resetBaseline": false,
   "complete": true,
   "result": {
     "setupSucceeded": true,
-    "setupDurationMs": 7862,
+    "setupDurationMs": 10540,
     "setupFailureOutput": null,
     "assertions": [
       {
@@ -19,8 +19,8 @@
         "skipped": false,
         "skippedReason": null,
         "exitCode": 0,
-        "outputSample": "\n\u003E client@0.0.0 build\n\u003E vite build\n\nvite v8.3.5 building client environment for production...\ntransforming...\n\u2713 2118 modules transformed.\nrendering chunks...\ncomputing gzip size...\ndist/index.html                           0.80 kB \u2502 gzip:   0.45 kB\ndist/assets/logo smanti-OzQV0eJG.png     11.08 kB\ndist/assets/landingpage-kdtibWaR.png  2,233.33 kB\ndist/assets/ortu-B2MiMKwf.png         2,877.81 kB\ndist/assets/siswaa-BOQw_h08.png       2,883.30 kB\ndist/assets/guruu-CUmp3vAn.png        3,015.27 kB\ndist/assets/index-CHIYoqVS.css           74.78 kB \u2502 gzip:  13.52 kB\ndist/assets/index-BqA4TM_Q.js           684.61 kB \u2502 gzip: 165.94 kB\n\n[plugin builtin:vite-reporter] \n(!) Some chunks are larger than 500 kB after minification. Consider:\n- Using dynamic import() to code-split the application\n- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting\n- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.\n\u2713 built in 1.02s\n",
-        "durationMs": 4449
+        "outputSample": "\n\u003E client@0.0.0 build\n\u003E vite build\n\nvite v8.3.5 building client environment for production...\ntransforming...\n\u2713 2118 modules transformed.\nrendering chunks...\ncomputing gzip size...\ndist/index.html                           0.80 kB \u2502 gzip:   0.44 kB\ndist/assets/logo smanti-OzQV0eJG.png     11.08 kB\ndist/assets/landingpage-kdtibWaR.png  2,233.33 kB\ndist/assets/ortu-B2MiMKwf.png         2,877.81 kB\ndist/assets/siswaa-BOQw_h08.png       2,883.30 kB\ndist/assets/guruu-CUmp3vAn.png        3,015.27 kB\ndist/assets/index-BbgVt1-E.css           75.00 kB \u2502 gzip:  13.55 kB\ndist/assets/index-CRSmvMTi.js           688.36 kB \u2502 gzip: 166.97 kB\n\n[plugin builtin:vite-reporter] \n(!) Some chunks are larger than 500 kB after minification. Consider:\n- Using dynamic import() to code-split the application\n- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting\n- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.\n\u2713 built in 1.04s\n",
+        "durationMs": 5040
       },
       {
         "name": "tests-pass",
@@ -31,8 +31,8 @@
         "skipped": false,
         "skippedReason": null,
         "exitCode": 0,
-        "outputSample": "\n\u003E client@0.0.0 test\n\u003E node --test\n\n\u2714 formats sub-minute attempts without rounding them down to zero minutes (1.468533ms)\n\u2714 counts essay text and selected options as answered, but not blank responses (0.26579ms)\n\u2714 summarizes answered essays separately from objectively correct and wrong answers (1.513494ms)\n\u2139 tests 3\n\u2139 suites 0\n\u2139 pass 3\n\u2139 fail 0\n\u2139 cancelled 0\n\u2139 skipped 0\n\u2139 todo 0\n\u2139 duration_ms 177.952327\n",
-        "durationMs": 1056,
+        "outputSample": "\n\u003E client@0.0.0 test\n\u003E node --test\n\n\u2714 formats sub-minute attempts without rounding them down to zero minutes (1.080282ms)\n\u2714 counts essay text and selected options as answered, but not blank responses (0.394206ms)\n\u2714 summarizes answered essays separately from objectively correct and wrong answers (1.178272ms)\n\u2139 tests 3\n\u2139 suites 0\n\u2139 pass 3\n\u2139 fail 0\n\u2139 cancelled 0\n\u2139 skipped 0\n\u2139 todo 0\n\u2139 duration_ms 196.370422\n",
+        "durationMs": 1157,
         "testResults": {
           "testFramework": "unknown",
           "runnerDetectedFrom": "none",
@@ -52,8 +52,8 @@
         "skipped": false,
         "skippedReason": null,
         "exitCode": null,
-        "outputSample": "HTTP 200\n\u003C!doctype html\u003E\n\u003Chtml lang=\u0022id\u0022\u003E\n  \u003Chead\u003E\n    \u003Cscript type=\u0022module\u0022\u003Eimport { injectIntoGlobalHook } from \u0022/@react-refresh\u0022;\ninjectIntoGlobalHook(window);\nwindow.$RefreshReg$ = () =\u003E {};\nwindow.$RefreshSig$ = () =\u003E (type) =\u003E type;\u003C/script\u003E\n\n    \u003Cscript type=\u0022module\u0022 src=\u0022/@vite/client\u0022\u003E\u003C/script\u003E\n\n    \u003Cmeta charset=\u0022UTF-8\u0022 /\u003E\n    \u003Clink rel=\u0022icon\u0022 type=\u0022image/svg\u002Bxml\u0022 href=\u0022/favicon.svg\u0022 /\u003E\n    \u003Cmeta name=\u0022viewport\u0022 content=\u0022width=device-width, initial-scale=1.0\u0022 /\u003E\n    \u003Ctitle\u003ESMANTI Connect - LMS SMAN 3 Malang\u003C/title\u003E\n\n    \u003C!-- Google Font: Plus Jakarta Sans --\u003E\n    \u003Clink rel=\u0022preconnect\u0022 href=\u0022https://fonts.googleapis.com\u0022\u003E\n    \u003Clink rel=\u0022preconnect\u0022 href=\u0022https://fonts.gstatic.com\u0022 crossorigin\u003E\n    \u003Clink href=\u0022https://fonts.googleapis.com/css2?family=Plus\u002BJakarta\u002BSans:ital,wght@0,300..800;1,300..800\u0026display=swap\u0022 rel=\u0022stylesheet\u0022\u003E\n  \u003C/head\u003E\n  \u003Cbody\u003E\n    \u003Cdiv id=\u0022root\u0022\u003E\u003C/div\u003E\n    \u003Cscript type=\u0022module\u0022 src=\u0022/src/main.jsx\u0022\u003E\u003C/script\u003E\n  \u003C/body\u003E\n\u003C/html\u003E\n\n--- server output ---\n\n\u003E client@0.0.0 dev\n\u003E vite --host 127.0.0.1\n\n\n  VITE v8.3.5  ready in 282 ms\n\n  \u279C  Local:   http://127.0.0.1:5173/\n",
-        "durationMs": 1325
+        "outputSample": "HTTP 200\n\u003C!doctype html\u003E\n\u003Chtml lang=\u0022id\u0022\u003E\n  \u003Chead\u003E\n    \u003Cscript type=\u0022module\u0022\u003Eimport { injectIntoGlobalHook } from \u0022/@react-refresh\u0022;\ninjectIntoGlobalHook(window);\nwindow.$RefreshReg$ = () =\u003E {};\nwindow.$RefreshSig$ = () =\u003E (type) =\u003E type;\u003C/script\u003E\n\n    \u003Cscript type=\u0022module\u0022 src=\u0022/@vite/client\u0022\u003E\u003C/script\u003E\n\n    \u003Cmeta charset=\u0022UTF-8\u0022 /\u003E\n    \u003Clink rel=\u0022icon\u0022 type=\u0022image/svg\u002Bxml\u0022 href=\u0022/favicon.svg\u0022 /\u003E\n    \u003Cmeta name=\u0022viewport\u0022 content=\u0022width=device-width, initial-scale=1.0\u0022 /\u003E\n    \u003Ctitle\u003ESMANTI Connect - LMS SMAN 3 Malang\u003C/title\u003E\n\n    \u003C!-- Google Font: Plus Jakarta Sans --\u003E\n    \u003Clink rel=\u0022preconnect\u0022 href=\u0022https://fonts.googleapis.com\u0022\u003E\n    \u003Clink rel=\u0022preconnect\u0022 href=\u0022https://fonts.gstatic.com\u0022 crossorigin\u003E\n    \u003Clink href=\u0022https://fonts.googleapis.com/css2?family=Plus\u002BJakarta\u002BSans:ital,wght@0,300..800;1,300..800\u0026display=swap\u0022 rel=\u0022stylesheet\u0022\u003E\n  \u003C/head\u003E\n  \u003Cbody\u003E\n    \u003Cdiv id=\u0022root\u0022\u003E\u003C/div\u003E\n    \u003Cscript type=\u0022module\u0022 src=\u0022/src/main.jsx\u0022\u003E\u003C/script\u003E\n  \u003C/body\u003E\n\u003C/html\u003E\n\n--- server output ---\n\n\u003E client@0.0.0 dev\n\u003E vite --host 127.0.0.1\n\n\n  VITE v8.3.5  ready in 278 ms\n\n  \u279C  Local:   http://127.0.0.1:5173/\n",
+        "durationMs": 1309
       }
     ],
     "executions": [

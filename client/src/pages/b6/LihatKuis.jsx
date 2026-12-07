@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   BookOpen,
+  ChevronRight,
   Clock3,
   FileText,
   Search,
@@ -203,16 +204,16 @@ export default function LihatKuisPage() {
     <div className="mx-auto max-w-6xl space-y-5">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <div className="mb-2 flex items-center gap-2 text-xs text-slate-500">
-            <button type="button" onClick={() => navigate('/b6/bank-soal')} className="hover:text-[#005b64]">
-              Bank Soal
+          <nav aria-label="Breadcrumb" className="mb-2 flex items-center gap-2 text-xs text-slate-500">
+            <button type="button" onClick={() => navigate('/b6/beranda')} className="hover:text-[#005b64]">
+              Beranda
             </button>
-            <span aria-hidden="true">/</span>
-            <span className="text-slate-700">Kuis</span>
-          </div>
+            <ChevronRight className="h-3.5 w-3.5 text-slate-300" />
+            <span className="font-semibold text-[#005b64]" aria-current="page">Lihat Kuis</span>
+          </nav>
           <h1 className="text-2xl font-bold tracking-tight text-slate-800 sm:text-3xl">{pageTitle}</h1>
           <p className="mt-1 text-sm text-slate-600">
-            Kelola kuis yang sudah dibuat dan pantau status publikasinya.
+            Kelola kuis dan lihat hasil pengerjaan siswa.
           </p>
         </div>
         <div className="flex flex-wrap gap-2 self-start sm:self-auto">

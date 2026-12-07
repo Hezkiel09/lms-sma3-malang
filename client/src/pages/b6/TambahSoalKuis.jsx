@@ -63,7 +63,7 @@ export default function TambahSoalKuisPage() {
   // State
   const [jenisSoal, setJenisSoal] = useState(initialType);
   const [pertanyaan, setPertanyaan] = useState('');
-  const [kunciJawabanPG, setKunciJawabanPG] = useState('B');
+  const [kunciJawabanPG, setKunciJawabanPG] = useState(['B']);
   const [kunciBenarSalah, setKunciBenarSalah] = useState('Benar');
   const [bobot, setBobot] = useState(initialType === 'Esai' ? 10 : 5);
   const [pilihanPG, setPilihanPG] = useState({
@@ -76,6 +76,31 @@ export default function TambahSoalKuisPage() {
 
   const [jawabanAcuan, setJawabanAcuan] = useState('');
   const [rubric, setRubric] = useState([]);
+  const [imageFile, setImageFile] = useState(null);
+  const [imagePreview, setImagePreview] = useState('');
+
+  const handleUploadGambar = (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (!['image/png', 'image/jpeg'].includes(file.type)) {
+      showFeedback('Format gambar harus PNG atau JPG.', 'error');
+      event.target.value = '';
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      showFeedback('Ukuran gambar maksimal 5 MB.', 'error');
+      event.target.value = '';
+      return;
+    }
+    setImageFile(file);
+    setImagePreview(URL.createObjectURL(file));
+  };
+
+  const handleHapusGambar = () => {
+    if (imagePreview?.startsWith('blob:')) URL.revokeObjectURL(imagePreview);
+    setImageFile(null);
+    setImagePreview('');
+  };
 
   const navigateToBankStep = (step) => {
     navigate('/b6/bank-soal', {
@@ -228,12 +253,16 @@ export default function TambahSoalKuisPage() {
       showFeedback('Jumlah poin kriteria tidak boleh melebihi bobot maksimal soal.', 'error');
       return;
     }
+    if (jenisSoal === 'Pilihan Ganda' && kunciJawabanPG.length === 0) {
+      showFeedback('Pilih minimal satu kunci jawaban benar.', 'error');
+      return;
+    }
 
     const options = jenisSoal === 'Pilihan Ganda'
       ? ['A', 'B', 'C', 'D', 'E'].map((optionLabel) => ({
           option_label: optionLabel,
           option_text: pilihanPG[optionLabel].trim(),
-          is_correct: kunciJawabanPG === optionLabel,
+          is_correct: kunciJawabanPG.includes(optionLabel),
         }))
       : jenisSoal === 'Benar / Salah'
         ? [
@@ -270,6 +299,22 @@ export default function TambahSoalKuisPage() {
         },
       );
       createdQuestionId = question.id;
+
+      if (imageFile) {
+        const imageForm = new FormData();
+        imageForm.append('image', imageFile);
+        const uploadedQuestion = await b6ApiFetch(
+          `/banks/${encodeURIComponent(questionBankId)}/questions/${encodeURIComponent(createdQuestionId)}/image`,
+          {
+            method: 'POST',
+            body: imageForm,
+          },
+        );
+        if (uploadedQuestion?.image_url) {
+          setImagePreview(uploadedQuestion.image_url);
+          setImageFile(null);
+        }
+      }
 
       if (bankOnlyMode) {
         navigateToBankStep(3);
@@ -500,22 +545,43 @@ export default function TambahSoalKuisPage() {
               Gambar Soal (Opsional)
             </label>
             <div className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-cyan-200 bg-slate-50/40 p-6 text-center">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-cyan-100/70 text-[#008994] mb-2">
-                <Upload className="h-5 w-5" />
-              </div>
-              <p className="text-xs font-bold text-slate-800">
-                Pilih gambar untuk melampirkan ke soal
-              </p>
-              <p className="text-[11px] text-slate-400 mt-0.5">
-                Format PNG atau JPG, ukuran maksimal 5 MB
-              </p>
-              <button
-                type="button"
-                onClick={() => showFeedback('Pilih gambar dari file picker.', 'info')}
-                className="mt-3 rounded-xl bg-[#004d57] px-4 py-2 text-xs font-semibold text-white hover:bg-[#003c44] transition-colors"
-              >
-                Pilih Gambar
-              </button>
+              {imagePreview ? (
+                <>
+                  <img
+                    src={imagePreview}
+                    alt="Pratinjau gambar soal"
+                    className="max-h-52 max-w-full rounded-xl object-contain"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleHapusGambar}
+                    className="mt-3 text-xs font-semibold text-red-600 hover:text-red-700"
+                  >
+                    Hapus gambar
+                  </button>
+                </>
+              ) : (
+                <>
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-cyan-100/70 text-[#008994] mb-2">
+                    <Upload className="h-5 w-5" />
+                  </div>
+                  <p className="text-xs font-bold text-slate-800">
+                    Pilih gambar untuk melampirkan ke soal
+                  </p>
+                  <p className="text-[11px] text-slate-400 mt-0.5">
+                    Format PNG atau JPG, ukuran maksimal 5 MB
+                  </p>
+                </>
+              )}
+              <label className="mt-3 cursor-pointer rounded-xl bg-[#004d57] px-4 py-2 text-xs font-semibold text-white hover:bg-[#003c44] transition-colors">
+                {imagePreview ? 'Ganti Gambar' : 'Pilih Gambar'}
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg"
+                  onChange={handleUploadGambar}
+                  className="hidden"
+                />
+              </label>
             </div>
           </div>
 
@@ -581,17 +647,21 @@ export default function TambahSoalKuisPage() {
                   Pilihan Jawaban &amp; Kunci Jawaban
                 </label>
                 <p className="text-[11px] text-slate-400 mt-0.5">
-                  Pilih lingkaran pada jawaban yang benar sebagai kunci.
+                  Centang satu atau beberapa jawaban yang benar sebagai kunci.
                 </p>
               </div>
 
               <div className="space-y-2.5">
                 {['A', 'B', 'C', 'D', 'E'].map((key) => {
-                  const isChecked = kunciJawabanPG === key;
+                  const isChecked = kunciJawabanPG.includes(key);
                   return (
                     <div
                       key={key}
-                      onClick={() => setKunciJawabanPG(key)}
+                      onClick={() => setKunciJawabanPG((prev) => (
+                        prev.includes(key)
+                          ? prev.filter((item) => item !== key)
+                          : [...prev, key]
+                      ))}
                       className={`flex items-center justify-between rounded-xl border p-3 transition-all cursor-pointer ${
                         isChecked
                           ? 'border-2 border-cyan-400 bg-cyan-50/50 shadow-2xs'
@@ -600,7 +670,7 @@ export default function TambahSoalKuisPage() {
                     >
                       <div className="flex items-center gap-3 flex-1">
                         <div
-                          className={`flex h-4 w-4 items-center justify-center rounded-full border ${
+                          className={`flex h-4 w-4 items-center justify-center rounded border ${
                             isChecked
                               ? 'border-[#008994] bg-[#008994]'
                               : 'border-slate-300 bg-white'

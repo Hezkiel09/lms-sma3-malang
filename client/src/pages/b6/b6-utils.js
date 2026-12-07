@@ -10,6 +10,7 @@ export function getQuestionTypeLabel(type) {
 export function toQuestionViewModel(question, bank = {}) {
   const options = question.question_options || question.options || [];
   const correctOption = options.find((option) => option.is_correct);
+  const correctOptions = options.filter((option) => option.is_correct);
   const createdAt = question.created_at ? new Date(question.created_at) : null;
   const date = createdAt && !Number.isNaN(createdAt.getTime())
     ? new Intl.DateTimeFormat('id-ID', {
@@ -31,7 +32,12 @@ export function toQuestionViewModel(question, bank = {}) {
       key: option.option_label,
       teks: option.option_text,
     })),
-    kunciJawaban: correctOption?.option_label || correctOption?.option_text || referenceAnswer,
+    kunciJawaban: correctOptions.length
+      ? correctOptions
+          .map((option) => option.option_label || option.option_text)
+          .filter(Boolean)
+          .join(', ')
+      : correctOption?.option_label || correctOption?.option_text || referenceAnswer,
     jawabanAcuan: referenceAnswer,
     pedomanPenilaian: question.grading_rubric || [],
     labelJawaban: isEssay ? 'Jawaban acuan' : 'Kunci jawaban',

@@ -1,4 +1,5 @@
-import { supabase } from '../../../config/supabase.js';
+import { supabase, supabaseAdmin } from '../../../config/supabase.js';
+import { randomUUID } from 'node:crypto';
 import {
     importQuestionsFromWorkbook,
     QuestionImportValidationError,
@@ -392,10 +393,153 @@ const patchQuestion = async (req, res) => {
     }
 };
 
+const uploadQuestionImage = async (req, res) => {
+    try {
+        const { bankId, questionId } = req.params;
+        if (!req.file) {
+            return res.status(400).json({ success: false, message: 'File gambar wajib dipilih.' });
+        }
+
+        const { data: question, error: questionError } = await supabase
+            .schema('b6')
+            .from('questions')
+            .select('id, question_bank_id, image_url')
+            .eq('id', questionId)
+            .maybeSingle();
+        if (questionError) throw questionError;
+        if (!question || String(question.question_bank_id) !== String(bankId)) {
+            return res.status(404).json({ success: false, message: 'Soal tidak ditemukan pada bank soal ini.' });
+        }
+
+        const bucketName = 'question-images';
+        const { data: buckets, error: bucketListError } = await supabaseAdmin.storage.listBuckets();
+        if (bucketListError) throw bucketListError;
+        if (!buckets?.some((bucket) => bucket.name === bucketName)) {
+            const { error: bucketError } = await supabaseAdmin.storage.createBucket(bucketName, {
+                public: true,
+                fileSizeLimit: 5 * 1024 * 1024,
+                allowedMimeTypes: ['image/png', 'image/jpeg'],
+            });
+            if (bucketError) throw bucketError;
+        }
+
+        const extension = req.file.mimetype === 'image/png' ? 'png' : 'jpg';
+        const objectPath = `${bankId}/${questionId}-${randomUUID()}.${extension}`;
+        const { error: uploadError } = await supabaseAdmin.storage
+            .from(bucketName)
+            .upload(objectPath, req.file.buffer, {
+                contentType: req.file.mimetype,
+                upsert: false,
+            });
+        if (uploadError) throw uploadError;
+
+        const { data: publicUrlData } = supabaseAdmin.storage
+            .from(bucketName)
+            .getPublicUrl(objectPath);
+        const imageUrl = publicUrlData?.publicUrl;
+        if (!imageUrl) throw new Error('URL gambar publik tidak dapat dibuat.');
+
+        const { data: updatedQuestion, error: updateError } = await supabase
+            .schema('b6')
+            .from('questions')
+            .update({ image_url: imageUrl })
+            .eq('id', questionId)
+            .select()
+            .single();
+        if (updateError) throw updateError;
+
+        if (question.image_url) {
+            const marker = `/storage/v1/object/public/${bucketName}/`;
+            const markerIndex = String(question.image_url).indexOf(marker);
+            if (markerIndex >= 0) {
+                const oldPath = String(question.image_url).slice(markerIndex + marker.length);
+                if (oldPath) await supabaseAdmin.storage.from(bucketName).remove([decodeURIComponent(oldPath)]);
+            }
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: 'Gambar soal berhasil disimpan.',
+            data: updatedQuestion,
+        });
+    } catch (error) {
+        console.error('Error uploading question image:', error);
+        return res.status(500).json({
+            success: false,
+            message: 'Gagal menyimpan gambar soal.',
+            error: error.message,
+        });
+    }
+};
+
+const deleteQuestionImage = async (req, res) => {
+    try {
+        const { bankId, questionId } = req.params;
+        const { data: question, error: questionError } = await supabase
+            .schema('b6')
+            .from('questions')
+            .select('id, question_bank_id, image_url')
+            .eq('id', questionId)
+            .maybeSingle();
+        if (questionError) throw questionError;
+        if (!question || String(question.question_bank_id) !== String(bankId)) {
+            return res.status(404).json({ success: false, message: 'Soal tidak ditemukan pada bank soal ini.' });
+        }
+
+        const bucketName = 'question-images';
+        if (question.image_url) {
+            const marker = `/storage/v1/object/public/${bucketName}/`;
+            const markerIndex = String(question.image_url).indexOf(marker);
+            if (markerIndex >= 0) {
+                const oldPath = String(question.image_url).slice(markerIndex + marker.length);
+                if (oldPath) await supabaseAdmin.storage.from(bucketName).remove([decodeURIComponent(oldPath)]);
+            }
+        }
+
+        const { data: updatedQuestion, error: updateError } = await supabase
+            .schema('b6')
+            .from('questions')
+            .update({ image_url: null })
+            .eq('id', questionId)
+            .select()
+            .single();
+        if (updateError) throw updateError;
+
+        return res.status(200).json({
+            success: true,
+            message: 'Gambar soal berhasil dihapus.',
+            data: updatedQuestion,
+        });
+    } catch (error) {
+        console.error('Error deleting question image:', error);
+        return res.status(500).json({
+            success: false,
+            message: 'Gagal menghapus gambar soal.',
+            error: error.message,
+        });
+    }
+};
+
 // Hapus 1 soal beserta opsi jawabannya (DELETE)
 const deleteQuestion = async (req, res) => {
     try {
         const { questionId } = req.params;
+
+        const { data: existingQuestion } = await supabase
+            .schema('b6')
+            .from('questions')
+            .select('image_url')
+            .eq('id', questionId)
+            .maybeSingle();
+        if (existingQuestion?.image_url) {
+            const bucketName = 'question-images';
+            const marker = `/storage/v1/object/public/${bucketName}/`;
+            const markerIndex = String(existingQuestion.image_url).indexOf(marker);
+            if (markerIndex >= 0) {
+                const oldPath = String(existingQuestion.image_url).slice(markerIndex + marker.length);
+                if (oldPath) await supabaseAdmin.storage.from(bucketName).remove([decodeURIComponent(oldPath)]);
+            }
+        }
 
         // Hapus opsi terlebih dahulu
         await supabase
@@ -433,5 +577,7 @@ export {
     importExcel,
     updateQuestion,
     patchQuestion,
-    deleteQuestion
+    deleteQuestion,
+    uploadQuestionImage,
+    deleteQuestionImage
 };
