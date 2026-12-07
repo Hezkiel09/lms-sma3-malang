@@ -8,72 +8,129 @@ const DEFAULT_TEACHER_ID = 'd6ccb24b-e097-469d-bd8c-b0dedc66794d'; // Siti Rahma
  * Service: ambil profil guru beserta akun user institusinya.
  * GET /api/v1/b5/teacher/profile
  */
-export const getTeacherProfileService = async (teacherId = DEFAULT_TEACHER_ID) => {
-  // 1. Ambil data guru dari master.teachers
-  let query = supabaseAdmin
-    .schema('master')
-    .from('teachers')
-    .select('id, user_id, nip, name, phone');
-
-  if (teacherId && isValidUUID(teacherId)) {
-    query = query.eq('id', teacherId);
-  } else {
-    query = query.eq('id', DEFAULT_TEACHER_ID);
+export const getTeacherProfileService = async (teacherId = null) => {
+  if (!teacherId || !isValidUUID(teacherId)) {
+    return {
+      id: null,
+      user_id: null,
+      name: '',
+      nip: '',
+      phone: '',
+      email: '',
+      role: 'teacher',
+      subject: '',
+      school: 'SMAN 3 Malang',
+      status: 'Aktif Mengajar',
+      avatar_url: null,
+    };
   }
 
-  const { data: teacher, error } = await query.maybeSingle();
+  // 1. Cari data guru di master.teachers berdasarkan id ATAU user_id
+  const { data: teacher, error } = await supabaseAdmin
+    .schema('master')
+    .from('teachers')
+    .select('id, user_id, nip, name, phone')
+    .or(`id.eq.${teacherId},user_id.eq.${teacherId}`)
+    .maybeSingle();
 
   if (error) throw error;
 
+  // 2. Ambil data akun dari master.users berdasarkan teacher.user_id atau incomingId
+  const targetUserId = teacher?.user_id || teacherId;
   let userData = null;
-  if (teacher?.user_id) {
+  if (targetUserId && isValidUUID(targetUserId)) {
     const { data: user } = await supabaseAdmin
       .schema('master')
       .from('users')
-      .select('id, email, role, created_at')
-      .eq('id', teacher.user_id)
+      .select('id, name, email, role, created_at')
+      .eq('id', targetUserId)
       .maybeSingle();
     userData = user;
   }
 
-  const profile = {
-    id: teacher?.id || DEFAULT_TEACHER_ID,
-    name: teacher?.name || 'Karina, S.Pd.',
-    nip: teacher?.nip || '198807202012012003',
-    phone: teacher?.phone || '081234567890',
-    email: userData?.email || 'karina@sman3malang.sch.id',
+  return {
+    id: teacher?.id || null,
+    user_id: userData?.id || teacher?.user_id || targetUserId,
+    name: teacher?.name || userData?.name || '',
+    nip: teacher?.nip || '',
+    phone: teacher?.phone || '',
+    email: userData?.email || '',
     role: userData?.role || 'teacher',
-    subject: 'Guru Mata Pelajaran Matematika',
+    subject: 'Guru Mata Pelajaran',
     school: 'SMAN 3 Malang',
     status: 'Aktif Mengajar',
     avatar_url: null,
   };
-
-  return profile;
 };
 
 /**
  * Service: perbarui profil guru (misal nomor telepon atau nama).
  * PUT /api/v1/b5/teacher/profile
  */
-export const updateTeacherProfileService = async (teacherId = DEFAULT_TEACHER_ID, { phone, name }) => {
-  const targetId = teacherId && isValidUUID(teacherId) ? teacherId : DEFAULT_TEACHER_ID;
+export const updateTeacherProfileService = async (teacherId = null, { phone, name }) => {
+  if (!teacherId || !isValidUUID(teacherId)) {
+    const err = new Error('ID guru tidak valid.');
+    err.statusCode = 400;
+    throw err;
+  }
+
+  const { data: existingTeacher, error: findErr } = await supabaseAdmin
+    .schema('master')
+    .from('teachers')
+    .select('id, user_id, name')
+    .or(`id.eq.${teacherId},user_id.eq.${teacherId}`)
+    .maybeSingle();
+
+  if (findErr) throw findErr;
 
   const updateData = {};
   if (phone !== undefined) updateData.phone = String(phone).trim();
-  if (name !== undefined) updateData.name = String(name).trim();
+  if (name !== undefined && String(name).trim()) updateData.name = String(name).trim();
 
-  if (Object.keys(updateData).length > 0) {
-    const { error } = await supabaseAdmin
+  if (existingTeacher) {
+    if (Object.keys(updateData).length > 0) {
+      const { error } = await supabaseAdmin
+        .schema('master')
+        .from('teachers')
+        .update(updateData)
+        .eq('id', existingTeacher.id);
+      if (error) throw error;
+    }
+    if (updateData.name && existingTeacher.user_id) {
+      await supabaseAdmin
+        .schema('master')
+        .from('users')
+        .update({ name: updateData.name })
+        .eq('id', existingTeacher.user_id);
+    }
+  } else {
+    const { data: userRow } = await supabaseAdmin
       .schema('master')
-      .from('teachers')
-      .update(updateData)
-      .eq('id', targetId);
+      .from('users')
+      .select('id, name')
+      .eq('id', teacherId)
+      .maybeSingle();
 
-    if (error) throw error;
+    if (userRow) {
+      if (updateData.name) {
+        await supabaseAdmin
+          .schema('master')
+          .from('users')
+          .update({ name: updateData.name })
+          .eq('id', userRow.id);
+      }
+      await supabaseAdmin
+        .schema('master')
+        .from('teachers')
+        .insert({
+          user_id: userRow.id,
+          name: updateData.name || userRow.name || '',
+          phone: updateData.phone || '',
+        });
+    }
   }
 
-  return await getTeacherProfileService(targetId);
+  return await getTeacherProfileService(teacherId);
 };
 
 /**

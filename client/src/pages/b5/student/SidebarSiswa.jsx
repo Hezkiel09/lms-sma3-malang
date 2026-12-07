@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../../../context/AuthContext';
 import { 
   Home, 
   Calendar as CalendarIcon, 
@@ -10,7 +12,14 @@ import {
 import logoSmanti from '../../../assets/Logo.png';
 
 const SidebarSiswa = ({ menuAktif = 'beranda', onPilihMenu }) => {
+  const navigate = useNavigate();
+  const { logout } = useAuth();
   const [isMobileOpen, setIsMobileOpen] = useState(false);
+
+  const handleLogout = async () => {
+    await logout();
+    navigate('/login');
+  };
 
   useEffect(() => {
     if (!isMobileOpen) return undefined;
@@ -24,7 +33,11 @@ const SidebarSiswa = ({ menuAktif = 'beranda', onPilihMenu }) => {
   }, [isMobileOpen]);
 
   const pilihMenu = (menu) => {
-    onPilihMenu && onPilihMenu(menu);
+    if (onPilihMenu) {
+      onPilihMenu(menu);
+    } else if (menu === 'beranda') {
+      navigate('/dashboard-siswa');
+    }
     setIsMobileOpen(false);
   };
 
@@ -117,7 +130,11 @@ const SidebarSiswa = ({ menuAktif = 'beranda', onPilihMenu }) => {
         </div>
 
         {/* Logout Button */}
-        <button className="flex items-center justify-between w-full px-4 py-3 rounded-xl bg-[#FFF0F0] text-[#E53935] font-semibold text-[15px] hover:bg-red-100 transition cursor-pointer">
+        <button
+          type="button"
+          onClick={handleLogout}
+          className="flex items-center justify-between w-full px-4 py-3 rounded-xl bg-[#FFF0F0] text-[#E53935] font-semibold text-[15px] hover:bg-red-100 transition cursor-pointer"
+        >
           <span>Keluar</span>
           <LogOut size={20} />
         </button>

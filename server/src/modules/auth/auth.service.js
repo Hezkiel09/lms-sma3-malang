@@ -1,9 +1,9 @@
 import { supabase, supabaseAdmin, createAuthClient } from '../../config/supabase.js';
+import { recordActivityEvent } from '../master/activity-aggregator.service.js';
 
 /**
- * Resolves login identifier into a Supabase Auth email.
- * If user supplies NIS (digits / non-email), map to virtual email for parent:
- * ortu.<NIS>@sman3malang.sch.id
+ * Resolve a non-email student identifier through the canonical student profile,
+ * then authenticate the resulting email with the existing Supabase Auth flow.
  */
 export const resolveLoginEmail = (identifier) => {
   const clean = (identifier || '').trim();
@@ -15,10 +15,37 @@ export const resolveLoginEmail = (identifier) => {
   return `ortu.${clean}@sman3malang.sch.id`.toLowerCase();
 };
 
+const resolveStudentLoginEmail = async (nis) => {
+  const cleanNis = (nis || '').trim();
+  if (!cleanNis) throw new Error('NIS siswa wajib diisi');
+
+  const { data: student, error: studentError } = await supabase
+    .schema('master')
+    .from('students')
+    .select('user_id')
+    .eq('nis', cleanNis)
+    .maybeSingle();
+
+  if (studentError) throw new Error('Data NIS siswa tidak dapat diverifikasi');
+  if (!student?.user_id) throw new Error('NIS siswa atau kata sandi tidak valid');
+
+  const { data: user, error: userError } = await supabase
+    .schema('master')
+    .from('users')
+    .select('email, role')
+    .eq('id', student.user_id)
+    .maybeSingle();
+
+  if (userError || !user?.email || user.role !== 'student') {
+    throw new Error('Akun siswa untuk NIS tersebut tidak dapat diverifikasi');
+  }
+  return user.email.toLowerCase();
+};
+
 /**
  * Mengambil detail profil spesifik berdasarkan role
  */
-export const getRoleProfile = async (role, userId) => {
+export const getRoleProfile = async (role, userId, userEmail = '') => {
   if (!userId) return null;
 
   try {
@@ -51,14 +78,16 @@ export const getRoleProfile = async (role, userId) => {
         .select(`
           id,
           name,
-          nis,
           phone,
           address,
           students:students!students_parent_id_fkey(id, name, nis)
         `)
         .eq('user_id', userId)
         .maybeSingle();
-      if (!error && data) return data;
+      if (!error && data) {
+        const emailNis = userEmail.match(/^ortu\.(\d{5,10})@sman3malang\.sch\.id$/i)?.[1] || null;
+        return { ...data, nis: data.students?.[0]?.nis || emailNis };
+      }
     }
   } catch (err) {
     console.warn(`[getRoleProfile] Gagal mengambil profil role ${role}:`, err.message);
@@ -74,14 +103,17 @@ export const getRoleProfile = async (role, userId) => {
  * - student
  * - parent (via NIS / virtual email)
  */
-export const loginService = async ({ identifier, email, password }) => {
+export const loginService = async ({ identifier, email, password, expectedRole }) => {
   const rawIdentifier = identifier || email;
 
   if (!rawIdentifier || !password) {
     throw new Error('Email atau NIS dan kata sandi wajib diisi');
   }
 
-  const resolvedEmail = resolveLoginEmail(rawIdentifier);
+  const isEmail = rawIdentifier.trim().includes('@');
+  const resolvedEmail = expectedRole === 'student' && !isEmail
+    ? await resolveStudentLoginEmail(rawIdentifier)
+    : resolveLoginEmail(rawIdentifier);
 
   // 1. Autentikasi menggunakan client ephemeral Supabase Auth
   const authClient = createAuthClient();
@@ -112,9 +144,25 @@ export const loginService = async ({ identifier, email, password }) => {
   if (!validRoles.includes(userData.role)) {
     throw new Error(`Akses ditolak. Peran "${userData.role}" tidak valid.`);
   }
+  if (expectedRole && validRoles.includes(expectedRole) && userData.role !== expectedRole) {
+    const error = new Error('Akun ini tidak memiliki peran yang dipilih.');
+    error.status = 403;
+    throw error;
+  }
 
   // 3. Ambil data profil spesifik sesuai role
-  const roleProfile = await getRoleProfile(userData.role, userId);
+  const roleProfile = await getRoleProfile(userData.role, userId, userData.email);
+
+  // Simpan satu event setelah login dan verifikasi role berhasil. Logger
+  // menangani kegagalan penyimpanan tanpa menggagalkan autentikasi.
+  await recordActivityEvent({
+    userId,
+    role: userData.role,
+    action: 'login',
+    module: 'authentication',
+    targetType: 'session',
+    description: 'Login berhasil',
+  });
 
   return {
     token: authData.session.access_token,
@@ -143,7 +191,7 @@ export const getMeService = async (userId) => {
     throw new Error('Profil pengguna tidak ditemukan');
   }
 
-  const roleProfile = await getRoleProfile(userData.role, userId);
+  const roleProfile = await getRoleProfile(userData.role, userId, userData.email);
 
   return {
     ...userData,
@@ -194,7 +242,7 @@ export const updateProfileService = async (userId, { name }) => {
     console.warn('Gagal sync user_metadata Supabase:', err.message);
   }
 
-  const roleProfile = await getRoleProfile(updatedUser.role, userId);
+  const roleProfile = await getRoleProfile(updatedUser.role, userId, updatedUser.email);
 
   return {
     ...updatedUser,

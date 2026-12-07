@@ -1,21 +1,25 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { User, Mail, Phone, MapPin, Building, Shield, ArrowLeft, LogOut, Camera, BookOpen } from 'lucide-react';
+import { useAuth } from '../../../context/AuthContext';
 import { getStudentProfile, updateStudentProfile } from './studentApi';
 import ToastB5 from '../../../components/B5/ToastB5';
 
 const ProfilSiswa = ({ onKembali, onLogout }) => {
+  const navigate = useNavigate();
+  const { user, logout } = useAuth();
   // State foto profil (jika kosong/null, otomatis pakai inisial)
-  const [fotoProfil, setFotoProfil] = useState(null); 
-  const [profile, setProfile] = useState({
-    name: "Rania",
-    nis: "12845",
-    email: "rania@student.smanti.sch.id",
-    phone: "081234567890",
-    kelas: "X A",
+  const [fotoProfil, setFotoProfil] = useState(null);
+  const [profile, setProfile] = useState(() => ({
+    name: user?.name || "",
+    nis: user?.nis || "",
+    email: user?.email || "",
+    phone: user?.phone || "",
+    kelas: user?.class_name || "",
     school: "SMAN 3 Malang",
     status: "Aktif",
-  });
-  const [phone, setPhone] = useState("081234567890");
+  }));
+  const [phone, setPhone] = useState(user?.phone || "");
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState({ message: '', type: 'success' });
@@ -27,10 +31,10 @@ const ProfilSiswa = ({ onKembali, onLogout }) => {
         const data = await getStudentProfile();
         if (data) {
           setProfile(data);
-          setPhone(data.phone || '081234567890');
+          setPhone(data.phone || '');
         }
       } catch (err) {
-        console.warn("Menggunakan data default profil siswa:", err);
+        console.warn("Gagal memuat profil siswa:", err);
       } finally {
         setLoading(false);
       }
@@ -39,8 +43,17 @@ const ProfilSiswa = ({ onKembali, onLogout }) => {
     fetchProfile();
   }, []);
 
-  const namaSiswa = profile.name || "Rania";
-  const inisialNama = namaSiswa.charAt(0).toUpperCase();
+  const namaSiswa = profile.name || user?.name || "";
+  const inisialNama = namaSiswa ? namaSiswa.charAt(0).toUpperCase() : "S";
+
+  const handleLogout = async () => {
+    if (onLogout) {
+      onLogout();
+      return;
+    }
+    await logout();
+    navigate('/login');
+  };
 
   // Handler untuk upload foto baru
   const handleGantiFoto = (e) => {
@@ -86,14 +99,28 @@ const ProfilSiswa = ({ onKembali, onLogout }) => {
             <h2 className="text-[28px] font-bold text-[#17242E]">Profil &amp; Pengaturan Akun</h2>
           </div>
           <button 
-            onClick={onKembali}
+            onClick={() => (onKembali ? onKembali() : navigate('/dashboard-siswa'))}
             className="flex items-center gap-2 px-4 py-2.5 bg-[#E6E6FA] text-[#000080] rounded-xl text-[15px] font-semibold hover:bg-[#D8D8F6] transition cursor-pointer shrink-0"
           >
             <ArrowLeft size={18} /> Kembali ke Beranda
           </button>
         </div>
 
-        {/* KONTROL KARTU PROFIL */}
+        {loading ? (
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 animate-pulse">
+            <div className="bg-white p-6 rounded-3xl border border-[#000080]/15 h-80 flex flex-col items-center justify-center gap-3">
+              <div className="w-24 h-24 rounded-full bg-slate-200" />
+              <div className="h-5 w-40 rounded bg-slate-200" />
+              <div className="h-4 w-32 rounded bg-slate-100" />
+            </div>
+            <div className="lg:col-span-2 bg-white p-6 rounded-3xl border border-[#000080]/15 h-80 space-y-4">
+              <div className="h-5 w-56 rounded bg-slate-200" />
+              <div className="h-10 w-full rounded-xl bg-slate-100" />
+              <div className="h-10 w-full rounded-xl bg-slate-100" />
+              <div className="h-10 w-full rounded-xl bg-slate-100" />
+            </div>
+          </div>
+        ) : (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           
           {/* KARTU INFORMASI UTAMA & INISIAL/FOTO */}
@@ -126,8 +153,8 @@ const ProfilSiswa = ({ onKembali, onLogout }) => {
 
             <p className="text-[15px] font-medium text-[#71808D] mb-2">Klik foto untuk mengganti</p>
 
-            <h3 className="text-[20px] font-bold text-[#17242E]">{namaSiswa}</h3>
-            <p className="text-[15px] text-[#000080] font-semibold mt-0.5">Siswa {profile.kelas || "X A"}</p>
+            <h3 className="text-[20px] font-bold text-[#17242E]">{namaSiswa || '-'}</h3>
+            <p className="text-[15px] text-[#000080] font-semibold mt-0.5">Siswa {profile.kelas || "-"}</p>
             <span className="mt-3 px-3.5 py-1 rounded-full bg-[#E6E6FA] text-[#000080] text-[15px] font-semibold">
               Status: {profile.status || "Aktif"}
             </span>
@@ -139,7 +166,7 @@ const ProfilSiswa = ({ onKembali, onLogout }) => {
               </div>
               <div className="flex items-center gap-3 text-[#71808D]">
                 <Shield size={18} className="text-[#000080] shrink-0" />
-                <span>NIS. {profile.nis || "12845"}</span>
+                <span>NIS. {profile.nis || "-"}</span>
               </div>
             </div>
           </div>
@@ -166,7 +193,7 @@ const ProfilSiswa = ({ onKembali, onLogout }) => {
                   <input 
                     type="email" 
                     disabled 
-                    value={profile.email || "rania@student.sman3malang.sch.id"} 
+                    value={profile.email || ""} 
                     className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-[15px] text-[#17242E] font-medium"
                   />
                 </div>
@@ -202,10 +229,8 @@ const ProfilSiswa = ({ onKembali, onLogout }) => {
                 <p className="text-[15px] font-medium text-[#71808D]">Akhiri sesi belajar dan keluar dari akun LMS SMANTI Connect.</p>
               </div>
               <button 
-                onClick={() => {
-                  if (onLogout) onLogout();
-                  else setToast({ message: 'Berhasil keluar dari aplikasi.', type: 'success' });
-                }}
+                type="button"
+                onClick={handleLogout}
                 className="flex items-center gap-2 px-4 py-2.5 bg-red-50 text-red-600 rounded-xl text-[15px] font-semibold hover:bg-red-100 transition cursor-pointer border border-red-200 shrink-0"
               >
                 <LogOut size={18} /> Keluar Akun
@@ -215,6 +240,7 @@ const ProfilSiswa = ({ onKembali, onLogout }) => {
           </div>
 
         </div>
+        )}
 
       </main>
     </div>

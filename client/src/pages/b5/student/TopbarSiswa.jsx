@@ -1,10 +1,34 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Bell, Search } from 'lucide-react';
+import { useAuth } from '../../../context/AuthContext';
 import { getStudentNotifications, getStudentProfile } from './studentApi';
 
+const formatTopbarName = (fullName = '', fallback = 'Siswa') => {
+  const words = String(fullName || '').split(',')[0].trim().split(/\s+/).filter(Boolean).slice(0, 2).join(' ');
+  return words || fallback;
+};
+
 const TopbarSiswa = ({ searchTerm, onSearchChange, placeholder = "Cari informasi...", onKeProfil, onPilihNotif }) => {
+  const navigate = useNavigate();
+  const { user } = useAuth();
   const [isOpenNotif, setIsOpenNotif] = useState(false);
-  const [studentName, setStudentName] = useState('Siswa');
+  const [studentName, setStudentName] = useState(() => formatTopbarName(user?.name, 'Siswa'));
+  const seenStorageKey = `b5_seen_notifs_student_${user?.id || 'default'}`;
+  const [seenNotifIds, setSeenNotifIds] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(`b5_seen_notifs_student_${user?.id || 'default'}`) || '[]');
+      return Array.isArray(saved) ? saved.map(String) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  useEffect(() => {
+    if (user?.name) {
+      setStudentName(formatTopbarName(user.name, 'Siswa'));
+    }
+  }, [user?.name]);
 
   // Notifikasi siswa
   const [notifikasiList, setNotifikasiList] = useState([]);
@@ -26,9 +50,9 @@ const TopbarSiswa = ({ searchTerm, onSearchChange, placeholder = "Cari informasi
     const fetchProfile = async () => {
       try {
         const profile = await getStudentProfile();
-        if (profile?.name) {
-          const firstName = profile.name.split(',')[0].split(' ')[0];
-          setStudentName(firstName || 'Siswa');
+        const resolvedName = user?.name || profile?.name;
+        if (resolvedName) {
+          setStudentName(formatTopbarName(resolvedName, 'Siswa'));
         }
       } catch (err) {
         console.warn('Gagal memuat profil siswa dari API:', err);
@@ -41,6 +65,28 @@ const TopbarSiswa = ({ searchTerm, onSearchChange, placeholder = "Cari informasi
 
   const fotoProfil = null; 
   const inisial = studentName.charAt(0).toUpperCase();
+  const unreadCount = notifikasiList.filter((n) => !seenNotifIds.includes(String(n.id))).length;
+
+  const markAllAsRead = () => {
+    const nextIds = Array.from(new Set([
+      ...seenNotifIds,
+      ...notifikasiList.map((n) => String(n.id)),
+    ]));
+    setSeenNotifIds(nextIds);
+    try {
+      localStorage.setItem(seenStorageKey, JSON.stringify(nextIds));
+    } catch {
+      // ignore storage quota errors
+    }
+  };
+
+  const handleToggleNotif = () => {
+    const nextOpen = !isOpenNotif;
+    setIsOpenNotif(nextOpen);
+    if (nextOpen && notifikasiList.length > 0) {
+      markAllAsRead();
+    }
+  };
 
   return (
     <header
@@ -65,12 +111,12 @@ const TopbarSiswa = ({ searchTerm, onSearchChange, placeholder = "Cari informasi
         {/* DROPDOWN NOTIFIKASI */}
         <div className="relative">
           <button 
-            onClick={() => setIsOpenNotif(!isOpenNotif)}
+            onClick={handleToggleNotif}
             className="p-3 bg-[#E6E6FA] rounded-full text-[#000080] relative shadow-xs hover:bg-[#D8D8F6] transition cursor-pointer flex items-center justify-center"
             title="Lihat notifikasi"
           >
             <Bell size={20} />
-            {notifikasiList.length > 0 && (
+            {unreadCount > 0 && (
               <span className="absolute top-1.5 right-1.5 w-3 h-3 bg-[#000080] rounded-full"></span>
             )}
           </button>
@@ -80,7 +126,7 @@ const TopbarSiswa = ({ searchTerm, onSearchChange, placeholder = "Cari informasi
               <div className="flex items-center justify-between px-2 mb-2 gap-2">
                 <p className="text-[16px] font-bold text-[#17242E]">Notifikasi</p>
                 <span className="text-[15px] bg-[#E6E6FA] text-[#000080] px-2.5 py-0.5 rounded-full font-semibold shrink-0">
-                  {notifikasiList.length} Baru
+                  {unreadCount > 0 ? `${unreadCount} Baru` : 'Sudah dibaca'}
                 </span>
               </div>
               <div className="space-y-1.5 max-h-72 overflow-y-auto">
@@ -110,8 +156,7 @@ const TopbarSiswa = ({ searchTerm, onSearchChange, placeholder = "Cari informasi
             if (onKeProfil) {
               onKeProfil();
             } else {
-              window.history.pushState({}, '', '/profil-siswa');
-              window.dispatchEvent(new PopStateEvent('popstate')); 
+              navigate('/profil-siswa');
             }
           }}
           className="flex items-center gap-3 cursor-pointer select-none hover:opacity-80 transition"

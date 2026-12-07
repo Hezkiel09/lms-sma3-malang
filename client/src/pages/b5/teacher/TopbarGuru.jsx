@@ -1,12 +1,36 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Bell, Search } from 'lucide-react';
+import { useAuth } from '../../../context/AuthContext';
 
 const rawApiUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
 const API_BASE_URL = rawApiUrl.replace(/\/api\/v1\/?$/, '');
 
+const formatTopbarName = (fullName = '', fallback = 'Guru') => {
+  const words = String(fullName || '').split(',')[0].trim().split(/\s+/).filter(Boolean).slice(0, 2).join(' ');
+  return words || fallback;
+};
+
 const TopbarGuru = ({ searchTerm, onSearchChange, placeholder = "Cari informasi...", onKeProfil, onPilihNotif }) => {
+  const navigate = useNavigate();
+  const { user, token } = useAuth();
   const [isOpenNotif, setIsOpenNotif] = useState(false);
-  const [teacherName, setTeacherName] = useState('Karina');
+  const [teacherName, setTeacherName] = useState(() => formatTopbarName(user?.name, 'Guru'));
+  const seenStorageKey = `b5_seen_notifs_teacher_${user?.id || 'default'}`;
+  const [seenNotifIds, setSeenNotifIds] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(`b5_seen_notifs_teacher_${user?.id || 'default'}`) || '[]');
+      return Array.isArray(saved) ? saved.map(String) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  useEffect(() => {
+    if (user?.name) {
+      setTeacherName(formatTopbarName(user.name, 'Guru'));
+    }
+  }, [user?.name]);
 
   // Data notifikasi pengumpulan tugas siswa
   const [notifikasiList, setNotifikasiList] = useState([
@@ -30,16 +54,22 @@ const TopbarGuru = ({ searchTerm, onSearchChange, placeholder = "Cari informasi.
       }
     };
 
-    // 2. Ambil profil guru dari API
+    // 2. Ambil profil guru dari API (hanya jika belum ada user.name atau untuk sinkronisasi)
     const fetchProfile = async () => {
+      const tId = user?.teacher_id || user?.id;
+      if (!tId) return;
       try {
-        const res = await fetch(`${API_BASE_URL}/api/v1/b5/teacher/profile`);
+        const headers = {
+          'x-teacher-id': tId,
+          'x-user-id': user?.id || tId,
+        };
+        if (token) headers.Authorization = `Bearer ${token}`;
+        const res = await fetch(`${API_BASE_URL}/api/v1/b5/teacher/profile`, { headers });
         if (res.ok) {
           const json = await res.json();
-          if (json.data?.name) {
-            // Ambil nama depan untuk display ramah
-            const firstName = json.data.name.split(',')[0].split(' ')[0];
-            setTeacherName(firstName || 'Karina');
+          const resolvedName = user?.name || json.data?.name;
+          if (resolvedName) {
+            setTeacherName(formatTopbarName(resolvedName, 'Guru'));
           }
         }
       } catch (err) {
@@ -49,10 +79,32 @@ const TopbarGuru = ({ searchTerm, onSearchChange, placeholder = "Cari informasi.
 
     fetchNotif();
     fetchProfile();
-  }, []);
+  }, [user?.id, user?.teacher_id, user?.name, token]);
 
   const fotoProfil = null; 
   const inisial = teacherName.charAt(0).toUpperCase();
+  const unreadCount = notifikasiList.filter((n) => !seenNotifIds.includes(String(n.id))).length;
+
+  const markAllAsRead = () => {
+    const nextIds = Array.from(new Set([
+      ...seenNotifIds,
+      ...notifikasiList.map((n) => String(n.id)),
+    ]));
+    setSeenNotifIds(nextIds);
+    try {
+      localStorage.setItem(seenStorageKey, JSON.stringify(nextIds));
+    } catch {
+      // ignore storage quota errors
+    }
+  };
+
+  const handleToggleNotif = () => {
+    const nextOpen = !isOpenNotif;
+    setIsOpenNotif(nextOpen);
+    if (nextOpen && notifikasiList.length > 0) {
+      markAllAsRead();
+    }
+  };
 
   return (
     <header
@@ -77,12 +129,12 @@ const TopbarGuru = ({ searchTerm, onSearchChange, placeholder = "Cari informasi.
         {/* DROPDOWN NOTIFIKASI */}
         <div className="relative">
           <button 
-            onClick={() => setIsOpenNotif(!isOpenNotif)}
+            onClick={handleToggleNotif}
             className="p-3 bg-[#E6E6FA] rounded-full text-[#000080] relative shadow-xs hover:bg-[#D8D8F6] transition cursor-pointer flex items-center justify-center"
             title="Lihat notifikasi"
           >
             <Bell size={20} />
-            {notifikasiList.length > 0 && (
+            {unreadCount > 0 && (
               <span className="absolute top-1.5 right-1.5 w-2.5 h-2.5 bg-[#000080] rounded-full"></span>
             )}
           </button>
@@ -92,7 +144,7 @@ const TopbarGuru = ({ searchTerm, onSearchChange, placeholder = "Cari informasi.
               <div className="flex items-center justify-between px-2 mb-2 gap-2">
                 <p className="font-bold text-[#17242E]">Notifikasi</p>
                 <span className="text-[15px] bg-[#E6E6FA] text-[#000080] px-2.5 py-0.5 rounded-full font-bold shrink-0">
-                  {notifikasiList.length} Baru
+                  {unreadCount > 0 ? `${unreadCount} Baru` : 'Sudah dibaca'}
                 </span>
               </div>
               <div className="space-y-1.5 max-h-72 overflow-y-auto">
@@ -122,7 +174,7 @@ const TopbarGuru = ({ searchTerm, onSearchChange, placeholder = "Cari informasi.
             if (onKeProfil) {
               onKeProfil();
             } else {
-              window.location.href = '/profil'; 
+              navigate('/profil');
             }
           }}
           className="flex items-center gap-3 cursor-pointer select-none hover:opacity-80 transition"

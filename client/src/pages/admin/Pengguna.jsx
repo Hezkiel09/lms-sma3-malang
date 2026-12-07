@@ -3,23 +3,46 @@ import {
   Plus,
   Search,
   ChevronDown,
-  Upload,
-  Download,
 } from 'lucide-react';
 import { apiFetch } from '../../lib/api';
 import UserTable from '../../components/admin/users/UserTable';
 import UserPagination from '../../components/admin/users/UserPagination';
 import UserDetailModal from '../../components/admin/users/UserDetailModal';
 import UserFormModal from '../../components/admin/users/UserFormModal';
+import StudentCourseAssignmentFields from '../../components/admin/users/StudentCourseAssignmentFields';
+import TeacherCourseAssignmentFields from '../../components/admin/academic/TeacherCourseAssignmentFields';
+import AcademicPeriodFields from '../../components/admin/academic/AcademicPeriodFields';
+import { collectAssignmentPairs, findTeacherAssignmentConflicts, groupTeacherAssignments, saveTeacherCourseAssignments } from '../../lib/teacherCourseAssignments';
+import { useAuth } from '../../context/AuthContext';
 
 export default function PenggunaPage() {
+  const { user: currentUser } = useAuth();
   const [activeTab, setActiveTab] = useState('Siswa');
-  const tabs = ['Siswa', 'Guru', 'Orang Tua/Wali', 'Akun Pengguna'];
+  const tabs = ['Siswa', 'Guru', 'Orang Tua/Wali', 'Admin'];
 
   // ==========================================
   // SHARED REFERENCE DATA (KELAS)
   // ==========================================
   const [availableClasses, setAvailableClasses] = useState([]);
+  const [availableSubjects, setAvailableSubjects] = useState([]);
+  const [availableCourses, setAvailableCourses] = useState([]);
+  const [coursesCatalogLoaded, setCoursesCatalogLoaded] = useState(false);
+  const [coursesCatalogError, setCoursesCatalogError] = useState('');
+  const [availableAcademicYears, setAvailableAcademicYears] = useState([]);
+
+  // Admin accounts are managed here alongside the other user roles.
+  const [admins, setAdmins] = useState([]);
+  const [loadingAdmins, setLoadingAdmins] = useState(false);
+  const [adminSearchQuery, setAdminSearchQuery] = useState('');
+  const [adminCurrentPage, setAdminCurrentPage] = useState(1);
+  const [adminItemsPerPage, setAdminItemsPerPage] = useState(10);
+  const [selectedAdmin, setSelectedAdmin] = useState(null);
+  const [showAdminDetailModal, setShowAdminDetailModal] = useState(false);
+  const [showAdminFormModal, setShowAdminFormModal] = useState(false);
+  const [adminFormMode, setAdminFormMode] = useState('create');
+  const [adminForm, setAdminForm] = useState({ name: '', email: '', password: '', passwordConfirmation: '' });
+  const [savingAdmin, setSavingAdmin] = useState(false);
+  const [deletingAdmin, setDeletingAdmin] = useState(false);
 
   const fetchClasses = async () => {
     try {
@@ -28,6 +51,50 @@ export default function PenggunaPage() {
     } catch (error) {
       console.error('Gagal mengambil data kelas:', error);
     }
+  };
+
+  const fetchSubjects = async () => {
+    try {
+      const data = await apiFetch('/master/academic/subjects');
+      setAvailableSubjects(Array.isArray(data) ? data : []);
+    } catch (error) {
+      console.error('Gagal mengambil data mata pelajaran:', error);
+    }
+  };
+
+  const fetchCourses = async () => {
+    try {
+      const data = await apiFetch('/master/courses');
+      setAvailableCourses(Array.isArray(data) ? data : []);
+      setCoursesCatalogLoaded(true);
+      setCoursesCatalogError('');
+      return true;
+    } catch (error) {
+      console.error('Gagal mengambil assignment guru:', error);
+      setCoursesCatalogLoaded(false);
+      setCoursesCatalogError(error.message || 'Katalog course gagal dimuat.');
+      return false;
+    }
+  };
+
+  const loadTeacherAssignmentData = async () => {
+    const [subjectsData, classesData, coursesData, yearsData] = await Promise.all([
+      apiFetch('/master/academic/subjects'),
+      apiFetch('/master/classes'),
+      apiFetch('/master/courses'),
+      apiFetch('/master/academic/years'),
+    ]);
+    const nextSubjects = Array.isArray(subjectsData) ? subjectsData : [];
+    const nextClasses = Array.isArray(classesData) ? classesData : [];
+    const nextCourses = Array.isArray(coursesData) ? coursesData : [];
+    const nextAcademicYears = Array.isArray(yearsData) ? yearsData : [];
+    setAvailableSubjects(nextSubjects);
+    setAvailableClasses(nextClasses);
+    setAvailableCourses(nextCourses);
+    setCoursesCatalogLoaded(true);
+    setCoursesCatalogError('');
+    setAvailableAcademicYears(nextAcademicYears);
+    return { subjects: nextSubjects, classes: nextClasses, courses: nextCourses, academicYears: nextAcademicYears };
   };
 
   // ==========================================
@@ -41,6 +108,9 @@ export default function PenggunaPage() {
   const [studentItemsPerPage, setStudentItemsPerPage] = useState(10);
 
   const [selectedStudent, setSelectedStudent] = useState(null);
+  const [studentCourseIds, setStudentCourseIds] = useState([]);
+  const [studentCourseDataLoaded, setStudentCourseDataLoaded] = useState(false);
+  const [studentCourseLoadError, setStudentCourseLoadError] = useState('');
   const [showStudentDetailModal, setShowStudentDetailModal] = useState(false);
   const [showStudentEditModal, setShowStudentEditModal] = useState(false);
   const [studentEditForm, setStudentEditForm] = useState({
@@ -48,6 +118,7 @@ export default function PenggunaPage() {
     nis: '',
     class_id: '',
     parent_id: '',
+    course_ids: [],
   });
   const [savingStudentEdit, setSavingStudentEdit] = useState(false);
   const [deletingStudent, setDeletingStudent] = useState(false);
@@ -59,6 +130,7 @@ export default function PenggunaPage() {
     email: '',
     password: '',
     class_id: '',
+    course_ids: [],
   });
   const [savingStudentAdd, setSavingStudentAdd] = useState(false);
 
@@ -76,9 +148,21 @@ export default function PenggunaPage() {
   };
 
   // Siswa Handlers
-  const handleStudentDetail = (siswa) => {
+  const handleStudentDetail = async (siswa) => {
+    if (!coursesCatalogLoaded) void fetchCourses();
     setSelectedStudent(siswa);
+    setStudentCourseIds([]);
+    setStudentCourseDataLoaded(false);
+    setStudentCourseLoadError('');
     setShowStudentDetailModal(true);
+    try {
+      const data = await apiFetch(`/master/users/students/${siswa.id}/courses`);
+      setStudentCourseIds(data.course_ids || []);
+      setStudentCourseDataLoaded(true);
+    } catch (error) {
+      console.error('Gagal memuat enrollment mata pelajaran siswa:', error);
+      setStudentCourseLoadError('Data mata pelajaran siswa belum tersedia. Periksa migration dan koneksi database.');
+    }
   };
 
   const handleCloseStudentDetail = () => {
@@ -86,13 +170,28 @@ export default function PenggunaPage() {
     setShowStudentDetailModal(false);
   };
 
-  const handleOpenStudentEdit = (siswa) => {
+  const handleOpenStudentEdit = async (siswa) => {
+    if (!coursesCatalogLoaded) await fetchCourses();
     setSelectedStudent(siswa);
+    setStudentCourseIds([]);
+    setStudentCourseDataLoaded(false);
+    setStudentCourseLoadError('');
+    let courseIds = [];
+    try {
+      const data = await apiFetch(`/master/users/students/${siswa.id}/courses`);
+      courseIds = data.course_ids || [];
+      setStudentCourseIds(courseIds);
+      setStudentCourseDataLoaded(true);
+    } catch (error) {
+      console.error('Gagal memuat enrollment sebelum mengubah data siswa:', error);
+      setStudentCourseLoadError('Data mata pelajaran siswa belum dapat dimuat. Simpan profil tanpa mengubah kelas, atau periksa migration database.');
+    }
     setStudentEditForm({
       name: siswa.name || '',
       nis: siswa.nis || '',
       class_id: siswa.class_id || siswa.classes?.id || '',
       parent_id: siswa.parent_id || siswa.parents?.id || '',
+      course_ids: courseIds,
     });
     setShowStudentDetailModal(false);
     setShowStudentEditModal(true);
@@ -101,6 +200,8 @@ export default function PenggunaPage() {
   const handleCloseStudentEdit = () => {
     setShowStudentEditModal(false);
     setSelectedStudent(null);
+    setStudentCourseLoadError('');
+    setStudentCourseDataLoaded(false);
   };
 
   const handleSaveStudentEdit = async (e) => {
@@ -112,14 +213,20 @@ export default function PenggunaPage() {
 
     try {
       setSavingStudentEdit(true);
+      if ((!studentCourseDataLoaded || !coursesCatalogLoaded) && studentEditForm.class_id !== (selectedStudent.class_id || selectedStudent.classes?.id || '')) {
+        alert('Data assignment mata pelajaran belum termuat. Muat ulang katalog course sebelum mengubah kelas agar assignment tidak terlepas.');
+        return;
+      }
+      const studentUpdate = {
+        name: studentEditForm.name.trim(),
+        nis: studentEditForm.nis.trim(),
+        class_id: studentEditForm.class_id || null,
+        parent_id: studentEditForm.parent_id || null,
+      };
+      if (studentCourseDataLoaded) studentUpdate.course_ids = studentEditForm.course_ids;
       await apiFetch(`/master/users/students/${selectedStudent.id}`, {
         method: 'PUT',
-        body: JSON.stringify({
-          name: studentEditForm.name.trim(),
-          nis: studentEditForm.nis.trim(),
-          class_id: studentEditForm.class_id || null,
-          parent_id: studentEditForm.parent_id || null,
-        }),
+        body: JSON.stringify(studentUpdate),
       });
 
       alert('Data siswa berhasil diperbarui.');
@@ -159,13 +266,15 @@ export default function PenggunaPage() {
     }
   };
 
-  const handleOpenStudentAdd = () => {
+  const handleOpenStudentAdd = async () => {
+    if (!coursesCatalogLoaded) await fetchCourses();
     setStudentAddForm({
       name: '',
       nis: '',
       email: '',
       password: '',
       class_id: '',
+      course_ids: [],
     });
     setShowStudentAddModal(true);
   };
@@ -178,6 +287,7 @@ export default function PenggunaPage() {
       email: '',
       password: '',
       class_id: '',
+      course_ids: [],
     });
   };
 
@@ -226,6 +336,7 @@ export default function PenggunaPage() {
           email: cleanEmail,
           password: password,
           class_id: classId,
+          course_ids: studentAddForm.course_ids,
         }),
       });
 
@@ -237,6 +348,7 @@ export default function PenggunaPage() {
         email: '',
         password: '',
         class_id: '',
+        course_ids: [],
       });
 
       await fetchStudents();
@@ -321,6 +433,14 @@ export default function PenggunaPage() {
     },
   ];
 
+  const studentCourseSummary = studentCourseDataLoaded
+    ? !coursesCatalogLoaded
+      ? `Katalog course tidak tersedia: ${coursesCatalogError || 'gagal dimuat.'}`
+      : availableCourses.filter((course) => studentCourseIds.includes(course.id)).map((course) => (
+      `• ${course.subject?.name || course.subjects?.name || 'Mata Pelajaran'} — ${course.academic_year || 'Tahun belum ditetapkan'} ${course.semester || 'Ganjil'}`
+    )).join('\n') || 'Belum ada mata pelajaran.'
+    : studentCourseLoadError || 'Memuat mata pelajaran siswa…';
+
   // Siswa Detail Fields
   const studentDetailFields = selectedStudent
     ? [
@@ -328,6 +448,7 @@ export default function PenggunaPage() {
         { label: 'Kelas', value: selectedStudent.classes?.name || '-' },
         { label: 'Tingkat', value: selectedStudent.classes?.level || '-' },
         { label: 'Jurusan', value: selectedStudent.classes?.major || '-' },
+        { label: 'Mata Pelajaran', value: studentCourseSummary, fullWidth: true, multiline: true },
         { label: 'Orang Tua/Wali', value: selectedStudent.parents?.name || '-' },
         { label: 'No. Telepon Wali', value: selectedStudent.parents?.phone || '-' },
         { label: 'Email Akun', value: selectedStudent.users?.email || '-', fullWidth: true },
@@ -351,8 +472,12 @@ export default function PenggunaPage() {
     name: '',
     nip: '',
     phone: '',
+    assignments: [],
+    academic_year: '',
+    semester: 'Ganjil',
   });
   const [savingTeacherEdit, setSavingTeacherEdit] = useState(false);
+  const [teacherAssignmentConflicts, setTeacherAssignmentConflicts] = useState([]);
   const [deletingTeacher, setDeletingTeacher] = useState(false);
 
   const [showTeacherAddModal, setShowTeacherAddModal] = useState(false);
@@ -362,6 +487,9 @@ export default function PenggunaPage() {
     email: '',
     password: '',
     phone: '',
+    assignments: [{ class_id: '', subject_id: '' }],
+    academic_year: '',
+    semester: 'Ganjil',
   });
   const [savingTeacherAdd, setSavingTeacherAdd] = useState(false);
 
@@ -380,6 +508,7 @@ export default function PenggunaPage() {
 
   // Guru Handlers
   const handleTeacherDetail = (guru) => {
+    if (!coursesCatalogLoaded) void fetchCourses();
     setSelectedTeacher(guru);
     setShowTeacherDetailModal(true);
   };
@@ -389,12 +518,27 @@ export default function PenggunaPage() {
     setShowTeacherDetailModal(false);
   };
 
-  const handleOpenTeacherEdit = (guru) => {
+  const handleOpenTeacherEdit = async (guru) => {
+    setTeacherAssignmentConflicts([]);
+    let teacherAssignmentData;
+    try {
+      teacherAssignmentData = await loadTeacherAssignmentData();
+    } catch (error) {
+      alert(`Gagal memuat mata pelajaran, kelas, dan assignment Guru: ${error.message}`);
+      return;
+    }
     setSelectedTeacher(guru);
+    const teacherCourses = teacherAssignmentData.courses.filter((course) => course.teacher_id === guru.id);
+    const preferredCourse = teacherCourses.find((course) => teacherAssignmentData.academicYears.some((year) => year.name === course.academic_year)) || null;
+    const academicYear = preferredCourse?.academic_year || teacherAssignmentData.academicYears[0]?.name || '';
+    const semester = preferredCourse?.semester || 'Ganjil';
     setTeacherEditForm({
       name: guru.name || '',
       nip: guru.nip || '',
       phone: guru.phone || '',
+      assignments: groupTeacherAssignments(teacherAssignmentData.courses, guru.id, academicYear, semester),
+      academic_year: academicYear,
+      semester,
     });
     setShowTeacherDetailModal(false);
     setShowTeacherEditModal(true);
@@ -403,6 +547,7 @@ export default function PenggunaPage() {
   const handleCloseTeacherEdit = () => {
     setShowTeacherEditModal(false);
     setSelectedTeacher(null);
+    setTeacherAssignmentConflicts([]);
   };
 
   const handleSaveTeacherEdit = async (e) => {
@@ -414,6 +559,22 @@ export default function PenggunaPage() {
 
     try {
       setSavingTeacherEdit(true);
+      const targetYear = teacherEditForm.academic_year?.trim();
+      const targetSemester = teacherEditForm.semester || 'Ganjil';
+      if (!availableAcademicYears.some((year) => year.name === targetYear)) {
+        alert('Pilih tahun ajaran dari Master Tahun Ajaran.');
+        return;
+      }
+      const conflicts = findTeacherAssignmentConflicts({
+        courses: availableCourses,
+        assignments: teacherEditForm.assignments,
+        teacherId: selectedTeacher.id,
+        academicYear: targetYear,
+        semester: targetSemester,
+      });
+      setTeacherAssignmentConflicts(conflicts);
+      if (conflicts.length) return;
+
       await apiFetch(`/master/users/teachers/${selectedTeacher.id}`, {
         method: 'PUT',
         body: JSON.stringify({
@@ -423,13 +584,27 @@ export default function PenggunaPage() {
         }),
       });
 
+      await saveTeacherCourseAssignments({
+        courses: availableCourses,
+        assignments: teacherEditForm.assignments,
+        teacherId: selectedTeacher.id,
+        academicYear: targetYear,
+        semester: targetSemester,
+        sourceTeacherId: selectedTeacher.id,
+        sourceAcademicYear: targetYear,
+        sourceSemester: targetSemester,
+      });
+
       alert('Data guru berhasil diperbarui.');
       setShowTeacherEditModal(false);
       setSelectedTeacher(null);
       await fetchTeachers();
+      await fetchCourses();
     } catch (error) {
       console.error('Gagal memperbarui data guru:', error);
-      alert(error.message);
+      if (error.code === 'TEACHER_ASSIGNMENT_CONFLICT' && error.conflict) {
+        setTeacherAssignmentConflicts([error.conflict]);
+      } else alert(error.message);
     } finally {
       setSavingTeacherEdit(false);
     }
@@ -460,25 +635,34 @@ export default function PenggunaPage() {
     }
   };
 
-  const handleOpenTeacherAdd = () => {
-    setTeacherAddForm({
-      name: '',
-      nip: '',
-      email: '',
-      password: '',
-      phone: '',
-    });
+  const handleOpenTeacherAdd = async () => {
+    setTeacherAssignmentConflicts([]);
+    try {
+      const data = await loadTeacherAssignmentData();
+      setTeacherAddForm({
+        name: '', nip: '', email: '', password: '', phone: '',
+        assignments: [{ class_id: '', subject_id: '' }],
+        academic_year: data.academicYears[0]?.name || '', semester: 'Ganjil',
+      });
+    } catch (error) {
+      alert(`Gagal memuat mata pelajaran dan kelas: ${error.message}`);
+      return;
+    }
     setShowTeacherAddModal(true);
   };
 
   const handleCloseTeacherAdd = () => {
     setShowTeacherAddModal(false);
+    setTeacherAssignmentConflicts([]);
     setTeacherAddForm({
       name: '',
       nip: '',
       email: '',
       password: '',
       phone: '',
+      assignments: [{ class_id: '', subject_id: '' }],
+      academic_year: '',
+      semester: 'Ganjil',
     });
   };
 
@@ -512,9 +696,28 @@ export default function PenggunaPage() {
       return;
     }
 
+    if (!collectAssignmentPairs(teacherAddForm.assignments).length) {
+      alert('Pilih minimal satu mata pelajaran dan satu kelas untuk Guru.');
+      return;
+    }
+    if (!availableAcademicYears.some((year) => year.name === teacherAddForm.academic_year)) {
+      alert('Tambahkan dan pilih Tahun Ajaran melalui menu Akademik terlebih dahulu.');
+      return;
+    }
+    const conflicts = findTeacherAssignmentConflicts({
+      courses: availableCourses,
+      assignments: teacherAddForm.assignments,
+      teacherId: null,
+      academicYear: teacherAddForm.academic_year?.trim(),
+      semester: teacherAddForm.semester || 'Ganjil',
+    });
+    setTeacherAssignmentConflicts(conflicts);
+    if (conflicts.length) return;
+
+    let createdTeacher = null;
     try {
       setSavingTeacherAdd(true);
-      await apiFetch('/master/users/teachers', {
+      createdTeacher = await apiFetch('/master/users/teachers', {
         method: 'POST',
         body: JSON.stringify({
           name: cleanName,
@@ -525,7 +728,16 @@ export default function PenggunaPage() {
         }),
       });
 
-      alert('Guru baru berhasil didaftarkan!');
+      await saveTeacherCourseAssignments({
+        courses: availableCourses,
+        assignments: teacherAddForm.assignments,
+        teacherId: createdTeacher.id,
+        academicYear: teacherAddForm.academic_year?.trim(),
+        semester: teacherAddForm.semester || 'Ganjil',
+        sourceTeacherId: null,
+      });
+
+      alert('Guru baru berhasil didaftarkan beserta assignment mata pelajaran dan kelas.');
       setShowTeacherAddModal(false);
       setTeacherAddForm({
         name: '',
@@ -533,12 +745,32 @@ export default function PenggunaPage() {
         email: '',
         password: '',
         phone: '',
+        assignments: [{ class_id: '', subject_id: '' }],
+        academic_year: '',
+        semester: 'Ganjil',
       });
 
       await fetchTeachers();
+      await fetchCourses();
     } catch (error) {
       console.error('Gagal menambahkan guru:', error);
-      alert(error.message);
+      if (createdTeacher?.id) {
+        if (error.code === 'TEACHER_ASSIGNMENT_CONFLICT' && error.conflict) {
+          setTeacherAssignmentConflicts([error.conflict]);
+        }
+        try {
+          await apiFetch(`/master/users/teachers/${createdTeacher.id}`, { method: 'DELETE' });
+          if (error.code !== 'TEACHER_ASSIGNMENT_CONFLICT') alert(`Assignment gagal, akun Guru baru sudah dibatalkan. ${error.message}`);
+        } catch (rollbackError) {
+          await fetchTeachers();
+          await fetchCourses();
+          alert(`Guru sudah dibuat tetapi assignment gagal dan pembatalan akun juga gagal. Periksa Guru ${createdTeacher.name || ''} pada daftar. Rincian: ${error.message} (${rollbackError.message})`);
+        }
+      } else if (error.code === 'TEACHER_ASSIGNMENT_CONFLICT' && error.conflict) {
+        setTeacherAssignmentConflicts([error.conflict]);
+      } else {
+        alert(error.message);
+      }
     } finally {
       setSavingTeacherAdd(false);
     }
@@ -596,11 +828,34 @@ export default function PenggunaPage() {
   ];
 
   // Guru Detail Fields
+  const teacherAssignmentSummary = selectedTeacher
+    ? (() => {
+      if (!coursesCatalogLoaded) return `Data assignment belum dapat dimuat: ${coursesCatalogError || 'katalog course belum dimuat.'}`;
+      const periodGroups = new Map();
+      availableCourses.filter((course) => course.teacher_id === selectedTeacher.id).forEach((course) => {
+        const period = `${course.academic_year || 'Tahun belum ditetapkan'} — ${course.semester || 'Ganjil'}`;
+        if (!periodGroups.has(period)) periodGroups.set(period, new Map());
+        const classGroups = periodGroups.get(period);
+        const className = course.class?.name || course.classes?.name || 'Kelas';
+        if (!classGroups.has(className)) classGroups.set(className, new Set());
+        classGroups.get(className).add(course.subject?.name || course.subjects?.name || 'Mata Pelajaran');
+      });
+      if (!periodGroups.size) return 'Belum ada assignment mengajar.';
+      return [...periodGroups.entries()].map(([period, classGroups]) => [
+        period,
+        ...[...classGroups.entries()].flatMap(([className, classSubjects]) => [
+          className,
+          ...[...classSubjects].map((subjectName) => `• ${subjectName}`),
+        ]),
+      ].join('\n')).join('\n\n');
+    })()
+    : '';
   const teacherDetailFields = selectedTeacher
     ? [
         { label: 'NIP', value: selectedTeacher.nip || '-' },
         { label: 'No. Telepon', value: selectedTeacher.phone || '-' },
         { label: 'Email Akun', value: selectedTeacher.users?.email || '-', fullWidth: true },
+        { label: 'Assignment Mengajar', value: teacherAssignmentSummary, fullWidth: true, multiline: true },
         { label: 'Peran Akun', value: 'Tenaga Pendidik / Guru' },
         { label: 'Status Akun', value: 'Aktif', isBadge: true },
       ]
@@ -684,7 +939,11 @@ export default function PenggunaPage() {
 
     try {
       setSavingParentEdit(true);
-      await apiFetch(`/master/users/parents/${selectedParent.id}`, {
+      const isRepair = !selectedParent.profile_complete;
+      const parentEndpoint = !isRepair
+        ? `/master/users/parents/${selectedParent.id}`
+        : `/master/users/parents/accounts/${selectedParent.user_id}/profile`;
+      await apiFetch(parentEndpoint, {
         method: 'PUT',
         body: JSON.stringify({
           name: parentEditForm.name.trim(),
@@ -693,7 +952,7 @@ export default function PenggunaPage() {
         }),
       });
 
-      alert('Data orang tua/wali berhasil diperbarui.');
+      alert(isRepair ? 'Profil Orang Tua berhasil dilengkapi.' : 'Data orang tua/wali berhasil diperbarui.');
       setShowParentEditModal(false);
       setSelectedParent(null);
       await fetchParents();
@@ -863,9 +1122,9 @@ export default function PenggunaPage() {
     },
     {
       header: 'STATUS',
-      render: () => (
-        <span className="inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
-          Aktif
+      render: (row) => (
+        <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${row.profile_complete ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800'}`}>
+          {row.profile_complete ? 'Aktif' : 'Profil belum lengkap'}
         </span>
       ),
     },
@@ -896,18 +1155,190 @@ export default function PenggunaPage() {
           fullWidth: true,
         },
         { label: 'Peran Akun', value: 'Orang Tua / Wali Murid' },
-        { label: 'Status Akun', value: 'Aktif', isBadge: true },
+        { label: 'Status Profil', value: selectedParent.profile_complete ? 'Lengkap' : 'Profil belum lengkap', isBadge: true, badgeClass: selectedParent.profile_complete ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800' },
       ]
     : [];
+
+  // ==========================================
+  // ADMIN ACCOUNT HANDLERS
+  // ==========================================
+  const fetchAdmins = async () => {
+    try {
+      setLoadingAdmins(true);
+      const data = await apiFetch('/master/users/admins');
+      setAdmins(Array.isArray(data) ? data : []);
+    } catch (error) {
+      console.error('Gagal mengambil akun Admin:', error);
+      alert(error.message);
+    } finally {
+      setLoadingAdmins(false);
+    }
+  };
+
+  const handleAdminDetail = (admin) => {
+    setSelectedAdmin(admin);
+    setShowAdminDetailModal(true);
+  };
+
+  const closeAdminDetail = () => {
+    setShowAdminDetailModal(false);
+    setSelectedAdmin(null);
+  };
+
+  const openAdminCreate = () => {
+    setSelectedAdmin(null);
+    setAdminFormMode('create');
+    setAdminForm({ name: '', email: '', password: '', passwordConfirmation: '' });
+    setShowAdminFormModal(true);
+  };
+
+  const openAdminEdit = (admin) => {
+    setSelectedAdmin(admin);
+    setAdminFormMode('edit');
+    setAdminForm({ name: admin.name || '', email: admin.email || '', password: '', passwordConfirmation: '' });
+    setShowAdminDetailModal(false);
+    setShowAdminFormModal(true);
+  };
+
+  const closeAdminForm = () => {
+    if (savingAdmin) return;
+    setShowAdminFormModal(false);
+    setSelectedAdmin(null);
+    setAdminForm({ name: '', email: '', password: '', passwordConfirmation: '' });
+  };
+
+  const handleSaveAdmin = async (event) => {
+    event.preventDefault();
+    const name = adminForm.name.trim();
+    const email = adminForm.email.trim().toLowerCase();
+    if (!name || name.length > 100) {
+      alert('Nama wajib diisi dan maksimal 100 karakter.');
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      alert('Format email tidak valid.');
+      return;
+    }
+    if (adminFormMode === 'create' && (adminForm.password.length < 6 || adminForm.password.length > 50)) {
+      alert('Password harus antara 6 - 50 karakter.');
+      return;
+    }
+    if (adminForm.password && (adminForm.password.length < 6 || adminForm.password.length > 50)) {
+      alert('Password baru harus antara 6 - 50 karakter.');
+      return;
+    }
+    if (adminFormMode === 'create' && adminForm.password !== adminForm.passwordConfirmation) {
+      alert('Konfirmasi password tidak cocok.');
+      return;
+    }
+    if (adminForm.password && adminForm.password !== adminForm.passwordConfirmation) {
+      alert('Konfirmasi password baru tidak cocok.');
+      return;
+    }
+
+    try {
+      setSavingAdmin(true);
+      const editingSelf = adminFormMode === 'edit' && selectedAdmin?.id === currentUser?.id;
+      await apiFetch(adminFormMode === 'create' ? '/master/users/admins' : `/master/users/admins/${selectedAdmin.id}`, {
+        method: adminFormMode === 'create' ? 'POST' : 'PUT',
+        body: JSON.stringify({
+          name,
+          email,
+          ...(adminForm.password ? { password: adminForm.password } : {}),
+          passwordConfirmation: adminForm.passwordConfirmation,
+        }),
+      });
+      alert(adminFormMode === 'create' ? 'Akun Admin berhasil dibuat.' : 'Akun Admin berhasil diperbarui.');
+      setShowAdminFormModal(false);
+      setShowAdminDetailModal(false);
+      setSelectedAdmin(null);
+      setAdminForm({ name: '', email: '', password: '', passwordConfirmation: '' });
+      await fetchAdmins();
+      if (editingSelf) window.location.reload();
+    } catch (error) {
+      console.error('Gagal menyimpan akun Admin:', error);
+      alert(error.message);
+    } finally {
+      setSavingAdmin(false);
+    }
+  };
+
+  const handleDeleteAdmin = async (admin) => {
+    if (!admin) return;
+    if (admin.id === currentUser?.id) {
+      alert('Akun Admin yang sedang digunakan tidak dapat dihapus.');
+      return;
+    }
+    if (!window.confirm(`Hapus akun Admin "${admin.name}" (${admin.email})? Akun tidak dapat dipulihkan.`)) return;
+    try {
+      setDeletingAdmin(true);
+      await apiFetch(`/master/users/admins/${admin.id}`, { method: 'DELETE' });
+      alert('Akun Admin berhasil dihapus.');
+      setShowAdminDetailModal(false);
+      setSelectedAdmin(null);
+      await fetchAdmins();
+    } catch (error) {
+      console.error('Gagal menghapus akun Admin:', error);
+      alert(error.message);
+    } finally {
+      setDeletingAdmin(false);
+    }
+  };
+
+  const filteredAdmins = admins.filter((admin) => {
+    const keyword = adminSearchQuery.toLowerCase();
+    return (admin.name || '').toLowerCase().includes(keyword) || (admin.email || '').toLowerCase().includes(keyword);
+  });
+  const adminTotalPages = Math.ceil(filteredAdmins.length / adminItemsPerPage);
+  const adminStartIndex = (adminCurrentPage - 1) * adminItemsPerPage;
+  const adminEndIndex = adminStartIndex + adminItemsPerPage;
+  const paginatedAdmins = filteredAdmins.slice(adminStartIndex, adminEndIndex);
+  const adminColumns = [
+    {
+      header: 'NAMA ADMIN',
+      render: (row) => (
+        <div className="flex items-center gap-3">
+          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-violet-100 text-xs font-bold text-violet-800">
+            {row.name?.charAt(0)?.toUpperCase() || '?'}
+          </div>
+          <span className="font-bold text-slate-800">{row.name || '-'}</span>
+        </div>
+      ),
+    },
+    { header: 'EMAIL', key: 'email' },
+    { header: 'ROLE', render: () => <span className="rounded-full bg-violet-50 px-2.5 py-1 text-xs font-semibold text-violet-700">Admin</span> },
+    {
+      header: 'STATUS AUTH',
+      render: (row) => (
+        <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${row.auth_linked ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800'}`}>
+          {row.auth_linked ? 'Terhubung' : 'Perlu diperiksa'}
+        </span>
+      ),
+    },
+  ];
+  const adminDetailFields = selectedAdmin ? [
+    { label: 'Nama Lengkap', value: selectedAdmin.name || '-' },
+    { label: 'Email', value: selectedAdmin.email || '-', fullWidth: true },
+    { label: 'Peran Akun', value: 'Administrator' },
+    { label: 'Status Supabase Auth', value: selectedAdmin.auth_linked ? 'Terhubung' : 'Tidak ditemukan', isBadge: true, badgeClass: selectedAdmin.auth_linked ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800' },
+    { label: 'Terdaftar', value: selectedAdmin.created_at ? new Date(selectedAdmin.created_at).toLocaleString('id-ID') : '-' },
+  ] : [];
 
   // ==========================================
   // INITIAL DATA FETCH
   // ==========================================
   useEffect(() => {
-    fetchStudents();
-    fetchClasses();
-    fetchParents();
-    fetchTeachers();
+    let active = true;
+    Promise.resolve().then(() => {
+      if (!active) return;
+      fetchStudents();
+      fetchClasses();
+      fetchParents();
+      fetchTeachers();
+      fetchSubjects();
+      fetchAdmins();
+    });
+    return () => { active = false; };
   }, []);
 
   return (
@@ -953,6 +1384,16 @@ export default function PenggunaPage() {
             >
               <Plus className="h-4 w-4 stroke-[2.5]" />
               <span>Tambah Wali</span>
+            </button>
+          )}
+
+          {activeTab === 'Admin' && (
+            <button
+              onClick={openAdminCreate}
+              className="flex items-center gap-2 rounded-full bg-[#008994] px-5 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-xs hover:bg-[#007682] transition-colors"
+            >
+              <Plus className="h-4 w-4 stroke-[2.5]" />
+              <span>Tambah Admin</span>
             </button>
           )}
         </div>
@@ -1048,15 +1489,6 @@ export default function PenggunaPage() {
                   <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                 </div>
 
-                <button className="flex items-center gap-1.5 rounded-xl border border-cyan-200 bg-cyan-50/70 px-3.5 py-2 text-xs sm:text-sm font-semibold text-cyan-700 hover:bg-cyan-100/70 transition-colors">
-                  <Upload className="h-3.5 w-3.5" />
-                  <span>Impor</span>
-                </button>
-
-                <button className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-50 transition-colors">
-                  <Download className="h-3.5 w-3.5" />
-                  Ekspor
-                </button>
               </div>
             </div>
 
@@ -1133,15 +1565,6 @@ export default function PenggunaPage() {
               </div>
 
               <div className="flex flex-wrap items-center gap-2.5">
-                <button className="flex items-center gap-1.5 rounded-xl border border-cyan-200 bg-cyan-50/70 px-3.5 py-2 text-xs sm:text-sm font-semibold text-cyan-700 hover:bg-cyan-100/70 transition-colors">
-                  <Upload className="h-3.5 w-3.5" />
-                  <span>Impor</span>
-                </button>
-
-                <button className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-50 transition-colors">
-                  <Download className="h-3.5 w-3.5" />
-                  Ekspor
-                </button>
               </div>
             </div>
 
@@ -1180,7 +1603,7 @@ export default function PenggunaPage() {
             <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-xs">
               <span className="text-xs text-slate-400 font-medium">Total data wali</span>
               <div className="mt-2 text-2xl font-bold tracking-tight text-slate-800">
-                {parents.length}
+                {parents.filter((parent) => parent.profile_complete).length}
               </div>
             </div>
 
@@ -1194,7 +1617,7 @@ export default function PenggunaPage() {
             <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-xs">
               <span className="text-xs text-slate-400 font-medium">Perlu dilengkapi</span>
               <div className="mt-2 text-2xl font-bold tracking-tight text-amber-600">
-                {parents.filter((p) => !p.phone || !p.address).length}
+                {parents.filter((parent) => !parent.profile_complete).length}
               </div>
             </div>
           </div>
@@ -1218,15 +1641,6 @@ export default function PenggunaPage() {
               </div>
 
               <div className="flex flex-wrap items-center gap-2.5">
-                <button className="flex items-center gap-1.5 rounded-xl border border-cyan-200 bg-cyan-50/70 px-3.5 py-2 text-xs sm:text-sm font-semibold text-cyan-700 hover:bg-cyan-100/70 transition-colors">
-                  <Upload className="h-3.5 w-3.5" />
-                  <span>Impor</span>
-                </button>
-
-                <button className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-50 transition-colors">
-                  <Download className="h-3.5 w-3.5" />
-                  Ekspor
-                </button>
               </div>
             </div>
 
@@ -1257,16 +1671,57 @@ export default function PenggunaPage() {
         </>
       )}
 
-      {/* === TAB AKUN PENGGUNA (PLACEHOLDER) === */}
-      {activeTab === 'Akun Pengguna' && (
-        <div className="rounded-2xl border border-slate-100 bg-white p-12 text-center shadow-xs">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 text-slate-600 mb-4">
-            <span className="text-2xl font-bold">A</span>
+      {/* === TAB ADMIN === */}
+      {activeTab === 'Admin' && (
+        <div className="space-y-5">
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+            <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-xs">
+              <span className="text-xs font-medium text-slate-400">Akun Admin terdaftar</span>
+              <div className="mt-2 text-2xl font-bold tracking-tight text-slate-800">{admins.length}</div>
+            </div>
+            <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-xs">
+              <span className="text-xs font-medium text-slate-400">Perlu pemeriksaan Auth</span>
+              <div className="mt-2 text-2xl font-bold tracking-tight text-amber-600">
+                {admins.filter((admin) => !admin.auth_linked).length}
+              </div>
+            </div>
           </div>
-          <h3 className="text-base font-bold text-slate-800">Manajemen Akun Pengguna</h3>
-          <p className="mt-1 text-xs text-slate-400 max-w-md mx-auto">
-            Ringkasan status akun, hak akses role (admin, teacher, student, parent), dan kontrol kredensial terpusat.
-          </p>
+
+          <div className="space-y-5 rounded-2xl border border-slate-100 bg-white p-5 shadow-xs sm:p-6">
+            <div className="relative max-w-md">
+              <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <input
+                type="text"
+                placeholder="Cari nama atau email Admin..."
+                value={adminSearchQuery}
+                onChange={(event) => {
+                  setAdminSearchQuery(event.target.value);
+                  setAdminCurrentPage(1);
+                }}
+                className="w-full rounded-xl border border-slate-200 bg-slate-50/50 py-2 pl-10 pr-4 text-xs text-slate-800 placeholder-slate-400 transition-all focus:border-[#008994] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#008994]/20 sm:text-sm"
+              />
+            </div>
+            <UserTable
+              columns={adminColumns}
+              data={paginatedAdmins}
+              loading={loadingAdmins}
+              emptyMessage="Belum ada akun Admin. Tambahkan akun Admin untuk memberi akses Dashboard."
+              onDetail={handleAdminDetail}
+            />
+            <UserPagination
+              currentPage={adminCurrentPage}
+              totalPages={adminTotalPages}
+              totalItems={filteredAdmins.length}
+              startIndex={adminStartIndex}
+              endIndex={adminEndIndex}
+              itemsPerPage={adminItemsPerPage}
+              onPageChange={setAdminCurrentPage}
+              onItemsPerPageChange={(limit) => {
+                setAdminItemsPerPage(limit);
+                setAdminCurrentPage(1);
+              }}
+            />
+          </div>
         </div>
       )}
 
@@ -1352,7 +1807,7 @@ export default function PenggunaPage() {
             <select
               value={studentEditForm.class_id}
               onChange={(e) =>
-                setStudentEditForm((prev) => ({ ...prev, class_id: e.target.value }))
+                setStudentEditForm((prev) => ({ ...prev, class_id: e.target.value, course_ids: [] }))
               }
               className="w-full appearance-none rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 pr-9 text-xs sm:text-sm font-medium text-slate-700 transition-all focus:border-[#008994] focus:outline-none focus:ring-2 focus:ring-[#008994]/20"
             >
@@ -1366,6 +1821,15 @@ export default function PenggunaPage() {
             <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           </div>
         </div>
+
+        {studentCourseLoadError && <p role="status" className="rounded-lg bg-amber-50 p-3 text-xs text-amber-800">{studentCourseLoadError}</p>}
+        {coursesCatalogError && <p role="status" className="rounded-lg bg-amber-50 p-3 text-xs text-amber-800">Katalog mata pelajaran belum tersedia: {coursesCatalogError}</p>}
+        <StudentCourseAssignmentFields
+          classId={studentEditForm.class_id}
+          courses={availableCourses}
+          courseIds={studentEditForm.course_ids}
+          onChange={(course_ids) => setStudentEditForm((prev) => ({ ...prev, course_ids }))}
+        />
 
         <div>
           <label className="text-[11px] font-bold uppercase tracking-wide text-slate-500 mb-1.5 block">
@@ -1401,6 +1865,7 @@ export default function PenggunaPage() {
         saving={savingStudentAdd}
         submitLabel="Simpan Siswa"
       >
+        {coursesCatalogError && <p role="status" className="rounded-lg bg-amber-50 p-3 text-xs text-amber-800">Siswa dapat didaftarkan tanpa course. Untuk memilih mata pelajaran, perbaiki katalog course terlebih dahulu: {coursesCatalogError}</p>}
         <div>
           <label className="text-[11px] font-bold uppercase tracking-wide text-slate-500 mb-1.5 block">
             Nama Lengkap <span className="text-red-500">*</span>
@@ -1505,7 +1970,7 @@ export default function PenggunaPage() {
               required
               value={studentAddForm.class_id}
               onChange={(e) =>
-                setStudentAddForm((prev) => ({ ...prev, class_id: e.target.value }))
+                setStudentAddForm((prev) => ({ ...prev, class_id: e.target.value, course_ids: [] }))
               }
               className="w-full appearance-none rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 pr-9 text-xs sm:text-sm font-medium text-slate-700 transition-all focus:border-[#008994] focus:outline-none focus:ring-2 focus:ring-[#008994]/20"
             >
@@ -1528,6 +1993,13 @@ export default function PenggunaPage() {
             </p>
           )}
         </div>
+
+        <StudentCourseAssignmentFields
+          classId={studentAddForm.class_id}
+          courses={availableCourses}
+          courseIds={studentAddForm.course_ids}
+          onChange={(course_ids) => setStudentAddForm((prev) => ({ ...prev, course_ids }))}
+        />
       </UserFormModal>
 
       {/* GURU: DETAIL MODAL */}
@@ -1620,6 +2092,32 @@ export default function PenggunaPage() {
           />
           <p className="mt-1 text-[11px] text-slate-400">Nomor kontak aktif guru (opsional).</p>
         </div>
+
+        <AcademicPeriodFields
+          academicYears={availableAcademicYears}
+          academicYear={teacherEditForm.academic_year}
+          semester={teacherEditForm.semester}
+          onAcademicYearChange={(academic_year) => { setTeacherAssignmentConflicts([]); setTeacherEditForm((prev) => ({
+            ...prev,
+            academic_year,
+            assignments: groupTeacherAssignments(availableCourses, selectedTeacher.id, academic_year, prev.semester),
+          })); }}
+          onSemesterChange={(semester) => { setTeacherAssignmentConflicts([]); setTeacherEditForm((prev) => ({
+            ...prev,
+            semester,
+            assignments: groupTeacherAssignments(availableCourses, selectedTeacher.id, prev.academic_year, semester),
+          })); }}
+        />
+        <TeacherCourseAssignmentFields
+          assignments={teacherEditForm.assignments}
+          conflicts={teacherAssignmentConflicts}
+          setAssignments={(update) => {
+            setTeacherAssignmentConflicts([]);
+            setTeacherEditForm((prev) => ({ ...prev, assignments: update(prev.assignments) }));
+          }}
+          classes={availableClasses}
+          subjects={availableSubjects}
+        />
       </UserFormModal>
 
       {/* GURU: TAMBAH MODAL */}
@@ -1749,6 +2247,23 @@ export default function PenggunaPage() {
             Nomor WhatsApp/telepon guru untuk keperluan koordinasi sekolah (opsional).
           </p>
         </div>
+        <AcademicPeriodFields
+          academicYears={availableAcademicYears}
+          academicYear={teacherAddForm.academic_year}
+          semester={teacherAddForm.semester}
+          onAcademicYearChange={(academic_year) => { setTeacherAssignmentConflicts([]); setTeacherAddForm((prev) => ({ ...prev, academic_year })); }}
+          onSemesterChange={(semester) => { setTeacherAssignmentConflicts([]); setTeacherAddForm((prev) => ({ ...prev, semester })); }}
+        />
+        <TeacherCourseAssignmentFields
+          assignments={teacherAddForm.assignments}
+          conflicts={teacherAssignmentConflicts}
+          setAssignments={(update) => {
+            setTeacherAssignmentConflicts([]);
+            setTeacherAddForm((prev) => ({ ...prev, assignments: update(prev.assignments) }));
+          }}
+          classes={availableClasses}
+          subjects={availableSubjects}
+        />
       </UserFormModal>
 
       {/* ORANG TUA/WALI: DETAIL MODAL */}
@@ -1761,16 +2276,107 @@ export default function PenggunaPage() {
         fields={parentDetailFields}
         onClose={handleCloseParentDetail}
         onEdit={handleOpenParentEdit}
-        onDelete={handleDeleteParent}
+        onDelete={selectedParent?.profile_complete ? handleDeleteParent : null}
         deleting={deletingParent}
+        editLabel={selectedParent?.profile_complete ? 'Edit Data' : 'Lengkapi Profil'}
         deleteLabel="Hapus Wali"
       />
+
+      {/* ADMIN: DETAIL MODAL */}
+      <UserDetailModal
+        isOpen={showAdminDetailModal}
+        title="Detail Akun Admin"
+        subtitle="Informasi akun dan status autentikasi Admin"
+        user={selectedAdmin}
+        avatarSubtitle="Administrator"
+        fields={adminDetailFields}
+        onClose={closeAdminDetail}
+        onEdit={openAdminEdit}
+        onDelete={selectedAdmin?.id === currentUser?.id ? null : handleDeleteAdmin}
+        deleting={deletingAdmin}
+        deleteLabel="Hapus Admin"
+      />
+
+      {/* ADMIN: CREATE / EDIT MODAL */}
+      <UserFormModal
+        isOpen={showAdminFormModal}
+        title={adminFormMode === 'create' ? 'Tambah Akun Admin' : 'Edit Akun Admin'}
+        subtitle={adminFormMode === 'create' ? 'Buat akun Admin melalui Supabase Auth dan profil master.' : 'Perbarui nama, email, atau password Admin.'}
+        onClose={closeAdminForm}
+        onSubmit={handleSaveAdmin}
+        saving={savingAdmin}
+        submitLabel={adminFormMode === 'create' ? 'Simpan Admin' : 'Simpan Perubahan'}
+      >
+        <div>
+          <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wide text-slate-500">
+            Nama Lengkap <span className="text-red-500">*</span>
+          </label>
+          <input
+            type="text"
+            required
+            maxLength={100}
+            autoComplete="name"
+            value={adminForm.name}
+            onChange={(event) => setAdminForm((previous) => ({ ...previous, name: event.target.value }))}
+            placeholder="Masukkan nama lengkap"
+            className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-medium text-slate-800 placeholder-slate-400 transition-all focus:border-[#008994] focus:outline-none focus:ring-2 focus:ring-[#008994]/20 sm:text-sm"
+          />
+        </div>
+        <div>
+          <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wide text-slate-500">
+            Email <span className="text-red-500">*</span>
+          </label>
+          <input
+            type="email"
+            required
+            maxLength={254}
+            autoComplete="email"
+            value={adminForm.email}
+            onChange={(event) => setAdminForm((previous) => ({ ...previous, email: event.target.value }))}
+            placeholder="admin@sman3malang.sch.id"
+            className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-medium text-slate-800 placeholder-slate-400 transition-all focus:border-[#008994] focus:outline-none focus:ring-2 focus:ring-[#008994]/20 sm:text-sm"
+          />
+        </div>
+        <div>
+          <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wide text-slate-500">
+            {adminFormMode === 'create' ? 'Password' : 'Password Baru'} {adminFormMode === 'create' && <span className="text-red-500">*</span>}
+          </label>
+          <input
+            type="password"
+            required={adminFormMode === 'create'}
+            minLength={6}
+            maxLength={50}
+            autoComplete={adminFormMode === 'create' ? 'new-password' : 'new-password'}
+            value={adminForm.password}
+            onChange={(event) => setAdminForm((previous) => ({ ...previous, password: event.target.value }))}
+            placeholder={adminFormMode === 'create' ? '6 - 50 karakter' : 'Kosongkan jika tidak diubah'}
+            className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-medium text-slate-800 placeholder-slate-400 transition-all focus:border-[#008994] focus:outline-none focus:ring-2 focus:ring-[#008994]/20 sm:text-sm"
+          />
+        </div>
+        <div>
+          <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wide text-slate-500">
+            Konfirmasi Password {adminFormMode === 'create' && <span className="text-red-500">*</span>}
+          </label>
+          <input
+            type="password"
+            required={adminFormMode === 'create' || Boolean(adminForm.password)}
+            minLength={6}
+            maxLength={50}
+            autoComplete="new-password"
+            value={adminForm.passwordConfirmation}
+            onChange={(event) => setAdminForm((previous) => ({ ...previous, passwordConfirmation: event.target.value }))}
+            placeholder={adminFormMode === 'create' ? 'Ulangi password' : 'Ulangi password baru jika diisi'}
+            className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-medium text-slate-800 placeholder-slate-400 transition-all focus:border-[#008994] focus:outline-none focus:ring-2 focus:ring-[#008994]/20 sm:text-sm"
+          />
+          {adminFormMode === 'edit' && <p className="mt-1 text-[11px] text-slate-400">Kosongkan kedua kolom password untuk mempertahankan password saat ini.</p>}
+        </div>
+      </UserFormModal>
 
       {/* ORANG TUA/WALI: EDIT MODAL */}
       <UserFormModal
         isOpen={showParentEditModal}
-        title="Edit Data Orang Tua / Wali"
-        subtitle="Perbarui data kontak dan domisili wali murid"
+        title={selectedParent?.profile_complete ? 'Edit Data Orang Tua / Wali' : 'Lengkapi Profil Orang Tua / Wali'}
+        subtitle={selectedParent?.profile_complete ? 'Perbarui data kontak dan domisili wali murid' : 'Lengkapi profil akun yang sudah ada. Akun login tidak dibuat ulang.'}
         onClose={handleCloseParentEdit}
         onSubmit={handleSaveParentEdit}
         saving={savingParentEdit}

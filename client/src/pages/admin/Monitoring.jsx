@@ -2,7 +2,37 @@ import { useEffect, useMemo, useState } from 'react';
 import { BookOpen, CalendarDays, Download, Search, School, Users } from 'lucide-react';
 import { apiFetch } from '../../lib/api';
 
-const tabs = ['Data Akademik', 'Presensi', 'Nilai Siswa', 'Bank Soal', 'Aktivitas Pembelajaran'];
+const tabs = ['Activity Log', 'Data Akademik', 'Presensi', 'Nilai Siswa', 'Bank Soal'];
+const roleBadgeClasses = {
+  admin: 'bg-violet-100 text-violet-800',
+  teacher: 'bg-blue-100 text-blue-800',
+  student: 'bg-emerald-100 text-emerald-800',
+  parent: 'bg-orange-100 text-orange-800',
+};
+const activityActionLabels = {
+  login: 'Login',
+  logout: 'Logout',
+  create: 'Membuat data',
+  update: 'Mengubah data',
+  delete: 'Menghapus data',
+};
+const activityActionBadgeClasses = {
+  login: 'bg-emerald-50 text-emerald-700',
+  logout: 'bg-red-50 text-red-700',
+};
+const activityModuleLabels = {
+  authentication: 'Autentikasi',
+  Auth: 'Autentikasi',
+  Master: 'Master Admin',
+};
+const activityTimeFormatter = new Intl.DateTimeFormat('id-ID', {
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  timeZone: 'Asia/Jakarta',
+});
 
 function getHomeroomTeacher(classItem) {
   const teacher = classItem.teachers || classItem.homeroom_teacher;
@@ -14,7 +44,7 @@ function getStudentCount(classItem) {
 }
 
 export default function MonitoringPage() {
-  const [activeTab, setActiveTab] = useState('Data Akademik');
+  const [activeTab, setActiveTab] = useState('Activity Log');
   const [summary, setSummary] = useState(null);
   const [classes, setClasses] = useState([]);
   const [schedules, setSchedules] = useState([]);
@@ -25,6 +55,33 @@ export default function MonitoringPage() {
   const [selectedTingkat, setSelectedTingkat] = useState('');
   const [selectedKelas, setSelectedKelas] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
+  const [activitySearch, setActivitySearch] = useState('');
+  const [activityRole, setActivityRole] = useState('');
+  const [activityAction, setActivityAction] = useState('');
+  const [activityDateFrom, setActivityDateFrom] = useState('');
+  const [activityDateTo, setActivityDateTo] = useState('');
+  const [activitySort, setActivitySort] = useState('desc');
+  const [activityPage, setActivityPage] = useState(1);
+  const activityPageSize = 20;
+  const [activities, setActivities] = useState([]);
+  const [activityPagination, setActivityPagination] = useState({ total: 0, totalPages: 0 });
+  const [loadingActivities, setLoadingActivities] = useState(false);
+  const [activityError, setActivityError] = useState('');
+  const activityDateRangeInvalid = Boolean(activityDateFrom && activityDateTo && activityDateFrom > activityDateTo);
+  const hasActivityFilters = Boolean(
+    activitySearch || activityRole || activityAction || activityDateFrom || activityDateTo,
+  );
+  const hasActivitySettings = hasActivityFilters || activitySort !== 'desc';
+
+  const resetActivityFilters = () => {
+    setActivitySearch('');
+    setActivityRole('');
+    setActivityAction('');
+    setActivityDateFrom('');
+    setActivityDateTo('');
+    setActivitySort('desc');
+    setActivityPage(1);
+  };
 
   useEffect(() => {
     let active = true;
@@ -57,6 +114,47 @@ export default function MonitoringPage() {
       active = false;
     };
   }, [reloadKey]);
+
+  useEffect(() => {
+    if (activityDateRangeInvalid) return undefined;
+    let active = true;
+
+    const loadActivityLog = async () => {
+      const params = new URLSearchParams();
+      if (activitySearch.trim()) params.set('search', activitySearch.trim());
+      if (activityRole) params.set('role', activityRole);
+      if (activityAction) params.set('action', activityAction);
+      if (activityDateFrom) params.set('dateFrom', activityDateFrom);
+      if (activityDateTo) params.set('dateTo', activityDateTo);
+      params.set('sort', activitySort);
+      params.set('page', String(activityPage));
+      params.set('pageSize', String(activityPageSize));
+      setLoadingActivities(true);
+      setActivityError('');
+      try {
+        const data = await apiFetch(`/master/monitoring/activities?${params.toString()}`);
+        if (!active) return;
+        if (!data || !Array.isArray(data.items)
+          || !Number.isFinite(Number(data.total))
+          || !Number.isFinite(Number(data.totalPages))) {
+          throw new Error('Format respons Activity Log dari server tidak sesuai.');
+        }
+        setActivities(data.items);
+        setActivityPagination({ total: Number(data?.total || 0), totalPages: Number(data?.totalPages || 0) });
+      } catch (loadError) {
+        if (active) setActivityError(loadError.message || 'Activity log gagal dimuat.');
+      } finally {
+        if (active) setLoadingActivities(false);
+      }
+    };
+    loadActivityLog();
+    return () => { active = false; };
+  }, [activitySearch, activityRole, activityAction, activityDateFrom, activityDateTo, activityDateRangeInvalid, activitySort, activityPage, activityPageSize, reloadKey]);
+
+  const changeActivityFilter = (setter, value) => {
+    setter(value);
+    setActivityPage(1);
+  };
 
   const levels = useMemo(
     () => [...new Set(classes.map((item) => item.level).filter(Boolean))].sort(),
@@ -139,10 +237,10 @@ export default function MonitoringPage() {
         <button
           type="button"
           onClick={() => setReloadKey((key) => key + 1)}
-          disabled={loading}
+          disabled={loading || (loadingActivities && !activityDateRangeInvalid)}
           className="rounded-full bg-[#008994] px-5 py-2.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#007682] disabled:opacity-60 sm:text-sm"
         >
-          {loading ? 'Memuat...' : 'Perbarui data'}
+          {loading || (loadingActivities && !activityDateRangeInvalid) ? 'Memuat...' : 'Perbarui data'}
         </button>
       </div>
 
@@ -161,7 +259,74 @@ export default function MonitoringPage() {
         </div>
       </div>
 
-      {activeTab !== 'Data Akademik' ? (
+      {activeTab === 'Activity Log' ? (
+        <section className="space-y-5 rounded-2xl border border-slate-100 bg-white p-5 shadow-xs sm:p-6">
+          <div>
+            <h2 className="text-base font-bold text-slate-800">Activity Log</h2>
+            <p className="mt-1 text-xs text-slate-400">Log hanya akan ditampilkan jika memiliki timestamp dan sumber aktivitas yang dapat diverifikasi.</p>
+          </div>
+          <div className="space-y-3">
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-8">
+              <input aria-label="Cari user atau aktivitas" type="search" value={activitySearch} onChange={(event) => changeActivityFilter(setActivitySearch, event.target.value)} placeholder="Cari user atau aktivitas..." className="rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-700 focus:border-[#008994] focus:outline-none xl:col-span-2" />
+            <select aria-label="Filter role" value={activityRole} onChange={(event) => changeActivityFilter(setActivityRole, event.target.value)} className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-700">
+              <option value="">Semua Role</option><option value="admin">Admin</option><option value="teacher">Guru</option><option value="student">Siswa</option><option value="parent">Orang Tua</option>
+            </select>
+            <select aria-label="Filter jenis aktivitas" value={activityAction} onChange={(event) => changeActivityFilter(setActivityAction, event.target.value)} className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-700">
+              <option value="">Semua Aktivitas</option><option value="login">Login</option><option value="logout">Logout</option><option value="create">Membuat data</option><option value="update">Mengubah data</option><option value="delete">Menghapus data</option>
+            </select>
+            <label className="flex flex-col gap-1 text-xs font-medium text-slate-500">
+              Dari Tanggal
+              <input aria-label="Dari tanggal" type="date" lang="id-ID" max={activityDateTo || undefined} value={activityDateFrom} onChange={(event) => changeActivityFilter(setActivityDateFrom, event.target.value)} className="min-w-0 rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-normal text-slate-700" />
+            </label>
+            <label className="flex flex-col gap-1 text-xs font-medium text-slate-500">
+              Sampai Tanggal
+              <input aria-label="Sampai tanggal" type="date" lang="id-ID" min={activityDateFrom || undefined} value={activityDateTo} onChange={(event) => changeActivityFilter(setActivityDateTo, event.target.value)} className="min-w-0 rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-normal text-slate-700" />
+            </label>
+            <select aria-label="Urutan aktivitas" value={activitySort} onChange={(event) => changeActivityFilter(setActivitySort, event.target.value)} className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-700">
+              <option value="desc">Terbaru</option><option value="asc">Terlama</option>
+            </select>
+              <button type="button" onClick={resetActivityFilters} disabled={!hasActivitySettings && activityPage === 1} className="rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-45">Reset Filter</button>
+            </div>
+            <div className="flex flex-col gap-1 text-xs text-slate-400 sm:flex-row sm:items-center sm:justify-between">
+              <span>Rentang Tanggal · Waktu Indonesia Barat (WIB)</span>
+              <span>Pilih salah satu tanggal atau keduanya untuk membatasi periode.</span>
+            </div>
+            {activityDateRangeInvalid && <p role="alert" className="text-sm text-red-600">Tanggal akhir tidak boleh lebih awal daripada tanggal awal.</p>}
+          </div>
+
+          {activityDateRangeInvalid ? <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">Perbaiki rentang tanggal untuk memuat aktivitas.</div>
+            : activityError ? <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">Activity Log gagal dimuat: {activityError}</div>
+            : loadingActivities ? <div className="rounded-xl border border-slate-100 p-10 text-center text-sm text-slate-400">Memuat Activity Log...</div>
+              : activities.length ? <div className="divide-y divide-slate-100 rounded-xl border border-slate-100">
+                {activities.map((item) => <article key={item.id} className="grid gap-3 p-4 sm:grid-cols-[150px_1fr]">
+                  <time dateTime={item.timestamp} className="text-xs font-semibold text-slate-500">{activityTimeFormatter.format(new Date(item.timestamp))} WIB</time>
+                  <div>
+                    <p className="font-semibold text-slate-800">{item.userName} <span className={`ml-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${roleBadgeClasses[item.role] || 'bg-slate-100 text-slate-600'}`}>{item.roleLabel}</span></p>
+                    <p className="mt-1 text-sm font-bold text-[#006c76]">{item.description}</p>
+                    <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                      <span className={`rounded-full px-2.5 py-1 font-semibold ${activityActionBadgeClasses[item.action] || 'bg-cyan-50 text-cyan-800'}`}>{activityActionLabels[item.action] || item.action}</span>
+                      <span className="rounded-full bg-slate-100 px-2.5 py-1">{activityModuleLabels[item.module] || item.module}</span>
+                      {item.targetType && <span>{item.targetType}</span>}
+                      <span className={`rounded-full px-2.5 py-1 font-semibold ${item.status === 'success' ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'}`}>{item.status === 'success' ? 'Berhasil' : 'Gagal'}</span>
+                    </p>
+                  </div>
+                </article>)}
+              </div> : <div className="rounded-xl border border-dashed border-slate-200 p-8 text-center">
+                <p className="text-sm font-semibold text-slate-700">{hasActivityFilters ? 'Tidak ada aktivitas yang cocok dengan filter.' : 'Belum ada aktivitas sama sekali.'}</p>
+                <p className="mt-1 text-xs text-slate-500">{hasActivityFilters ? 'Ubah kriteria pencarian atau reset filter untuk melihat semua aktivitas.' : 'Aktivitas akan muncul setelah event autentikasi atau Master berhasil dicatat.'}</p>
+                {hasActivityFilters && <button type="button" onClick={resetActivityFilters} className="mt-3 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50">Reset Filter</button>}
+              </div>}
+
+          {!activityError && !activityDateRangeInvalid && activityPagination.totalPages > 1 && <div className="flex items-center justify-between border-t border-slate-100 pt-4 text-xs text-slate-500">
+            <span>{activityPagination.total.toLocaleString('id-ID')} aktivitas · Halaman {activityPage} dari {activityPagination.totalPages}</span>
+            <div className="flex gap-2">
+              <button type="button" disabled={activityPage <= 1 || loadingActivities} onClick={() => setActivityPage((page) => page - 1)} className="rounded-lg border px-3 py-2 disabled:opacity-40">Sebelumnya</button>
+              <button type="button" disabled={activityPage >= activityPagination.totalPages || loadingActivities} onClick={() => setActivityPage((page) => page + 1)} className="rounded-lg border px-3 py-2 disabled:opacity-40">Berikutnya</button>
+            </div>
+          </div>}
+
+        </section>
+      ) : activeTab !== 'Data Akademik' ? (
         <div className="rounded-2xl border border-slate-100 bg-white p-10 text-center shadow-xs">
           <h2 className="text-base font-bold text-slate-800">Data {activeTab} belum tersedia</h2>
         </div>

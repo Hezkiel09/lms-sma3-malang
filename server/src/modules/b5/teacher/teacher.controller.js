@@ -10,7 +10,11 @@ import {
  */
 export const getTeacherProfile = async (req, res) => {
   try {
-    const teacherId = req.query.teacherId || req.headers['x-teacher-id'];
+    const teacherId =
+      req.query.teacherId ||
+      req.headers['x-teacher-id'] ||
+      req.headers['x-user-id'] ||
+      req.user?.id;
     const data = await getTeacherProfileService(teacherId);
 
     return res.status(200).json({
@@ -32,7 +36,11 @@ export const getTeacherProfile = async (req, res) => {
  */
 export const updateTeacherProfile = async (req, res) => {
   try {
-    const teacherId = req.query.teacherId || req.headers['x-teacher-id'];
+    const teacherId =
+      req.query.teacherId ||
+      req.headers['x-teacher-id'] ||
+      req.headers['x-user-id'] ||
+      req.user?.id;
     const { phone, name } = req.body;
 
     const data = await updateTeacherProfileService(teacherId, { phone, name });

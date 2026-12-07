@@ -11,6 +11,16 @@ export const getActiveStudentId = () => {
   if (stored && stored !== 'null' && stored !== 'undefined' && stored.trim() !== '') {
     return stored.trim();
   }
+  try {
+    const rawUser = localStorage.getItem('user') || sessionStorage.getItem('user');
+    if (rawUser) {
+      const parsed = JSON.parse(rawUser);
+      const userId = parsed?.student_id || parsed?.id;
+      if (userId) return String(userId).trim();
+    }
+  } catch {
+    // abaikan jika JSON tidak valid
+  }
   return 'bf975a8d-8230-483c-aa88-01ee4c46c918';
 };
 
