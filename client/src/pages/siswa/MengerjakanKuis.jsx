@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight, Flag, Clock, Loader2, AlertCircle } from 'lu
 import { apiFetch } from '../../lib/api';
 import { useAuth } from '../../context/AuthContext';
 import { isQuizAvailableNow } from '../../lib/quizAvailability';
+import { getNextSelectedOptionIds, normalizeSelectedOptionIds } from './quiz-answer-selection';
 
 // ── Helper: format detik → HH:MM:SS ────────────────────────────────────────
 function formatTime(totalSeconds) {
@@ -53,6 +54,7 @@ export default function MengerjakanKuis() {
   const [showFinishConfirmation, setShowFinishConfirmation] = useState(false);
 
   const attemptStartPromises = useRef(new Map());
+  const objectiveSaveQueues = useRef(new Map());
   const essaySaveTimers = useRef(new Map());
   const essaySaveQueues = useRef(new Map());
   const essayDrafts = useRef(new Map());
@@ -144,6 +146,7 @@ export default function MengerjakanKuis() {
               questionText: q.question_text || 'Pertanyaan tidak memiliki teks.',
               questionImage: q.image_url || null,
               questionType: resolveQuestionType(q),
+              allowMultipleAnswers: q.allow_multiple_answers === true,
               points: item.points,
               options: opts,
             };
@@ -192,10 +195,11 @@ export default function MengerjakanKuis() {
         );
         const restored = {};
         (Array.isArray(savedAnswers) ? savedAnswers : []).forEach((ans) => {
-          const optionIds = (ans.student_answer_options || []).map((row) => row.option_id);
+          const savedOptionIds = (ans.student_answer_options || []).map((row) => row.option_id);
           const matchedQuestion = formattedQuestions.find(
             (q) => String(q.id) === String(ans.question_id),
           );
+          const optionIds = normalizeSelectedOptionIds(matchedQuestion, savedOptionIds);
           const matchedKeys = matchedQuestion?.options
             .filter((opt) => optionIds.some((id) => String(id) === String(opt.id)))
             .map((opt) => opt.key) || [];
@@ -247,16 +251,27 @@ export default function MengerjakanKuis() {
     return () => clearInterval(interval);
   }, [loading, loadError, attemptId, timeLeft]);
 
-  const saveObjectiveAnswer = useCallback(async (question, answer) => {
-    if (!attemptId || !question || question.questionType === 'ESAI') return;
-    await apiFetch('/academic/answers/save', {
+  const saveObjectiveAnswer = useCallback((question, answer) => {
+    if (!attemptId || !question || question.questionType === 'ESAI') return Promise.resolve();
+
+    const questionId = String(question.id);
+    const previousSave = objectiveSaveQueues.current.get(questionId) || Promise.resolve();
+    const save = previousSave.catch(() => undefined).then(() => apiFetch('/academic/answers/save', {
       method: 'POST',
       body: JSON.stringify({
         attempt_id: attemptId,
         question_id: question.id,
         option_ids: Array.isArray(answer?.optionIds) ? answer.optionIds : [],
       }),
-    });
+    }));
+    objectiveSaveQueues.current.set(questionId, save);
+    const clearQueue = () => {
+      if (objectiveSaveQueues.current.get(questionId) === save) {
+        objectiveSaveQueues.current.delete(questionId);
+      }
+    };
+    save.then(clearQueue, clearQueue);
+    return save;
   }, [attemptId]);
 
   const saveEssayAnswer = useCallback((question, textAnswer) => {
@@ -307,16 +322,8 @@ export default function MengerjakanKuis() {
   // ── 3. Pemilihan Jawaban (Menyimpan secara Realtime via API) ─────────────
   const selectAnswer = async (opt) => {
     if (!currentQuestion || isSubmitting) return;
-    const isTrueFalse = ['BENARSALAH', 'TRUEFALSE'].includes(
-      String(currentQuestion.questionType || '').toUpperCase().replace(/[^A-Z0-9]/g, ''),
-    );
     const previousIds = answers[currentQuestion.id]?.optionIds || [];
-    const isSelected = previousIds.some((id) => String(id) === String(opt.id));
-    const optionIds = isTrueFalse
-      ? [opt.id]
-      : isSelected
-        ? previousIds.filter((id) => String(id) !== String(opt.id))
-        : [...previousIds, opt.id];
+    const optionIds = getNextSelectedOptionIds(currentQuestion, previousIds, opt.id);
     const nextAnswer = {
       optionIds,
       keys: (currentQuestion.options || [])
@@ -446,17 +453,17 @@ export default function MengerjakanKuis() {
         ? 'bg-amber-100 text-amber-700 border border-amber-300 ring-2 ring-amber-300'
         : 'bg-amber-100 text-amber-700 border border-amber-300';
     if (idx === currentIndex)
-      return 'bg-[#004d57] text-white ring-2 ring-[#008994]';
+      return 'bg-[#004d57] text-white ring-2 ring-[#8080c0]';
     const ans = answers[qId];
     if ((Array.isArray(ans?.optionIds) && ans.optionIds.length > 0) || ans?.textAnswer?.trim())
-      return 'bg-[#008994] text-white';
+      return 'bg-[#004d57] text-white';
     return 'bg-white text-slate-600 border border-slate-200';
   };
 
   if (loading) {
     return (
-      <div className="min-h-[60vh] flex flex-col items-center justify-center space-y-3">
-        <Loader2 className="h-8 w-8 animate-spin text-[#008994]" />
+      <div className="bank-soal-page min-h-[60vh] flex flex-col items-center justify-center space-y-3">
+        <Loader2 className="h-8 w-8 animate-spin text-[#000080]" />
         <p className="text-sm font-semibold text-slate-600">Memuat soal kuis...</p>
       </div>
     );
@@ -464,7 +471,7 @@ export default function MengerjakanKuis() {
 
   if (loadError) {
     return (
-      <div className="max-w-3xl mx-auto rounded-2xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-900 space-y-4">
+      <div className="bank-soal-page max-w-3xl mx-auto rounded-2xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-900 space-y-4">
         <div className="flex items-start gap-3">
           <AlertCircle className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />
           <div className="space-y-1">
@@ -489,7 +496,7 @@ export default function MengerjakanKuis() {
   //  RENDER
   // ═════════════════════════════════════════════════════════════════════════
   return (
-    <div className="flex flex-col lg:flex-row gap-6 max-w-7xl mx-auto">
+    <div className="bank-soal-page flex flex-col lg:flex-row gap-6 max-w-7xl mx-auto">
       {/* ───────── KOLOM KIRI: Area Soal ───────── */}
       <div className="flex-1 space-y-6">
         {/* Notifikasi API jika terjadi kendala sinkronisasi */}
@@ -521,11 +528,6 @@ export default function MengerjakanKuis() {
             <h2 className="text-base font-bold text-slate-800">
               Soal {currentIndex + 1}
             </h2>
-            {currentQuestion.points != null && (
-              <span className="text-xs font-medium text-slate-400">
-                {currentQuestion.points} poin
-              </span>
-            )}
           </div>
 
           {/* Gambar / Rumus (jika ada) */}
@@ -559,19 +561,12 @@ export default function MengerjakanKuis() {
                 onChange={(e) => updateEssayAnswer(e.target.value)}
                 onBlur={(e) => saveEssayAnswerNow(currentQuestion, e.target.value)}
                 disabled={isSubmitting}
-                className="w-full rounded-xl border border-slate-200 p-4 text-sm text-slate-800 focus:border-[#008994] focus:outline-none"
+                className="w-full rounded-xl border border-slate-200 p-4 text-sm text-slate-800 focus:border-[#000080] focus:outline-none"
                 placeholder="Tulis jawaban esai di sini..."
               />
             </div>
           ) : (
             <div className="space-y-3">
-              {['PILIHANGANDA', 'MULTIPLECHOICE', 'MCQ'].includes(
-                String(currentQuestion.questionType || '').toUpperCase().replace(/[^A-Z0-9]/g, ''),
-              ) && (
-                <p className="text-xs text-slate-400">
-                  Pilih satu atau beberapa jawaban yang menurutmu benar.
-                </p>
-              )}
               {currentQuestion.options.map((opt) => {
                 const optionIds = answers[currentQuestion.id]?.optionIds || [];
                 const isSelected = optionIds.some((id) => String(id) === String(opt.id));
@@ -583,14 +578,14 @@ export default function MengerjakanKuis() {
                     onClick={() => selectAnswer(opt)}
                     className={`flex w-full items-start gap-3 rounded-xl border px-4 py-3 text-left text-sm transition-all ${
                       isSelected
-                        ? 'border-[#008994] bg-[#008994] text-white shadow-xs'
-                        : 'border-slate-200 bg-white text-slate-700 hover:border-[#008994]/40 hover:bg-[#e6f7f8]'
+                        ? 'border-[#000080] bg-[#004d57] text-white shadow-xs'
+                        : 'border-slate-200 bg-white text-slate-700 hover:border-[#8080c0] hover:bg-[#eaeaf3]'
                     }`}
                   >
                     <span
-                      className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-xs font-bold ${
+                      className={`quiz-option-label flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-xs font-bold ${
                         isSelected
-                          ? 'bg-white/20 text-white'
+                          ? 'quiz-option-label-selected bg-white text-[#000080]'
                           : 'bg-slate-100 text-slate-600'
                       }`}
                     >
@@ -611,7 +606,7 @@ export default function MengerjakanKuis() {
               <button
                 type="button"
                 onClick={() => goTo(currentIndex - 1)}
-                className="flex items-center gap-2 rounded-xl border border-[#008994] px-5 py-2.5 text-sm font-semibold text-[#008994] hover:bg-[#e6f7f8] transition-colors"
+                className="flex items-center gap-2 rounded-xl border border-[#8080c0] px-5 py-2.5 text-sm font-semibold text-[#000080] hover:bg-[#eaeaf3] transition-colors"
               >
                 <ChevronLeft className="h-4 w-4" />
                 Sebelumnya
@@ -637,7 +632,7 @@ export default function MengerjakanKuis() {
               <button
                 type="button"
                 onClick={() => goTo(currentIndex + 1)}
-                className="flex items-center gap-2 rounded-xl bg-[#008994] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#007a84] transition-colors"
+                className="flex items-center gap-2 rounded-xl bg-[#004d57] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#003c44] transition-colors"
               >
                 Selanjutnya
                 <ChevronRight className="h-4 w-4" />
@@ -688,7 +683,7 @@ export default function MengerjakanKuis() {
             type="button"
             disabled={isSubmitting}
             onClick={() => setShowFinishConfirmation(true)}
-            className="w-full rounded-xl border border-[#008994] px-4 py-2.5 text-sm font-semibold text-[#008994] hover:bg-[#e6f7f8] transition-colors disabled:opacity-60 flex items-center justify-center gap-2"
+            className="w-full rounded-xl border border-[#8080c0] px-4 py-2.5 text-sm font-semibold text-[#000080] hover:bg-[#eaeaf3] transition-colors disabled:opacity-60 flex items-center justify-center gap-2"
           >
             {isSubmitting ? (
               <>
@@ -703,7 +698,7 @@ export default function MengerjakanKuis() {
           {/* Legenda */}
           <div className="space-y-2 pt-2 border-t border-slate-100">
             <div className="flex items-center gap-2 text-xs text-slate-500">
-              <span className="flex h-4 w-4 rounded bg-[#008994]" />
+              <span className="flex h-4 w-4 rounded bg-[#000080]" />
               Sudah dijawab
             </div>
             <div className="flex items-center gap-2 text-xs text-slate-500">
@@ -758,7 +753,7 @@ export default function MengerjakanKuis() {
                   setShowFinishConfirmation(false);
                   handleFinish();
                 }}
-                className="rounded-xl bg-[#008994] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#007a84] disabled:cursor-not-allowed disabled:opacity-60"
+                className="rounded-xl bg-[#004d57] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#003c44] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {isSubmitting ? 'Mengirim...' : 'Ya, Selesaikan'}
               </button>

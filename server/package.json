@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "node --watch src/index.js",
     "start": "node src/index.js",
-    "test": "node test/question-import-service.test.js"
+    "test": "node --test"
   },
   "keywords": [],
   "author": "",

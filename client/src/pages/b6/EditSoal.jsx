@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import "./EditSoal.css";
+import "./BankSoal.css";
 import { b6ApiFetch } from "./b6-api";
 import { getQuestionTypeLabel } from "./b6-utils";
 import { useFeedback } from "../../components/ui/feedback";
@@ -389,7 +390,7 @@ export default function EditSoal() {
 
           <h1>Edit Soal</h1>
 
-          <p>
+          <p className={loadMessage ? "editsoal-load-error" : ""}>
             {loadMessage || "Perbarui detail pertanyaan dan kunci jawaban di Bank Soal."}
           </p>
 

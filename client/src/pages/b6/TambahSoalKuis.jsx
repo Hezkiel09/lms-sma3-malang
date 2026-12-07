@@ -8,6 +8,7 @@ import {
   Plus,
   Trash2,
 } from 'lucide-react';
+import './BankSoal.css';
 import { b6ApiFetch } from './b6-api';
 import { useFeedback } from '../../components/ui/feedback';
 
@@ -392,7 +393,7 @@ export default function TambahSoalKuisPage() {
   };
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto">
+    <div className="bank-soal-page space-y-6 max-w-7xl mx-auto">
       {/* 1. Breadcrumbs */}
       <nav className="flex items-center gap-2 text-xs font-medium text-slate-400">
         <Link to="/b6/beranda" className="hover:text-slate-600 transition-colors">
@@ -471,7 +472,7 @@ export default function TambahSoalKuisPage() {
             <label className="block text-xs font-semibold text-slate-700">
               Jenis Soal
             </label>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className="question-type-tabs grid grid-cols-1 gap-3 sm:grid-cols-3">
               {/* Option 1: Pilihan Ganda */}
               <button
                 type="button"
@@ -562,7 +563,7 @@ export default function TambahSoalKuisPage() {
                 </>
               ) : (
                 <>
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-cyan-100/70 text-[#008994] mb-2">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#d8d8e8] text-[#000080] mb-2">
                     <Upload className="h-5 w-5" />
                   </div>
                   <p className="text-xs font-bold text-slate-800">
@@ -604,7 +605,7 @@ export default function TambahSoalKuisPage() {
                     <div
                       key={val}
                       onClick={() => setKunciBenarSalah(val)}
-                      className={`flex items-center justify-between rounded-xl border p-3.5 transition-all cursor-pointer ${
+                      className={`question-answer-row flex items-center justify-between rounded-xl border p-3.5 transition-all cursor-pointer ${
                         isChecked
                           ? 'border-2 border-cyan-400 bg-cyan-50/50 shadow-2xs'
                           : 'border-slate-200 bg-white hover:border-slate-300'
@@ -662,7 +663,7 @@ export default function TambahSoalKuisPage() {
                           ? prev.filter((item) => item !== key)
                           : [...prev, key]
                       ))}
-                      className={`flex items-center justify-between rounded-xl border p-3 transition-all cursor-pointer ${
+                      className={`question-answer-row flex items-center justify-between rounded-xl border p-3 transition-all cursor-pointer ${
                         isChecked
                           ? 'border-2 border-cyan-400 bg-cyan-50/50 shadow-2xs'
                           : 'border-slate-200 bg-white hover:border-slate-300'

@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import "./LihatSoal.css";
+import "./BankSoal.css";
 import { BookOpen, Eye } from "lucide-react";
 import { b6ApiFetch } from "./b6-api";
 import { getQuestionTypeLabel } from "./b6-utils";
@@ -234,7 +235,7 @@ export default function LihatSoal() {
 
           <h1>Lihat Soal</h1>
 
-          <p>
+          <p className={loadError ? "lihatsoal-load-error" : ""}>
             {loadError || "Tinjau pertanyaan, kunci jawaban, dan pembahasan soal."}
           </p>
 
@@ -381,9 +382,12 @@ export default function LihatSoal() {
 
             {soal?.kunci && (
               <strong>
-                Kunci jawaban: {soal.kunci} {soal.pilihan.find(
-                  (item) => item.key === soal.kunci
-                )?.jawaban}
+                <span>Kunci jawaban:</span>{" "}
+                <span className="discussion-key-value">
+                  {soal.kunci} {soal.pilihan.find(
+                    (item) => item.key === soal.kunci
+                  )?.jawaban}
+                </span>
               </strong>
             )}
 
@@ -436,15 +440,6 @@ export default function LihatSoal() {
           </div>
 
         </section>
-
-        {/* FOOTER HALAMAN */}
-        <footer className="lihatsoal-footer">
-          <span>▤</span>
-          <p>
-            Lorem ipsum dolor sit amet consectetur. Ultrices fringilla
-            morbi tortor mauris elementum morbi justo nullam.
-          </p>
-        </footer>
 
         {/* MODAL KONFIRMASI HAPUS */}
         {showDelete && (

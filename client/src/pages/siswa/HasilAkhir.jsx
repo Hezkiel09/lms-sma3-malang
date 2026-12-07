@@ -18,7 +18,7 @@ function ScoreDonut({ percentage }) {
       <svg height={radius * 2} width={radius * 2} className="-rotate-90">
         {/* Background track */}
         <circle
-          stroke="#e2e8f0"
+          stroke="#eaeaf3"
           fill="transparent"
           strokeWidth={stroke}
           r={normalizedRadius}
@@ -27,7 +27,7 @@ function ScoreDonut({ percentage }) {
         />
         {/* Filled arc */}
         <circle
-          stroke="#008994"
+          stroke="#000080"
           fill="transparent"
           strokeWidth={stroke}
           strokeLinecap="round"
@@ -41,7 +41,7 @@ function ScoreDonut({ percentage }) {
       </svg>
       {/* Center label */}
       <div className="absolute flex flex-col items-center">
-        <span className="text-2xl font-bold text-[#008994]">{safePercentage}%</span>
+        <span className="text-2xl font-bold text-[#000080]">{safePercentage}%</span>
         <span className="text-xs text-slate-400 mt-0.5">Skor akhir</span>
       </div>
     </div>
@@ -192,7 +192,7 @@ export default function HasilAkhir() {
   })();
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6">
+    <div className="bank-soal-page max-w-5xl mx-auto space-y-6">
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
@@ -209,7 +209,7 @@ export default function HasilAkhir() {
               aria-label="Pilih riwayat hasil kuis"
               value={activeAttemptId}
               onChange={(e) => handleSelectAttempt(e.target.value)}
-              className="max-w-full appearance-none rounded-full border border-[#008994]/20 bg-[#e6f7f8] py-1.5 pl-4 pr-9 text-xs font-semibold text-[#005b64] focus:outline-none"
+              className="max-w-full appearance-none rounded-full border border-[#8080c0] bg-[#eaeaf3] py-1.5 pl-4 pr-9 text-xs font-semibold text-[#000080] focus:outline-none"
             >
               {finishedAttempts.map((item) => (
                 <option key={item.id} value={item.id}>
@@ -219,11 +219,11 @@ export default function HasilAkhir() {
             </select>
             <ChevronDown
               aria-hidden="true"
-              className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#005b64]"
+              className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#000080]"
             />
           </div>
         ) : (
-          <span className="inline-flex items-center self-start rounded-full border border-[#008994]/20 bg-[#e6f7f8] px-4 py-1.5 text-xs font-semibold text-[#005b64]">
+          <span className="inline-flex items-center self-start rounded-full border border-[#8080c0] bg-[#eaeaf3] px-4 py-1.5 text-xs font-semibold text-[#000080]">
             {stats.subjectName || stats.mapel}
           </span>
         )}
@@ -253,7 +253,7 @@ export default function HasilAkhir() {
                 </p>
               </div>
               {stats.percentage !== null && (
-                <span className="rounded-full bg-[#e6f7f8] px-3 py-1 text-xs font-bold text-[#008994]">
+                <span className="rounded-full bg-[#eaeaf3] px-3 py-1 text-xs font-bold text-[#000080]">
                   {stats.percentage}%
                 </span>
               )}
@@ -264,9 +264,9 @@ export default function HasilAkhir() {
               {/* Poin & Durasi */}
               <div className="lg:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {/* Poin */}
-                <div className="rounded-xl border border-[#008994]/15 bg-[#f0fafb] p-5">
-                  <span className="text-xs font-semibold text-[#008994]">Nilai</span>
-                  <p className="mt-1 text-2xl font-bold text-[#008994]">
+                <div className="rounded-xl border border-[#8080c0] bg-[#eaeaf3] p-5">
+                  <span className="text-xs font-semibold text-[#000080]">Nilai</span>
+                  <p className="mt-1 text-2xl font-bold text-[#000080]">
                     {loading
                       ? '...'
                       : stats.score === null
@@ -288,9 +288,9 @@ export default function HasilAkhir() {
               </div>
 
               {/* Donut Chart */}
-              <div className="flex items-center justify-center rounded-xl border border-slate-200 bg-white p-5">
+              <div className="flex items-center justify-center rounded-xl border border-slate-200 bg-[#eaeaf3] p-5">
                 {loading ? (
-                  <Loader2 className="h-8 w-8 animate-spin text-[#008994]" />
+                  <Loader2 className="h-8 w-8 animate-spin text-[#000080]" />
                 ) : stats.percentage === null ? (
                   <span className="text-center text-sm text-slate-500">Nilai belum tersedia</span>
                 ) : (

@@ -243,7 +243,7 @@ export default function AmbilDariBankSoalPage() {
   };
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto">
+    <div className="bank-soal-page space-y-6 max-w-7xl mx-auto">
       {/* 1. Breadcrumbs */}
       <nav className="flex items-center gap-2 text-xs font-medium text-slate-400">
         <Link to="/b6/beranda" className="hover:text-slate-600">
@@ -390,7 +390,7 @@ export default function AmbilDariBankSoalPage() {
               {isLoading ? 'Memuat soal...' : `${activeItems.length} soal tersedia untuk ditambahkan ke kuis.`}
             </p>
           </div>
-          <span className="rounded-full bg-[#e6f7f8] px-3.5 py-1 text-xs font-semibold text-[#005b64]">
+          <span className="inline-flex items-center rounded-xl border border-[#8080c0] bg-[#eaeaf3] px-4 py-2.5 text-xs sm:text-sm font-semibold text-[#005b64]">
             {selectedKelasName} • {selectedMapelName}
           </span>
         </div>
@@ -429,7 +429,7 @@ export default function AmbilDariBankSoalPage() {
               type="checkbox"
               checked={allSelected}
               onChange={handleToggleAll}
-              className="h-4 w-4 rounded accent-[#004d57]"
+              className="h-4 w-4 rounded accent-[#000080]"
             />
             <span>Pilih semua ({activeItems.length} soal)</span>
           </label>
@@ -446,8 +446,8 @@ export default function AmbilDariBankSoalPage() {
               onClick={() => handleToggle(q.id)}
               className={`flex items-start gap-4 rounded-2xl border p-4 transition-all cursor-pointer select-none ${
                 q.selected
-                  ? 'border-cyan-200 bg-cyan-50/20 shadow-2xs'
-                  : 'border-slate-100 bg-white hover:border-slate-200'
+                  ? 'border-[#000080] bg-[#d8d8e8] shadow-2xs'
+                  : 'border-slate-100 bg-white hover:border-[#8080c0] hover:bg-[#eaeaf3]'
               }`}
             >
               {/* Checkbox */}
@@ -456,7 +456,7 @@ export default function AmbilDariBankSoalPage() {
                   type="checkbox"
                   checked={q.selected}
                   onChange={() => {}} // handled by parent onClick
-                  className="h-4 w-4 rounded accent-[#004d57]"
+                  className="h-4 w-4 rounded accent-[#000080]"
                 />
               </div>
 
@@ -534,7 +534,7 @@ export default function AmbilDariBankSoalPage() {
 
         <div className="flex items-center gap-2 text-xs text-slate-400 pt-1 border-t border-slate-50">
           <Info className="h-4 w-4 text-slate-400 flex-shrink-0" />
-          <span>Soal disalin ke kuis. Soal pada Bank Soal sumber tidak berubah.</span>
+          <span>Soal akan disalin ke kuis.</span>
         </div>
       </div>
 

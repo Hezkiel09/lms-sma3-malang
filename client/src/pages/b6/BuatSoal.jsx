@@ -6,6 +6,7 @@ import {
   FileText,
   Info,
 } from 'lucide-react';
+import './BankSoal.css';
 
 export default function BuatSoal() {
   const navigate = useNavigate();
@@ -21,7 +22,7 @@ export default function BuatSoal() {
   });
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto pb-12">
+    <div className="bank-soal-page space-y-6 max-w-7xl mx-auto pb-12">
       {/* 1. Breadcrumb */}
       <nav className="flex items-center gap-2 text-xs font-medium text-slate-400">
         <Link to="/b6/beranda" className="hover:text-slate-600 transition-colors">

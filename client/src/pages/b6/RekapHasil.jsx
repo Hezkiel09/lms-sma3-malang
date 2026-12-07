@@ -426,7 +426,9 @@ export default function RekapHasilPage() {
   const startTime = selectedQuiz?.start_at
     ? new Intl.DateTimeFormat('id-ID', { timeStyle: 'short' }).format(new Date(selectedQuiz.start_at))
     : '—';
-  const quizStatus = selectedQuiz?.status || '—';
+  const quizStatus = selectedQuiz?.status === 'PUBLISHED'
+    ? 'Terpublikasi'
+    : selectedQuiz?.status || '—';
 
   const handleExport = () => {
     const exportRows = [
@@ -498,7 +500,7 @@ export default function RekapHasilPage() {
   };
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto pb-12">
+    <div className="bank-soal-page rekap-hasil-page space-y-6 max-w-7xl mx-auto pb-12">
       {/* 1. Breadcrumbs */}
       <nav className="flex items-center gap-2 text-xs font-medium text-slate-400">
         <Link to="/b6/beranda" className="hover:text-slate-600 transition-colors">
@@ -671,7 +673,7 @@ export default function RekapHasilPage() {
           </div>
 
           <div>
-            <span className="inline-flex items-center rounded-md bg-[#e0f7fa] px-3 py-1 text-xs font-semibold text-[#006064]">
+            <span className="inline-flex items-center rounded-md bg-[#eaeaf3] px-3 py-1 text-xs font-semibold text-[#000080]">
               {quizStatus}
             </span>
           </div>
@@ -693,10 +695,10 @@ export default function RekapHasilPage() {
         </div>
 
         {/* KPI 2 */}
-        <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-xs">
+        <div className="rounded-2xl border border-[#8080c0] bg-white p-5 shadow-xs">
           <p className="text-xs font-medium text-slate-400">Rata-rata nilai</p>
           <div className="mt-2 flex items-baseline gap-1.5">
-            <span className="text-2xl sm:text-3xl font-bold tracking-tight text-[#005b64]">
+            <span className="text-2xl sm:text-3xl font-bold tracking-tight text-[#000080]">
               {averageScore}
             </span>
             <span className="text-xs font-semibold text-slate-400">/ 100</span>
@@ -705,10 +707,10 @@ export default function RekapHasilPage() {
         </div>
 
         {/* KPI 3 */}
-        <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-xs">
+        <div className="rounded-2xl border border-[#8080c0] bg-white p-5 shadow-xs">
           <p className="text-xs font-medium text-slate-400">Pencapaian KKM</p>
           <div className="mt-2 flex items-baseline gap-1.5">
-            <span className="text-2xl sm:text-3xl font-bold tracking-tight text-[#008994]">
+            <span className="text-2xl sm:text-3xl font-bold tracking-tight text-[#000080]">
               {passRate === null ? '—' : `${passRate}%`}
             </span>
             <span className="text-xs font-semibold text-slate-500">mencapai KKM</span>
@@ -763,17 +765,13 @@ export default function RekapHasilPage() {
 
               {/* Bars */}
               {distribution.map((item, idx) => {
-                // Color variation as in mockup:
-                // 0-59: light cyan #b2ebf2
-                // 60-74: medium soft cyan #80deea
-                // 75-89: strong cyan #008994
-                // 90-100: strong cyan #008994
+                // Use softer lavender for lower ranges and navy for higher ranges.
                 const barColor =
                   idx === 0
-                    ? 'bg-[#a5e3e8]'
+                    ? 'bg-[#b3b3d9]'
                     : idx === 1
-                    ? 'bg-[#80deea]'
-                    : 'bg-[#008994]';
+                    ? 'bg-[#8080c0]'
+                    : 'bg-[#000080]';
 
                 return (
                   <div
@@ -827,7 +825,7 @@ export default function RekapHasilPage() {
                     cx="72"
                     cy="72"
                     r="52"
-                    stroke="#e6f4f5"
+                    stroke="#eaeaf3"
                     strokeWidth="14"
                     fill="transparent"
                   />
@@ -837,7 +835,7 @@ export default function RekapHasilPage() {
                     cx="72"
                     cy="72"
                     r="52"
-                    stroke="#008994"
+                    stroke="#000080"
                     strokeWidth="14"
                     fill="transparent"
                     strokeDasharray={326.72}
@@ -848,7 +846,7 @@ export default function RekapHasilPage() {
                 </svg>
                 {/* Center text */}
                 <div className="absolute flex flex-col items-center justify-center text-center">
-                  <span className="text-2xl font-bold tracking-tight text-slate-800">
+                  <span className="text-2xl font-bold tracking-tight text-[#000080]">
                     {passRate === null ? '—' : `${passRate}%`}
                   </span>
                   <span className="text-[11px] font-medium text-slate-400">mencapai KKM</span>
@@ -858,7 +856,7 @@ export default function RekapHasilPage() {
               {/* Legend */}
               <div className="space-y-3">
                 <div className="flex items-center gap-2.5">
-                  <span className="h-3 w-3 rounded-full bg-[#008994]" />
+                  <span className="h-3 w-3 rounded-full bg-[#000080]" />
                   <div>
                     <span className="text-xs text-slate-500">Mencapai KKM</span>
                     <p className="text-xs font-bold text-slate-800">{passingStudents.length} siswa</p>
@@ -866,7 +864,7 @@ export default function RekapHasilPage() {
                 </div>
 
                 <div className="flex items-center gap-2.5">
-                  <span className="h-3 w-3 rounded-full bg-[#a5e3e8]" />
+                  <span className="h-3 w-3 rounded-full bg-[#b3b3d9]" />
                   <div>
                     <span className="text-xs text-slate-500">Belum mencapai KKM</span>
                     <p className="text-xs font-bold text-slate-800">{scoredStudents.length - passingStudents.length} siswa</p>
@@ -898,7 +896,7 @@ export default function RekapHasilPage() {
             <div>
               <h2 className="text-base font-bold text-slate-800">Hasil per Siswa</h2>
             </div>
-            <span className="rounded-md bg-[#e0f7fa] px-3 py-1 text-xs font-semibold text-[#006064]">
+            <span className="rounded-md bg-[#eaeaf3] px-3 py-1 text-xs font-semibold text-[#000080]">
               {studentRows.length} siswa
             </span>
           </div>
@@ -963,7 +961,7 @@ export default function RekapHasilPage() {
         {/* Data Table */}
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs sm:text-sm">
-            <thead className="border-b border-slate-100 bg-slate-50/60 text-[11px] font-semibold text-slate-500">
+            <thead className="border-b border-slate-100 bg-[#eaeaf3] text-[11px] font-semibold text-slate-500">
               <tr>
                 <th className="py-3 px-4 w-12 text-center">No.</th>
                 <th className="py-3 px-4 min-w-[180px]">Siswa</th>
@@ -987,7 +985,7 @@ export default function RekapHasilPage() {
                 filteredStudents.map((siswa) => (
                   <tr
                     key={siswa.no}
-                    className="hover:bg-cyan-50/20 transition-colors"
+                    className="odd:bg-white even:bg-slate-50/60 hover:bg-[#eaeaf3] transition-colors"
                   >
                     <td className="py-3.5 px-4 text-center font-medium text-slate-400">
                       {siswa.no}
@@ -1027,8 +1025,8 @@ export default function RekapHasilPage() {
                     {/* Status Pengerjaan */}
                     <td className="py-3.5 px-4">
                       {siswa.pengerjaan === 'Selesai' && (
-                        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#008994]">
-                          <span className="h-1.5 w-1.5 rounded-full bg-[#008994]" />
+                        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#000080]">
+                          <span className="h-1.5 w-1.5 rounded-full bg-[#000080]" />
                           Selesai
                         </span>
                       )}
@@ -1064,7 +1062,7 @@ export default function RekapHasilPage() {
                         </span>
                       )}
                       {siswa.statusPenilaian === 'Telah dipublikasikan' && (
-                        <span className="inline-flex items-center rounded-md bg-[#e0f7fa] px-2.5 py-1 text-xs font-semibold text-[#006064]">
+                        <span className="inline-flex items-center rounded-md bg-[#eaeaf3] px-2.5 py-1 text-xs font-semibold text-[#000080]">
                           Telah dipublikasikan
                         </span>
                       )}
@@ -1112,7 +1110,7 @@ export default function RekapHasilPage() {
               title={!canPublishResults
                 ? 'Selesaikan penilaian semua siswa yang telah mengerjakan kuis sebelum memublikasikan nilai.'
                 : undefined}
-              className="inline-flex items-center justify-center gap-2 self-end rounded-xl bg-[#008994] px-5 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#007680] disabled:cursor-not-allowed disabled:opacity-50 sm:self-auto"
+              className="inline-flex items-center justify-center gap-2 self-end rounded-xl bg-[#004d57] px-5 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#003c44] disabled:cursor-not-allowed disabled:opacity-50 sm:self-auto"
             >
               <Check className="h-4 w-4" />
               <span>{isPublishingResults ? 'Memublikasikan...' : 'Publikasikan Nilai'}</span>

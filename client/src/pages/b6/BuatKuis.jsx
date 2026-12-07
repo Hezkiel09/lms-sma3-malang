@@ -8,6 +8,7 @@ import {
   Eye,
   Trash2,
 } from 'lucide-react';
+import './BankSoal.css';
 import { b6ApiFetch } from './b6-api';
 import { getQuestionTypeLabel } from './b6-utils';
 import { useFeedback } from '../../components/ui/feedback';
@@ -387,7 +388,7 @@ export default function BuatKuisPage() {
   };
 
   return (
-    <div className="space-y-6 max-w-6xl mx-auto">
+    <div className="bank-soal-page space-y-6 max-w-6xl mx-auto">
       {/* 1. Header Title (Persis di Foto: Langsung "Buat Kuis" Tanpa Breadcrumb di Atasnya) */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <h1 className="text-2xl font-bold tracking-tight text-slate-800 sm:text-3xl">
@@ -429,7 +430,7 @@ export default function BuatKuisPage() {
               <button
                 onClick={handlePublish}
                 disabled={isSaving || isPublishing || isLoadingQuiz || !hasQuizContext}
-                className="rounded-xl bg-[#008994] px-5 py-2.5 text-xs sm:text-sm font-semibold text-white hover:bg-[#007680] transition-colors disabled:cursor-not-allowed disabled:opacity-60"
+                className="rounded-xl bg-[#004d57] px-5 py-2.5 text-xs sm:text-sm font-semibold text-white hover:bg-[#003c44] transition-colors disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {isPublishing ? 'Memublikasikan...' : 'Publikasikan'}
               </button>
@@ -437,7 +438,7 @@ export default function BuatKuisPage() {
             <button
               onClick={handleSaveDraft}
               disabled={isSaving || isPublishing || isLoadingQuiz || !hasQuizContext}
-              className="rounded-xl bg-[#004d57] px-6 py-2.5 text-xs sm:text-sm font-semibold text-white hover:bg-[#003c44] transition-colors disabled:cursor-not-allowed disabled:opacity-60"
+              className="rounded-xl bg-[#e6f7f8] px-5 py-2.5 text-xs sm:text-sm font-semibold text-[#005b64] hover:bg-[#d5f0f2] transition-colors disabled:cursor-not-allowed disabled:opacity-60"
             >
               {isLoadingQuiz ? 'Memuat Kuis...' : isSaving ? 'Menyimpan...' : quiz?.status === 'PUBLISHED' ? 'Simpan' : 'Simpan Draft'}
             </button>
@@ -577,7 +578,7 @@ export default function BuatKuisPage() {
             return (
               <button
                 key={num}
-                className="h-7 w-7 sm:h-8 sm:w-8 rounded-lg flex items-center justify-center text-xs font-semibold transition-all bg-[#008994] text-white hover:brightness-110"
+                className="h-7 w-7 sm:h-8 sm:w-8 rounded-lg flex items-center justify-center text-xs font-semibold transition-all bg-[#004d57] text-white hover:bg-[#003c44]"
                 title={`Soal nomor ${num}`}
               >
                 {num}
@@ -611,7 +612,7 @@ export default function BuatKuisPage() {
                   Soal kuis yang tersimpan di database
                 </p>
               </div>
-              <span className="rounded-full bg-[#e6f7f8] px-3 py-1 text-xs font-semibold text-[#005b64]">
+              <span className="rounded-full bg-[#eaeaf3] px-3 py-1 text-xs font-semibold text-[#005b64]">
                 {attachedQuestions.length} soal
               </span>
             </div>
@@ -627,7 +628,7 @@ export default function BuatKuisPage() {
                       ? attachedQuestions.map((item) => String(item.question_id))
                       : []);
                   }}
-                  className="h-4 w-4 rounded border-slate-300 accent-[#008994] disabled:cursor-not-allowed"
+                  className="h-4 w-4 rounded border-slate-300 accent-[#000080] disabled:cursor-not-allowed"
                 />
                 <span>Pilih semua soal yang ditambahkan ({attachedQuestions.length})</span>
               </label>
@@ -677,7 +678,7 @@ export default function BuatKuisPage() {
                           ));
                         }}
                         aria-label={`Pilih soal ${question.question_text || item.question_id}`}
-                        className="mt-1 h-4 w-4 shrink-0 rounded border-slate-300 accent-[#008994] disabled:cursor-not-allowed"
+                        className="mt-1 h-4 w-4 shrink-0 rounded border-slate-300 accent-[#000080] disabled:cursor-not-allowed"
                       />
                       <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#004d57] text-xs font-bold text-white">
                         {index + 1}
@@ -733,7 +734,7 @@ export default function BuatKuisPage() {
             <div className="flex items-center gap-2 text-xs text-slate-400 pt-1">
               <Info className="h-4 w-4 text-slate-400 flex-shrink-0" />
               <span>
-                Soal berasal dari bank soal yang tersimpan di database.
+                Soal berasal dari bank soal yang telah tersimpan.
               </span>
             </div>
           </div>

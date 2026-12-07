@@ -5,6 +5,7 @@ import {
   ChevronRight,
   FileSpreadsheet,
 } from 'lucide-react';
+import './BankSoal.css';
 import { apiFetch } from '../../lib/api';
 import { b6ApiFetch } from './b6-api';
 import { getClassLabel, getClassLevel } from './b6-utils';
@@ -211,10 +212,10 @@ export default function ImportSoalExcelPage() {
       if (!validationResult) {
         const result = await apiFetch(`/banks/${encodeURIComponent(bankId)}/questions/import?validateOnly=true`, { method: 'POST', body });
         if (result?.validated !== true || !Array.isArray(result.preview)) {
-          throw new Error('Respons validasi server tidak sesuai format; soal belum diimpor.');
+          throw new Error('Respons pemeriksaan format dari server tidak sesuai; soal belum diimpor.');
         }
         setValidationResult(result);
-        showFeedback(`Validasi berhasil: ${result.total_valid} soal valid dan siap diimpor.`, 'success');
+        showFeedback(`Pemeriksaan format berhasil: ${result.total_valid} soal lolos pemeriksaan dan siap diimpor.`, 'success');
       } else {
         const result = await apiFetch(`/banks/${encodeURIComponent(bankId)}/questions/import`, { method: 'POST', body });
         if (result?.imported !== true || !Number.isInteger(result.total_imported)) {
@@ -236,7 +237,7 @@ export default function ImportSoalExcelPage() {
           ? `Impor berhasil, tetapi halaman daftar soal tidak dapat dibuka. ${error.message}`
           : importConfirmedCount !== null && fromSource === 'buat-kuis'
           ? `Soal berhasil disimpan di Bank Soal, tetapi belum ditambahkan ke kuis. ${error.message} Klik tombol lagi untuk mencoba menautkan soal.`
-          : `${validationResult ? 'Impor' : 'Validasi'} belum berhasil: ${error.message}`,
+          : `${validationResult ? 'Impor' : 'Pemeriksaan format'} belum berhasil: ${error.message}`,
         importConfirmedCount !== null && fromSource !== 'buat-kuis' ? 'success' : 'error',
       );
     } finally {
@@ -246,7 +247,7 @@ export default function ImportSoalExcelPage() {
   };
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto">
+    <div className="bank-soal-page space-y-6 max-w-7xl mx-auto">
       {/* 1. Breadcrumbs */}
       <nav className="flex items-center gap-2 text-xs font-medium text-slate-400">
         <Link to="/b6/beranda" className="hover:text-slate-600 transition-colors">
@@ -313,11 +314,18 @@ export default function ImportSoalExcelPage() {
       )}
       {validationErrors.length > 0 && <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
         <h3 className="font-semibold">Perbaiki data pada baris berikut:</h3>
-        <ul className="mt-2 list-disc space-y-1 pl-5">{validationErrors.map((item, index) => <li key={`${item.row}-${item.field}-${index}`}>Baris {item.row} · {item.field}: {item.message}</li>)}</ul>
+        <ul className="mt-2 list-disc space-y-1 pl-5">{validationErrors.map((item, index) => (
+          <li key={`${item.row}-${item.field}-${index}`}>
+            <span className="mr-2 inline-flex rounded-md bg-red-50 px-2 py-1 font-semibold text-red-700">
+              Perlu perbaikan
+            </span>
+            Baris {item.row} · {item.field}: {item.message}
+          </li>
+        ))}</ul>
       </div>}
 
-      {/* 3. Horizontal Stepper (1 Siapkan berkas -> 2 Validasi soal -> 3 Impor ke kuis) */}
-      <div className="flex items-center gap-4 text-xs font-semibold text-slate-400">
+      {/* 3. Horizontal Stepper (1 Siapkan berkas -> 2 Periksa soal -> 3 Impor) */}
+      <div className="excel-import-stepper flex items-center gap-4 text-xs font-semibold text-slate-400">
         <div className="flex items-center gap-2 text-[#005b64]">
           <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#008994] text-white text-xs font-bold">
             1
@@ -330,7 +338,7 @@ export default function ImportSoalExcelPage() {
           <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#008994] text-white text-xs font-bold">
             2
           </span>
-          <span>Validasi soal</span>
+          <span>Periksa soal</span>
         </div>
         <div className="h-0.5 w-16 bg-slate-200" />
 
@@ -383,8 +391,8 @@ export default function ImportSoalExcelPage() {
 
           {/* Drag & Drop Card */}
           <div className="space-y-3">
-            <label className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-cyan-300 bg-cyan-50/20 p-8 text-center transition-colors hover:bg-cyan-50/40 cursor-pointer">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-cyan-100 text-[#008994] mb-3">
+            <label className="excel-import-dropzone flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-cyan-300 bg-cyan-50/20 p-8 text-center transition-colors hover:bg-cyan-50/40 cursor-pointer">
+              <div className="excel-upload-icon flex h-12 w-12 items-center justify-center rounded-2xl bg-cyan-100 text-[#008994] mb-3">
                 <Upload className="h-6 w-6 stroke-[2.2]" />
               </div>
               <h3 className="text-sm font-bold text-slate-800">
@@ -400,15 +408,15 @@ export default function ImportSoalExcelPage() {
             </label>
 
             {/* File Info Card (Uploaded State) */}
-            {file && <div className="flex items-center justify-between rounded-xl border border-cyan-200/80 bg-cyan-50/50 p-3.5">
+            {file && <div className="excel-selected-file flex items-center justify-between rounded-xl border border-cyan-200/80 bg-cyan-50/50 p-3.5">
               <div className="flex items-center gap-3">
-                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-white border border-cyan-200 text-[#008994]">
+                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-white border border-cyan-200 text-[#000080]">
                   <FileSpreadsheet className="h-5 w-5" />
                 </div>
                 <div>
                     <h4 className="text-xs font-bold text-slate-800">{file.name}</h4>
                   <p className="text-[11px] text-slate-500">
-                    {(file.size / 1024).toFixed(1)} KB • Menunggu validasi server
+                    {(file.size / 1024).toFixed(1)} KB • Menunggu pemeriksaan format
                   </p>
                 </div>
               </div>
@@ -418,32 +426,32 @@ export default function ImportSoalExcelPage() {
         </div>
       </div>
 
-      {/* 5. Hasil Validasi & Pratinjau Card */}
+      {/* 5. Pratinjau Soal Card */}
       <div className="rounded-2xl border border-slate-100 bg-white p-6 shadow-xs space-y-6">
         <div className="flex items-center justify-between border-b border-slate-50 pb-4">
           <h2 className="text-base font-bold text-slate-800">
-            Hasil Validasi &amp; Pratinjau
+            Pratinjau Soal
           </h2>
           <span className="rounded-md bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
-            {importResult ? 'Selesai' : validationResult ? 'Tervalidasi' : 'Menunggu validasi'}
+            {importResult ? 'Selesai' : validationResult ? 'Pemeriksaan selesai' : 'Menunggu pemeriksaan'}
           </span>
         </div>
 
         {/* 4 Mini Stat Badges */}
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-          <div className="rounded-xl border border-slate-100 bg-slate-50/50 p-3.5">
+        <div className="excel-import-stats grid grid-cols-2 gap-4 sm:grid-cols-4">
+          <div className="excel-import-stat rounded-xl border border-slate-100 bg-slate-50/50 p-3.5">
             <span className="text-2xl font-bold text-[#005b64]">{validationResult?.total_valid ?? 0}</span>
             <p className="text-xs text-slate-500 font-medium mt-0.5">Total soal</p>
           </div>
-          <div className="rounded-xl border border-slate-100 bg-slate-50/50 p-3.5">
+          <div className="excel-import-stat rounded-xl border border-slate-100 bg-slate-50/50 p-3.5">
             <span className="text-2xl font-bold text-[#008994]">{validationResult?.total_valid ?? 0}</span>
-            <p className="text-xs text-slate-500 font-medium mt-0.5">Soal valid</p>
+            <p className="text-xs text-slate-500 font-medium mt-0.5">Sesuai Format</p>
           </div>
-          <div className="rounded-xl border border-slate-100 bg-slate-50/50 p-3.5">
+          <div className="excel-import-stat rounded-xl border border-slate-100 bg-slate-50/50 p-3.5">
             <span className="text-2xl font-bold text-slate-800">{validationErrors.length}</span>
             <p className="text-xs text-slate-500 font-medium mt-0.5">Perlu perbaikan</p>
           </div>
-          <div className="rounded-xl border border-slate-100 bg-slate-50/50 p-3.5">
+          <div className="excel-import-stat rounded-xl border border-slate-100 bg-slate-50/50 p-3.5">
             <span className="text-2xl font-bold text-[#005b64]">{validationResult?.total_points ?? 0}</span>
             <p className="text-xs text-slate-500 font-medium mt-0.5">Total poin</p>
           </div>
@@ -451,7 +459,7 @@ export default function ImportSoalExcelPage() {
 
         {/* Validation Table */}
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
+          <table className="excel-preview-table w-full text-left text-xs">
             <thead className="border-b border-slate-100 bg-slate-50/60 font-semibold text-slate-500">
               <tr>
                 <th className="py-2.5 px-3 w-12">No.</th>
@@ -463,8 +471,8 @@ export default function ImportSoalExcelPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-slate-700">
-              {!file && <tr><td colSpan="6" className="py-8 text-center text-slate-400">Pilih file untuk memulai validasi soal.</td></tr>}
-              {file && !validationResult && <tr><td colSpan="6" className="py-8 text-center text-slate-400">File siap divalidasi oleh server.</td></tr>}
+              {!file && <tr><td colSpan="6" className="py-8 text-center text-slate-400">Pilih file untuk memeriksa format soal.</td></tr>}
+              {file && !validationResult && <tr><td colSpan="6" className="py-8 text-center text-slate-400">File siap diperiksa oleh server.</td></tr>}
               {validationResult?.preview?.map((question) => <tr key={question.row}>
                 <td className="py-2.5 px-3">{question.row}</td>
                 <td className="py-2.5 px-3">
@@ -483,9 +491,9 @@ export default function ImportSoalExcelPage() {
                         .filter(Boolean)
                         .join(', ') || '—')}</td>
                 <td className="py-2.5 px-3">{question.default_points}</td>
-                <td className="py-2.5 px-3 text-right text-emerald-700">Valid</td>
+                <td className="py-2.5 px-3 text-right text-emerald-700">Format sesuai</td>
               </tr>)}
-              {validationResult && validationResult.total_valid > validationResult.preview.length && <tr><td colSpan="6" className="py-2 text-center text-slate-400">Pratinjau menampilkan {validationResult.preview.length} dari {validationResult.total_valid} soal valid.</td></tr>}
+              {validationResult && validationResult.total_valid > validationResult.preview.length && <tr><td colSpan="6" className="py-2 text-center text-slate-400">Pratinjau menampilkan {validationResult.preview.length} dari {validationResult.total_valid} soal yang sesuai format.</td></tr>}
               {importResult && <tr><td colSpan="6" className="py-2 text-center font-semibold text-emerald-700">{importResult.total_imported} soal berhasil disimpan.</td></tr>}
             </tbody>
           </table>
@@ -500,7 +508,7 @@ export default function ImportSoalExcelPage() {
               : 'Data soal sudah disimpan ke bank soal yang dipilih.'
             : validationResult
               ? 'Periksa pratinjau, lalu lanjutkan untuk menyimpan soal ke bank soal.'
-              : 'Belum ada soal yang disimpan sebelum validasi server berhasil.'}
+              : 'Belum ada soal yang disimpan sebelum pemeriksaan format dari server berhasil.'}
         </p>
       </div>
 
@@ -534,14 +542,14 @@ export default function ImportSoalExcelPage() {
           {isImporting
             ? (importResult
               ? 'Menambahkan ke kuis...'
-              : validationResult ? 'Menyimpan...' : 'Memvalidasi...')
+              : validationResult ? 'Menyimpan...' : 'Memeriksa format...')
             : importResult
               ? fromSource === 'buat-kuis'
                 ? quizAttachmentComplete ? 'Kembali ke Buat Kuis' : 'Coba tambahkan ke kuis lagi'
                 : 'Lihat Soal di Bank Soal'
               : validationResult
                 ? `Import ${validationResult.total_valid} Soal`
-                : 'Unggah untuk Validasi'}
+                : 'Unggah untuk diperiksa'}
         </button>
       </div>
     </div>

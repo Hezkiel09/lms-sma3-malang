@@ -17,6 +17,7 @@ import {
 import { b6ApiFetch } from './b6-api';
 import { getClassLabel, getClassLevel, toQuestionViewModel } from './b6-utils';
 import { useFeedback } from '../../components/ui/feedback';
+import './BankSoal.css';
 
 export default function BankSoalPage() {
   const navigate = useNavigate();
@@ -716,7 +717,7 @@ export default function BankSoalPage() {
     && filteredQuestions.every((question) => selectedQuestionIds.includes(String(question.id)));
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto pb-12">
+    <div className="bank-soal-page space-y-6 max-w-7xl mx-auto pb-12">
       {/* BREADCRUMBS & HEADER STEP 1 */}
       {currentStep === 1 && (
         <>
@@ -741,9 +742,9 @@ export default function BankSoalPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+          <div className="bank-soal-stat-cards grid grid-cols-1 gap-5 md:grid-cols-2">
             <div className="flex items-center gap-4 rounded-2xl border border-slate-100 bg-white p-5 shadow-xs">
-              <div className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl bg-[#e0f7fa] text-[#00838f]">
+              <div className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl bg-[#e0f7fa] text-[#000080]">
                 <BarChart2 className="h-5 w-5" />
               </div>
               <div>
@@ -758,7 +759,7 @@ export default function BankSoalPage() {
             </div>
 
             <div className="flex items-center gap-4 rounded-2xl border border-slate-100 bg-white p-5 shadow-xs">
-              <div className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl bg-[#e0f7fa] text-[#00838f]">
+              <div className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl bg-[#e0f7fa] text-[#000080]">
                 <Edit3 className="h-5 w-5" />
               </div>
               <div>
@@ -910,7 +911,7 @@ export default function BankSoalPage() {
         </div>
 
         {/* Stepper Pills Navigation */}
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="bank-soal-stepper flex flex-wrap items-center gap-2">
           <button
             onClick={() => navigateToStep(1)}
             className={`rounded-full px-3.5 py-1 text-xs font-semibold transition-all ${
@@ -1237,7 +1238,9 @@ export default function BankSoalPage() {
                             <span className="font-bold">{p.key}.</span>
                             <span>{p.teks}</span>
                             {String(q.kunciJawaban || '').split(',').map((key) => key.trim()).includes(p.key) && (
-                              <span className="ml-auto text-[10px] font-bold text-[#008994]">Kunci</span>
+                              <span className="bank-soal-key-badge ml-auto text-[10px] font-bold">
+                                Kunci
+                              </span>
                             )}
                           </div>
                         ))}
@@ -1249,7 +1252,10 @@ export default function BankSoalPage() {
                         className="line-clamp-2 max-w-[70%] whitespace-pre-line break-words text-[11px] text-slate-400"
                         title={q.kunciJawaban || ''}
                       >
-                        {q.labelJawaban || 'Kunci jawaban'}:{' '}
+                        <span className="bank-soal-key-caption">
+                          {q.labelJawaban || 'Kunci jawaban'}
+                        </span>
+                        :{' '}
                         <strong className="text-slate-700">{q.kunciJawaban || '-'}</strong>
                       </span>
                       <div className="flex items-center gap-2">
@@ -1328,7 +1334,7 @@ export default function BankSoalPage() {
               {/* Manual Input Card */}
               <div className="rounded-2xl border border-cyan-100/90 bg-white p-6 space-y-5 flex flex-col justify-between shadow-2xs">
                 <div className="space-y-4">
-                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-cyan-50 text-[#008994]">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-cyan-50 text-[#000080]">
                     <Edit3 className="h-5 w-5 stroke-[2.2]" />
                   </div>
                   <div>
@@ -1367,7 +1373,7 @@ export default function BankSoalPage() {
               {/* Excel Import Card */}
               <div className="rounded-2xl border border-cyan-100/90 bg-white p-6 space-y-5 flex flex-col justify-between shadow-2xs">
                 <div className="space-y-4">
-                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-cyan-50 text-[#008994]">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-cyan-50 text-[#000080]">
                     <FileSpreadsheet className="h-5 w-5 stroke-[2.2]" />
                   </div>
                   <div>
@@ -1491,7 +1497,7 @@ export default function BankSoalPage() {
                     </div>
                   ))}
                   <div className="pt-2">
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">Kunci Jawaban Benar</label>
+                    <label className="bank-soal-key-field-label block text-xs font-semibold mb-1">Kunci Jawaban Benar</label>
                     <div className="grid grid-cols-5 gap-2">
                       {['A', 'B', 'C', 'D', 'E'].map((option) => {
                         const selected = (newQuestion.kunciPilihanGanda || []).includes(option);
@@ -1517,7 +1523,7 @@ export default function BankSoalPage() {
                 </div>
               ) : (
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Kunci Jawaban Benar</label>
+                  <label className="bank-soal-key-field-label block text-xs font-semibold mb-1">Kunci Jawaban Benar</label>
                   <select
                     value={newQuestion.kunci}
                     onChange={(e) => setNewQuestion({ ...newQuestion, kunci: e.target.value })}

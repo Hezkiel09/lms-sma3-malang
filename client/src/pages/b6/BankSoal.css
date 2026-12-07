@@ -1,0 +1,702 @@
+.bank-soal-theme {
+  --bank-primary: #000080;
+  --bank-navy: #000066;
+  --bank-deep-navy: #00004d;
+  --bank-secondary: #eaeaf3;
+  --bank-secondary-hover: #d8d8e8;
+  --bank-purple-border: #8080c0;
+  --bank-teal: #028198;
+  --bank-deep-teal: #005a6b;
+  --bank-active: #e6f6f9;
+  --bank-teal-border: #b1e2eb;
+  --bank-white: #ffffff;
+  --bank-surface: #f8fafa;
+  --bank-text: #181818;
+  --bank-supporting: #333333;
+  --bank-muted: #7a7a7a;
+  --bank-divider: #eaeaea;
+  --bank-input-border: rgba(214, 214, 214, 0.61);
+  --bank-danger: #cc3931;
+  --bank-danger-bg: #fceded;
+  --bank-success: #247a56;
+  --bank-success-bg: #eff9f3;
+  --bank-success-border: #c9e6d5;
+  --bank-warning: #9a640b;
+  --bank-warning-bg: #fff5e3;
+  background-color: var(--bank-surface);
+  color: var(--bank-text);
+}
+
+.bank-soal-page {
+  color: var(--bank-text);
+  font-size: 18px;
+}
+
+.bank-soal-page h1 {
+  color: var(--bank-deep-navy) !important;
+  font-size: 32px !important;
+}
+
+.bank-soal-page h2 {
+  color: var(--bank-deep-navy);
+  font-size: 26px !important;
+}
+
+.bank-soal-page h3 {
+  color: var(--bank-navy);
+  font-size: 22px !important;
+}
+
+.bank-soal-page .bank-soal-stat-cards [class*="text-2xl"] {
+  color: var(--bank-primary) !important;
+}
+
+.bank-soal-page [class~="text-xs"],
+.bank-soal-page [class~="text-sm"],
+.bank-soal-page [class*="text-[10px]"],
+.bank-soal-page [class*="text-[11px]"],
+.bank-soal-page [class*="text-[12px]"],
+.bank-soal-page [class*="text-[13px]"],
+.bank-soal-page [class*="text-[14px]"],
+.bank-soal-page [class*="text-[15px]"],
+.bank-soal-page [class*="text-[16px]"],
+.bank-soal-page [class*="text-[17px]"] {
+  font-size: 18px !important;
+}
+
+.bank-soal-page [class~="text-base"] {
+  font-size: 20px !important;
+}
+
+.bank-soal-page [class~="text-lg"] {
+  font-size: 22px !important;
+}
+
+.bank-soal-page [class~="text-xl"] {
+  font-size: 24px !important;
+}
+
+.bank-soal-page [class~="text-2xl"] {
+  font-size: 28px !important;
+}
+
+.bank-soal-page [class~="text-3xl"] {
+  font-size: 32px !important;
+}
+
+.bank-soal-page [class*="sm:text-xs"],
+.bank-soal-page [class*="sm:text-sm"],
+.bank-soal-page [class*="sm:text-[10px]"],
+.bank-soal-page [class*="sm:text-[11px]"],
+.bank-soal-page [class*="sm:text-[12px]"],
+.bank-soal-page [class*="sm:text-[13px]"],
+.bank-soal-page [class*="sm:text-[14px]"],
+.bank-soal-page [class*="sm:text-[15px]"],
+.bank-soal-page [class*="sm:text-[16px]"],
+.bank-soal-page [class*="sm:text-[17px]"] {
+  font-size: 18px !important;
+}
+
+.bank-soal-page [class*="sm:text-base"] { font-size: 20px !important; }
+.bank-soal-page [class*="sm:text-lg"] { font-size: 22px !important; }
+.bank-soal-page [class*="sm:text-xl"] { font-size: 24px !important; }
+.bank-soal-page [class*="sm:text-2xl"] { font-size: 28px !important; }
+.bank-soal-page [class*="sm:text-3xl"] { font-size: 32px !important; }
+
+.bank-soal-page :is(button, input, select, textarea) {
+  font-family: inherit;
+  font-size: 18px;
+}
+
+.bank-soal-page :is(input, select, textarea) {
+  border-color: var(--bank-input-border) !important;
+  color: var(--bank-text);
+}
+
+.bank-soal-page :is(input, select, textarea):focus {
+  border-color: var(--bank-primary) !important;
+  outline-color: var(--bank-primary);
+}
+
+.bank-soal-page [class*="bg-white"] {
+  background-color: var(--bank-white) !important;
+}
+
+.bank-soal-page [class*="bg-slate-50"],
+.bank-soal-page [class*="bg-gray-50"],
+.bank-soal-page [class*="bg-[#f6f8f8]"],
+.bank-soal-page [class*="bg-[#f7f9f9]"] {
+  background-color: var(--bank-surface) !important;
+}
+
+.bank-soal-page [class*="bg-slate-100"],
+.bank-soal-page [class*="bg-slate-200"],
+.bank-soal-page [class*="bg-gray-100"],
+.bank-soal-page [class*="bg-gray-200"] {
+  background-color: var(--bank-secondary) !important;
+}
+
+.bank-soal-page [class*="bg-cyan-50"],
+.bank-soal-page [class*="bg-cyan-100"],
+.bank-soal-page [class*="bg-cyan-200"],
+.bank-soal-page [class*="bg-[#d5f0f2]"],
+.bank-soal-page [class*="bg-[#d7f0f3]"],
+.bank-soal-page [class*="bg-[#e0f7fa]"],
+.bank-soal-page [class*="bg-[#e5f5f8]"],
+.bank-soal-page [class*="bg-[#e6f4f5]"],
+.bank-soal-page [class*="bg-[#e6f7f8]"],
+.bank-soal-page [class*="bg-[#e7f6f9]"],
+.bank-soal-page [class*="bg-[#e8f7f9]"] {
+  background-color: var(--bank-active) !important;
+}
+
+.bank-soal-page [class*="bg-[#008994]"] {
+  background-color: var(--bank-teal) !important;
+}
+
+.bank-soal-page div[class*="bg-[#e0f7fa]"],
+.bank-soal-page div[class*="bg-cyan-50"],
+.bank-soal-page span[class*="bg-[#e0f7fa]"],
+.bank-soal-page span[class*="bg-cyan-50"] {
+  background-color: var(--bank-secondary) !important;
+}
+
+.bank-soal-page [class*="bg-[#003c44]"],
+.bank-soal-page [class*="bg-[#004452]"],
+.bank-soal-page [class*="bg-[#004553]"],
+.bank-soal-page [class*="bg-[#004750]"],
+.bank-soal-page [class*="bg-[#004d57]"],
+.bank-soal-page [class*="bg-[#005767]"],
+.bank-soal-page [class*="bg-[#00596"],
+.bank-soal-page [class*="bg-[#005b"],
+.bank-soal-page [class*="bg-[#005d70]"],
+.bank-soal-page [class*="bg-[#006064]"] {
+  background-color: var(--bank-primary) !important;
+}
+
+.bank-soal-page [class*="bg-amber-50"] {
+  background-color: var(--bank-warning-bg) !important;
+}
+
+.bank-soal-page [class*="bg-red-50"],
+.bank-soal-page [class*="bg-red-100"],
+.bank-soal-page [class*="bg-rose-50"] {
+  background-color: var(--bank-danger-bg) !important;
+}
+
+.bank-soal-page [class*="bg-emerald-50"],
+.bank-soal-page [class*="bg-green-50"] {
+  background-color: var(--bank-success-bg) !important;
+}
+
+.bank-soal-page [class*="text-slate-400"],
+.bank-soal-page [class*="text-slate-500"],
+.bank-soal-page [class*="text-gray-400"],
+.bank-soal-page [class*="text-gray-500"] {
+  color: var(--bank-muted) !important;
+}
+
+.bank-soal-page [class*="text-slate-600"],
+.bank-soal-page [class*="text-gray-600"],
+.bank-soal-page [class*="text-[#333333]"] {
+  color: var(--bank-supporting) !important;
+}
+
+.bank-soal-page [class*="text-slate-700"],
+.bank-soal-page [class*="text-slate-800"],
+.bank-soal-page [class*="text-gray-700"],
+.bank-soal-page [class*="text-gray-800"] {
+  color: var(--bank-text) !important;
+}
+
+.bank-soal-page [class*="text-[#003c44]"],
+.bank-soal-page [class*="text-[#004452]"],
+.bank-soal-page [class*="text-[#004553]"],
+.bank-soal-page [class*="text-[#004750]"],
+.bank-soal-page [class*="text-[#004d57]"],
+.bank-soal-page [class*="text-[#005767]"],
+.bank-soal-page [class*="text-[#00596"],
+.bank-soal-page [class*="text-[#005b"],
+.bank-soal-page [class*="text-[#005d70]"],
+.bank-soal-page [class*="text-[#006064]"] {
+  color: var(--bank-navy) !important;
+}
+
+.bank-soal-page [class*="text-[#00647a]"],
+.bank-soal-page [class*="text-[#00657b]"],
+.bank-soal-page [class*="text-[#007680]"],
+.bank-soal-page [class*="text-[#00788a]"],
+.bank-soal-page [class*="text-[#007a84]"],
+.bank-soal-page [class*="text-[#00838f]"],
+.bank-soal-page [class*="text-[#008994]"],
+.bank-soal-page [class*="text-[#0095ae]"],
+.bank-soal-page [class*="text-[#009cb6]"],
+.bank-soal-page [class*="text-[#00a4c4]"] {
+  color: var(--bank-teal) !important;
+}
+
+.bank-soal-page nav button:hover,
+.bank-soal-page nav button:focus-visible {
+  color: var(--bank-primary) !important;
+}
+
+.bank-soal-page [class*="text-red-"],
+.bank-soal-page [class*="text-rose-"] {
+  color: var(--bank-danger) !important;
+}
+
+.bank-soal-page [class*="text-amber-"],
+.bank-soal-page [class*="text-yellow-"] {
+  color: var(--bank-warning) !important;
+}
+
+.bank-soal-page [class*="text-emerald-"],
+.bank-soal-page [class*="text-green-"] {
+  color: var(--bank-success) !important;
+}
+
+.bank-soal-page [class*="border-emerald-"],
+.bank-soal-page [class*="border-green-"] {
+  border-color: var(--bank-success-border) !important;
+}
+
+.bank-soal-page [class*="border-slate-"],
+.bank-soal-page [class*="border-gray-"] {
+  border-color: var(--bank-divider) !important;
+}
+
+.bank-soal-page [class*="border-cyan-"],
+.bank-soal-page [class*="border-[#a6e3ee]"],
+.bank-soal-page [class*="border-[#a7e3ee]"],
+.bank-soal-page [class*="border-[#a9e3ed]"],
+.bank-soal-page [class*="border-[#b2ebf2]"] {
+  border-color: var(--bank-teal-border) !important;
+}
+
+.bank-soal-page [class*="border-amber-"] {
+  border-color: var(--bank-warning) !important;
+}
+
+.bank-soal-page [class*="border-red-"] {
+  border-color: #e9b9b6 !important;
+}
+
+.bank-soal-page [class*="border-rose-"] {
+  border-color: var(--bank-danger) !important;
+}
+
+.bank-soal-page [class*="border-emerald-"],
+.bank-soal-page [class*="border-green-"] {
+  border-color: var(--bank-success-border) !important;
+}
+
+.bank-soal-page [class*="accent-[#008994]"] {
+  accent-color: var(--bank-teal) !important;
+}
+
+.bank-soal-page button[class*="bg-[#004d57]"],
+.bank-soal-page button[class*="bg-[#005767]"],
+.bank-soal-page button[class*="bg-[#00596"],
+.bank-soal-page button[class*="bg-[#005b"],
+.bank-soal-page button[class*="bg-[#003c44]"] {
+  background-color: var(--bank-primary) !important;
+  color: var(--bank-white) !important;
+}
+
+.bank-soal-page button[class*="bg-[#e6f7f8]"],
+.bank-soal-page button[class*="bg-[#e0f7fa]"],
+.bank-soal-page button[class*="bg-cyan-"],
+.bank-soal-page button[class*="bg-slate-100"],
+.bank-soal-page button[class*="bg-slate-200"] {
+  background-color: var(--bank-secondary) !important;
+  border-color: var(--bank-purple-border) !important;
+  color: var(--bank-navy) !important;
+}
+
+.bank-soal-page button[class*="bg-red-"] {
+  background-color: var(--bank-danger) !important;
+  color: var(--bank-white) !important;
+}
+
+.bank-soal-page button[class*="bg-[#004d57]"] :is(span, strong),
+.bank-soal-page button[class*="bg-[#005767]"] :is(span, strong),
+.bank-soal-page button[class*="bg-[#00596"] :is(span, strong),
+.bank-soal-page button[class*="bg-[#005b"] :is(span, strong),
+.bank-soal-page button[class*="bg-[#003c44]"] :is(span, strong),
+.bank-soal-page button[class*="bg-red-"] :is(span, strong) {
+  color: inherit !important;
+}
+
+.bank-soal-theme aside {
+  border-color: var(--bank-divider);
+}
+
+.bank-soal-theme aside a {
+  font-size: 18px !important;
+}
+
+.bank-soal-theme aside a[class*="bg-[#e6f4f5]"] {
+  background-color: var(--bank-active) !important;
+  color: var(--bank-deep-teal) !important;
+}
+
+.bank-soal-theme aside a[class*="bg-[#e6f4f5]"] svg {
+  color: var(--bank-teal) !important;
+}
+
+.bank-soal-theme aside a[class*="text-slate-500"],
+.bank-soal-theme aside a[class*="text-slate-400"] {
+  color: var(--bank-muted) !important;
+}
+
+.bank-soal-theme aside footer,
+.bank-soal-theme aside footer button {
+  border-color: var(--bank-divider) !important;
+  font-size: 18px !important;
+}
+
+.bank-soal-theme aside footer button {
+  background-color: var(--bank-danger-bg) !important;
+  color: var(--bank-danger) !important;
+}
+
+.bank-soal-theme .bank-soal-mobile-header,
+.bank-soal-theme .bank-soal-mobile-header span {
+  font-size: 18px !important;
+}
+
+.bank-soal-page button:not(:disabled) {
+  transition:
+    color 160ms ease,
+    background-color 160ms ease,
+    border-color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.bank-soal-page button:not(:disabled):hover {
+  background-color: var(--bank-secondary) !important;
+  border-color: var(--bank-purple-border) !important;
+  color: var(--bank-navy) !important;
+  box-shadow: 0 2px 8px rgb(0 0 102 / 12%);
+}
+
+.bank-soal-page button:not(:disabled):hover :is(span, strong, svg) {
+  color: inherit !important;
+}
+
+.bank-soal-page button[class*="bg-[#004d57]"]:not(:disabled):hover,
+.bank-soal-page button[class*="bg-[#005767]"]:not(:disabled):hover,
+.bank-soal-page button[class*="bg-[#00596"]:not(:disabled):hover,
+.bank-soal-page button[class*="bg-[#005b"]:not(:disabled):hover,
+.bank-soal-page button[class*="bg-[#003c44]"]:not(:disabled):hover {
+  background-color: var(--bank-navy) !important;
+  border-color: var(--bank-navy) !important;
+  color: var(--bank-white) !important;
+  box-shadow: 0 3px 10px rgb(0 0 102 / 20%);
+}
+
+.bank-soal-page button[class*="bg-[#e6f7f8]"]:not(:disabled):hover,
+.bank-soal-page button[class*="bg-[#e0f7fa]"]:not(:disabled):hover,
+.bank-soal-page button[class*="bg-cyan-"]:not(:disabled):hover,
+.bank-soal-page button[class*="bg-slate-100"]:not(:disabled):hover,
+.bank-soal-page button[class*="bg-slate-200"]:not(:disabled):hover {
+  background-color: var(--bank-active) !important;
+  border-color: var(--bank-purple-border) !important;
+  color: var(--bank-navy) !important;
+}
+
+.bank-soal-page button[class*="bg-red-"]:not(:disabled):hover {
+  background-color: var(--bank-danger-bg) !important;
+  border-color: var(--bank-danger) !important;
+  color: var(--bank-danger) !important;
+  box-shadow: 0 2px 8px rgb(204 57 49 / 14%);
+}
+
+.bank-soal-page nav button:not(:disabled):hover {
+  background-color: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none;
+  color: var(--bank-primary) !important;
+}
+
+.bank-soal-theme .bank-soal-mobile-header button:not(:disabled):hover {
+  background-color: var(--bank-secondary) !important;
+  color: var(--bank-navy) !important;
+  box-shadow: none;
+}
+
+.bank-soal-theme aside button:not(:disabled):hover {
+  box-shadow: 0 2px 8px rgb(0 0 102 / 12%);
+}
+
+.bank-soal-theme aside footer button:not(:disabled):hover {
+  background-color: var(--bank-danger-bg) !important;
+  border-color: var(--bank-danger) !important;
+  color: var(--bank-danger) !important;
+  box-shadow: 0 2px 8px rgb(204 57 49 / 14%);
+}
+
+.bank-soal-page button[class*="hover:bg-"]:not(:disabled):hover {
+  background-color: var(--bank-secondary-hover) !important;
+  border-color: var(--bank-purple-border) !important;
+  color: var(--bank-navy) !important;
+  box-shadow: 0 2px 8px rgb(128 128 192 / 18%);
+}
+
+.bank-soal-page button[class*="hover:bg-"]:not(:disabled):hover :is(span, strong, svg) {
+  color: inherit !important;
+}
+
+.bank-soal-page button[class*="bg-[#004d57]"][class*="hover:bg-"]:not(:disabled):hover,
+.bank-soal-page button[class*="bg-[#005767]"][class*="hover:bg-"]:not(:disabled):hover,
+.bank-soal-page button[class*="bg-[#00596"][class*="hover:bg-"]:not(:disabled):hover,
+.bank-soal-page button[class*="bg-[#005b"][class*="hover:bg-"]:not(:disabled):hover,
+.bank-soal-page button[class*="bg-[#003c44]"][class*="hover:bg-"]:not(:disabled):hover {
+  background-color: var(--bank-navy) !important;
+  border-color: var(--bank-navy) !important;
+  color: var(--bank-white) !important;
+}
+
+.bank-soal-page button[class*="bg-red-"][class*="hover:bg-"]:not(:disabled):hover {
+  background-color: var(--bank-danger-bg) !important;
+  border-color: var(--bank-danger) !important;
+  color: var(--bank-danger) !important;
+  box-shadow: 0 2px 8px rgb(204 57 49 / 14%);
+}
+
+.bank-soal-page nav button[class*="hover:text-"]:not(:disabled):hover {
+  background-color: transparent !important;
+  border-color: transparent !important;
+  color: var(--bank-primary) !important;
+  box-shadow: none;
+}
+
+.bank-soal-page button[class*="bg-[#e6f7f8]"]:not(:disabled):hover,
+.bank-soal-page button[class*="bg-[#e0f7fa]"]:not(:disabled):hover,
+.bank-soal-page button[class*="bg-cyan-"]:not(:disabled):hover,
+.bank-soal-page button[class*="bg-slate-100"]:not(:disabled):hover,
+.bank-soal-page button[class*="bg-slate-200"]:not(:disabled):hover {
+  background-color: var(--bank-secondary-hover) !important;
+  border-color: var(--bank-purple-border) !important;
+  color: var(--bank-navy) !important;
+  box-shadow: 0 2px 8px rgb(128 128 192 / 18%);
+}
+
+.bank-soal-page .bank-soal-stepper button:not(:disabled):not([class*="bg-[#004d57]"]):hover {
+  background-color: var(--bank-primary) !important;
+  border-color: var(--bank-primary) !important;
+  color: var(--bank-white) !important;
+  box-shadow: 0 3px 10px rgb(0 0 102 / 18%);
+}
+
+.bank-soal-page .bank-soal-stepper button[class*="bg-[#004d57]"]:not(:disabled):hover {
+  background-color: var(--bank-secondary-hover) !important;
+  border-color: var(--bank-purple-border) !important;
+  color: var(--bank-navy) !important;
+  box-shadow: 0 2px 8px rgb(128 128 192 / 18%);
+}
+
+.bank-soal-page .bank-soal-stepper button:not(:disabled):hover :is(span, strong, svg),
+.bank-soal-page button[class*="bg-[#e6f7f8]"]:not(:disabled):hover :is(span, strong, svg),
+.bank-soal-page button[class*="bg-[#e0f7fa]"]:not(:disabled):hover :is(span, strong, svg),
+.bank-soal-page button[class*="bg-cyan-"]:not(:disabled):hover :is(span, strong, svg),
+.bank-soal-page button[class*="bg-slate-100"]:not(:disabled):hover :is(span, strong, svg),
+.bank-soal-page button[class*="bg-slate-200"]:not(:disabled):hover :is(span, strong, svg) {
+  color: inherit !important;
+}
+
+.bank-soal-page .bank-soal-key-badge,
+.bank-soal-page .bank-soal-key-caption,
+.bank-soal-page .bank-soal-key-field-label {
+  color: var(--bank-primary) !important;
+}
+
+.bank-soal-page :is(div, article, section)[class*="rounded-"][class*="border"]:not([class*="border-amber-"]):not([class*="border-red-"]):not([class*="border-rose-"]):not([class*="border-emerald-"]):not([class*="border-green-"]) {
+  border-color: var(--bank-secondary) !important;
+}
+
+.bank-soal-page .question-type-tabs button[class*="border-cyan-500"] {
+  background-color: var(--bank-secondary-hover) !important;
+  border-color: var(--bank-primary) !important;
+  color: var(--bank-navy) !important;
+}
+
+.bank-soal-page .question-type-tabs button[class*="border-cyan-500"] svg {
+  color: var(--bank-primary) !important;
+}
+
+.bank-soal-page .question-answer-row {
+  background-color: var(--bank-white) !important;
+  border-color: var(--bank-secondary) !important;
+}
+
+.bank-soal-page .question-answer-row:hover {
+  background-color: var(--bank-secondary-hover) !important;
+  border-color: var(--bank-purple-border) !important;
+}
+
+.bank-soal-page .question-answer-row[class*="border-cyan-400"] {
+  background-color: var(--bank-secondary) !important;
+  border-color: var(--bank-primary) !important;
+}
+
+.bank-soal-page .question-answer-row [class*="bg-[#008994]"] {
+  background-color: var(--bank-primary) !important;
+  border-color: var(--bank-primary) !important;
+}
+
+.bank-soal-page .question-answer-row [class*="rounded-full"][class*="bg-[#008994]"] {
+  background-color: var(--bank-white) !important;
+  border-color: var(--bank-primary) !important;
+}
+
+.bank-soal-page .question-answer-row [class*="rounded-full"][class*="bg-[#008994]"] > div {
+  background-color: var(--bank-primary) !important;
+}
+
+.bank-soal-page label[class*="hover:bg-cyan-50"]:hover {
+  background-color: var(--bank-secondary-hover) !important;
+}
+
+.bank-soal-page .excel-import-stepper > div:nth-child(1) > span:first-child,
+.bank-soal-page .excel-import-stepper > div:nth-child(3) > span:first-child {
+  background-color: var(--bank-primary) !important;
+}
+
+.bank-soal-page .excel-import-stepper > div:nth-child(1) > span:last-child,
+.bank-soal-page .excel-import-stepper > div:nth-child(3) > span:last-child {
+  color: var(--bank-navy) !important;
+}
+
+.bank-soal-page .excel-import-stepper > div:nth-child(2) {
+  background-color: var(--bank-primary) !important;
+}
+
+.bank-soal-page .excel-import-dropzone {
+  background-color: var(--bank-secondary) !important;
+  border-color: var(--bank-purple-border) !important;
+}
+
+.bank-soal-page .excel-import-dropzone:hover {
+  background-color: var(--bank-secondary-hover) !important;
+}
+
+.bank-soal-page .excel-upload-icon {
+  background-color: var(--bank-secondary-hover) !important;
+  color: var(--bank-primary) !important;
+}
+
+.bank-soal-page .excel-selected-file {
+  background-color: var(--bank-white) !important;
+  border-color: var(--bank-secondary) !important;
+}
+
+.bank-soal-page .excel-import-stats {
+  background-color: var(--bank-secondary) !important;
+  border-radius: 0.75rem;
+  padding: 0.5rem;
+}
+
+.bank-soal-page .excel-import-stat {
+  background-color: transparent !important;
+  border: 0 !important;
+  padding: 0.4rem 0.65rem;
+}
+
+.bank-soal-page .excel-import-stat > span {
+  color: var(--bank-primary) !important;
+}
+
+.bank-soal-page .excel-import-stat > p {
+  color: var(--bank-supporting) !important;
+}
+
+.bank-soal-page .excel-preview-table thead {
+  background-color: var(--bank-surface) !important;
+  color: var(--bank-supporting) !important;
+}
+
+.bank-soal-page .quiz-status-badge {
+  background-color: var(--bank-secondary) !important;
+  color: var(--bank-primary) !important;
+}
+
+.bank-soal-page .quiz-results-button {
+  background-color: var(--bank-secondary) !important;
+  border-color: var(--bank-purple-border) !important;
+  color: var(--bank-navy) !important;
+}
+
+.bank-soal-page.rekap-hasil-page {
+  font-size: 15px;
+}
+
+.bank-soal-page.rekap-hasil-page h1 {
+  font-size: 28px !important;
+}
+
+.bank-soal-page.rekap-hasil-page h2 {
+  font-size: 21px !important;
+}
+
+.bank-soal-page.rekap-hasil-page h3 {
+  font-size: 19px !important;
+}
+
+.bank-soal-page.rekap-hasil-page nav[class~="text-xs"] {
+  font-size: 18px !important;
+}
+
+.bank-soal-page.rekap-hasil-page [class~="text-xs"],
+.bank-soal-page.rekap-hasil-page [class~="sm:text-xs"] {
+  font-size: 14px !important;
+}
+
+.bank-soal-page.rekap-hasil-page [class~="text-sm"],
+.bank-soal-page.rekap-hasil-page [class~="sm:text-sm"] {
+  font-size: 15px !important;
+}
+
+.bank-soal-page.rekap-hasil-page [class~="text-base"],
+.bank-soal-page.rekap-hasil-page [class~="sm:text-base"] {
+  font-size: 17px !important;
+}
+
+.bank-soal-page.rekap-hasil-page [class~="text-lg"],
+.bank-soal-page.rekap-hasil-page [class~="sm:text-lg"] {
+  font-size: 20px !important;
+}
+
+.bank-soal-page.rekap-hasil-page [class~="text-xl"],
+.bank-soal-page.rekap-hasil-page [class~="sm:text-xl"] {
+  font-size: 22px !important;
+}
+
+.bank-soal-page.rekap-hasil-page [class~="text-2xl"],
+.bank-soal-page.rekap-hasil-page [class~="sm:text-2xl"] {
+  font-size: 26px !important;
+}
+
+.bank-soal-page.rekap-hasil-page [class~="text-3xl"],
+.bank-soal-page.rekap-hasil-page [class~="sm:text-3xl"] {
+  font-size: 30px !important;
+}
+
+.bank-soal-page.rekap-hasil-page [class*="text-[10px]"],
+.bank-soal-page.rekap-hasil-page [class*="sm:text-[10px]"] {
+  font-size: 12px !important;
+}
+
+.bank-soal-page.rekap-hasil-page [class*="text-[11px]"],
+.bank-soal-page.rekap-hasil-page [class*="sm:text-[11px]"] {
+  font-size: 13px !important;
+}
+
+.bank-soal-page.rekap-hasil-page :is(button, input, select, textarea) {
+  font-size: 15px !important;
+}
+
+.bank-soal-page button[class*="bg-[#004d57]"] span.quiz-option-label-selected {
+  background-color: var(--bank-white) !important;
+  color: var(--bank-primary) !important;
+}

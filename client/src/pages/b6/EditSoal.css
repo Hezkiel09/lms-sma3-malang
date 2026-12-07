@@ -565,3 +565,184 @@
     gap: 10px;
   }
 }
+
+/* Bank Soal visual theme */
+.bank-soal-theme .editsoal-layout {
+  background: var(--bank-surface);
+  color: var(--bank-text);
+}
+
+.bank-soal-theme .editsoal-page {
+  color: var(--bank-text);
+  font-size: 18px;
+}
+
+.bank-soal-theme .editsoal-page :is(p, span, strong, b, button, label, input, select, textarea) {
+  font-size: 18px !important;
+}
+
+.bank-soal-theme .editsoal-header h1 {
+  color: var(--bank-deep-navy);
+  font-size: 32px !important;
+}
+
+.bank-soal-theme .editsoal-page :is(h2) {
+  color: var(--bank-deep-navy);
+  font-size: 26px !important;
+}
+
+.bank-soal-theme .editsoal-page :is(h3) {
+  color: var(--bank-navy);
+  font-size: 22px !important;
+}
+
+.bank-soal-theme .editsoal-page :is(.editsoal-header p, .editsoal-card-heading > span, .field-hint, .upload-area > span, .bobot-row p, .editsoal-page-footer p) {
+  color: var(--bank-muted);
+}
+
+.bank-soal-theme .editsoal-header .editsoal-load-error {
+  color: var(--bank-danger);
+}
+
+.bank-soal-theme .editsoal-breadcrumb {
+  color: var(--bank-muted);
+}
+
+.bank-soal-theme .editsoal-breadcrumb button:hover,
+.bank-soal-theme .editsoal-breadcrumb strong {
+  color: var(--bank-primary);
+}
+
+.bank-soal-theme .editsoal-breadcrumb b {
+  color: var(--bank-purple-border);
+}
+
+.bank-soal-theme .editsoal-card,
+.bank-soal-theme .upload-area,
+.bank-soal-theme .jenis-option,
+.bank-soal-theme .edit-answer-item,
+.bank-soal-theme .bobot-input-wrapper {
+  border-color: var(--bank-secondary);
+}
+
+.bank-soal-theme .editsoal-card {
+  background: var(--bank-white);
+}
+
+.bank-soal-theme .editsoal-field label,
+.bank-soal-theme .editsoal-label {
+  color: var(--bank-supporting);
+}
+
+.bank-soal-theme .editsoal-field select,
+.bank-soal-theme .pertanyaan-input,
+.bank-soal-theme .pembahasan-input,
+.bank-soal-theme .bobot-input-wrapper {
+  border-color: var(--bank-input-border);
+  color: var(--bank-text);
+}
+
+.bank-soal-theme .editsoal-page :is(select, textarea, input):focus {
+  border-color: var(--bank-primary);
+  outline-color: var(--bank-primary);
+}
+
+.bank-soal-theme .jenis-option {
+  background: var(--bank-white);
+  color: var(--bank-supporting);
+}
+
+.bank-soal-theme .jenis-option:hover {
+  background: var(--bank-secondary-hover);
+  border-color: var(--bank-purple-border);
+  color: var(--bank-navy);
+}
+
+.bank-soal-theme .jenis-option.active {
+  background: var(--bank-secondary-hover);
+  border-color: var(--bank-purple-border);
+  color: var(--bank-navy);
+}
+
+.bank-soal-theme .upload-icon {
+  background: var(--bank-secondary-hover);
+  color: var(--bank-primary);
+}
+
+.bank-soal-theme .btn-pilih-gambar,
+.bank-soal-theme .btn-edit-save {
+  background: var(--bank-primary);
+  border: 1px solid var(--bank-primary);
+  color: var(--bank-white);
+}
+
+.bank-soal-theme .btn-pilih-gambar:hover,
+.bank-soal-theme .btn-edit-save:hover {
+  background: var(--bank-navy);
+  border-color: var(--bank-navy);
+  color: var(--bank-white);
+}
+
+.bank-soal-theme .remove-image {
+  background: var(--bank-danger-bg);
+  border-color: var(--bank-danger);
+  color: var(--bank-danger);
+}
+
+.bank-soal-theme .remove-image:hover {
+  background: var(--bank-danger);
+  color: var(--bank-white);
+}
+
+.bank-soal-theme .edit-answer-item {
+  background: var(--bank-secondary-hover);
+  border-color: var(--bank-primary);
+}
+
+.bank-soal-theme .edit-answer-item.answer-selected {
+  background: var(--bank-secondary-hover);
+  border-color: var(--bank-primary);
+}
+
+.bank-soal-theme .edit-answer-item > strong,
+.bank-soal-theme .edit-answer-item input[type="text"] {
+  color: var(--bank-text);
+}
+
+.bank-soal-theme .edit-answer-item input[type="radio"] {
+  accent-color: var(--bank-primary);
+}
+
+.bank-soal-theme .answer-key-label {
+  color: var(--bank-primary);
+}
+
+.bank-soal-theme .btn-add-option,
+.bank-soal-theme .btn-edit-cancel {
+  background: var(--bank-secondary);
+  border-color: var(--bank-purple-border);
+  color: var(--bank-navy);
+}
+
+.bank-soal-theme .btn-add-option:hover,
+.bank-soal-theme .btn-edit-cancel:hover {
+  background: var(--bank-secondary-hover);
+  border-color: var(--bank-purple-border);
+  color: var(--bank-navy);
+}
+
+.bank-soal-theme .editsoal-footer {
+  border-color: var(--bank-divider);
+}
+
+.bank-soal-theme .edit-success-message {
+  color: var(--bank-success);
+}
+
+.bank-soal-theme .editsoal-page-footer span {
+  color: var(--bank-muted);
+}
+
+.bank-soal-theme .editsoal-page :is(.btn-pilih-gambar, .remove-image, .btn-add-option, .btn-edit-cancel, .btn-edit-save) {
+  transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}

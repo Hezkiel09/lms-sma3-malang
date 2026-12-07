@@ -398,30 +398,6 @@
 }
 
 /* =====================================
-   FOOTER HALAMAN
-===================================== */
-
-.lihatsoal-footer {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 4px 3px;
-  margin-top: 21px;
-}
-
-.lihatsoal-footer span {
-  font-size: 17px;
-  color: #555555;
-}
-
-.lihatsoal-footer p {
-  font-size: 12px;
-  color: #858585;
-  margin: 0;
-  line-height: 1.5;
-}
-
-/* =====================================
    MODAL HAPUS
 ===================================== */
 
@@ -560,4 +536,161 @@
   .detail-type-badge {
     font-size: 10px;
   }
+}
+
+/* Bank Soal visual theme */
+.bank-soal-theme .lihatsoal-layout {
+  background: var(--bank-surface);
+  color: var(--bank-text);
+}
+
+.bank-soal-theme .lihatsoal-page {
+  color: var(--bank-text);
+  font-size: 18px;
+}
+
+.bank-soal-theme .lihatsoal-page :is(p, span, strong, b, button, label, input, select, textarea) {
+  font-size: 18px !important;
+}
+
+.bank-soal-theme .lihatsoal-header h1 {
+  color: var(--bank-deep-navy);
+  font-size: 32px !important;
+}
+
+.bank-soal-theme .lihatsoal-page :is(h2) {
+  color: var(--bank-deep-navy);
+  font-size: 26px !important;
+}
+
+.bank-soal-theme .lihatsoal-page :is(h3) {
+  color: var(--bank-navy);
+  font-size: 22px !important;
+}
+
+.bank-soal-theme .lihatsoal-page :is(.lihatsoal-header p, .detail-heading p, .information-item span, .answer-description, .detail-score > p, .delete-modal p) {
+  color: var(--bank-muted);
+}
+
+.bank-soal-theme .lihatsoal-header .lihatsoal-load-error {
+  color: var(--bank-danger);
+}
+
+.bank-soal-theme .lihatsoal-breadcrumb {
+  color: var(--bank-muted);
+}
+
+.bank-soal-theme .lihatsoal-breadcrumb button:hover,
+.bank-soal-theme .lihatsoal-breadcrumb strong {
+  color: var(--bank-primary);
+}
+
+.bank-soal-theme .lihatsoal-breadcrumb b {
+  color: var(--bank-purple-border);
+}
+
+.bank-soal-theme .lihatsoal-card,
+.bank-soal-theme .detail-information,
+.bank-soal-theme .answer-item,
+.bank-soal-theme .delete-modal {
+  border-color: var(--bank-secondary);
+}
+
+.bank-soal-theme .detail-information {
+  background: var(--bank-surface);
+}
+
+.bank-soal-theme .detail-icon,
+.bank-soal-theme .detail-type-badge {
+  background: var(--bank-secondary);
+  color: var(--bank-primary);
+}
+
+.bank-soal-theme .information-item strong,
+.bank-soal-theme .detail-question p,
+.bank-soal-theme .answer-item,
+.bank-soal-theme .detail-discussion p {
+  color: var(--bank-text);
+}
+
+.bank-soal-theme .second-row {
+  border-color: var(--bank-divider);
+}
+
+.bank-soal-theme .answer-item.correct-answer {
+  background: var(--bank-secondary);
+  border-color: var(--bank-primary);
+}
+
+.bank-soal-theme .answer-key,
+.bank-soal-theme .detail-discussion h3,
+.bank-soal-theme .discussion-formula,
+.bank-soal-theme .detail-discussion > strong,
+.bank-soal-theme .score-title strong {
+  color: var(--bank-primary);
+}
+
+.bank-soal-theme .discussion-key-value {
+  color: var(--bank-text);
+}
+
+.bank-soal-theme .detail-discussion {
+  background: var(--bank-secondary);
+}
+
+.bank-soal-theme .detail-footer {
+  border-color: var(--bank-divider);
+}
+
+.bank-soal-theme .btn-detail-back,
+.bank-soal-theme .delete-cancel {
+  background: var(--bank-secondary);
+  border-color: var(--bank-purple-border);
+  color: var(--bank-navy);
+}
+
+.bank-soal-theme .btn-detail-back:hover,
+.bank-soal-theme .delete-cancel:hover {
+  background: var(--bank-secondary-hover);
+  border-color: var(--bank-purple-border);
+  color: var(--bank-navy);
+}
+
+.bank-soal-theme .btn-detail-edit {
+  background: var(--bank-primary);
+  border-color: var(--bank-primary);
+  color: var(--bank-white);
+}
+
+.bank-soal-theme .btn-detail-edit:hover {
+  background: var(--bank-navy);
+  border-color: var(--bank-navy);
+  color: var(--bank-white);
+}
+
+.bank-soal-theme .btn-detail-delete,
+.bank-soal-theme .delete-confirm {
+  background: var(--bank-danger);
+  border-color: var(--bank-danger);
+  color: var(--bank-white);
+}
+
+.bank-soal-theme .btn-detail-delete:hover,
+.bank-soal-theme .delete-confirm:hover {
+  background: var(--bank-danger-bg);
+  border-color: var(--bank-danger);
+  color: var(--bank-danger);
+}
+
+.bank-soal-theme .delete-icon {
+  background: var(--bank-danger-bg);
+  color: var(--bank-danger);
+}
+
+.bank-soal-theme .lihatsoal-page :is(.btn-detail-back, .btn-detail-delete, .btn-detail-edit, .delete-cancel, .delete-confirm) {
+  transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.bank-soal-theme .lihatsoal-page :is(.btn-detail-back, .btn-detail-delete, .btn-detail-edit, .delete-cancel, .delete-confirm):hover {
+  box-shadow: 0 2px 8px rgb(0 0 102 / 12%);
 }

@@ -1,5 +1,6 @@
 import { supabase } from '../../../config/supabase.js';
 import { isQuizWithinAvailabilityWindow } from '../quiz-availability.js';
+import { formatQuizQuestionForDelivery } from './quiz-question-response.js';
 
 const createHttpError = (status, message) => Object.assign(new Error(message), { status });
 
@@ -54,12 +55,12 @@ export const getQuestionsByQuizId = async (quizId, user = null) => {
   const { data, error } = await supabase
     .schema('b6')
     .from('quiz_questions')
-    .select('id, quiz_id, question_id, points, question_order, questions(id, question_text, question_type, image_url, options:question_options(id, option_label, option_text))')
+    .select('id, quiz_id, question_id, points, question_order, questions(id, question_text, question_type, image_url, options:question_options(id, option_label, option_text, is_correct))')
     .eq('quiz_id', quizId)
     .order('question_order', { ascending: true });
 
   if (error) throw error;
-  return data;
+  return Array.isArray(data) ? data.map(formatQuizQuestionForDelivery) : data;
 };
 
 export const attachQuestionToQuiz = async ({ quiz_id, question_id, question_order, points }) => {
