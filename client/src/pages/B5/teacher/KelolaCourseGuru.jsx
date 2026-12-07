@@ -23,6 +23,7 @@ import {
 
 import SidebarGuru from './SidebarGuru';
 import TopbarGuru from './TopbarGuru';
+import BreadcrumbB5 from '../../../components/B5/BreadcrumbB5';
 import TambahMateri from './TambahMateri';
 import EditFileGuru from './EditFileGuru';
 import EditAssignmentGuru from './EditAssignmentGuru';
@@ -696,21 +697,23 @@ const KelolaCourseGuru = ({ courseId: propCourseId, kelasData, onKembali, onKePr
         />
 
         {/* BREADCRUMB */}
-        <div className="mb-4 flex items-center gap-3">
-          <button
-            onClick={onKembali}
-            className="p-2.5 rounded-xl bg-[#F8FAFC] border border-[#000080]/15 text-[#71808D] hover:bg-[#E6E6FA] hover:text-[#000080] transition cursor-pointer shadow-2xs shrink-0"
-          >
-            <ArrowLeft size={18} />
-          </button>
-
-          <p className="text-[15px] font-bold text-[#71808D]">
-            BERANDA &nbsp;/&nbsp; KELAS 10 &nbsp;/&nbsp;
-            <span className="font-bold text-[#17242E]">
-              KELOLA MATERI
-            </span>
-          </p>
-        </div>
+        <BreadcrumbB5
+          backTo={activeCourseId ? `/kelas/detail/${activeCourseId}` : '/kelas'}
+          onBack={onKembali}
+          items={[
+            { label: 'Beranda', to: '/dashboard' },
+            { label: 'Kelas Saya', to: '/kelas' },
+            {
+              label: courseMeta?.nama || 'Detail Kelas',
+              to: activeCourseId ? `/kelas/detail/${activeCourseId}` : '/kelas',
+            },
+            {
+              label: 'Materi',
+              to: activeCourseId ? `/kelas/detail/${activeCourseId}?tab=materi` : '/kelas',
+            },
+            { label: 'Kelola Materi' },
+          ]}
+        />
 
         {/* HEADER COURSE */}
         <div className="flex flex-wrap justify-between items-start gap-4 mb-6 w-full">

@@ -97,17 +97,26 @@ const resolveTingkatKelas = (level, className = '') => {
  * GET /api/v1/b5/teacher/courses
  */
 export const getTeacherCoursesService = async (teacherId = null) => {
-  let query = supabaseAdmin
+  const incomingId =
+    teacherId && isValidUUID(teacherId) ? teacherId : DEFAULT_TEACHER_ID;
+
+  // Resolusi teacher.id dari id atau user_id
+  const { data: teacher } = await supabaseAdmin
+    .schema('master')
+    .from('teachers')
+    .select('id')
+    .or(`id.eq.${incomingId},user_id.eq.${incomingId}`)
+    .maybeSingle();
+
+  const activeTeacherId = teacher?.id || incomingId;
+
+  const { data: courses, error: coursesError } = await supabaseAdmin
     .schema('master')
     .from('course_details')
     .select('id, name, class_id, class_name, subject_id, subject_name, teacher_id, teacher_name, academic_year, semester, created_at')
+    .eq('teacher_id', activeTeacherId)
     .order('created_at', { ascending: true });
 
-  if (teacherId && isValidUUID(teacherId)) {
-    query = query.eq('teacher_id', teacherId);
-  }
-
-  const { data: courses, error: coursesError } = await query;
   if (coursesError) throw coursesError;
 
   const courseList = courses || [];
@@ -194,4 +203,187 @@ export const getTeacherCoursesService = async (teacherId = null) => {
       teacher_name: c.teacher_name || 'Guru Pengampu',
     };
   });
+};
+
+/**
+ * Service: ambil data dashboard guru (ringkasan, riwayat tugas, riwayat pengumpulan)
+ * berdasarkan teacher_id aktif.
+ * GET /api/v1/b5/teacher/dashboard
+ */
+export const getTeacherDashboardService = async (teacherId = DEFAULT_TEACHER_ID) => {
+  const incomingId =
+    teacherId && isValidUUID(teacherId) ? teacherId : DEFAULT_TEACHER_ID;
+
+  // 1. Resolusi profil guru berdasarkan id atau user_id
+  let { data: teacher } = await supabaseAdmin
+    .schema('master')
+    .from('teachers')
+    .select('id, user_id, name')
+    .or(`id.eq.${incomingId},user_id.eq.${incomingId}`)
+    .maybeSingle();
+
+  if (!teacher && incomingId !== DEFAULT_TEACHER_ID) {
+    const { data: fallbackTeacher } = await supabaseAdmin
+      .schema('master')
+      .from('teachers')
+      .select('id, user_id, name')
+      .eq('id', DEFAULT_TEACHER_ID)
+      .maybeSingle();
+    teacher = fallbackTeacher;
+  }
+
+  const effectiveTeacherId = teacher?.id || DEFAULT_TEACHER_ID;
+
+  // 2. Ambil course yang diampu guru secara ketat berdasarkan effectiveTeacherId
+  const courseList = await getTeacherCoursesService(effectiveTeacherId);
+  const courseIds = courseList.map((c) => c.id);
+  const courseMap = new Map(courseList.map((c) => [c.id, c]));
+  const uniqueClassIds = [...new Set(courseList.map((c) => c.class_id).filter(Boolean))];
+
+  // 3. Total siswa pada semua kelas yang diampu guru
+  let total_siswa = 0;
+  if (uniqueClassIds.length > 0) {
+    const { count: studentCount } = await supabaseAdmin
+      .schema('master')
+      .from('students')
+      .select('id', { count: 'exact', head: true })
+      .in('class_id', uniqueClassIds);
+    total_siswa = studentCount || 0;
+  }
+
+  // 4. Tugas milik guru (berdasarkan course_id)
+  let assignmentList = [];
+  if (courseIds.length > 0) {
+    const { data: assignments, error: asgErr } = await supabaseAdmin
+      .schema('b5')
+      .from('assignments')
+      .select('id, title, course_id, class_id, subject_id, deadline, created_at')
+      .in('course_id', courseIds)
+      .order('created_at', { ascending: false });
+
+    if (asgErr) throw asgErr;
+    assignmentList = assignments || [];
+  }
+
+  const now = new Date();
+  const jumlah_tugas_aktif = assignmentList.filter(
+    (a) => !a.deadline || new Date(a.deadline) > now
+  ).length;
+  const persen_tugas_aktif =
+    assignmentList.length > 0
+      ? Math.round((jumlah_tugas_aktif / assignmentList.length) * 100)
+      : 0;
+
+  const assignmentIds = assignmentList.map((a) => a.id);
+  const assignmentMap = new Map(assignmentList.map((a) => [a.id, a]));
+
+  // 5. Pengumpulan tugas siswa pada tugas-tugas guru
+  let submissionList = [];
+  if (assignmentIds.length > 0) {
+    const { data: submissions, error: subErr } = await supabaseAdmin
+      .schema('b5')
+      .from('submissions')
+      .select('id, assignment_id, student_id, status, is_late, score, submitted_at')
+      .in('assignment_id', assignmentIds)
+      .order('submitted_at', { ascending: false });
+
+    if (subErr) throw subErr;
+    submissionList = submissions || [];
+  }
+
+  const perlu_dinilai = submissionList.filter(
+    (s) => s.score === null || s.score === undefined
+  ).length;
+  const persen_perlu_dinilai =
+    submissionList.length > 0
+      ? Math.round((perlu_dinilai / submissionList.length) * 100)
+      : 0;
+
+  // 6. Format Riwayat Tugas (LIMIT 5)
+  const riwayat_tugas = assignmentList.slice(0, 5).map((a) => {
+    const course = courseMap.get(a.course_id);
+    const deadlineFormatted = a.deadline
+      ? new Date(a.deadline).toLocaleDateString('id-ID', {
+          day: '2-digit',
+          month: 'short',
+          year: 'numeric',
+        })
+      : '-';
+
+    return {
+      id: a.id,
+      tugas: a.title,
+      kelas: course?.class_name || '-',
+      mapel: course?.subject_name || '-',
+      deadline: deadlineFormatted,
+      status: !a.deadline || new Date(a.deadline) > now ? 'Aktif' : 'Selesai',
+    };
+  });
+
+  // 7. Format Riwayat Pengumpulan (LIMIT 5)
+  const topSubmissions = submissionList.slice(0, 5);
+  const studentIds = [...new Set(topSubmissions.map((s) => s.student_id).filter(Boolean))];
+
+  let studentMap = new Map();
+  if (studentIds.length > 0) {
+    const { data: students } = await supabaseAdmin
+      .schema('master')
+      .from('students')
+      .select('id, name, class_id')
+      .in('id', studentIds);
+    studentMap = new Map((students || []).map((st) => [st.id, st]));
+  }
+
+  const riwayat_pengumpulan = topSubmissions.map((sub) => {
+    const asg = assignmentMap.get(sub.assignment_id);
+    const course = asg ? courseMap.get(asg.course_id) : null;
+    const student = studentMap.get(sub.student_id);
+    const studentName = student?.name || 'Siswa';
+    const parts = studentName.trim().split(/\s+/);
+    const inisial =
+      parts.length >= 2
+        ? `${parts[0][0]}${parts[1][0]}`.toUpperCase()
+        : studentName.slice(0, 2).toUpperCase();
+
+    const submittedFormatted = sub.submitted_at
+      ? new Date(sub.submitted_at).toLocaleTimeString('id-ID', {
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: false,
+          timeZone: 'Asia/Jakarta',
+        }).replace(':', '.') + ' WIB'
+      : '-';
+
+    const statusLabel =
+      sub.score !== null && sub.score !== undefined
+        ? 'Sudah Dinilai'
+        : sub.is_late || sub.status === 'Terlambat'
+          ? 'Terlambat'
+          : 'Belum Dinilai';
+
+    return {
+      id: sub.id,
+      assignment_id: sub.assignment_id,
+      nama: studentName,
+      inisial,
+      kelas: course?.class_name || '-',
+      tugas: asg?.title || 'Tugas',
+      submitted: submittedFormatted,
+      status: statusLabel,
+    };
+  });
+
+  return {
+    teacher_name: teacher?.name || 'Guru',
+    summary: {
+      jumlah_mapel: courseList.length,
+      jumlah_tugas_aktif,
+      persen_tugas_aktif,
+      perlu_dinilai,
+      persen_perlu_dinilai,
+      total_siswa,
+    },
+    riwayat_tugas,
+    riwayat_pengumpulan,
+  };
 };

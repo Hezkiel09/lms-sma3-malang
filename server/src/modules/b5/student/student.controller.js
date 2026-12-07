@@ -105,6 +105,26 @@ export const getStudentCourseMaterials = async (req, res) => {
   }
 };
 
+export const toggleMaterialComplete = async (req, res) => {
+  try {
+    const { materialId } = req.params;
+    const data = await studentService.toggleMaterialCompleteService(materialId, req.user);
+    return res.status(200).json({
+      success: true,
+      message: data.is_completed
+        ? 'Materi ditandai selesai.'
+        : 'Status selesai materi dibatalkan.',
+      data,
+    });
+  } catch (error) {
+    console.error('[toggleMaterialComplete] Error:', error);
+    return res.status(error.statusCode || 500).json({
+      success: false,
+      message: error.message || 'Terjadi kesalahan pada server.',
+    });
+  }
+};
+
 export const getStudentMaterialDetail = async (req, res) => {
   try {
     const { materialId } = req.params;

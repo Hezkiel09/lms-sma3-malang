@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import SidebarGuru from './SidebarGuru'; // <--- Komponen Sidebar Terpisah
 import TopbarGuru from './TopbarGuru';     // <--- Komponen Topbar Terpisah
+import BreadcrumbB5 from '../../../components/B5/BreadcrumbB5';
 
 const rawApiUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
 const API_BASE_URL = rawApiUrl.replace(/\/api\/v1\/?$/, '');
@@ -188,17 +189,23 @@ const DetailFileGuru = ({ materialId, courseId, onKembali, onDelete, onKeProfil,
         />
 
         {/* BREADCRUMB */}
-        <div className="mb-4 flex items-center gap-3">
-          <button 
-            onClick={onKembali}
-            className="p-2.5 rounded-xl bg-[#F8FAFC] border border-[#000080]/15 text-[#71808D] hover:bg-[#E6E6FA] hover:text-[#000080] transition cursor-pointer shadow-2xs shrink-0"
-          >
-            <ArrowLeft size={18} />
-          </button>
-          <p className="text-[15px] font-bold text-[#71808D]">
-            BERANDA &nbsp;/&nbsp; KELAS 10 &nbsp;/&nbsp; MATERI &nbsp;/&nbsp; <span className="font-bold text-[#17242E]">DETAIL MATERI</span>
-          </p>
-        </div>
+        <BreadcrumbB5
+          backTo={material?.section?.course_id ? `/kelas/detail/${material.section.course_id}?tab=materi` : '/kelas'}
+          onBack={onKembali}
+          items={[
+            { label: 'Beranda', to: '/dashboard' },
+            { label: 'Kelas Saya', to: '/kelas' },
+            {
+              label: material?.course_title || (material?.subject_name && material?.class_name ? `${material.subject_name} ${material.class_name}` : material?.subject_name || 'Detail Kelas'),
+              to: material?.section?.course_id ? `/kelas/detail/${material.section.course_id}` : '/kelas',
+            },
+            {
+              label: 'Materi',
+              to: material?.section?.course_id ? `/kelas/detail/${material.section.course_id}?tab=materi` : '/kelas',
+            },
+            { label: material?.title || 'Detail Materi' },
+          ]}
+        />
 
         {/* HEADER JUDUL & TOMBOL HAPUS */}
         <div className="flex flex-wrap justify-between items-start gap-4 mb-6 w-full">

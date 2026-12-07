@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import SidebarSiswa from './SidebarSiswa';
 import TopbarSiswa from './TopbarSiswa';
+import BreadcrumbB5 from '../../../components/B5/BreadcrumbB5';
 import { getStudentAssignmentDetail, submitStudentAssignment } from './studentApi';
 
 const KirimTugasSiswa = ({
@@ -210,36 +211,27 @@ const KirimTugasSiswa = ({
                 />
 
                 {/* BREADCRUMB */}
-                <div className="mb-4 flex items-center gap-3 mt-2">
-                    <button
-                        onClick={onKembali}
-                        className="p-2.5 rounded-xl bg-[#F8FAFC] border border-[#000080]/15 text-[#71808D] hover:bg-[#E6E6FA] hover:text-[#000080] transition cursor-pointer shadow-2xs shrink-0"
-                    >
-                        <ArrowLeft size={18} />
-                    </button>
-                    <p className="text-[15px] font-medium text-[#71808D] flex flex-wrap items-center gap-2">
-                        <button
-                            type="button"
-                            onClick={() => {
-                                if (onKeDashboard) onKeDashboard();
-                                else if (onKembali) onKembali();
-                            }}
-                            className="hover:text-[#000080] hover:underline cursor-pointer font-medium"
-                        >
-                            BERANDA
-                        </button>
-                        <span>/</span>
-                        <button
-                            type="button"
-                            onClick={onKembali}
-                            className="hover:text-[#000080] hover:underline cursor-pointer font-medium"
-                        >
-                            TUGAS
-                        </button>
-                        <span>/</span>
-                        <span className="font-semibold text-[#17242E]">PENGUMPULAN TUGAS</span>
-                    </p>
-                </div>
+                <BreadcrumbB5
+                    onBack={onKembali}
+                    items={[
+                        { label: 'Beranda', to: '/dashboard-siswa' },
+                        { label: 'Kelas Saya', to: '/kelas-saya' },
+                        {
+                            label: tugas?.class_name || tugas?.kelas_nama || 'Detail Kelas',
+                            to: (tugas?.course_id || localStorage.getItem('student_active_course_id'))
+                                ? `/kelas/detail/${tugas?.course_id || localStorage.getItem('student_active_course_id')}`
+                                : '/kelas-saya',
+                        },
+                        {
+                            label: 'Tugas',
+                            to: (tugas?.course_id || localStorage.getItem('student_active_course_id'))
+                                ? `/kelas/detail/${tugas?.course_id || localStorage.getItem('student_active_course_id')}?tab=tugas`
+                                : '/kelas-saya',
+                        },
+                        { label: tugas?.title || 'Detail Tugas', onClick: onKembali },
+                        { label: 'Pengumpulan Tugas' },
+                    ]}
+                />
 
                 {/* ALERT ERROR JIKA ADA */}
                 {errorMessage && (

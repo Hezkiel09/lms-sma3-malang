@@ -14,6 +14,9 @@ import {
 import DetailNilaiGuru from "./DetailNilaiGuru"; 
 import TinjauNilaiGuru from "./TinjauNilaiGuru";
 import EditNilaiGuru from "./EditNilaiGuru";
+import SidebarGuru from "./SidebarGuru";
+import TopbarGuru from "./TopbarGuru";
+import BreadcrumbB5 from "../../../components/B5/BreadcrumbB5";
 
 const rawApiUrl = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000";
 const API_BASE_URL = rawApiUrl.replace(/\/api\/v1\/?$/, "");
@@ -236,6 +239,7 @@ const DetailTugasGuru = ({
   onDelete,
   onViewSubmission,
   onGrade,
+  embedded = false,
   onKeProfil,
   onPilihNotif
 }) => {
@@ -410,7 +414,7 @@ const DetailTugasGuru = ({
     );
   }
 
-  return (
+  const contentBody = (
     <div
       className="w-full text-[15px] font-bold text-[#17242E]"
       style={{ fontFamily: "'Plus Jakarta Sans', 'Inter', system-ui, sans-serif" }}
@@ -452,17 +456,33 @@ const DetailTugasGuru = ({
           {/* BREADCRUMB & TOMBOL KEMBALI */}
           {/* ================================= */}
 
-          <div className="mb-4 flex items-center gap-3">
-            <button 
-              onClick={handleBack}
-              className="p-2.5 rounded-xl bg-[#F8FAFC] border border-[#000080]/15 text-[#71808D] hover:bg-[#E6E6FA] hover:text-[#000080] transition cursor-pointer shadow-2xs shrink-0"
-            >
-              <ArrowLeft size={18} />
-            </button>
-            <p className="text-[15px] font-bold text-[#71808D]">
-              BERANDA &nbsp;/&nbsp; KELAS 10 &nbsp;/&nbsp; <span className="font-bold text-[#17242E]">DETAIL TUGAS</span>
-            </p>
-          </div>
+          <BreadcrumbB5
+            backTo={
+              assignment?.course_id || localStorage.getItem('teacher_active_course_id')
+                ? `/kelas/detail/${assignment?.course_id || localStorage.getItem('teacher_active_course_id')}?tab=tugas`
+                : '/kelas'
+            }
+            onBack={handleBack}
+            items={[
+              { label: 'Beranda', to: '/dashboard' },
+              { label: 'Kelas Saya', to: '/kelas' },
+              {
+                label: assignment?.className || assignment?.course_title || 'Detail Kelas',
+                to:
+                  assignment?.course_id || localStorage.getItem('teacher_active_course_id')
+                    ? `/kelas/detail/${assignment?.course_id || localStorage.getItem('teacher_active_course_id')}`
+                    : '/kelas',
+              },
+              {
+                label: 'Tugas',
+                to:
+                  assignment?.course_id || localStorage.getItem('teacher_active_course_id')
+                    ? `/kelas/detail/${assignment?.course_id || localStorage.getItem('teacher_active_course_id')}?tab=tugas`
+                    : '/kelas',
+              },
+              { label: assignment?.title || 'Detail Tugas' },
+            ]}
+          />
 
           {/* ================================= */}
           {/* HEADER JUDUL HALAMAN */}
@@ -829,6 +849,29 @@ const DetailTugasGuru = ({
           </section>
         </>
       )}
+    </div>
+  );
+
+  if (embedded) {
+    return contentBody;
+  }
+
+  return (
+    <div className="flex min-h-screen bg-white font-sans text-[#17242E] w-full">
+      <SidebarGuru
+        menuAktif="beranda"
+        onPilihMenu={(menu) => {
+          if (menu === "beranda" && handleBack) handleBack();
+        }}
+      />
+      <main className="flex-1 p-7 overflow-y-auto w-full bg-white rounded-tl-[32px] rounded-bl-[32px] shadow-[0_0_30px_rgba(0,0,128,0.12)] border-l border-[#000080]/15">
+        <TopbarGuru
+          searchTerm={search}
+          onSearchChange={(val) => setSearch(val)}
+          placeholder="Cari siswa atau NIS..."
+        />
+        {contentBody}
+      </main>
     </div>
   );
 };

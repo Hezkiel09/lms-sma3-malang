@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import SidebarSiswa from './SidebarSiswa';
 import TopbarSiswa from './TopbarSiswa';
+import BreadcrumbB5 from '../../../components/B5/BreadcrumbB5';
 import { getStudentAssignmentDetail, getStudentMySubmission, downloadFileDirect } from './studentApi';
 
 const DetailTugasSiswa = ({
@@ -144,33 +145,31 @@ const DetailTugasSiswa = ({
                 />
 
                 {/* BREADCRUMB INTERAKTIF */}
-                <div className="mb-4 flex items-center gap-3 mt-2">
-                    <button
-                        onClick={onKembali}
-                        className="p-2.5 rounded-xl bg-[#F8FAFC] border border-[#000080]/15 text-[#71808D] hover:bg-[#E6E6FA] hover:text-[#000080] transition cursor-pointer shadow-2xs shrink-0"
-                    >
-                        <ArrowLeft size={18} />
-                    </button>
-                    <p className="text-[15px] font-medium text-[#71808D] flex flex-wrap items-center gap-2">
-                        <button
-                            type="button"
-                            onClick={() => { if (onKeDashboard) onKeDashboard(); }}
-                            className="hover:text-[#000080] hover:underline cursor-pointer font-medium"
-                        >
-                            BERANDA
-                        </button>
-                        <span>/</span>
-                        <button
-                            type="button"
-                            onClick={onKembali}
-                            className="hover:text-[#000080] hover:underline cursor-pointer font-medium uppercase"
-                        >
-                            MATERI
-                        </button>
-                        <span>/</span>
-                        <span className="font-semibold text-[#17242E] uppercase">DETAIL TUGAS</span>
-                    </p>
-                </div>
+                <BreadcrumbB5
+                    backTo={
+                        (tugas?.course_id || localStorage.getItem('student_active_course_id'))
+                            ? `/kelas/detail/${tugas?.course_id || localStorage.getItem('student_active_course_id')}?tab=tugas`
+                            : '/kelas-saya'
+                    }
+                    onBack={onKembali}
+                    items={[
+                        { label: 'Beranda', to: '/dashboard-siswa' },
+                        { label: 'Kelas Saya', to: '/kelas-saya' },
+                        {
+                            label: tugas?.class_name || tugas?.kelas_nama || 'Detail Kelas',
+                            to: (tugas?.course_id || localStorage.getItem('student_active_course_id'))
+                                ? `/kelas/detail/${tugas?.course_id || localStorage.getItem('student_active_course_id')}`
+                                : '/kelas-saya',
+                        },
+                        {
+                            label: 'Tugas',
+                            to: (tugas?.course_id || localStorage.getItem('student_active_course_id'))
+                                ? `/kelas/detail/${tugas?.course_id || localStorage.getItem('student_active_course_id')}?tab=tugas`
+                                : '/kelas-saya',
+                        },
+                        { label: tugas?.title || 'Detail Tugas' },
+                    ]}
+                />
 
                 {/* KARTU UTAMA DETAIL TUGAS */}
                 <div className="bg-white p-8 rounded-3xl border border-[#000080]/15 shadow-[0_8px_20px_rgba(0,0,128,0.08)] space-y-6 w-full">

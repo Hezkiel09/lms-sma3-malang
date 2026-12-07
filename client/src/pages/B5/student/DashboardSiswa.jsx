@@ -140,7 +140,7 @@ const DashboardSiswa = () => {
                 setHalamanAktif('profil');
             } else if (window.location.pathname === '/kelas-saya') {
                 setHalamanAktif('daftarKelas');
-            } else if (window.location.pathname === '/kelas/detail') {
+            } else if (window.location.pathname.startsWith('/kelas/detail')) {
                 setHalamanAktif('detailCourseSiswa');
             } else {
                 setHalamanAktif('beranda');
@@ -460,7 +460,10 @@ const DashboardSiswa = () => {
                                             <button
                                                 onClick={() => {
                                                     setKelasTerpilih(kelas);
-                                                    ubahHalaman('detailCourseSiswa', '/kelas/detail');
+                                                    if (kelas?.id) {
+                                                        localStorage.setItem('student_active_course_id', kelas.id);
+                                                    }
+                                                    ubahHalaman('detailCourseSiswa', kelas?.id ? `/kelas/detail/${kelas.id}` : '/kelas/detail');
                                                 }}
                                                 className="w-full py-2.5 bg-[#000080] hover:bg-[#000060] text-white text-[15px] font-semibold rounded-2xl transition cursor-pointer shadow-xs"
                                             >

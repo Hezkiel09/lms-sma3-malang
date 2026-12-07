@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useAuth } from '../../../context/AuthContext';
 import { 
   BookOpen, 
   FileText, 
@@ -13,6 +14,7 @@ const rawApiUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
 const API_BASE_URL = rawApiUrl.replace(/\/api\/v1\/?$/, '');
 
 const DaftarKelas = ({ tingkat = '10', onKembali, onPilihKelas, onKeProfil, onPilihNotif }) => {
+  const { user } = useAuth();
   const [searchTerm, setSearchTerm] = useState('');
   const [daftarKelas, setDaftarKelas] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -23,7 +25,10 @@ const DaftarKelas = ({ tingkat = '10', onKembali, onPilihKelas, onKeProfil, onPi
       try {
         setLoading(true);
         setError('');
-        const res = await fetch(`${API_BASE_URL}/api/v1/b5/teacher/courses`);
+        const headers = {};
+        const tId = user?.teacher_id || user?.id;
+        if (tId) headers['x-teacher-id'] = tId;
+        const res = await fetch(`${API_BASE_URL}/api/v1/b5/teacher/courses`, { headers });
         const json = await res.json();
         if (!res.ok || !json.success) {
           throw new Error(json.message || 'Gagal memuat daftar course.');

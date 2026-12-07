@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import PdfAnnotatorModal from '../../../components/B5/PdfAnnotatorModal';
 import ErrorBoundary from '../../../components/B5/ErrorBoundary';
+import BreadcrumbB5 from '../../../components/B5/BreadcrumbB5';
 
 // ==========================================
 // HALAMAN TINJAU & NILAI GURU (UC-07)
@@ -233,17 +234,27 @@ const TinjauNilaiGuru = ({ studentData, onKembali, onSimpanSukses }) => {
 
       {/* BREADCRUMB */}
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <button 
-            onClick={onKembali}
-            className="p-2.5 rounded-xl bg-[#F8FAFC] border border-[#000080]/15 text-[#71808D] hover:bg-[#E6E6FA] hover:text-[#000080] transition cursor-pointer shadow-2xs shrink-0"
-          >
-            <ArrowLeft size={18} />
-          </button>
-          <p className="text-[15px] text-[#71808D] font-bold">
-            BERANDA &nbsp;/&nbsp; KELAS 10 &nbsp;/&nbsp; <span className="font-bold text-[#17242E]">TINJAU &amp; NILAI</span>
-          </p>
-        </div>
+        <BreadcrumbB5
+          onBack={onKembali}
+          items={[
+            { label: 'Beranda', to: '/dashboard' },
+            { label: 'Kelas Saya', to: '/kelas' },
+            {
+              label: currentStudent.kelas || 'Detail Kelas',
+              to: localStorage.getItem('teacher_active_course_id')
+                ? `/kelas/detail/${localStorage.getItem('teacher_active_course_id')}`
+                : '/kelas',
+            },
+            {
+              label: 'Tugas',
+              to: localStorage.getItem('teacher_active_course_id')
+                ? `/kelas/detail/${localStorage.getItem('teacher_active_course_id')}?tab=tugas`
+                : '/kelas',
+            },
+            { label: currentStudent.tugas || 'Detail Tugas', onClick: onKembali },
+            { label: 'Tinjau & Nilai' },
+          ]}
+        />
 
         {/* TOMBOL NAVIGASI SEBELUMNYA / BERIKUTNYA */}
         <div className="flex items-center gap-2">

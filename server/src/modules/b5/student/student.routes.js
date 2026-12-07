@@ -18,6 +18,7 @@ router.get('/courses', studentController.getStudentCourses);
 router.get('/courses/:courseId/sections', studentController.getStudentCourseSections);
 router.get('/courses/:courseId/materials', studentController.getStudentCourseMaterials);
 router.get('/materials/:materialId', studentController.getStudentMaterialDetail);
+router.post('/materials/:materialId/toggle-complete', studentController.toggleMaterialComplete);
 
 // UC-09: Melihat Tugas Siswa
 router.get('/timeline-assignments', studentController.getStudentTimelineAssignments);

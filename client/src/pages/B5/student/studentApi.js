@@ -96,6 +96,13 @@ export const getStudentMaterialDetail = async (materialId) => {
   return res.data;
 };
 
+export const toggleStudentMaterialComplete = async (materialId) => {
+  const res = await studentFetch(`/materials/${materialId}/toggle-complete`, {
+    method: 'POST',
+  });
+  return res.data;
+};
+
 // 3. UC-09: Tugas & Timeline
 export const getStudentCourseAssignments = async (courseId, sortBy = '') => {
   const query = sortBy ? `?sortBy=${encodeURIComponent(sortBy)}` : '';

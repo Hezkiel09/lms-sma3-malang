@@ -5,7 +5,8 @@ import {
 } from 'lucide-react';
 import SidebarSiswa from './SidebarSiswa';
 import TopbarSiswa from './TopbarSiswa';
-import { getStudentMaterialDetail, downloadFileDirect } from './studentApi';
+import BreadcrumbB5 from '../../../components/B5/BreadcrumbB5';
+import { getStudentMaterialDetail, toggleStudentMaterialComplete, downloadFileDirect } from './studentApi';
 
 const getFileExtension = (fileName = '') => {
     const parts = String(fileName || '').toLowerCase().split('.');
@@ -87,6 +88,20 @@ const DetailMateriSiswa = ({ materialId, onKembali, onKeDashboard, onKeProfil, o
 
     // State interaktif untuk tombol "Mark as Completed"
     const [isCompleted, setIsCompleted] = useState(false);
+    const [togglingComplete, setTogglingComplete] = useState(false);
+
+    const handleToggleComplete = async () => {
+        if (!materialId || togglingComplete) return;
+        try {
+            setTogglingComplete(true);
+            const res = await toggleStudentMaterialComplete(materialId);
+            setIsCompleted(Boolean(res?.is_completed));
+        } catch (err) {
+            console.error('Gagal mengubah status selesai materi:', err);
+        } finally {
+            setTogglingComplete(false);
+        }
+    };
 
     const fetchMaterialDetail = async () => {
         if (!materialId) {
@@ -183,33 +198,31 @@ const DetailMateriSiswa = ({ materialId, onKembali, onKeDashboard, onKeProfil, o
                 />
 
                 {/* BREADCRUMB INTERAKTIF */}
-                <div className="mb-4 flex items-center gap-3 mt-2">
-                    <button 
-                        onClick={onKembali}
-                        className="p-2.5 rounded-xl bg-[#F8FAFC] border border-[#000080]/15 text-[#71808D] hover:bg-[#E6E6FA] hover:text-[#000080] transition cursor-pointer shadow-2xs shrink-0"
-                    >
-                        <ArrowLeft size={18} />
-                    </button>
-                    <p className="text-[15px] font-medium text-[#71808D] flex flex-wrap items-center gap-2">
-                        <button
-                            type="button"
-                            onClick={() => { if (onKeDashboard) onKeDashboard(); }}
-                            className="hover:text-[#000080] hover:underline cursor-pointer font-medium"
-                        >
-                            BERANDA
-                        </button>
-                        <span>/</span>
-                        <button
-                            type="button"
-                            onClick={onKembali}
-                            className="hover:text-[#000080] hover:underline cursor-pointer font-medium uppercase"
-                        >
-                            MATERI
-                        </button>
-                        <span>/</span>
-                        <span className="font-semibold text-[#17242E] uppercase">DETAIL MATERI</span>
-                    </p>
-                </div>
+                <BreadcrumbB5
+                    backTo={
+                        (material?.course_id || material?.section?.course_id || localStorage.getItem('student_active_course_id'))
+                            ? `/kelas/detail/${material?.course_id || material?.section?.course_id || localStorage.getItem('student_active_course_id')}?tab=materi`
+                            : '/kelas-saya'
+                    }
+                    onBack={onKembali}
+                    items={[
+                        { label: 'Beranda', to: '/dashboard-siswa' },
+                        { label: 'Kelas Saya', to: '/kelas-saya' },
+                        {
+                            label: material?.subject_name && material?.class_name ? `${material.subject_name} ${material.class_name}` : material?.subject_name || 'Detail Kelas',
+                            to: (material?.course_id || material?.section?.course_id || localStorage.getItem('student_active_course_id'))
+                                ? `/kelas/detail/${material?.course_id || material?.section?.course_id || localStorage.getItem('student_active_course_id')}`
+                                : '/kelas-saya',
+                        },
+                        {
+                            label: 'Materi',
+                            to: (material?.course_id || material?.section?.course_id || localStorage.getItem('student_active_course_id'))
+                                ? `/kelas/detail/${material?.course_id || material?.section?.course_id || localStorage.getItem('student_active_course_id')}?tab=materi`
+                                : '/kelas-saya',
+                        },
+                        { label: material?.title || 'Detail Materi' },
+                    ]}
+                />
 
                 {/* HEADER JUDUL & TOMBOL MARK AS COMPLETED */}
                 <div className="flex flex-wrap justify-between items-start gap-4 mb-6 w-full">
@@ -237,13 +250,19 @@ const DetailMateriSiswa = ({ materialId, onKembali, onKeDashboard, onKeProfil, o
 
                     {/* TOMBOL INTERAKTIF MARK AS COMPLETED SESUAI FIGMA */}
                     <button
-                        onClick={() => setIsCompleted(!isCompleted)}
-                        className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-[15px] font-semibold transition cursor-pointer shadow-xs shrink-0 ${isCompleted
+                        type="button"
+                        disabled={togglingComplete}
+                        onClick={handleToggleComplete}
+                        className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-[15px] font-semibold transition cursor-pointer shadow-xs shrink-0 disabled:opacity-60 ${isCompleted
                             ? 'bg-emerald-600 text-white hover:bg-emerald-700'
                             : 'bg-[#E6E6FA] text-[#000080] hover:bg-[#D8D8F6]'
                             }`}
                     >
-                        {isCompleted ? <CheckCircle size={18} /> : <CheckCircle size={18} className="text-[#000080]" />}
+                        {togglingComplete ? (
+                            <Loader2 size={18} className="animate-spin" />
+                        ) : (
+                            <CheckCircle size={18} className={isCompleted ? 'text-white' : 'text-[#000080]'} />
+                        )}
                         {isCompleted ? 'Completed' : 'Mark as Completed'}
                     </button>
                 </div>

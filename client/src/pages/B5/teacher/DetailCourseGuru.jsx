@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, useSearchParams } from 'react-router-dom';
+import BreadcrumbB5 from '../../../components/B5/BreadcrumbB5';
 import {
   ChevronDown,
   ChevronUp,
@@ -51,7 +52,23 @@ const DetailCourseGuru = ({ courseId: propCourseId, kelasData, tingkatKelas = '1
   const [loadingAPI, setLoadingAPI] = useState(true);
   const [errorAPI, setErrorAPI] = useState('');
 
-  const [tabAktif, setTabAktif] = useState('materi');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialTab = ['materi', 'tugas', 'nilai'].includes(searchParams.get('tab'))
+    ? searchParams.get('tab')
+    : 'materi';
+  const [tabAktif, setTabAktif] = useState(initialTab);
+
+  useEffect(() => {
+    const urlTab = searchParams.get('tab');
+    if (urlTab && ['materi', 'tugas', 'nilai'].includes(urlTab) && urlTab !== tabAktif) {
+      setTabAktif(urlTab);
+    }
+  }, [searchParams]);
+
+  const handleSelectTab = (tabId) => {
+    setTabAktif(tabId);
+    setSearchParams({ tab: tabId });
+  };
   const [keywordPencarian, setKeywordPencarian] = useState('');
 
   const filteredBab = daftarBab.filter(bab =>
@@ -207,64 +224,30 @@ const DetailCourseGuru = ({ courseId: propCourseId, kelasData, tingkatKelas = '1
 
         {/* BREADCRUMB INTERAKTIF */}
         {subHalamanNilai === 'utama' && subHalamanTugas !== 'detailTugas' && (
-          <div className="mb-4 flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => {
-                if (subHalamanTugas === 'tambahTugas') {
-                  setSubHalamanTugas('daftar');
-                } else if (onKembali) {
-                  onKembali();
-                }
-              }}
-              className="p-2.5 rounded-xl bg-[#F8FAFC] border border-[#000080]/15 text-[#71808D] hover:bg-[#E6E6FA] hover:text-[#000080] transition cursor-pointer shadow-2xs shrink-0"
-            >
-              <ArrowLeft size={18} />
-            </button>
-            <p className="text-[15px] text-[#71808D] flex flex-wrap items-center gap-2 font-bold">
-              <button
-                type="button"
-                onClick={() => {
-                  window.history.pushState({}, '', '/dashboard');
-                  window.dispatchEvent(new PopStateEvent('popstate'));
-                }}
-                className="hover:text-[#000080] hover:underline cursor-pointer font-bold"
-              >
-                BERANDA
-              </button>
-
-              <span>/</span>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setSubHalamanTugas('daftar');
-                  if (onKembali) onKembali();
-                }}
-                className="hover:text-[#000080] hover:underline cursor-pointer font-bold uppercase"
-              >
-                KELAS {tingkatKelas}
-              </button>
-
-              <span>/</span>
-
-              {subHalamanTugas === 'tambahTugas' ? (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => setSubHalamanTugas('daftar')}
-                    className="hover:text-[#000080] hover:underline cursor-pointer font-bold uppercase"
-                  >
-                    TUGAS
-                  </button>
-                  <span>/</span>
-                  <span className="font-bold text-[#17242E] uppercase">TAMBAH TUGAS</span>
-                </>
-              ) : (
-                <span className="font-bold text-[#17242E] uppercase">{kontenAktif.breadcrumb}</span>
-              )}
-            </p>
-          </div>
+          <BreadcrumbB5
+            backTo="/kelas"
+            onBack={() => {
+              if (subHalamanTugas === 'tambahTugas') {
+                setSubHalamanTugas('daftar');
+              } else if (onKembali) {
+                onKembali();
+              }
+            }}
+            items={[
+              { label: 'Beranda', to: '/dashboard' },
+              { label: 'Kelas Saya', to: '/kelas' },
+              {
+                label: activeCourseInfo?.nama || 'Detail Kelas',
+                to: activeCourseId ? `/kelas/detail/${activeCourseId}` : '/kelas',
+              },
+              ...(subHalamanTugas === 'tambahTugas'
+                ? [
+                    { label: 'Tugas', onClick: () => { setSubHalamanTugas('daftar'); handleSelectTab('tugas'); } },
+                    { label: 'Buat Tugas' },
+                  ]
+                : [{ label: kontenAktif.breadcrumb }]),
+            ]}
+          />
         )}
 
         {/* HEADER COURSE & TOMBOL EDIT (Hanya muncul di tab Materi) */}
@@ -401,8 +384,8 @@ const DetailCourseGuru = ({ courseId: propCourseId, kelasData, tingkatKelas = '1
                             }}
                             className="bg-white border border-[#000080]/15 p-4 rounded-2xl shadow-2xs space-y-3 cursor-pointer hover:border-[#000080] transition"
                           >
-                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                              <div className="flex items-start gap-3">
+                            <div className="flex flex-row items-start justify-between gap-4">
+                              <div className="flex items-start gap-3 flex-1 min-w-0">
                                 <div className="w-10 h-10 rounded-xl bg-[#E6E6FA] text-[#000080] flex items-center justify-center shrink-0 mt-0.5">
                                   <FileText size={18} />
                                 </div>
@@ -424,7 +407,7 @@ const DetailCourseGuru = ({ courseId: propCourseId, kelasData, tingkatKelas = '1
                                   e.stopPropagation();
                                   alert(`Mengunduh file: ${materi.title || 'Dokumen Materi'}`);
                                 }}
-                                className="px-4 py-2 rounded-xl text-[15px] font-bold flex items-center gap-1.5 transition cursor-pointer shrink-0 bg-[#000080] text-white hover:bg-[#000060]"
+                                className="px-4 py-2 rounded-xl text-[15px] font-bold flex items-center gap-1.5 transition cursor-pointer shrink-0 self-start bg-[#000080] text-white hover:bg-[#000060]"
                               >
                                 <Download size={16} /> Unduh
                               </button>
@@ -489,7 +472,7 @@ const DetailCourseGuru = ({ courseId: propCourseId, kelasData, tingkatKelas = '1
                                       e.stopPropagation();
                                       window.open(linkUrl, '_blank', 'noopener,noreferrer');
                                     }}
-                                    className="px-4 py-2 rounded-xl text-[15px] font-bold flex items-center gap-1.5 transition cursor-pointer shrink-0 bg-[#000080] text-white hover:bg-[#000060]"
+                                    className="px-4 py-2 rounded-xl text-[15px] font-bold flex items-center gap-1.5 transition cursor-pointer shrink-0 self-start bg-[#000080] text-white hover:bg-[#000060]"
                                   >
                                     <ExternalLink size={16} /> Buka
                                   </button>
@@ -545,6 +528,7 @@ const DetailCourseGuru = ({ courseId: propCourseId, kelasData, tingkatKelas = '1
         {subHalamanTugas === 'detailTugas' && subHalamanNilai === 'utama' && (
           <DetailTugasGuru
             assignmentId={idTugasTerpilih}
+            embedded={true}
             onKembali={() => setSubHalamanTugas('daftar')}
             onViewSubmission={(dataSiswa) => {
               console.log("Membuka Detail Nilai:", dataSiswa);

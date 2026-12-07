@@ -264,7 +264,25 @@ export const getStudentCoursesService = async (user) => {
     studentCourses = allCourses || [];
   }
 
-  // Untuk setiap course, hitung jumlah materi (published only) dan jumlah tugas
+// Helper modular progres Kuis (siap diisi saat integrasi modul Kuis)
+async function getQuizProgress(_courseId, _studentId) {
+  try {
+    return { total: 0, completed: 0 };
+  } catch {
+    return { total: 0, completed: 0 };
+  }
+}
+
+// Helper modular progres Forum (siap diisi saat integrasi modul Forum)
+async function getForumProgress(_courseId, _studentId) {
+  try {
+    return { total: 0, completed: 0 };
+  } catch {
+    return { total: 0, completed: 0 };
+  }
+}
+
+  // Untuk setiap course, hitung jumlah materi (published only), tugas, dan progress siswa
   const coursesWithCounts = await Promise.all(
     studentCourses.map(async (c) => {
       // 1. Ambil sections dari course
@@ -276,24 +294,71 @@ export const getStudentCoursesService = async (user) => {
 
       const sectionIds = (sections || []).map((s) => s.id);
 
-      // 2. Hitung materi yang berstatus 'published'
+      // 2. Hitung materi yang berstatus 'published' & materi selesai
       let materiCount = 0;
+      let completedMaterials = 0;
       if (sectionIds.length > 0) {
-        const { count } = await supabaseAdmin
+        const { data: publishedMaterials } = await supabaseAdmin
           .schema('b5')
           .from('materials')
-          .select('id', { count: 'exact', head: true })
+          .select('id')
           .in('section_id', sectionIds)
           .eq('status', 'published');
-        materiCount = count || 0;
+
+        const materialIds = (publishedMaterials || []).map((m) => m.id);
+        materiCount = materialIds.length;
+
+        if (materialIds.length > 0 && user?.studentId) {
+          try {
+            const { count: compMatCount } = await supabaseAdmin
+              .schema('b5')
+              .from('material_progress')
+              .select('id', { count: 'exact', head: true })
+              .eq('student_id', user.studentId)
+              .in('material_id', materialIds);
+            completedMaterials = compMatCount || 0;
+          } catch {
+            completedMaterials = 0;
+          }
+        }
       }
 
-      // 3. Hitung tugas
-      const { count: tugasCount } = await supabaseAdmin
+      // 3. Hitung tugas & tugas yang sudah dikumpulkan siswa
+      const { data: courseAssignments } = await supabaseAdmin
         .schema('b5')
         .from('assignments')
-        .select('id', { count: 'exact', head: true })
+        .select('id')
         .eq('course_id', c.id);
+
+      const assignmentIds = (courseAssignments || []).map((a) => a.id);
+      const tugasCount = assignmentIds.length;
+
+      let completedAssignments = 0;
+      if (assignmentIds.length > 0 && user?.studentId) {
+        const { count: subCount } = await supabaseAdmin
+          .schema('b5')
+          .from('submissions')
+          .select('id', { count: 'exact', head: true })
+          .eq('student_id', user.studentId)
+          .in('assignment_id', assignmentIds);
+        completedAssignments = subCount || 0;
+      }
+
+      // 4. Hitung progress modular (Materi + Tugas + Kuis + Forum)
+      const [quizProgress, forumProgress] = await Promise.all([
+        getQuizProgress(c.id, user?.studentId),
+        getForumProgress(c.id, user?.studentId),
+      ]);
+
+      const totalItems =
+        materiCount + tugasCount + quizProgress.total + forumProgress.total;
+      const completedItems =
+        completedMaterials +
+        completedAssignments +
+        quizProgress.completed +
+        forumProgress.completed;
+      const progress =
+        totalItems > 0 ? Math.round((completedItems / totalItems) * 100) : 0;
 
       const mapelName = c.subject_name || 'Mata Pelajaran';
       const className = c.class_name || 'X-A';
@@ -306,10 +371,12 @@ export const getStudentCoursesService = async (user) => {
         kelasBadge: `KELAS ${className.toUpperCase()}`,
         desc: `Pelajari konsep materi, tugas, dan evaluasi pembelajaran ${mapelName}.`,
         materi: materiCount,
-        tugas: tugasCount || 0,
+        tugas: tugasCount,
         tahun: `${c.academic_year || '2026/2027'} • Semester ${c.semester || 'Ganjil'}`,
         guru: c.teacher_name || 'Guru Pengajar',
-        progress: 60,
+        progress,
+        total_items: totalItems,
+        completed_items: completedItems,
         coverBg: 'bg-[#DDF6F9]',
         class_id: c.class_id,
       };
@@ -530,6 +597,23 @@ export const getStudentMaterialDetailService = async (materialId, user) => {
     })
   );
 
+  // 5. Cek status selesai (Mark as Completed) dari b5.material_progress
+  let is_completed = false;
+  if (user?.studentId) {
+    try {
+      const { data: prog } = await supabaseAdmin
+        .schema('b5')
+        .from('material_progress')
+        .select('id')
+        .eq('student_id', user.studentId)
+        .eq('material_id', materialId)
+        .maybeSingle();
+      is_completed = Boolean(prog);
+    } catch {
+      is_completed = false;
+    }
+  }
+
   return {
     ...material,
     section: sectionData,
@@ -538,8 +622,58 @@ export const getStudentMaterialDetailService = async (materialId, user) => {
     teacher_name: teacherData?.name || courseData?.teacher_name || null,
     subject_name: courseData?.subject_name || null,
     class_name: courseData?.class_name || null,
+    is_completed,
     material_files: filesWithUrls,
   };
+};
+
+/**
+ * 5b. UC-08: Toggle Status Selesai (Mark as Completed) Materi Siswa
+ * POST /api/v1/b5/student/materials/:materialId/toggle-complete
+ */
+export const toggleMaterialCompleteService = async (materialId, user) => {
+  if (!isValidUUID(materialId)) {
+    const error = new Error('materialId tidak valid. Format harus UUID.');
+    error.statusCode = 400;
+    throw error;
+  }
+
+  if (!user?.studentId) {
+    const error = new Error('Identitas siswa tidak ditemukan.');
+    error.statusCode = 401;
+    throw error;
+  }
+
+  const { data: existing, error: checkError } = await supabaseAdmin
+    .schema('b5')
+    .from('material_progress')
+    .select('id')
+    .eq('student_id', user.studentId)
+    .eq('material_id', materialId)
+    .maybeSingle();
+
+  if (checkError) throw checkError;
+
+  if (existing) {
+    const { error: delError } = await supabaseAdmin
+      .schema('b5')
+      .from('material_progress')
+      .delete()
+      .eq('id', existing.id);
+    if (delError) throw delError;
+    return { is_completed: false };
+  }
+
+  const { error: insError } = await supabaseAdmin
+    .schema('b5')
+    .from('material_progress')
+    .insert({
+      student_id: user.studentId,
+      material_id: materialId,
+      completed_at: new Date().toISOString(),
+    });
+  if (insError) throw insError;
+  return { is_completed: true };
 };
 
 /**

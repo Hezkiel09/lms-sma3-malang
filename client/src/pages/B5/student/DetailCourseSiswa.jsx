@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from 'react';
+import { useParams, useSearchParams } from 'react-router-dom';
+import BreadcrumbB5 from '../../../components/B5/BreadcrumbB5';
 import {
     ChevronDown,
     ChevronUp,
@@ -25,14 +27,37 @@ const isLinkMaterial = (materi) =>
 
 // Pastikan ada onPilihNilai di dalam kurung kurawal parameter ini:
 const DetailCourseSiswa = ({ kelasData, onKembali, onKeDashboard, onKeDaftarKelas, onKeProfil, onPilihMateri, onPilihTugas, onPilihNilai }) => {
-    const courseId = kelasData?.id || kelasData?.course_id || DEFAULT_COURSE_ID;
+    const { courseId: routeCourseId } = useParams();
+    const courseId = routeCourseId || kelasData?.id || kelasData?.course_id || localStorage.getItem('student_active_course_id') || DEFAULT_COURSE_ID;
+
+    useEffect(() => {
+        if (courseId) {
+            localStorage.setItem('student_active_course_id', courseId);
+        }
+    }, [courseId]);
     const [daftarBab, setDaftarBab] = useState([]);
     const [daftarMateri, setDaftarMateri] = useState([]);
     const [daftarTugas, setDaftarTugas] = useState([]);
     const [loadingAPI, setLoadingAPI] = useState(true);
     const [errorAPI, setErrorAPI] = useState('');
 
-    const [tabAktif, setTabAktif] = useState('materi');
+    const [searchParams, setSearchParams] = useSearchParams();
+    const initialTab = ['materi', 'tugas', 'nilai'].includes(searchParams.get('tab'))
+        ? searchParams.get('tab')
+        : 'materi';
+    const [tabAktif, setTabAktif] = useState(initialTab);
+
+    useEffect(() => {
+        const urlTab = searchParams.get('tab');
+        if (urlTab && ['materi', 'tugas', 'nilai'].includes(urlTab) && urlTab !== tabAktif) {
+            setTabAktif(urlTab);
+        }
+    }, [searchParams]);
+
+    const handleSelectTab = (tabId) => {
+        setTabAktif(tabId);
+        setSearchParams({ tab: tabId });
+    };
     const [keywordPencarian, setKeywordPencarian] = useState('');
     const [openBab, setOpenBab] = useState({});
 
@@ -136,42 +161,16 @@ const DetailCourseSiswa = ({ kelasData, onKembali, onKeDashboard, onKeDaftarKela
                 />
 
                 {/* BREADCRUMB INTERAKTIF */}
-                <div className="mb-4 flex items-center gap-3 mt-2">
-                    <button
-                        onClick={onKembali}
-                        className="p-2.5 rounded-xl bg-[#F8FAFC] border border-[#000080]/15 text-[#71808D] hover:bg-[#E6E6FA] hover:text-[#000080] transition cursor-pointer shadow-2xs shrink-0"
-                    >
-                        <ArrowLeft size={18} />
-                    </button>
-                    <p className="text-[15px] font-medium text-[#71808D] flex flex-wrap items-center gap-2">
-                        {/* 1. Tombol BERANDA ke Dashboard Utama */}
-                        <button
-                            type="button"
-                            onClick={() => { if (onKeDashboard) onKeDashboard(); else if (onKembali) onKembali(); }}
-                            className="hover:text-[#000080] hover:underline cursor-pointer font-medium"
-                        >
-                            BERANDA
-                        </button>
-                        <span>/</span>
-                        {/* 2. Tombol KELAS SAYA ke Halaman Daftar Kelas */}
-                        <button
-                            type="button"
-                            onClick={() => {
-                                if (onKeDaftarKelas) {
-                                    onKeDaftarKelas(); // Panggil fungsi khusus ke daftar kelas
-                                } else if (onKembali) {
-                                    onKembali();
-                                }
-                            }}
-                            className="hover:text-[#000080] hover:underline cursor-pointer font-medium"
-                        >
-                            KELAS SAYA
-                        </button>
-                        <span>/</span>
-                        {/* 3. Posisi Tab Aktif */}
-                        <span className="font-semibold text-[#17242E] uppercase">{kontenAktif.breadcrumb}</span>
-                    </p>
-                </div>
+                <BreadcrumbB5
+                    backTo="/kelas-saya"
+                    onBack={onKembali}
+                    items={[
+                        { label: 'Beranda', to: '/dashboard-siswa' },
+                        { label: 'Kelas Saya', to: '/kelas-saya' },
+                        { label: kelasData?.nama || kelasData?.title || 'Detail Kelas', to: `/kelas/detail/${courseId}` },
+                        { label: kontenAktif.breadcrumb },
+                    ]}
+                />
 
                 {/* HEADER COURSE */}
                 <div className="mb-6 w-full">
@@ -179,35 +178,24 @@ const DetailCourseSiswa = ({ kelasData, onKembali, onKeDashboard, onKeDaftarKela
                     <p className="text-[15px] font-medium text-[#71808D] mt-1">{kontenAktif.deskripsi}</p>
                 </div>
 
-                {/* TAB NAVIGASI (MATERI / TUGAS / NILAI) */}
+                {/* TAB NAVIGASI (MATERI / TUGAS / NILAI — siap disisipi Forum & Kuis) */}
                 <div className="flex gap-8 border-b border-gray-200 mb-6 text-[15px] font-semibold">
-                    <button
-                        onClick={() => setTabAktif('materi')}
-                        className={`pb-3 transition cursor-pointer ${tabAktif === 'materi'
-                            ? 'text-[#000080] border-b-2 border-[#000080]'
-                            : 'text-[#71808D] hover:text-[#17242E]'
-                            }`}
-                    >
-                        Materi
-                    </button>
-                    <button
-                        onClick={() => setTabAktif('tugas')}
-                        className={`pb-3 transition cursor-pointer ${tabAktif === 'tugas'
-                            ? 'text-[#000080] border-b-2 border-[#000080]'
-                            : 'text-[#71808D] hover:text-[#17242E]'
-                            }`}
-                    >
-                        Tugas
-                    </button>
-                    <button
-                        onClick={() => setTabAktif('nilai')}
-                        className={`pb-3 transition cursor-pointer ${tabAktif === 'nilai'
-                            ? 'text-[#000080] border-b-2 border-[#000080]'
-                            : 'text-[#71808D] hover:text-[#17242E]'
-                            }`}
-                    >
-                        Nilai
-                    </button>
+                    {[
+                        { id: 'materi', label: 'Materi' },
+                        { id: 'tugas', label: 'Tugas' },
+                        { id: 'nilai', label: 'Nilai' },
+                    ].map((tab) => (
+                        <button
+                            key={tab.id}
+                            onClick={() => handleSelectTab(tab.id)}
+                            className={`pb-3 transition cursor-pointer ${tabAktif === tab.id
+                                ? 'text-[#000080] border-b-2 border-[#000080]'
+                                : 'text-[#71808D] hover:text-[#17242E]'
+                                }`}
+                        >
+                            {tab.label}
+                        </button>
+                    ))}
                 </div>
 
                 {/* ISI TAB: MATERI */}
@@ -277,8 +265,8 @@ const DetailCourseSiswa = ({ kelasData, onKembali, onKeDashboard, onKeDaftarKela
                                                         }}
                                                         className="bg-white border border-[#000080]/15 p-4 rounded-2xl shadow-2xs space-y-3 cursor-pointer hover:border-[#000080] transition"
                                                     >
-                                                        <div className="flex flex-wrap items-center justify-between gap-3">
-                                                            <div className="flex items-start gap-3 min-w-0">
+                                                        <div className="flex flex-row items-start justify-between gap-4">
+                                                            <div className="flex items-start gap-3 flex-1 min-w-0">
                                                                 <div className="w-10 h-10 rounded-xl bg-[#E6E6FA] text-[#000080] flex items-center justify-center shrink-0 mt-0.5">
                                                                     <FileText size={18} />
                                                                 </div>
@@ -306,7 +294,7 @@ const DetailCourseSiswa = ({ kelasData, onKembali, onKeDashboard, onKeDaftarKela
                                                                         alert(`File materi ${materi.title || ''} belum tersedia.`);
                                                                     }
                                                                 }}
-                                                                className="px-4 py-2 rounded-xl text-[15px] font-semibold flex items-center gap-1.5 transition cursor-pointer shrink-0 bg-[#000080] text-white hover:bg-[#000060]"
+                                                                className="px-4 py-2 rounded-xl text-[15px] font-semibold flex items-center gap-1.5 transition cursor-pointer shrink-0 self-start bg-[#000080] text-white hover:bg-[#000060]"
                                                             >
                                                                 <Download size={16} /> Unduh
                                                             </button>
@@ -331,8 +319,8 @@ const DetailCourseSiswa = ({ kelasData, onKembali, onKeDashboard, onKeDaftarKela
                                                             }}
                                                             className="bg-white border border-[#000080]/15 p-4 rounded-2xl shadow-2xs space-y-2.5 cursor-pointer hover:border-[#000080] transition"
                                                         >
-                                                            <div className="flex flex-wrap items-start justify-between gap-3">
-                                                                <div className="flex items-start gap-3 min-w-0">
+                                                            <div className="flex flex-row items-start justify-between gap-4">
+                                                                <div className="flex items-start gap-3 flex-1 min-w-0">
                                                                     <div className="w-10 h-10 rounded-xl bg-[#E6E6FA] text-[#000080] flex items-center justify-center shrink-0 mt-0.5">
                                                                         <ExternalLink size={18} />
                                                                     </div>
@@ -369,7 +357,7 @@ const DetailCourseSiswa = ({ kelasData, onKembali, onKeDashboard, onKeDaftarKela
                                                                             e.stopPropagation();
                                                                             window.open(linkUrl, '_blank', 'noopener,noreferrer');
                                                                         }}
-                                                                        className="px-4 py-2 rounded-xl text-[15px] font-semibold flex items-center gap-1.5 transition cursor-pointer shrink-0 bg-[#000080] text-white hover:bg-[#000060]"
+                                                                        className="px-4 py-2 rounded-xl text-[15px] font-semibold flex items-center gap-1.5 transition cursor-pointer shrink-0 self-start bg-[#000080] text-white hover:bg-[#000060]"
                                                                     >
                                                                         <ExternalLink size={16} /> Buka
                                                                     </button>

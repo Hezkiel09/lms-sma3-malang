@@ -38,6 +38,9 @@ import TinjauNilaiGuru from './pages/B5/teacher/TinjauNilaiGuru';
 import DetailNilaiGuru from './pages/B5/teacher/DetailNilaiGuru';
 
 import DashboardSiswa from './pages/B5/student/DashboardSiswa';
+import DetailCourseSiswa from './pages/B5/student/DetailCourseSiswa';
+import DetailMateriSiswa from './pages/B5/student/DetailMateriSiswa';
+import DetailTugasSiswa from './pages/B5/student/DetailTugasSiswa';
 import ProfilSiswa from './pages/B5/student/ProfilSiswa';
 
 const getActiveTeacherCourseId = () =>
@@ -138,54 +141,32 @@ function AppRoutes() {
       <Route
         path="/kelas/detail/:courseId"
         element={
-          <ProtectedRoute allowedRoles={['teacher', 'admin']}>
-            <DetailCourseGuruWrapper />
+          <ProtectedRoute allowedRoles={['teacher', 'student', 'admin']}>
+            <RoleBasedCourseDetail />
           </ProtectedRoute>
         }
       />
       <Route
         path="/kelas/detail"
         element={
-          <ProtectedRoute allowedRoles={['teacher', 'admin']}>
-            <DetailCourseGuruWrapper />
+          <ProtectedRoute allowedRoles={['teacher', 'student', 'admin']}>
+            <RoleBasedCourseDetail />
           </ProtectedRoute>
         }
       />
       <Route
         path="/kelas/detail/file/:materialId"
         element={
-          <ProtectedRoute allowedRoles={['teacher', 'admin']}>
-            <DetailFileGuruWrapper
-              onKembali={() => {
-                const cId = getActiveTeacherCourseId();
-                navigate(cId ? `/kelas/detail/${cId}` : '/kelas');
-              }}
-            />
+          <ProtectedRoute allowedRoles={['teacher', 'student', 'admin']}>
+            <RoleBasedFileDetail />
           </ProtectedRoute>
         }
       />
       <Route
         path="/kelas/detail/tugas/:assignmentId"
         element={
-          <ProtectedRoute allowedRoles={['teacher', 'admin']}>
-            <DetailTugasGuruWrapper
-              onKembali={() => {
-                const cId = getActiveTeacherCourseId();
-                navigate(cId ? `/kelas/detail/${cId}` : '/kelas');
-              }}
-              onGrade={(studentData, assignmentId) => {
-                navigate(
-                  `/kelas/detail/tugas/${assignmentId}/tinjau`,
-                  { state: { studentData } }
-                );
-              }}
-              onViewSubmission={(studentData, assignmentId) => {
-                navigate(
-                  `/kelas/detail/tugas/${assignmentId}/nilai`,
-                  { state: { studentData } }
-                );
-              }}
-            />
+          <ProtectedRoute allowedRoles={['teacher', 'student', 'admin']}>
+            <RoleBasedAssignmentDetail />
           </ProtectedRoute>
         }
       />
@@ -254,7 +235,7 @@ function AppRoutes() {
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Route>
 
-      <Route path="/siswa" element={<ProtectedRoute allowedRoles={['student', 'admin']}><SiswaDashboard /></ProtectedRoute>} />
+      <Route path="/siswa" element={<Navigate to="/dashboard-siswa" replace />} />
       <Route path="/ortu" element={<ProtectedRoute allowedRoles={['parent', 'admin']}><OrtuDashboard /></ProtectedRoute>} />
 
       <Route path="/admin" element={<ProtectedRoute allowedRoles={['admin']}><AdminLayout /></ProtectedRoute>}>
@@ -280,6 +261,80 @@ function AppRoutes() {
       <Route path="/" element={<RootRedirect />} />
       <Route path="*" element={<RootRedirect />} />
     </Routes>
+  );
+}
+
+function RoleBasedCourseDetail() {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  if (user?.role === 'student') {
+    return (
+      <DetailCourseSiswa
+        onKembali={() => navigate('/kelas-saya')}
+        onKeDashboard={() => navigate('/dashboard-siswa')}
+        onKeDaftarKelas={() => navigate('/kelas-saya')}
+        onKeProfil={() => navigate('/profil-siswa')}
+        onPilihMateri={(idMateri) => navigate(`/kelas/detail/file/${idMateri}`)}
+        onPilihTugas={(idTugas) => navigate(`/kelas/detail/tugas/${idTugas}`)}
+      />
+    );
+  }
+  return <DetailCourseGuruWrapper />;
+}
+
+function RoleBasedFileDetail() {
+  const { user } = useAuth();
+  const { materialId } = useParams();
+  const navigate = useNavigate();
+  if (user?.role === 'student') {
+    const cId = localStorage.getItem('student_active_course_id');
+    return (
+      <DetailMateriSiswa
+        materialId={materialId}
+        onKembali={() => navigate(cId ? `/kelas/detail/${cId}?tab=materi` : '/kelas-saya')}
+        onKeDashboard={() => navigate('/dashboard-siswa')}
+        onKeProfil={() => navigate('/profil-siswa')}
+      />
+    );
+  }
+  return (
+    <DetailFileGuruWrapper
+      onKembali={() => {
+        const cId = getActiveTeacherCourseId();
+        navigate(cId ? `/kelas/detail/${cId}` : '/kelas');
+      }}
+    />
+  );
+}
+
+function RoleBasedAssignmentDetail() {
+  const { user } = useAuth();
+  const { assignmentId } = useParams();
+  const navigate = useNavigate();
+  if (user?.role === 'student') {
+    const cId = localStorage.getItem('student_active_course_id');
+    return (
+      <DetailTugasSiswa
+        tugasId={assignmentId}
+        onKembali={() => navigate(cId ? `/kelas/detail/${cId}?tab=tugas` : '/kelas-saya')}
+        onKeDashboard={() => navigate('/dashboard-siswa')}
+        onKeProfil={() => navigate('/profil-siswa')}
+      />
+    );
+  }
+  return (
+    <DetailTugasGuruWrapper
+      onKembali={() => {
+        const cId = getActiveTeacherCourseId();
+        navigate(cId ? `/kelas/detail/${cId}` : '/kelas');
+      }}
+      onGrade={(studentData, aId) => {
+        navigate(`/kelas/detail/tugas/${aId}/tinjau`, { state: { studentData } });
+      }}
+      onViewSubmission={(studentData, aId) => {
+        navigate(`/kelas/detail/tugas/${aId}/nilai`, { state: { studentData } });
+      }}
+    />
   );
 }
 

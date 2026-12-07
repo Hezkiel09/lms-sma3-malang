@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../../../context/AuthContext';
 import {
   ChevronRight
 } from 'lucide-react';
@@ -13,7 +15,12 @@ import SidebarGuru from './SidebarGuru';
 import TopbarGuru from './TopbarGuru';
 import ProfilGuru from './ProfilGuru';
 
+const rawApiUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
+const API_BASE_URL = rawApiUrl.replace(/\/api\/v1\/?$/, '');
+
 const DashboardGuru = () => {
+  const navigate = useNavigate();
+  const { user } = useAuth();
   const [halamanAktif, setHalamanAktif] = useState('beranda');
   const [selectedMaterialId, setSelectedMaterialId] = useState(null);
   const [selectedAssignmentId, setSelectedAssignmentId] = useState(null);
@@ -30,16 +37,51 @@ const DashboardGuru = () => {
   // State untuk pencarian di Beranda
   const [keywordPencarian, setKeywordPencarian] = useState('');
 
-  // Data dummy Riwayat Tugas
-  const [riwayatTugas] = useState([
-    { id: 1, tugas: 'Latihan Grafik Parabola', kelas: 'X A', mapel: 'Matematika', deadline: '12/05/2026', status: 'ACTIVE' },
-    { id: 2, tugas: 'Tugas Harian 3', kelas: 'XI B', mapel: 'Matematika', deadline: '15/05/2026', status: 'DRAFT' },
-  ]);
+  const [teacherName, setTeacherName] = useState(user?.name || '');
+  const [summary, setSummary] = useState({
+    jumlah_mapel: 0,
+    jumlah_tugas_aktif: 0,
+    persen_tugas_aktif: 0,
+    perlu_dinilai: 0,
+    persen_perlu_dinilai: 0,
+    total_siswa: 0,
+  });
+  const [riwayatTugas, setRiwayatTugas] = useState([]);
+  const [riwayatPengumpulan, setRiwayatPengumpulan] = useState([]);
 
-  // Data dummy Riwayat Pengumpulan
-  const [riwayatPengumpulan] = useState([
-    { id: 1, nama: 'Siti Nurhaliza', inisial: 'SN', kelas: 'XII IPS 2', tugas: 'Tugas 1', submitted: '10:45 WIB', status: 'Selesai' },
-  ]);
+  useEffect(() => {
+    const fetchDashboard = async () => {
+      try {
+        const headers = {};
+        const tId = user?.teacher_id || user?.id;
+        if (tId) headers['x-teacher-id'] = tId;
+        const res = await fetch(`${API_BASE_URL}/api/v1/b5/teacher/dashboard`, { headers });
+        if (!res.ok) return;
+        const json = await res.json();
+        const data = json?.data;
+        if (data) {
+          setTeacherName(data.teacher_name || user?.name || 'Guru');
+          setSummary(
+            data.summary || {
+              jumlah_mapel: 0,
+              jumlah_tugas_aktif: 0,
+              persen_tugas_aktif: 0,
+              perlu_dinilai: 0,
+              persen_perlu_dinilai: 0,
+              total_siswa: 0,
+            }
+          );
+          setRiwayatTugas(Array.isArray(data.riwayat_tugas) ? data.riwayat_tugas : []);
+          setRiwayatPengumpulan(
+            Array.isArray(data.riwayat_pengumpulan) ? data.riwayat_pengumpulan : []
+          );
+        }
+      } catch (err) {
+        console.warn('[DashboardGuru] Gagal mengambil data dashboard:', err);
+      }
+    };
+    fetchDashboard();
+  }, [user?.teacher_id, user?.id]);
 
   // Logika Filter berdasarkan ketikan di search bar beranda
   const filteredRiwayatTugas = riwayatTugas.filter(item =>
@@ -308,7 +350,7 @@ const DashboardGuru = () => {
         <section className="bg-gradient-to-r from-[#E6E6FA] via-[#EEF0FF] to-[#DCE2FF] px-6 sm:px-8 py-6 rounded-3xl mb-8 flex justify-between items-center relative overflow-hidden shadow-xs w-full min-h-[150px] border border-[#000080]/10">
           <div className="w-full lg:max-w-[65%] z-10 pr-2">
             <h3 className="text-[28px] sm:text-[32px] font-bold text-[#000080] mb-2 leading-tight">
-              Selamat Datang,<br />Karina
+              Selamat Datang,<br />{teacherName || user?.name || 'Guru'}
             </h3>
             <p className="text-[16px] text-[#000080] font-bold leading-relaxed">
               Mari kelola materi dan evaluasi tugas siswa dengan lebih mudah dan cepat.
@@ -371,40 +413,52 @@ const DashboardGuru = () => {
           </div>
         </section>
 
-        {/* SECTION: RINGKASAN KELAS (4 STATISTIK) */}
+        {/* SECTION: RINGKASAN MENGAJAR (4 STATISTIK) */}
         <section className="mb-8 w-full">
-          <p className="text-[15px] font-bold text-[#000080] uppercase tracking-wider mb-3">RINGKASAN KELAS</p>
+          <p className="text-[15px] font-bold text-[#000080] uppercase tracking-wider mb-3">RINGKASAN MENGAJAR</p>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 w-full">
 
             <div className="bg-white p-5 rounded-3xl shadow-[0_8px_20px_rgba(0,0,128,0.10)] border border-[#000080]/15">
               <p className="text-[15px] font-bold text-[#71808D] uppercase tracking-wider">JUMLAH MATA PELAJARAN</p>
-              <p className="text-[28px] font-bold text-[#17242E] mt-2">12</p>
+              <p className="text-[28px] font-bold text-[#17242E] mt-2">{summary.jumlah_mapel}</p>
               <div className="w-full bg-gray-100 h-2 rounded-full mt-3 overflow-hidden">
-                <div className="bg-gradient-to-r from-[#000080] to-[#3B4CCA] h-full w-2/3 rounded-full"></div>
+                <div
+                  className="bg-gradient-to-r from-[#000080] to-[#3B4CCA] h-full rounded-full transition-all"
+                  style={{ width: summary.jumlah_mapel > 0 ? '100%' : '0%' }}
+                ></div>
               </div>
             </div>
 
             <div className="bg-white p-5 rounded-3xl shadow-[0_8px_20px_rgba(0,0,128,0.10)] border border-[#000080]/15">
-              <p className="text-[15px] font-bold text-[#71808D] uppercase tracking-wider">JUMLAH MATERI</p>
-              <p className="text-[28px] font-bold text-[#17242E] mt-2">48</p>
+              <p className="text-[15px] font-bold text-[#71808D] uppercase tracking-wider">JUMLAH TUGAS AKTIF</p>
+              <p className="text-[28px] font-bold text-[#17242E] mt-2">{summary.jumlah_tugas_aktif}</p>
               <div className="w-full bg-gray-100 h-2 rounded-full mt-3 overflow-hidden">
-                <div className="bg-gradient-to-r from-[#000080] to-[#3B4CCA] h-full w-4/5 rounded-full"></div>
+                <div
+                  className="bg-gradient-to-r from-[#000080] to-[#3B4CCA] h-full rounded-full transition-all"
+                  style={{ width: `${summary.persen_tugas_aktif || 0}%` }}
+                ></div>
               </div>
             </div>
 
             <div className="bg-white p-5 rounded-3xl shadow-[0_8px_20px_rgba(0,0,128,0.10)] border border-[#000080]/15">
-              <p className="text-[15px] font-bold text-[#71808D] uppercase tracking-wider">JUMLAH TUGAS</p>
-              <p className="text-[28px] font-bold text-[#17242E] mt-2">24</p>
+              <p className="text-[15px] font-bold text-[#71808D] uppercase tracking-wider">PERLU DINILAI</p>
+              <p className="text-[28px] font-bold text-[#17242E] mt-2">{summary.perlu_dinilai}</p>
               <div className="w-full bg-gray-100 h-2 rounded-full mt-3 overflow-hidden">
-                <div className="bg-gradient-to-r from-[#000080] to-[#3B4CCA] h-full w-1/2 rounded-full"></div>
+                <div
+                  className="bg-gradient-to-r from-[#000080] to-[#3B4CCA] h-full rounded-full transition-all"
+                  style={{ width: `${summary.persen_perlu_dinilai || 0}%` }}
+                ></div>
               </div>
             </div>
 
             <div className="bg-white p-5 rounded-3xl shadow-[0_8px_20px_rgba(0,0,128,0.10)] border border-[#000080]/15">
-              <p className="text-[15px] font-bold text-[#71808D] uppercase tracking-wider">JUMLAH PENGUMPULAN</p>
-              <p className="text-[28px] font-bold text-[#17242E] mt-2">864</p>
+              <p className="text-[15px] font-bold text-[#71808D] uppercase tracking-wider">TOTAL SISWA</p>
+              <p className="text-[28px] font-bold text-[#17242E] mt-2">{summary.total_siswa}</p>
               <div className="w-full bg-gray-100 h-2 rounded-full mt-3 overflow-hidden">
-                <div className="bg-gradient-to-r from-[#000080] to-[#3B4CCA] h-full w-11/12 rounded-full"></div>
+                <div
+                  className="bg-gradient-to-r from-[#000080] to-[#3B4CCA] h-full rounded-full transition-all"
+                  style={{ width: summary.total_siswa > 0 ? '100%' : '0%' }}
+                ></div>
               </div>
             </div>
 
@@ -432,7 +486,11 @@ const DashboardGuru = () => {
               <tbody className="divide-y divide-gray-100 text-[15px] font-bold">
                 {filteredRiwayatTugas.length > 0 ? (
                   filteredRiwayatTugas.map((item) => (
-                    <tr key={item.id}>
+                    <tr
+                      key={item.id}
+                      onClick={() => navigate(`/kelas/detail/tugas/${item.id}`)}
+                      className="hover:bg-[#E6E6FA]/30 transition cursor-pointer"
+                    >
                       <td className="py-3.5 px-4 font-bold text-[#17242E]">
                         <div className="flex items-center gap-2.5">
                           <span className="w-8 h-8 rounded-full bg-[#E6E6FA] text-[#000080] flex items-center justify-center font-bold text-[15px] shrink-0">
@@ -461,12 +519,13 @@ const DashboardGuru = () => {
 
                       <td className="py-3.5 px-4">
                         <span
-                          className={`px-3 py-1 rounded-md text-[15px] font-bold inline-block ${item.status === 'ACTIVE'
+                          className={`px-3 py-1 rounded-md text-[15px] font-bold inline-block ${
+                            item.status === 'Aktif' || item.status === 'ACTIVE'
                               ? 'bg-[#E6E6FA] text-[#000080]'
                               : 'bg-[#FFF3C4] text-[#8C6D00]'
-                            }`}
+                          }`}
                         >
-                          {item.status === 'ACTIVE' ? 'Aktif' : 'Draf'}
+                          {item.status === 'ACTIVE' ? 'Aktif' : item.status === 'DRAFT' ? 'Draf' : item.status}
                         </span>
                       </td>
                     </tr>
@@ -474,7 +533,7 @@ const DashboardGuru = () => {
                 ) : (
                   <tr>
                     <td colSpan="5" className="py-6 text-center text-[#71808D]">
-                      Tugas tidak ditemukan.
+                      Belum ada tugas yang dibuat.
                     </td>
                   </tr>
                 )}
