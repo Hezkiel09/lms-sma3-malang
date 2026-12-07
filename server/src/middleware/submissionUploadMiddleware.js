@@ -1,6 +1,6 @@
 import path from 'node:path';
 
-const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10 MB per file
+const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB per file (sesuai constraint b5.submission_files)
 const MAX_FILES = 2; // Koreksi guru biasanya 1 file
 const ALLOWED_EXTENSIONS = new Set([
   '.pdf',
@@ -140,7 +140,8 @@ function parseMultipart(buffer, boundary) {
         };
 
         if (file.size > MAX_FILE_SIZE) {
-          throw new UploadError(`File ${file.originalname} melebihi batas 10 MB.`, 413);
+          const fileSizeMB = (file.size / (1024 * 1024)).toFixed(2);
+          throw new UploadError(`Ukuran file (${fileSizeMB} MB) melebihi batas maksimal 5 MB.`, 413);
         }
         validateFile(file);
         files.push(file);

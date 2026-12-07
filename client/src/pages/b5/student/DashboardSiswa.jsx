@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import {
     BookOpen,
     FileText,
@@ -26,12 +27,14 @@ import {
 } from './studentApi';
 
 const DashboardSiswa = () => {
+    const navigate = useNavigate();
+    const location = useLocation();
     const [halamanAktif, setHalamanAktif] = useState('beranda');
     const [keywordPencarian, setKeywordPencarian] = useState('');
 
-    // --- STATE KALENDER & FILTER TIMELINE (Fokus pada DL) ---
+    // --- STATE KALENDER & FILTER TIMELINE ---
     const [currentDate, setCurrentDate] = useState(new Date());
-    const [selectedDate, setSelectedDate] = useState(null); // Null artinya tampilkan semua tugas aktif
+    const [selectedDate, setSelectedDate] = useState(null);
 
     // Data Kelas Saya & Timeline Tugas dari Backend
     const [kelasSaya, setKelasSaya] = useState([]);
@@ -123,10 +126,10 @@ const DashboardSiswa = () => {
         tugas.day === activeDeadlineDate && tugas.month === currentDate.getMonth() && tugas.year === currentYear
     );
 
-    // Sinkronisasi URL browser secara aman tanpa merusak fungsi state (persis seperti DashboardGuru)
+    // Sinkronisasi URL browser menggunakan React Router agar Link/Breadcrumb selalu re-render
     const ubahHalaman = (halaman, urlPath) => {
-        window.history.pushState({}, '', urlPath);
         setHalamanAktif(halaman);
+        navigate(urlPath);
     };
 
     // Fungsi Terpusat untuk Profil Siswa
@@ -135,27 +138,23 @@ const DashboardSiswa = () => {
     };
 
     useEffect(() => {
-        const handlePopState = () => {
-            if (window.location.pathname === '/profil-siswa') {
-                setHalamanAktif('profil');
-            } else if (window.location.pathname === '/kelas-saya') {
-                setHalamanAktif('daftarKelas');
-            } else if (window.location.pathname === '/kelas/detail') {
-                setHalamanAktif('detailCourseSiswa');
-            } else {
-                setHalamanAktif('beranda');
-            }
-        };
-        window.addEventListener('popstate', handlePopState);
-        return () => window.removeEventListener('popstate', handlePopState);
-    }, []);
+        const path = location.pathname;
+        if (path === '/profil-siswa') {
+            setHalamanAktif('profil');
+        } else if (path === '/kelas-saya') {
+            setHalamanAktif('daftarKelas');
+        } else if (path.startsWith('/kelas/detail')) {
+            setHalamanAktif('detailCourseSiswa');
+        } else {
+            setHalamanAktif('beranda');
+        }
+    }, [location.pathname]);
 
     // Render Halaman Profil Siswa secara kondisional (persis seperti DashboardGuru)
     if (halamanAktif === 'profil') {
         return (
             <ProfilSiswa
                 onKembali={() => ubahHalaman('beranda', '/dashboard-siswa')}
-                onLogout={() => alert("Berhasil keluar akun")}
             />
         );
     }
@@ -232,7 +231,7 @@ const DashboardSiswa = () => {
         return (
             <DetailCourseSiswa
                 kelasData={kelasTerpilih}
-                onKembali={() => ubahHalaman('beranda', '/dashboard-siswa')} 
+                onKembali={() => ubahHalaman('beranda', '/dashboard-siswa')}
                 onKeDashboard={() => ubahHalaman('beranda', '/dashboard-siswa')}
                 onKeDaftarKelas={() => ubahHalaman('daftarKelas', '/kelas-saya')}
                 onPilihMateri={(idMateri) => {
@@ -267,7 +266,10 @@ const DashboardSiswa = () => {
     }
 
     return (
-        <div className="flex min-h-screen bg-white font-sans text-[#17242E] w-full">
+        <div
+            className="flex min-h-screen bg-white text-[#17242E] text-[15px] font-medium w-full"
+            style={{ fontFamily: "'Plus Jakarta Sans', 'Inter', system-ui, sans-serif" }}
+        >
 
             <SidebarSiswa
                 menuAktif="beranda"
@@ -276,7 +278,7 @@ const DashboardSiswa = () => {
                 }}
             />
 
-            <main className="flex-1 p-7 overflow-y-auto w-full bg-white rounded-tl-[32px] rounded-bl-[32px] shadow-[0_0_30px_rgba(0,136,168,0.12)] border-l border-[#DDF6F9]">
+            <main className="flex-1 p-7 overflow-y-auto w-full bg-white rounded-tl-[32px] rounded-bl-[32px] shadow-[0_0_30px_rgba(0,0,128,0.12)] border-l border-[#E6E6FA]">
 
                 <TopbarSiswa
                     searchTerm={keywordPencarian}
@@ -359,17 +361,16 @@ const DashboardSiswa = () => {
                 />
 
                 <div className="mb-6">
-                    <p className="text-[11px] text-[#71808D] mb-1">Beranda /</p>
-                    <h2 className="text-2xl font-bold text-[#17242E]">Beranda</h2>
+                    <h1 className="text-[28px] font-bold text-[#17242E]">Beranda</h1>
                 </div>
 
                 {/* WELCOME BANNER SISWA */}
-                <section className="bg-[#DDF6F9] px-6 sm:px-8 py-6 rounded-3xl mb-8 flex justify-between items-center relative overflow-hidden shadow-xs w-full min-h-[150px]">
+                <section className="bg-gradient-to-r from-[#000080] via-[#0A1F8F] to-[#1D3FD3] px-6 sm:px-8 py-6 rounded-3xl mb-8 flex justify-between items-center relative overflow-hidden shadow-xs w-full min-h-[150px] border border-[#000080]/20">
                     <div className="w-full lg:max-w-[65%] z-10 pr-2">
-                        <h3 className="text-2xl sm:text-3xl font-bold text-[#007088] mb-2 leading-tight">
-                            Selamat Datang,<br />{studentName}
+                        <h3 className="text-[28px] font-bold text-white mb-2 leading-tight">
+                            Selamat Datang<br />{studentName}
                         </h3>
-                        <p className="text-xs sm:text-sm text-[#005B66] font-medium leading-relaxed">
+                        <p className="text-[15px] text-white/95 font-medium leading-relaxed">
                             Siap untuk belajar hari ini? Jangan lupa selesaikan tugas sebelum batas waktu ya!
                         </p>
                     </div>
@@ -378,7 +379,7 @@ const DashboardSiswa = () => {
                         <img
                             src={bannerSiswaImg}
                             alt="Ilustrasi siswa 3D"
-                            className="h-[115%] w-auto object-contain object-bottom max-w-[260px]"
+                            className="h-[115%] w-auto object-contain object-bottom max-w-[240px]"
                         />
                     </div>
                 </section>
@@ -386,10 +387,10 @@ const DashboardSiswa = () => {
                 {/* SECTION: KELAS SAYA */}
                 <section className="mb-8 w-full">
                     <div className="flex justify-between items-center mb-3">
-                        <p className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">KELAS SAYA</p>
+                        <p className="text-[15px] font-semibold text-[#000080] uppercase tracking-wider">KELAS SAYA</p>
                         <button
                             onClick={() => ubahHalaman('daftarKelas', '/kelas-saya')}
-                            className="text-xs font-bold text-[#0088A8] hover:underline cursor-pointer"
+                            className="text-[15px] font-semibold text-[#000080] hover:underline cursor-pointer"
                         >
                             Lihat Semua
                         </button>
@@ -397,56 +398,59 @@ const DashboardSiswa = () => {
 
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-5 w-full">
                         {loadingDashboard ? (
-                            <div className="col-span-full py-8 text-center text-gray-400 text-xs">
+                            <div className="col-span-full py-8 text-center text-[#71808D] text-[15px] font-medium">
                                 Memuat data kelas saya...
                             </div>
                         ) : kelasSaya.length === 0 ? (
-                            <div className="col-span-full py-8 text-center text-gray-400 text-xs">
+                            <div className="col-span-full py-8 text-center text-[#71808D] text-[15px] font-medium">
                                 Belum ada kelas yang terdaftar untuk akun Anda.
                             </div>
                         ) : (
                             kelasSaya.map((kelas) => (
                                 <div
                                     key={kelas.id}
-                                    className="bg-white rounded-3xl shadow-[0_8px_20px_rgba(0,136,168,0.12)] border border-cyan-100/80 overflow-hidden flex flex-col justify-between transition hover:shadow-lg"
+                                    className="bg-white rounded-3xl shadow-[0_8px_20px_rgba(0,0,128,0.12)] border border-[#000080]/20 overflow-hidden flex flex-col justify-between transition hover:shadow-lg"
                                 >
-                                    <div className={`h-28 ${kelas.coverBg || 'bg-[#DDF6F9]'} p-4 flex items-center justify-center text-[#007088] relative`}>
-                                        <div className="absolute inset-0 bg-black/5"></div>
-                                        <span className="text-xs font-semibold bg-white/60 backdrop-blur-xs px-3 py-1 rounded-full z-10 uppercase tracking-wider text-[#054C5A]">
+                                    <div
+                                        className={`h-28 ${kelas.coverBg || 'bg-gradient-to-br from-[#000080] via-[#1D2B9C] to-[#E6E6FA]'
+                                            } p-4 flex items-center justify-center text-[#000080] relative`}
+                                    >
+                                        <div className="absolute inset-0 bg-gradient-to-t from-[#000080]/20 to-transparent"></div>
+                                        <span className="text-[15px] font-semibold bg-white/90 backdrop-blur-xs px-3.5 py-1 rounded-full z-10 uppercase tracking-wider text-[#000080] shadow-2xs">
                                             {kelas.kelasBadge || 'KELAS X A'}
                                         </span>
                                     </div>
 
                                     <div className="p-5 flex-1 flex flex-col justify-between">
                                         <div>
-                                            <h4 className="font-bold text-base text-[#17242E] mb-1">{kelas.nama}</h4>
-                                            <p className="text-xs text-[#71808D] line-clamp-2 mb-4 leading-relaxed">
+                                            <h4 className="font-bold text-[18px] text-[#17242E] mb-1">{kelas.nama}</h4>
+                                            <p className="text-[15px] font-medium text-[#71808D] line-clamp-2 mb-4 leading-relaxed">
                                                 {kelas.desc || kelas.deskripsi || 'Mata pelajaran untuk semester aktif.'}
                                             </p>
 
-                                            <div className="flex items-center gap-4 text-xs text-[#0088A8] font-medium mb-4">
-                                                <span className="flex items-center gap-1.5 bg-[#E0F7FA] px-2.5 py-1 rounded-lg">
-                                                    <BookOpen size={14} /> {kelas.materi ?? kelas.materiCount ?? 0} Materi
+                                            <div className="flex flex-wrap items-center gap-3 text-[15px] text-[#000080] font-medium mb-4">
+                                                <span className="flex items-center gap-1.5 bg-[#E6E6FA] px-2.5 py-1 rounded-lg">
+                                                    <BookOpen size={16} /> {kelas.materi ?? kelas.materiCount ?? 0} Materi
                                                 </span>
-                                                <span className="flex items-center gap-1.5 bg-[#E0F7FA] px-2.5 py-1 rounded-lg">
-                                                    <FileText size={14} /> {kelas.tugas ?? kelas.tugasCount ?? 0} Tugas
+                                                <span className="flex items-center gap-1.5 bg-[#E6E6FA] px-2.5 py-1 rounded-lg">
+                                                    <FileText size={16} /> {kelas.tugas ?? kelas.tugasCount ?? 0} Tugas
                                                 </span>
                                             </div>
 
-                                            <div className="border-t border-gray-100 pt-3 text-[11px] text-gray-400 space-y-1">
+                                            <div className="border-t border-gray-100 pt-3 text-[15px] font-medium text-[#71808D] space-y-1">
                                                 <p>{kelas.tahun || kelas.tahunAjaran || '2026/2027 • Semester Ganjil'}</p>
                                                 <p className="text-[#17242E] font-medium">Guru pengajar: {kelas.guru || 'Guru Pengajar'}</p>
                                             </div>
                                         </div>
 
                                         <div className="mt-5">
-                                            <div className="flex justify-between text-[11px] font-bold text-[#71808D] mb-1">
+                                            <div className="flex justify-between text-[15px] font-medium text-[#71808D] mb-1">
                                                 <span>Progress</span>
                                                 <span>{kelas.progress || 0}%</span>
                                             </div>
                                             <div className="w-full bg-gray-100 h-2 rounded-full overflow-hidden mb-4">
                                                 <div
-                                                    className="bg-[#0088A8] h-full rounded-full"
+                                                    className="bg-[#000080] h-full rounded-full"
                                                     style={{ width: `${kelas.progress || 0}%` }}
                                                 ></div>
                                             </div>
@@ -454,9 +458,12 @@ const DashboardSiswa = () => {
                                             <button
                                                 onClick={() => {
                                                     setKelasTerpilih(kelas);
-                                                    ubahHalaman('detailCourseSiswa', '/kelas/detail');
+                                                    if (kelas?.id) {
+                                                        localStorage.setItem('student_active_course_id', kelas.id);
+                                                    }
+                                                    ubahHalaman('detailCourseSiswa', kelas?.id ? `/kelas/detail/${kelas.id}` : '/kelas/detail');
                                                 }}
-                                                className="w-full py-2.5 bg-[#054C5A] hover:bg-[#033742] text-white text-xs font-bold rounded-2xl transition cursor-pointer shadow-xs"
+                                                className="w-full py-2.5 bg-[#000080] hover:bg-[#000060] text-white text-[15px] font-semibold rounded-2xl transition cursor-pointer shadow-xs"
                                             >
                                                 Lihat Kelas
                                             </button>
@@ -473,21 +480,21 @@ const DashboardSiswa = () => {
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 w-full">
 
                     {/* TIMELINE TUGAS (2 Kolom) */}
-                    <section className="lg:col-span-2 bg-white p-6 rounded-3xl shadow-[0_8px_20px_rgba(0,136,168,0.12)] border border-cyan-100/80">
+                    <section className="lg:col-span-2 bg-white p-6 rounded-3xl shadow-[0_8px_20px_rgba(0,0,128,0.12)] border border-[#000080]/20">
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-5 gap-3">
                             <div>
-                                <p className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">
+                                <p className="text-[15px] font-semibold text-[#000080] uppercase tracking-wider">
                                     TIMELINE DEADLINE TUGAS
                                 </p>
                                 {selectedDate !== null && (
-                                    <p className="text-xs text-[#0088A8] font-semibold mt-0.5 flex items-center gap-2">
+                                    <p className="text-[15px] text-[#000080] font-medium mt-0.5 flex flex-wrap items-center gap-2">
                                         <span>Filter deadline tanggal: {selectedDate} {currentMonthName} {currentYear}</span>
                                         <button
                                             onClick={() => setSelectedDate(null)}
-                                            className="text-[10px] bg-cyan-50 text-[#0088A8] hover:bg-cyan-100 px-2 py-0.5 rounded-md border border-cyan-200 transition cursor-pointer font-bold flex items-center gap-1"
+                                            className="text-[15px] bg-[#E6E6FA] text-[#000080] hover:bg-[#D8D8F6] px-2.5 py-0.5 rounded-md border border-[#000080]/20 transition cursor-pointer font-semibold flex items-center gap-1"
                                         >
                                             <span>Reset Filter</span>
-                                            <X size={12} />
+                                            <X size={16} />
                                         </button>
                                     </p>
                                 )}
@@ -504,29 +511,29 @@ const DashboardSiswa = () => {
                                             setIdTugasTerpilih(tugas.id);
                                             ubahHalaman('detailTugasSiswa', `/kelas/detail/tugas/${tugas.id}`);
                                         }}
-                                        className="p-4 rounded-2xl border border-gray-100 hover:border-cyan-300 bg-gray-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition cursor-pointer hover:shadow-xs"
+                                        className="p-4 rounded-2xl border border-gray-100 hover:border-[#000080] bg-gray-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition cursor-pointer hover:shadow-xs"
                                     >
                                         <div className="flex items-start gap-3">
-                                            <div className="w-9 h-9 rounded-full bg-[#E0F7FA] text-[#0088A8] flex items-center justify-center shrink-0 mt-0.5">
+                                            <div className="w-10 h-10 rounded-full bg-[#E6E6FA] text-[#000080] flex items-center justify-center shrink-0 mt-0.5">
                                                 <Clock size={18} />
                                             </div>
                                             <div>
-                                                <h4 className="font-bold text-sm text-[#17242E] hover:text-[#0088A8] transition">{tugas.judul}</h4>
-                                                <p className="text-xs text-[#71808D] mt-0.5">Kelas: {tugas.kelas}</p>
-                                                <div className="flex items-center gap-3 text-[11px] text-gray-400 mt-2">
+                                                <h4 className="font-bold text-[18px] text-[#17242E] hover:text-[#000080] transition">{tugas.judul}</h4>
+                                                <p className="text-[15px] font-medium text-[#71808D] mt-0.5">Kelas: {tugas.kelas}</p>
+                                                <div className="flex flex-wrap items-center gap-3 text-[15px] font-medium text-[#71808D] mt-2">
                                                     <span>📅 Deadline: {tugas.deadlineStr}</span>
                                                     <span>⏰ {tugas.waktu}</span>
                                                 </div>
                                             </div>
                                         </div>
 
-                                        <span className="px-3 py-1 rounded-lg text-[10px] font-bold self-start sm:self-center bg-[#FFF3C4] text-[#8C6D00]">
+                                        <span className="px-3 py-1 rounded-lg text-[14px] font-semibold self-start sm:self-center bg-[#FFF3C4] text-[#8C6D00]">
                                             {tugas.status}
                                         </span>
                                     </div>
                                 ))
                             ) : (
-                                <div className="py-12 text-center text-gray-400 text-xs">
+                                <div className="py-12 text-center text-[#71808D] font-medium text-[15px]">
                                     {selectedDate !== null
                                         ? `Tidak ada deadline tugas pada tanggal ${selectedDate} ${currentMonthName} ${currentYear}.`
                                         : 'Hore! Tidak ada deadline tugas aktif saat ini.'}
@@ -536,39 +543,39 @@ const DashboardSiswa = () => {
                     </section>
 
                     {/* KALENDER & BATAS WAKTU (1 Kolom) */}
-                    <section className="bg-white p-6 rounded-3xl shadow-[0_8px_20px_rgba(0,136,168,0.12)] border border-cyan-100/80 flex flex-col justify-between">
+                    <section className="bg-white p-6 rounded-3xl shadow-[0_8px_20px_rgba(0,0,128,0.12)] border border-[#000080]/20 flex flex-col justify-between">
                         <div>
                             <div className="flex items-center justify-between mb-4">
-                                <div className="flex items-center gap-2 font-bold text-sm text-[#17242E]">
-                                    <CalendarIcon size={18} className="text-[#0088A8]" />
+                                <div className="flex items-center gap-2 font-bold text-[18px] text-[#17242E]">
+                                    <CalendarIcon size={18} className="text-[#000080]" />
                                     <span>Kalender Deadline</span>
                                 </div>
-                                <span className="text-xs font-bold text-[#0088A8]">{currentMonthName} {currentYear}</span>
+                                <span className="text-[15px] font-semibold text-[#000080]">{currentMonthName} {currentYear}</span>
                             </div>
 
                             {/* Kalender Interaktif */}
                             <div className="text-center mb-6">
-                                <div className="flex justify-between items-center text-xs font-bold text-[#71808D] mb-3">
+                                <div className="flex justify-between items-center text-[15px] font-medium text-[#71808D] mb-3">
                                     <button
                                         onClick={handlePrevMonth}
-                                        className="p-1.5 hover:bg-cyan-50 text-[#0088A8] rounded-lg transition cursor-pointer"
+                                        className="p-1.5 hover:bg-[#E6E6FA] text-[#000080] rounded-lg transition cursor-pointer"
                                     >
-                                        <ChevronLeft size={16} />
+                                        <ChevronLeft size={18} />
                                     </button>
                                     <span>{currentMonthName} {currentYear}</span>
                                     <button
                                         onClick={handleNextMonth}
-                                        className="p-1.5 hover:bg-cyan-50 text-[#0088A8] rounded-lg transition cursor-pointer"
+                                        className="p-1.5 hover:bg-[#E6E6FA] text-[#000080] rounded-lg transition cursor-pointer"
                                     >
-                                        <ChevronRight size={16} />
+                                        <ChevronRight size={18} />
                                     </button>
                                 </div>
 
-                                <div className="grid grid-cols-7 gap-1 text-[11px] font-bold text-gray-400 mb-2">
+                                <div className="grid grid-cols-7 gap-1 text-[15px] font-semibold text-[#71808D] mb-2">
                                     <span>Min</span><span>Sen</span><span>Sel</span><span>Rab</span><span>Kam</span><span>Jum</span><span>Sab</span>
                                 </div>
 
-                                <div className="grid grid-cols-7 gap-1 text-xs text-[#17242E]">
+                                <div className="grid grid-cols-7 gap-1 text-[15px] font-medium text-[#17242E]">
                                     {Array.from({ length: firstDayIndex }, (_, i) => (
                                         <span key={`empty-${i}`} className="py-1.5"></span>
                                     ))}
@@ -589,16 +596,16 @@ const DashboardSiswa = () => {
                                                     }
                                                 }}
                                                 className={`relative py-1.5 rounded-xl font-medium transition flex flex-col items-center justify-center cursor-pointer ${isSelected
-                                                    ? 'bg-[#0088A8] text-white font-bold shadow-xs'
-                                                    : 'hover:bg-cyan-50 text-[#17242E]'
+                                                    ? 'bg-[#000080] text-white font-semibold shadow-xs'
+                                                    : 'hover:bg-[#E6E6FA] text-[#17242E]'
                                                     }`}
                                             >
                                                 <span>{day}</span>
                                                 {hasDeadline && !isSelected && (
-                                                    <span className="absolute bottom-1 w-1 h-1 bg-[#0088A8] rounded-full"></span>
+                                                    <span className="absolute bottom-1 w-1.5 h-1.5 bg-[#000080] rounded-full"></span>
                                                 )}
                                                 {hasDeadline && isSelected && (
-                                                    <span className="absolute bottom-1 w-1 h-1 bg-white rounded-full"></span>
+                                                    <span className="absolute bottom-1 w-1.5 h-1.5 bg-white rounded-full"></span>
                                                 )}
                                             </button>
                                         );
@@ -609,24 +616,24 @@ const DashboardSiswa = () => {
 
                         {/* Batas Waktu Mendatang */}
                         <div>
-                            <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-2">
+                            <p className="text-[15px] font-semibold text-[#000080] uppercase tracking-wider mb-2">
                                 DEADLINE ({activeDeadlineDate} {currentMonthName})
                             </p>
                             {deadlineCardTugas.length > 0 ? (
                                 deadlineCardTugas.map((tugas) => (
-                                    <div key={tugas.id} className="p-3.5 bg-[#E0F7FA]/60 rounded-2xl border border-cyan-100 flex items-center gap-3 mb-2 last:mb-0">
+                                    <div key={tugas.id} className="p-3.5 bg-[#E6E6FA]/60 rounded-2xl border border-[#000080]/20 flex items-center gap-3 mb-2 last:mb-0">
                                         <div className="bg-white px-2.5 py-1.5 rounded-xl text-center shadow-xs shrink-0">
-                                            <p className="text-[10px] font-bold text-gray-400 uppercase">{currentMonthName.substring(0, 3)}</p>
-                                            <p className="text-base font-bold text-[#0088A8]">{activeDeadlineDate}</p>
+                                            <p className="text-[15px] font-medium text-[#71808D] uppercase">{currentMonthName.substring(0, 3)}</p>
+                                            <p className="text-[18px] font-bold text-[#000080]">{activeDeadlineDate}</p>
                                         </div>
                                         <div className="overflow-hidden">
-                                            <h5 className="font-bold text-xs text-[#17242E] truncate">{tugas.judul}</h5>
-                                            <p className="text-[10px] text-[#71808D] mt-0.5">{tugas.deadlineStr} • {tugas.waktu}</p>
+                                            <h5 className="font-bold text-[18px] text-[#17242E] truncate">{tugas.judul}</h5>
+                                            <p className="text-[15px] font-medium text-[#71808D] mt-0.5">{tugas.deadlineStr} • {tugas.waktu}</p>
                                         </div>
                                     </div>
                                 ))
                             ) : (
-                                <div className="p-3 bg-gray-50 rounded-xl text-center text-[11px] text-gray-400 border border-gray-100">
+                                <div className="p-3 bg-gray-50 rounded-xl text-center text-[15px] font-medium text-[#71808D] border border-gray-100">
                                     Tidak ada deadline tugas di tanggal ini.
                                 </div>
                             )}

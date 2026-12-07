@@ -178,6 +178,11 @@ export function AuthProvider({ children }) {
     });
   };
 
+  const updateLocalUser = (partialUser) => {
+    if (!user || !partialUser) return;
+    syncTokens(token, { ...user, ...partialUser });
+  };
+
   const value = {
     user,
     token,
@@ -191,6 +196,7 @@ export function AuthProvider({ children }) {
     login,
     logout,
     updateProfile,
+    updateLocalUser,
     updatePassword,
   };
 

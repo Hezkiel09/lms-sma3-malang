@@ -6,7 +6,8 @@ import {
   ArrowLeft
 } from 'lucide-react';
 import SidebarSiswa from './SidebarSiswa';
-import TopbarSiswa from './TopbarSiswa'; 
+import TopbarSiswa from './TopbarSiswa';
+import BreadcrumbB5 from '../../../components/B5/BreadcrumbB5';
 import { getStudentCourses } from './studentApi';
 
 const DaftarKelas = ({ onKembali, onPilihKelas, onKeProfil }) => {
@@ -38,7 +39,10 @@ const DaftarKelas = ({ onKembali, onPilihKelas, onKeProfil }) => {
   );
 
   return (
-    <div className="flex min-h-screen bg-white font-sans text-[#17242E] w-full">
+    <div
+      className="flex min-h-screen bg-white text-[#17242E] text-[15px] font-medium w-full"
+      style={{ fontFamily: "'Plus Jakarta Sans', 'Inter', system-ui, sans-serif" }}
+    >
       
       {/* SIDEBAR SISWA */}
       <SidebarSiswa 
@@ -51,7 +55,7 @@ const DaftarKelas = ({ onKembali, onPilihKelas, onKeProfil }) => {
       />
 
       {/* MAIN CONTENT AREA */}
-      <main className="flex-1 p-7 overflow-y-auto w-full bg-white rounded-tl-[32px] rounded-bl-[32px] shadow-[0_0_30px_rgba(0,136,168,0.12)] border-l border-[#DDF6F9]">
+      <main className="flex-1 p-7 overflow-y-auto w-full bg-white rounded-tl-[32px] rounded-bl-[32px] shadow-[0_0_30px_rgba(0,0,128,0.12)] border-l border-[#E6E6FA]">
         
         {/* TOPBAR SISWA */}
         <TopbarSiswa 
@@ -61,68 +65,65 @@ const DaftarKelas = ({ onKembali, onPilihKelas, onKeProfil }) => {
           onKeProfil={onKeProfil}
         />
 
-        {/* BREADCRUMB DENGAN TOMBOL KEMBALI */}
-        <div className="mb-4 flex items-center gap-3 mt-4">
-          <button 
-            onClick={onKembali}
-            className="p-2 rounded-xl bg-[#F8FAFC] border border-gray-200 text-[#71808D] hover:bg-cyan-50 hover:text-[#0088A8] transition cursor-pointer shadow-2xs"
-          >
-            <ArrowLeft size={18} />
-          </button>
-          <p className="text-[11px] text-[#71808D]">
-            BERANDA &nbsp;/&nbsp; <span className="font-bold text-[#17242E]">KELAS SAYA</span>
-          </p>
-        </div>
+        {/* BREADCRUMB INTERAKTIF */}
+        <BreadcrumbB5
+          backTo="/dashboard-siswa"
+          onBack={onKembali}
+          items={[
+            { label: 'Beranda', to: '/dashboard-siswa' },
+            { label: 'Kelas Saya' },
+          ]}
+        />
 
         {/* HEADER TITLE */}
         <div className="mb-6">
-          <h2 className="text-2xl font-bold text-[#17242E]">Kelas Saya</h2>
+          <h2 className="text-[28px] font-bold text-[#17242E]">Kelas Saya</h2>
         </div>
 
         {/* GRID KELAS SISWA */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 w-full">
           {filteredKelas.length > 0 ? (
             filteredKelas.map((kelas) => (
-              <div key={kelas.id} className="bg-white rounded-3xl overflow-hidden shadow-[0_8px_20px_rgba(0,136,168,0.12)] border border-cyan-100/80 flex flex-col justify-between p-2 w-full hover:shadow-[0_12px_25px_rgba(0,136,168,0.2)] transition-all duration-300">
+              <div key={kelas.id} className="bg-white rounded-3xl overflow-hidden shadow-[0_8px_20px_rgba(0,0,128,0.12)] border border-[#000080]/20 flex flex-col justify-between p-2 w-full hover:shadow-lg transition-all duration-300">
                 <div>
                   {/* Header Cover Kartu */}
-                  <div className={`h-28 ${kelas.coverBg} rounded-2xl flex flex-col items-center justify-center text-[#007088] p-4 relative overflow-hidden`}>
-                    <ImageIcon size={28} className="text-[#0088A8] mb-1 opacity-80" />
-                    <span className="text-[10px] font-bold tracking-widest text-[#054C5A]">{kelas.mapel}</span>
+                  <div className="h-28 bg-gradient-to-br from-[#000080] via-[#1D2B9C] to-[#E6E6FA] rounded-2xl flex flex-col items-center justify-center text-white p-4 relative overflow-hidden">
+                    <ImageIcon size={24} className="text-white mb-1 opacity-90" />
+                    <span className="text-[15px] font-semibold tracking-widest text-white uppercase">{kelas.mapel}</span>
                   </div>
 
                   <div className="p-4">
-                    <span className="text-[9px] bg-[#EAF7FA] text-[#0088A8] px-2.5 py-1 rounded-md font-bold uppercase tracking-wider">
+                    <span className="inline-block text-[15px] bg-[#E6E6FA] text-[#000080] px-3 py-1 rounded-lg font-semibold uppercase tracking-wider">
                       {kelas.kelasBadge}
                     </span>
-                    <h4 className="font-bold text-base mt-2 mb-1 text-[#17242E]">{kelas.nama}</h4>
-                    <p className="text-xs text-[#71808D] leading-relaxed mb-4 line-clamp-2">{kelas.desc}</p>
+                    <h4 className="font-bold text-[18px] mt-2.5 mb-1 text-[#17242E]">{kelas.nama}</h4>
+                    <p className="text-[15px] font-medium text-[#71808D] leading-relaxed mb-4 line-clamp-2">{kelas.desc}</p>
 
                     {/* Info Materi & Tugas */}
-                    <div className="flex gap-4 text-xs text-[#0088A8] font-medium mb-4">
-                      <span className="flex items-center gap-1.5 bg-[#E0F7FA] px-2.5 py-1 rounded-lg">
-                        <BookOpen size={14} /> {kelas.materi} Materi
+                    <div className="flex flex-wrap gap-3 text-[15px] text-[#000080] font-medium mb-4">
+                      <span className="flex items-center gap-1.5 bg-[#E6E6FA] px-2.5 py-1 rounded-lg">
+                        <BookOpen size={16} /> {kelas.materi} Materi
                       </span>
-                      <span className="flex items-center gap-1.5 bg-[#E0F7FA] px-2.5 py-1 rounded-lg">
-                        <FileText size={14} /> {kelas.tugas} Tugas
+                      <span className="flex items-center gap-1.5 bg-[#E6E6FA] px-2.5 py-1 rounded-lg">
+                        <FileText size={16} /> {kelas.tugas} Tugas
                       </span>
                     </div>
 
                     {/* Informasi Tahun & Pengajar */}
-                    <div className="text-[11px] text-[#71808D] pt-3 border-t border-gray-100 space-y-0.5">
+                    <div className="text-[15px] font-medium text-[#71808D] pt-3 border-t border-gray-100 space-y-1">
                       <p>{kelas.tahun}</p>
-                      <p className="font-medium text-[#17242E]">Guru pengajar: {kelas.guru}</p>
+                      <p className="font-semibold text-[#17242E]">Guru pengajar: {kelas.guru}</p>
                     </div>
 
                     {/* Progress Bar Belajar */}
                     <div className="mt-4 mb-2">
-                      <div className="flex justify-between text-[11px] font-bold text-[#71808D] mb-1">
+                      <div className="flex justify-between text-[15px] font-semibold text-[#71808D] mb-1">
                         <span>Progress</span>
                         <span>{kelas.progress}%</span>
                       </div>
                       <div className="w-full bg-gray-100 h-2 rounded-full overflow-hidden">
                         <div
-                          className="bg-[#0088A8] h-full rounded-full transition-all duration-500"
+                          className="bg-[#000080] h-full rounded-full transition-all duration-500"
                           style={{ width: `${kelas.progress}%` }}
                         ></div>
                       </div>
@@ -134,7 +135,7 @@ const DaftarKelas = ({ onKembali, onPilihKelas, onKeProfil }) => {
                 <div className="px-4 pb-3">
                   <button
                     onClick={() => onPilihKelas(kelas)}
-                    className="w-full py-2.5 bg-[#054C5A] text-white rounded-2xl text-xs font-bold hover:bg-[#033742] transition cursor-pointer shadow-xs"
+                    className="w-full py-2.5 bg-[#000080] text-white rounded-2xl text-[15px] font-semibold hover:bg-[#000060] transition cursor-pointer shadow-xs"
                   >
                     Lihat Kelas
                   </button>
@@ -142,8 +143,8 @@ const DaftarKelas = ({ onKembali, onPilihKelas, onKeProfil }) => {
               </div>
             ))
           ) : (
-            <div className="col-span-full py-12 text-center text-gray-400 text-xs">
-              Kelas tidak ditemukan.
+            <div className="col-span-full py-12 text-center text-[#71808D] font-medium text-[15px]">
+              {loading ? 'Memuat daftar kelas...' : 'Kelas tidak ditemukan.'}
             </div>
           )}
         </div>

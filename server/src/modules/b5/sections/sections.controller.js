@@ -44,3 +44,39 @@ export const getSectionsByCourseId = async (req, res) => {
   }
 };
 
+export const createSection = async (req, res) => {
+  try {
+    const { courseId } = req.params;
+    const data = await sectionsService.createSectionService(courseId, req.body);
+    return res.status(201).json({
+      success: true,
+      message: 'Section berhasil dibuat.',
+      data,
+    });
+  } catch (error) {
+    console.error('Error creating section:', error);
+    return res.status(error.statusCode || 500).json({
+      success: false,
+      message: error.message || 'Gagal membuat Section.',
+    });
+  }
+};
+
+export const updateSection = async (req, res) => {
+  try {
+    const { courseId, sectionId } = req.params;
+    const data = await sectionsService.updateSectionService(courseId, sectionId, req.body);
+    return res.status(200).json({
+      success: true,
+      message: 'Section berhasil diperbarui.',
+      data,
+    });
+  } catch (error) {
+    console.error('Error updating section:', error);
+    return res.status(error.statusCode || 500).json({
+      success: false,
+      message: error.message || 'Gagal memperbarui Section.',
+    });
+  }
+};
+

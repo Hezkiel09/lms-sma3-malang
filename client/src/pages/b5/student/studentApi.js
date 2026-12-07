@@ -7,10 +7,21 @@ const BASE_URL = import.meta.env.VITE_API_BASE_URL
  * Membaca dari localStorage jika ada, atau fallback ke default student (Rafi Aditya Pratama).
  */
 export const getActiveStudentId = () => {
-  return (
-    localStorage.getItem('student_id') ||
-    'bf975a8d-8230-483c-aa88-01ee4c46c918'
-  );
+  const stored = localStorage.getItem('student_id');
+  if (stored && stored !== 'null' && stored !== 'undefined' && stored.trim() !== '') {
+    return stored.trim();
+  }
+  try {
+    const rawUser = localStorage.getItem('user') || sessionStorage.getItem('user');
+    if (rawUser) {
+      const parsed = JSON.parse(rawUser);
+      const userId = parsed?.student_id || parsed?.id;
+      if (userId) return String(userId).trim();
+    }
+  } catch {
+    // abaikan jika JSON tidak valid
+  }
+  return 'bf975a8d-8230-483c-aa88-01ee4c46c918';
 };
 
 export const setStudentId = (id) => {
@@ -92,6 +103,13 @@ export const getStudentCourseMaterials = async (courseId) => {
 
 export const getStudentMaterialDetail = async (materialId) => {
   const res = await studentFetch(`/materials/${materialId}`);
+  return res.data;
+};
+
+export const toggleStudentMaterialComplete = async (materialId) => {
+  const res = await studentFetch(`/materials/${materialId}/toggle-complete`, {
+    method: 'POST',
+  });
   return res.data;
 };
 

@@ -250,11 +250,25 @@ export const getMaterialByIdService = async (id) => {
       ? {
           id: course.id,
           name: course.name,
+          subject_name: course.subject_name,
+          class_name: course.class_name,
+          teacher_name: course.teacher_name,
           academic_year: course.academic_year,
           semester: course.semester,
           created_at: course.created_at,
         }
       : null,
+    teacher_name: teacherResult.data?.name || course?.teacher_name || null,
+    subject_name: subjectResult.data?.name || course?.subject_name || null,
+    class_name: classes[0]?.name || course?.class_name || null,
+    course_id: course?.id || section?.course_id || null,
+    course_name:
+      course?.name ||
+      [subjectResult.data?.name || course?.subject_name, classes[0]?.name || course?.class_name]
+        .filter(Boolean)
+        .join(' ') ||
+      null,
+    course_title: course?.name || null,
     subject: subjectResult.data || (course ? {
       id: course.subject_id,
       name: course.subject_name,

@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../../../context/AuthContext';
 import { 
   Home, 
   Calendar as CalendarIcon, 
@@ -12,7 +14,14 @@ import {
 import logoSmanti from '../../../assets/Logo.png';
 
 const SidebarGuru = ({ menuAktif = 'beranda', onPilihMenu }) => {
+  const navigate = useNavigate();
+  const { logout } = useAuth();
   const [isMobileOpen, setIsMobileOpen] = useState(false);
+
+  const handleLogout = async () => {
+    await logout();
+    navigate('/login');
+  };
 
   useEffect(() => {
     if (!isMobileOpen) return undefined;
@@ -26,7 +35,11 @@ const SidebarGuru = ({ menuAktif = 'beranda', onPilihMenu }) => {
   }, [isMobileOpen]);
 
   const pilihMenu = (menu) => {
-    onPilihMenu && onPilihMenu(menu);
+    if (onPilihMenu) {
+      onPilihMenu(menu);
+    } else if (menu === 'beranda') {
+      navigate('/dashboard');
+    }
     setIsMobileOpen(false);
   };
 
@@ -39,7 +52,7 @@ const SidebarGuru = ({ menuAktif = 'beranda', onPilihMenu }) => {
           aria-label="Buka navigasi"
           aria-controls="sidebar-guru"
           aria-expanded={false}
-          className="fixed left-4 top-4 z-[60] flex h-11 w-11 items-center justify-center rounded-xl border border-cyan-100 bg-white text-[#0088A8] shadow-md transition hover:bg-cyan-50 lg:hidden"
+          className="fixed left-4 top-4 z-[60] flex h-11 w-11 items-center justify-center rounded-xl border border-[#000080]/20 bg-white text-[#000080] shadow-md transition hover:bg-[#E6E6FA] lg:hidden"
         >
           <Menu size={22} />
         </button>
@@ -56,7 +69,8 @@ const SidebarGuru = ({ menuAktif = 'beranda', onPilihMenu }) => {
 
       <aside
         id="sidebar-guru"
-        className={`fixed inset-y-0 left-0 z-50 flex h-screen w-80 max-w-[85vw] flex-col justify-between border-r border-gray-100 bg-white p-6 transition-transform duration-300 lg:sticky lg:top-0 lg:z-auto lg:min-h-screen lg:max-w-none lg:shrink-0 lg:translate-x-0 ${
+        style={{ fontFamily: "'Plus Jakarta Sans', 'Inter', system-ui, sans-serif" }}
+        className={`fixed inset-y-0 left-0 z-50 flex h-screen w-80 max-w-[85vw] flex-col justify-between border-r border-gray-100 bg-white p-6 text-[16px] font-bold transition-transform duration-300 lg:sticky lg:top-0 lg:z-auto lg:min-h-screen lg:max-w-none lg:shrink-0 lg:translate-x-0 ${
           isMobileOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
@@ -78,45 +92,49 @@ const SidebarGuru = ({ menuAktif = 'beranda', onPilihMenu }) => {
           </div>
 
           {/* Navigation Items */}
-          <nav className="space-y-0">
+          <nav className="space-y-1">
             <button
               onClick={() => pilihMenu('beranda')}
-              className={`flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-sm w-full text-left transition cursor-pointer ${
+              className={`flex items-center gap-3 px-4 py-3 rounded-xl text-[16px] font-bold w-full text-left transition cursor-pointer ${
                 menuAktif === 'beranda'
-                  ? 'bg-[#E0F7FA] text-[#007A99]'
+                  ? 'bg-[#E6E6FA] text-[#000080]'
                   : 'text-[#71808D] hover:bg-gray-50'
               }`}
             >
-              <Home size={24} className={menuAktif === 'beranda' ? 'text-[#0088A8]' : 'text-[#71808D]'} />
+              <Home size={22} className={menuAktif === 'beranda' ? 'text-[#000080]' : 'text-[#71808D]'} />
               <span>Beranda</span>
             </button>
 
-            <a href="#" onClick={() => setIsMobileOpen(false)} className="flex items-center gap-3 px-4 py-3 rounded-xl text-[#71808D] hover:bg-gray-50 transition text-sm">
-              <BookOpen size={24} />
+            <a href="#" onClick={() => setIsMobileOpen(false)} className="flex items-center gap-3 px-4 py-3 rounded-xl text-[#71808D] hover:bg-gray-50 transition text-[16px] font-bold">
+              <BookOpen size={22} />
               <span>Bank Soal</span>
             </a>
 
-            <a href="#" onClick={() => setIsMobileOpen(false)} className="flex items-center gap-3 px-4 py-3 rounded-xl text-[#71808D] hover:bg-gray-50 transition text-sm">
-              <FileText size={24} />
+            <a href="#" onClick={() => setIsMobileOpen(false)} className="flex items-center gap-3 px-4 py-3 rounded-xl text-[#71808D] hover:bg-gray-50 transition text-[16px] font-bold">
+              <FileText size={22} />
               <span>Rekap Nilai</span>
             </a>
 
-            <a href="#" onClick={() => setIsMobileOpen(false)} className="flex items-center gap-3 px-4 py-3 rounded-xl text-[#71808D] hover:bg-gray-50 transition text-sm">
-              <CalendarIcon size={24} />
+            <a href="#" onClick={() => setIsMobileOpen(false)} className="flex items-center gap-3 px-4 py-3 rounded-xl text-[#71808D] hover:bg-gray-50 transition text-[16px] font-bold">
+              <CalendarIcon size={22} />
               <span>Presensi</span>
             </a>
 
-            <a href="#" onClick={() => setIsMobileOpen(false)} className="flex items-center gap-3 px-4 py-3 rounded-xl text-[#71808D] hover:bg-gray-50 transition text-sm">
-              <MessageSquare size={24} />
+            <a href="#" onClick={() => setIsMobileOpen(false)} className="flex items-center gap-3 px-4 py-3 rounded-xl text-[#71808D] hover:bg-gray-50 transition text-[16px] font-bold">
+              <MessageSquare size={22} />
               <span>Pesan</span>
             </a>
           </nav>
         </div>
 
         {/* Logout Button */}
-        <button className="flex items-center justify-between w-full px-4 py-3 rounded-xl bg-[#FFF0F0] text-[#E53935] font-semibold text-sm hover:bg-red-100 transition cursor-pointer">
+        <button
+          type="button"
+          onClick={handleLogout}
+          className="flex items-center justify-between w-full px-4 py-3 rounded-xl bg-[#FFF0F0] text-[#E53935] font-bold text-[16px] hover:bg-red-100 transition cursor-pointer"
+        >
           <span>Keluar</span>
-          <LogOut size={22} />
+          <LogOut size={20} />
         </button>
       </aside>
     </>

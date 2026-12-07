@@ -8,9 +8,12 @@ import {
   List,
   X,
   File as FileIcon,
+  ArrowLeft,
 } from 'lucide-react';
 
 import SidebarGuru from './SidebarGuru';
+import BreadcrumbB5, { getTeacherGradeLevel } from '../../../components/B5/BreadcrumbB5';
+import { handleCleanRichPaste } from '../../../utils/sanitizeHtml';
 
 const rawApiUrl =
   import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api/v1';
@@ -186,7 +189,10 @@ const TambahMateri = ({
     : 0;
 
   return (
-    <div className="flex min-h-screen bg-white font-sans text-[#17242E] w-full relative">
+    <div
+      className="flex min-h-screen bg-white text-[#17242E] text-[15px] font-bold w-full relative"
+      style={{ fontFamily: "'Plus Jakarta Sans', 'Inter', system-ui, sans-serif" }}
+    >
       <SidebarGuru 
         menuAktif="beranda" 
         onPilihMenu={(menu) => {
@@ -194,31 +200,54 @@ const TambahMateri = ({
         }} 
       />
 
-      <main className="flex-1 p-7 overflow-y-auto w-full bg-white rounded-tl-[32px] rounded-bl-[32px] shadow-[0_0_30px_rgba(0,136,168,0.12)] border-l border-[#DDF6F9]">
-        <div className="mb-4">
-          <p className="text-[11px] text-[#71808D]">
-            BERANDA &nbsp;/&nbsp; KELAS 10 &nbsp;/&nbsp;
-            <span className="font-bold text-[#17242E]">
-              {sectionTitle || 'MATEMATIKA X A'}
-            </span>
-          </p>
-        </div>
+      <main className="flex-1 p-7 overflow-y-auto w-full bg-white rounded-tl-[32px] rounded-bl-[32px] shadow-[0_0_30px_rgba(0,0,128,0.12)] border-l border-[#E6E6FA]">
+        {(() => {
+          const activeCourseId = localStorage.getItem('teacher_active_course_id');
+          let savedCourseName = '';
+          let savedClassName = '';
+          try {
+            const saved = JSON.parse(localStorage.getItem('teacher_active_course_data') || 'null');
+            if (saved && (!activeCourseId || saved.id === activeCourseId)) {
+              savedCourseName = saved.nama || saved.title || '';
+              savedClassName = saved.class_name || '';
+            }
+          } catch { /* ignore */ }
+          const courseLabel = savedCourseName || 'Mata Pelajaran';
+          const tingkat = getTeacherGradeLevel(courseLabel || savedClassName);
+          const kelasListUrl = `/kelas/${tingkat}`;
+          const courseUrl = activeCourseId ? `/kelas/detail/${activeCourseId}` : kelasListUrl;
+          const materiTabUrl = activeCourseId ? `/kelas/detail/${activeCourseId}?tab=materi` : kelasListUrl;
+
+          return (
+            <BreadcrumbB5
+              backTo={materiTabUrl}
+              onBack={onKembali}
+              items={[
+                { label: 'Beranda', to: '/dashboard' },
+                { label: `Kelas ${tingkat}`, to: kelasListUrl },
+                { label: courseLabel, to: courseUrl },
+                { label: 'Materi', to: materiTabUrl },
+                { label: 'Tambah Materi' },
+              ]}
+            />
+          );
+        })()}
 
         <div className="mb-6">
-          <h2 className="text-2xl font-bold text-[#17242E]">Tambah Materi</h2>
-          <p className="text-xs text-[#71808D] mt-1">
+          <h2 className="text-[28px] font-bold text-[#17242E]">Tambah Materi</h2>
+          <p className="text-[16px] font-bold text-[#71808D] mt-1">
             Buat materi pembelajaran baru untuk diakses oleh siswa.
           </p>
         </div>
 
         <form
           onSubmit={handleSubmit}
-          className="bg-white p-8 rounded-3xl border border-gray-200 shadow-2xs space-y-6 w-full max-w-4xl"
+          className="bg-white p-8 rounded-3xl border border-[#000080]/15 shadow-[0_8px_20px_rgba(0,0,128,0.08)] space-y-6 w-full max-w-4xl"
         >
           <div>
             <label
               htmlFor="material-title"
-              className="block text-xs font-bold text-[#17242E] mb-2"
+              className="block text-[15px] font-bold text-[#000080] mb-2"
             >
               Judul Materi
             </label>
@@ -229,7 +258,7 @@ const TambahMateri = ({
               placeholder="Masukkan judul materi..."
               value={judul}
               onChange={(event) => setJudul(event.target.value)}
-              className="w-full px-4 py-3 rounded-2xl border border-cyan-100 bg-[#E0F7FA]/20 text-xs text-[#17242E] focus:outline-none focus:border-[#0088A8]"
+              className="w-full px-4 py-3 rounded-2xl border border-[#000080]/15 bg-[#E6E6FA]/40 text-[15px] font-bold text-[#17242E] focus:outline-none focus:ring-1 focus:ring-[#000080] placeholder-[#71808D]"
               required
             />
           </div>
@@ -237,49 +266,49 @@ const TambahMateri = ({
           <div>
             <label
               htmlFor="material-description"
-              className="block text-xs font-bold text-[#17242E] mb-2"
+              className="block text-[15px] font-bold text-[#000080] mb-2"
             >
               Deskripsi
             </label>
 
-            <div className="border border-gray-200 rounded-2xl overflow-hidden bg-white">
+            <div className="border border-[#000080]/15 rounded-2xl overflow-hidden bg-white">
               {/* Toolbar dengan execCommand original untuk Bold & Italic, plus tombol Bullet */}
-              <div className="bg-[#F8FAFC] border-b border-gray-200 px-3 py-2 flex flex-wrap items-center gap-2 text-gray-600 text-xs">
+              <div className="bg-[#F8FAFC] border-b border-[#000080]/15 px-3 py-2 flex flex-wrap items-center gap-2 text-[#17242E] text-[15px] font-bold">
                 <button 
                   type="button" 
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => document.execCommand('bold', false, null)} 
-                  className="p-1.5 hover:bg-gray-200 rounded cursor-pointer" 
+                  className="p-2 hover:bg-[#E6E6FA] hover:text-[#000080] rounded-lg cursor-pointer transition" 
                   title="Tebal"
                 >
-                  <Bold size={14} />
+                  <Bold size={16} />
                 </button>
                 <button 
                   type="button" 
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => document.execCommand('italic', false, null)} 
-                  className="p-1.5 hover:bg-gray-200 rounded cursor-pointer" 
+                  className="p-2 hover:bg-[#E6E6FA] hover:text-[#000080] rounded-lg cursor-pointer transition" 
                   title="Miring"
                 >
-                  <Italic size={14} />
+                  <Italic size={16} />
                 </button>
                 <button 
                   type="button" 
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => document.execCommand('underline', false, null)} 
-                  className="p-1.5 hover:bg-gray-200 rounded cursor-pointer" 
+                  className="p-2 hover:bg-[#E6E6FA] hover:text-[#000080] rounded-lg cursor-pointer transition" 
                   title="Garis Bawah"
                 >
-                  <Underline size={14} />
+                  <Underline size={16} />
                 </button>
                 <button
                   type="button"
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={handleInsertBullet}
-                  className="p-1.5 hover:bg-gray-200 rounded cursor-pointer flex items-center gap-1"
+                  className="p-2 hover:bg-[#E6E6FA] hover:text-[#000080] rounded-lg cursor-pointer flex items-center gap-1 transition"
                   title="Tambah Bullet Point"
                 >
-                  <List size={14} /> <span className="text-[10px]"></span>
+                  <List size={16} /> <span className="text-[15px] font-bold"></span>
                 </button>
               </div>
 
@@ -287,18 +316,19 @@ const TambahMateri = ({
                 ref={editorRef}
                 contentEditable="true"
                 onInput={(e) => setDeskripsi(e.currentTarget.innerHTML || '')}
-                className="w-full p-4 text-xs text-[#17242E] focus:outline-none min-h-[120px] bg-[#E0F7FA]/10"
+                onPaste={(e) => handleCleanRichPaste(e, editorRef.current, setDeskripsi)}
+                className="w-full p-4 text-[15px] font-bold text-[#17242E] focus:outline-none min-h-[120px] bg-[#E6E6FA]/20"
                 style={{ whiteSpace: 'pre-wrap' }}
               ></div>
 
-              <div className="px-4 py-2 bg-gray-50 text-[10px] text-gray-400 border-t border-gray-100 text-right">
+              <div className="px-4 py-2 bg-gray-50 text-[15px] font-bold text-[#71808D] border-t border-gray-100 text-right">
                 {jumlahKata} kata
               </div>
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-[#17242E] mb-2">
+            <label className="block text-[15px] font-bold text-[#000080] mb-2">
               Unggah File Materi
             </label>
             <input
@@ -331,19 +361,19 @@ const TambahMateri = ({
               onDrop={handleDrop}
               className={`border-2 border-dashed rounded-2xl p-8 text-center transition cursor-pointer flex flex-col items-center justify-center ${
                 isDragging
-                  ? 'border-[#0088A8] bg-[#E0F7FA]/70'
-                  : 'border-cyan-200 bg-[#E0F7FA]/20 hover:bg-[#E0F7FA]/40'
+                  ? 'border-[#000080] bg-[#E6E6FA]/60'
+                  : 'border-[#000080]/25 bg-[#E6E6FA]/30 hover:bg-[#E6E6FA]/50'
               }`}
             >
-              <div className="w-12 h-12 rounded-full bg-[#0088A8]/10 text-[#0088A8] flex items-center justify-center mb-3">
+              <div className="w-12 h-12 rounded-full bg-[#000080]/10 text-[#000080] flex items-center justify-center mb-3">
                 <CloudUpload size={24} />
               </div>
-              <p className="text-xs font-bold text-[#17242E]">
+              <p className="text-[15px] font-bold text-[#17242E]">
                 {isDragging
                   ? 'Lepaskan file di sini'
                   : 'Klik untuk mengunggah atau seret dan lepaskan file ke sini'}
               </p>
-              <p className="text-[10px] text-[#71808D] mt-1">
+              <p className="text-[15px] font-bold text-[#71808D] mt-1">
                 PDF, DOC, DOCX, ZIP, PPT, atau PPTX (maks. 5 MB/file, 5 file)
               </p>
             </div>
@@ -353,17 +383,17 @@ const TambahMateri = ({
                 {selectedFiles.map((file, index) => (
                   <div
                     key={`${file.name}-${file.lastModified}-${index}`}
-                    className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#E0F7FA]/50 border border-cyan-100"
+                    className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#E6E6FA]/50 border border-[#000080]/15"
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-9 h-9 rounded-lg bg-[#0088A8]/10 text-[#0088A8] flex items-center justify-center shrink-0">
+                      <div className="w-9 h-9 rounded-lg bg-white text-[#000080] flex items-center justify-center shrink-0">
                         <FileIcon size={18} />
                       </div>
                       <div className="min-w-0">
-                        <p className="text-xs font-semibold text-[#17242E] truncate">
+                        <p className="text-[15px] font-bold text-[#17242E] truncate">
                           {file.name}
                         </p>
-                        <p className="text-[10px] text-[#71808D]">
+                        <p className="text-[15px] font-bold text-[#71808D]">
                           {formatFileSize(file.size)}
                         </p>
                       </div>
@@ -376,7 +406,7 @@ const TambahMateri = ({
                         );
                         setFileError('');
                       }}
-                      className="p-1.5 rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50 cursor-pointer shrink-0"
+                      className="p-1.5 rounded-lg text-[#71808D] hover:text-[#E53935] hover:bg-[#FFF0F0] cursor-pointer shrink-0"
                     >
                       <X size={16} />
                     </button>
@@ -386,34 +416,34 @@ const TambahMateri = ({
             )}
 
             {fileError && (
-              <p className="text-xs text-red-600 mt-2">{fileError}</p>
+              <p className="text-[15px] font-bold text-[#E53935] mt-2">{fileError}</p>
             )}
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-[#17242E] mb-2">
+            <label className="block text-[15px] font-bold text-[#000080] mb-2">
               Status Publikasi
             </label>
-            <div className="flex items-center gap-6 text-xs font-medium text-[#17242E]">
-              <label className="flex items-center gap-2 cursor-pointer">
+            <div className="flex flex-wrap items-center gap-6 text-[15px] font-bold text-[#17242E]">
+              <label className="flex items-center gap-2.5 cursor-pointer">
                 <input
                   type="radio"
                   name="status"
                   value="published"
                   checked={statusPublikasi === 'published'}
                   onChange={() => setStatusPublikasi('published')}
-                  className="accent-[#0088A8]"
+                  className="accent-[#000080] w-4 h-4 cursor-pointer"
                 />
                 Publikasi Langsung
               </label>
-              <label className="flex items-center gap-2 cursor-pointer">
+              <label className="flex items-center gap-2.5 cursor-pointer">
                 <input
                   type="radio"
                   name="status"
                   value="draft"
                   checked={statusPublikasi === 'draft'}
                   onChange={() => setStatusPublikasi('draft')}
-                  className="accent-[#0088A8]"
+                  className="accent-[#000080] w-4 h-4 cursor-pointer"
                 />
                 Simpan sebagai Draf
               </label>
@@ -421,7 +451,7 @@ const TambahMateri = ({
           </div>
 
           {formError && (
-            <div className="p-3 rounded-xl border border-red-200 bg-red-50 text-xs text-red-700">
+            <div className="p-3.5 rounded-xl border border-red-200 bg-red-50 text-[15px] font-bold text-red-700">
               {formError}
             </div>
           )}
@@ -431,14 +461,14 @@ const TambahMateri = ({
               type="button"
               onClick={onKembali}
               disabled={isSubmitting}
-              className="px-6 py-2.5 bg-gray-100 text-gray-600 rounded-xl text-xs font-bold hover:bg-gray-200 cursor-pointer transition disabled:opacity-50"
+              className="px-6 py-2.5 bg-gray-100 text-[#71808D] rounded-xl text-[15px] font-bold hover:bg-gray-200 hover:text-[#17242E] cursor-pointer transition disabled:opacity-50"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={isSubmitting || !sectionId}
-              className="px-7 py-2.5 bg-[#054C5A] text-white rounded-xl text-xs font-bold hover:bg-[#033742] cursor-pointer transition shadow-xs disabled:opacity-60 disabled:cursor-not-allowed"
+              className="px-7 py-2.5 bg-[#000080] text-white rounded-xl text-[15px] font-bold hover:bg-[#000060] cursor-pointer transition shadow-xs disabled:opacity-60 disabled:cursor-not-allowed"
             >
               {isSubmitting ? 'Menyimpan...' : 'Simpan'}
             </button>
