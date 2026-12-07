@@ -27,7 +27,7 @@ export default function B7ForumLayout() {
         <div className="flex items-center gap-3">
           <Link
             to={dashboardPath}
-            className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#008994] text-white"
+            className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#1D4ED8] text-white"
           >
             <School className="h-5 w-5" />
           </Link>
@@ -50,8 +50,8 @@ export default function B7ForumLayout() {
               to="/b7/forum"
               className={({ isActive }) => `inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition-colors ${
                 isActive
-                  ? 'bg-[#008994] text-white'
-                  : 'border border-teal-200 text-teal-800 hover:bg-teal-50'
+                  ? 'bg-[#1D4ED8] text-white'
+                  : 'border border-indigo-200 text-indigo-800 hover:bg-indigo-50'
               }`}
             >
               <MessageSquare className="h-3.5 w-3.5" />
@@ -63,8 +63,8 @@ export default function B7ForumLayout() {
             to="/b7/chat"
             className={({ isActive }) => `inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition-colors ${
               isActive
-                ? 'bg-[#008994] text-white'
-                : 'border border-teal-200 text-teal-800 hover:bg-teal-50'
+                ? 'bg-[#1D4ED8] text-white'
+                : 'border border-indigo-200 text-indigo-800 hover:bg-indigo-50'
             }`}
           >
             <MessageCircle className="h-3.5 w-3.5" />

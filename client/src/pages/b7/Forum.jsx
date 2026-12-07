@@ -24,7 +24,7 @@ const CATEGORY_OPTIONS = ['Penting', 'Tanya Soal', 'Materi Diskusi'];
 const categoryTone = (category) => {
   if (category === 'Penting') return 'bg-rose-50 text-rose-700 border-rose-200';
   if (category === 'Tanya Soal') return 'bg-sky-50 text-sky-700 border-sky-200';
-  return 'bg-teal-50 text-teal-700 border-teal-200';
+  return 'bg-indigo-50 text-indigo-700 border-indigo-200';
 };
 
 export default function Forum() {
@@ -209,7 +209,7 @@ export default function Forum() {
     <main className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-bold uppercase tracking-widest text-[#008994]">
+          <p className="text-xs font-bold uppercase tracking-widest text-[#1D4ED8]">
             Forum Diskusi Kelas
           </p>
           <h1 className="mt-1 text-2xl font-bold text-slate-900 sm:text-3xl">
@@ -223,7 +223,7 @@ export default function Forum() {
         <div className="flex flex-wrap items-center gap-2.5">
           <Link
             to="/b7/chat"
-            className="inline-flex items-center gap-2 rounded-xl border border-teal-200 bg-white px-4 py-2.5 text-sm font-semibold text-[#005b64] hover:bg-teal-50"
+            className="inline-flex items-center gap-2 rounded-xl border border-indigo-200 bg-white px-4 py-2.5 text-sm font-semibold text-[#131B9C] hover:bg-indigo-50"
           >
             <MessageCircle className="h-4 w-4" />
             <span>Buka Chat</span>
@@ -234,7 +234,7 @@ export default function Forum() {
               type="button"
               onClick={openCreateModal}
               disabled={!classes.length}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#005b64] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#00464d] disabled:opacity-50 cursor-pointer"
+              className="inline-flex items-center gap-2 rounded-xl bg-[#131B9C] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#0D1278] disabled:opacity-50 cursor-pointer"
             >
               <Plus className="h-4 w-4" />
               <span>Buat Forum</span>
@@ -251,7 +251,7 @@ export default function Forum() {
 
       {!loadingClasses && classes.length === 0 ? (
         <section className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center">
-          <School className="mx-auto h-9 w-9 text-[#008994]" />
+          <School className="mx-auto h-9 w-9 text-[#1D4ED8]" />
           <h2 className="mt-3 text-base font-bold text-slate-800">
             Belum ada kelas yang terhubung dengan akun Anda
           </h2>
@@ -271,12 +271,12 @@ export default function Forum() {
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
                   placeholder="Cari judul, deskripsi, atau pembuat..."
-                  className="w-full rounded-xl border border-slate-200 py-2.5 pl-10 pr-3 text-sm outline-none focus:border-[#008994]"
+                  className="w-full rounded-xl border border-slate-200 py-2.5 pl-10 pr-3 text-sm outline-none focus:border-[#1D4ED8]"
                 />
               </label>
 
               <label className="flex items-center gap-2 rounded-xl border border-slate-200 px-3">
-                <School className="h-4 w-4 shrink-0 text-[#008994]" />
+                <School className="h-4 w-4 shrink-0 text-[#1D4ED8]" />
                 <select
                   value={classId}
                   onChange={(event) => {
@@ -295,7 +295,7 @@ export default function Forum() {
               </label>
 
               <label className="flex items-center gap-2 rounded-xl border border-slate-200 px-3">
-                <BookOpen className="h-4 w-4 shrink-0 text-[#008994]" />
+                <BookOpen className="h-4 w-4 shrink-0 text-[#1D4ED8]" />
                 <select
                   value={subjectId}
                   onChange={(event) => setSubjectId(event.target.value)}
@@ -315,7 +315,7 @@ export default function Forum() {
                 value={categoryFilter}
                 onChange={(event) => setCategoryFilter(event.target.value)}
                 aria-label="Filter kategori"
-                className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none focus:border-[#008994]"
+                className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none focus:border-[#1D4ED8]"
               >
                 <option value="">Semua Kategori</option>
                 {CATEGORY_OPTIONS.map((cat) => (
@@ -342,7 +342,7 @@ export default function Forum() {
             </div>
           ) : filtered.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center">
-              <MessageSquare className="mx-auto h-8 w-8 text-[#008994]" />
+              <MessageSquare className="mx-auto h-8 w-8 text-[#1D4ED8]" />
               <p className="mt-3 font-semibold text-slate-800">Belum ada forum diskusi di kelas ini</p>
               <p className="mt-1 text-sm text-slate-500">
                 {canCreateForum
@@ -356,14 +356,14 @@ export default function Forum() {
                 <Link
                   key={forum.id}
                   to={`/b7/forum/${encodeURIComponent(forum.id)}`}
-                  className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-xs transition hover:-translate-y-0.5 hover:border-teal-300 hover:shadow-md"
+                  className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-xs transition hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-md"
                 >
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700">
                         {forum.className}
                       </span>
-                      <span className="rounded-md bg-cyan-50 px-2 py-0.5 text-[11px] font-semibold text-[#005b64]">
+                      <span className="rounded-md bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-[#131B9C]">
                         {forum.subjectName}
                       </span>
                       <span className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${categoryTone(forum.category)}`}>
@@ -395,7 +395,7 @@ export default function Forum() {
                     <span>
                       {forum.creatorName} · {new Date(forum.createdAt).toLocaleDateString('id-ID')}
                     </span>
-                    <span className="font-semibold text-[#005b64]">
+                    <span className="font-semibold text-[#131B9C]">
                       {forum.postCount} balasan
                     </span>
                   </div>
@@ -445,7 +445,7 @@ export default function Forum() {
                     setCreateClassId(event.target.value);
                     setCreateSubjectId('');
                   }}
-                  className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-normal outline-none focus:border-[#008994]"
+                  className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-normal outline-none focus:border-[#1D4ED8]"
                 >
                   {classes.map((cls) => (
                     <option key={cls.id} value={cls.id}>{cls.name}</option>
@@ -458,7 +458,7 @@ export default function Forum() {
                 <select
                   value={createSubjectId}
                   onChange={(event) => setCreateSubjectId(event.target.value)}
-                  className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-normal outline-none focus:border-[#008994]"
+                  className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-normal outline-none focus:border-[#1D4ED8]"
                 >
                   <option value="">Umum Kelas</option>
                   {(createClassObj?.subjects || []).map((subj) => (
@@ -474,7 +474,7 @@ export default function Forum() {
                 <select
                   value={createModeratorId}
                   onChange={(event) => setCreateModeratorId(event.target.value)}
-                  className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-normal outline-none focus:border-[#008994]"
+                  className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-normal outline-none focus:border-[#1D4ED8]"
                 >
                   <option value="">Tanpa moderator tambahan</option>
                   {createStudents.map((st) => (
@@ -494,7 +494,7 @@ export default function Forum() {
                   value={createDurationMinutes}
                   onChange={(event) => setCreateDurationMinutes(event.target.value)}
                   placeholder="Contoh: 30"
-                  className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-normal outline-none focus:border-[#008994]"
+                  className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-normal outline-none focus:border-[#1D4ED8]"
                 />
               </label>
             </div>
@@ -505,7 +505,7 @@ export default function Forum() {
                   type="checkbox"
                   checked={isPinned}
                   onChange={(event) => setIsPinned(event.target.checked)}
-                  className="h-4 w-4 rounded accent-[#008994]"
+                  className="h-4 w-4 rounded accent-[#1D4ED8]"
                 />
                 <span>Sematkan di atas daftar forum</span>
               </label>
@@ -519,7 +519,7 @@ export default function Forum() {
                 value={title}
                 onChange={(event) => setTitle(event.target.value)}
                 placeholder="Contoh: Diskusi Latihan Bab 2 — Turunan Fungsi"
-                className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-normal outline-none focus:border-[#008994]"
+                className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-normal outline-none focus:border-[#1D4ED8]"
               />
             </label>
 
@@ -531,7 +531,7 @@ export default function Forum() {
                 value={description}
                 onChange={(event) => setDescription(event.target.value)}
                 placeholder="Tuliskan konteks diskusi atau arahan untuk siswa..."
-                className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-normal outline-none focus:border-[#008994]"
+                className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-normal outline-none focus:border-[#1D4ED8]"
               />
             </label>
 
@@ -546,7 +546,7 @@ export default function Forum() {
               <button
                 type="submit"
                 disabled={saving}
-                className="rounded-xl bg-[#005b64] px-4 py-2 text-sm font-semibold text-white hover:bg-[#00464d] disabled:opacity-50"
+                className="rounded-xl bg-[#131B9C] px-4 py-2 text-sm font-semibold text-white hover:bg-[#0D1278] disabled:opacity-50"
               >
                 {saving ? 'Menyimpan...' : 'Buat Forum'}
               </button>

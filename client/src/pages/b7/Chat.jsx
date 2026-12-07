@@ -248,7 +248,7 @@ export default function ChatPage() {
     <main className="mx-auto max-w-6xl space-y-5 px-4 py-6 sm:px-6 lg:px-8">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-bold uppercase tracking-widest text-[#008994]">
+          <p className="text-xs font-bold uppercase tracking-widest text-[#1D4ED8]">
             Komunikasi Kelas & Langsung
           </p>
           <h1 className="mt-1 text-2xl font-bold text-slate-900 sm:text-3xl">Pesan &amp; Chat</h1>
@@ -257,7 +257,7 @@ export default function ChatPage() {
           </p>
         </div>
 
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-teal-200 bg-teal-50 px-3 py-1 text-xs font-semibold text-[#005b64]">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 text-xs font-semibold text-[#131B9C]">
           <Lock className="h-3.5 w-3.5" />
           <span>Tervalidasi Relasi Kelas</span>
         </span>
@@ -281,7 +281,7 @@ export default function ChatPage() {
               type="button"
               onClick={() => setActiveTab('percakapan')}
               className={`rounded-xl py-2 text-xs font-semibold transition-colors ${
-                activeTab === 'percakapan' ? 'bg-white text-[#005b64] shadow-xs' : 'text-slate-500 hover:text-slate-800'
+                activeTab === 'percakapan' ? 'bg-white text-[#131B9C] shadow-xs' : 'text-slate-500 hover:text-slate-800'
               }`}
             >
               Percakapan
@@ -290,7 +290,7 @@ export default function ChatPage() {
               type="button"
               onClick={() => setActiveTab('kontak')}
               className={`rounded-xl py-2 text-xs font-semibold transition-colors ${
-                activeTab === 'kontak' ? 'bg-white text-[#005b64] shadow-xs' : 'text-slate-500 hover:text-slate-800'
+                activeTab === 'kontak' ? 'bg-white text-[#131B9C] shadow-xs' : 'text-slate-500 hover:text-slate-800'
               }`}
             >
               Kontak ({overview.directContacts.length})
@@ -320,11 +320,11 @@ export default function ChatPage() {
                           type="button"
                           onClick={() => handleOpenClassRoom(room)}
                           className={`flex w-full items-center justify-between gap-3 rounded-xl p-2.5 text-left transition-colors ${
-                            isSelected ? 'bg-[#e6f4f5] text-[#005b64]' : 'hover:bg-slate-50'
+                            isSelected ? 'bg-[#e6f4f5] text-[#131B9C]' : 'hover:bg-slate-50'
                           }`}
                         >
                           <div className="flex min-w-0 items-center gap-3">
-                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-[#008994]">
+                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-[#1D4ED8]">
                               <School className="h-4 w-4" />
                             </div>
                             <div className="min-w-0">
@@ -337,7 +337,7 @@ export default function ChatPage() {
                             </div>
                           </div>
                           {room.unreadCount > 0 && (
-                            <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#008994] px-1.5 text-[11px] font-bold text-white">
+                            <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#1D4ED8] px-1.5 text-[11px] font-bold text-white">
                               {room.unreadCount}
                             </span>
                           )}
@@ -356,7 +356,7 @@ export default function ChatPage() {
                   <button
                     type="button"
                     onClick={() => setActiveTab('kontak')}
-                    className="text-[11px] font-semibold text-[#008994] hover:underline"
+                    className="text-[11px] font-semibold text-[#1D4ED8] hover:underline"
                   >
                     + Mulai Baru
                   </button>
@@ -375,11 +375,11 @@ export default function ChatPage() {
                         type="button"
                         onClick={() => loadConversationMessages(conv.id)}
                         className={`flex w-full items-center justify-between gap-3 rounded-xl p-2.5 text-left transition-colors ${
-                          isSelected ? 'bg-[#e6f4f5] text-[#005b64]' : 'hover:bg-slate-50'
+                          isSelected ? 'bg-[#e6f4f5] text-[#131B9C]' : 'hover:bg-slate-50'
                         }`}
                       >
                         <div className="flex min-w-0 items-center gap-3">
-                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#008994] text-xs font-bold text-white">
+                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#1D4ED8] text-xs font-bold text-white">
                             {conv.title?.charAt(0)?.toUpperCase() || 'U'}
                           </div>
                           <div className="min-w-0">
@@ -390,7 +390,7 @@ export default function ChatPage() {
                           </div>
                         </div>
                         {conv.unreadCount > 0 && (
-                          <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#008994] px-1.5 text-[11px] font-bold text-white">
+                          <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#1D4ED8] px-1.5 text-[11px] font-bold text-white">
                             {conv.unreadCount}
                           </span>
                         )}
@@ -409,7 +409,7 @@ export default function ChatPage() {
                     value={contactSearch}
                     onChange={(event) => setContactSearch(event.target.value)}
                     placeholder="Cari kontak yang terhubung..."
-                    className="w-full rounded-xl border border-slate-200 py-2 pl-9 pr-3 text-xs outline-none focus:border-[#008994]"
+                    className="w-full rounded-xl border border-slate-200 py-2 pl-9 pr-3 text-xs outline-none focus:border-[#1D4ED8]"
                   />
                 </label>
               </div>
@@ -428,7 +428,7 @@ export default function ChatPage() {
                       onClick={() => handleOpenDirect(contact.userId)}
                       className="flex w-full items-center gap-3 rounded-xl p-2.5 text-left hover:bg-slate-50"
                     >
-                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-cyan-50 text-xs font-bold text-[#005b64]">
+                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-50 text-xs font-bold text-[#131B9C]">
                         {contact.name?.charAt(0)?.toUpperCase() || 'U'}
                       </div>
                       <div className="min-w-0 flex-1">
@@ -437,7 +437,7 @@ export default function ChatPage() {
                           {roleLabel(contact.role)} · {contact.subtitle}
                         </p>
                       </div>
-                      <UserCheck className="h-4 w-4 shrink-0 text-[#008994]" />
+                      <UserCheck className="h-4 w-4 shrink-0 text-[#1D4ED8]" />
                     </button>
                   ))
                 )}
@@ -454,7 +454,7 @@ export default function ChatPage() {
         >
           {!activeConversation ? (
             <div className="flex flex-1 flex-col items-center justify-center p-10 text-center">
-              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-cyan-50 text-[#008994]">
+              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-50 text-[#1D4ED8]">
                 <MessageCircle className="h-7 w-7" />
               </div>
               <h2 className="mt-4 text-base font-bold text-slate-800">Pilih Percakapan</h2>
@@ -477,7 +477,7 @@ export default function ChatPage() {
                   >
                     <ArrowLeft className="h-5 w-5" />
                   </button>
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#008994] text-sm font-bold text-white">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#1D4ED8] text-sm font-bold text-white">
                     {activeConversation.type === 'class'
                       ? <School className="h-5 w-5" />
                       : activeConversation.title?.charAt(0)?.toUpperCase() || 'U'}
@@ -512,7 +512,7 @@ export default function ChatPage() {
                         <div
                           className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm shadow-2xs ${
                             isOwn
-                              ? 'bg-[#005b64] text-white'
+                              ? 'bg-[#131B9C] text-white'
                               : 'border border-slate-200 bg-white text-slate-800'
                           }`}
                         >
@@ -534,7 +534,7 @@ export default function ChatPage() {
                                 <button
                                   type="button"
                                   onClick={() => handleSaveEdit(msg.id)}
-                                  className="rounded bg-white px-2 py-0.5 text-[11px] font-semibold text-[#005b64]"
+                                  className="rounded bg-white px-2 py-0.5 text-[11px] font-semibold text-[#131B9C]"
                                 >
                                   Simpan
                                 </button>
@@ -574,7 +574,7 @@ export default function ChatPage() {
                                     r.reactedByMe
                                       ? isOwn
                                         ? 'border-white/70 bg-white/25 text-white font-semibold'
-                                        : 'border-[#008994] bg-teal-50 text-[#005b64] font-semibold'
+                                        : 'border-[#1D4ED8] bg-indigo-50 text-[#131B9C] font-semibold'
                                       : isOwn
                                         ? 'border-white/30 bg-white/10 text-white/90 hover:bg-white/20'
                                         : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
@@ -662,7 +662,7 @@ export default function ChatPage() {
                   onChange={(event) => setInputText(event.target.value)}
                   maxLength={2000}
                   placeholder="Tulis pesan..."
-                  className="flex-1 rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-[#008994]"
+                  className="flex-1 rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-[#1D4ED8]"
                 />
                 <div className="relative">
                   <button
@@ -694,7 +694,7 @@ export default function ChatPage() {
                 <button
                   type="submit"
                   disabled={sending || !inputText.trim()}
-                  className="inline-flex items-center gap-2 rounded-xl bg-[#005b64] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#00464d] disabled:opacity-50"
+                  className="inline-flex items-center gap-2 rounded-xl bg-[#131B9C] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#0D1278] disabled:opacity-50"
                 >
                   <Send className="h-4 w-4" />
                   <span className="hidden sm:inline">{sending ? 'Mengirim...' : 'Kirim'}</span>
