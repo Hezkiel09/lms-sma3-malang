@@ -562,8 +562,9 @@ export const getSubmissionByIdService = async (submissionId) => {
     studentData = student;
   }
 
-  // 5. Ambil detail tugas
+  // 5. Ambil detail tugas & course_details
   let assignmentData = null;
+  let courseDetails = null;
   if (submission.assignment_id) {
     const { data: assignment } = await supabaseAdmin
       .schema('b5')
@@ -572,6 +573,16 @@ export const getSubmissionByIdService = async (submissionId) => {
       .eq('id', submission.assignment_id)
       .maybeSingle();
     assignmentData = assignment;
+
+    if (assignment?.course_id) {
+      const { data: crs } = await supabaseAdmin
+        .schema('master')
+        .from('course_details')
+        .select('id, name, class_name, subject_name')
+        .eq('id', assignment.course_id)
+        .maybeSingle();
+      courseDetails = crs;
+    }
   }
 
   const primaryFile = filesWithUrls[0] || null;
@@ -593,7 +604,13 @@ export const getSubmissionByIdService = async (submissionId) => {
     name: studentData?.name || 'Siswa',
     nis: studentData?.nis || '-',
     asesmen: assignmentData?.title || 'Tugas',
-    kelas: 'X - A',
+    course_id: assignmentData?.course_id || courseDetails?.id || null,
+    course_name:
+      courseDetails?.name ||
+      [courseDetails?.subject_name, courseDetails?.class_name].filter(Boolean).join(' ') ||
+      null,
+    class_name: courseDetails?.class_name || null,
+    kelas: courseDetails?.name || courseDetails?.class_name || 'X - A',
     status: displayStatus,
     submitted_at_formatted: formatDateTimeIndo(submission.submitted_at),
     graded_at_formatted: formatDateTimeIndo(submission.graded_at),

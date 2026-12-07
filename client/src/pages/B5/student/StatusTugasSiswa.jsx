@@ -1,10 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import {
-    ArrowLeft, FileText, Calendar, Clock,
+    ArrowLeft, FileText, Calendar, Clock, Download,
     CheckCircle, AlertCircle, RefreshCw, ExternalLink
 } from 'lucide-react';
 import SidebarSiswa from './SidebarSiswa';
 import TopbarSiswa from './TopbarSiswa';
+import ToastB5 from '../../../components/B5/ToastB5';
+import BreadcrumbB5 from '../../../components/B5/BreadcrumbB5';
+import ErrorBoundary from '../../../components/B5/ErrorBoundary';
+import { sanitizeRichHtml } from '../../../utils/sanitizeHtml';
 import {
     getStudentAssignmentDetail,
     getStudentMySubmission,
@@ -38,6 +42,14 @@ const StatusTugasSiswa = ({
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const [downloadingFile, setDownloadingFile] = useState(null);
+    const [toast, setToast] = useState(() => {
+        const msg = sessionStorage.getItem('b5_student_toast');
+        if (msg) {
+            sessionStorage.removeItem('b5_student_toast');
+            return { message: msg, type: 'success' };
+        }
+        return { message: '', type: 'success' };
+    });
 
     const handleDownloadFile = async (url, fileName, fileId) => {
         if (!url) return;
@@ -115,12 +127,18 @@ const StatusTugasSiswa = ({
     const canResubmit = !isGraded && (!isDeadlinePassed || Boolean(tugas?.allow_late_submission));
     const studentName = profilSiswa?.name || 'Siswa SMAN 3 Malang';
     const submittedFile = mySubmission?.submission_files?.[0] || null;
+    const activeCourseId = tugas?.course_id || localStorage.getItem('student_active_course_id');
 
     return (
         <div
             className="flex min-h-screen bg-white text-[#17242E] text-[15px] font-medium w-full"
             style={{ fontFamily: "'Plus Jakarta Sans', 'Inter', system-ui, sans-serif" }}
         >
+            <ToastB5
+                message={toast.message}
+                type={toast.type}
+                onClose={() => setToast({ message: '', type: 'success' })}
+            />
             <SidebarSiswa
                 menuAktif="beranda"
                 onPilihMenu={(menu) => {
@@ -137,37 +155,50 @@ const StatusTugasSiswa = ({
                     onPilihNotif={onPilihNotif}
                 />
 
-                {/* BREADCRUMB */}
-                <div className="mb-4 flex items-center gap-3 mt-2">
-                    <button
-                        onClick={onKembali}
-                        className="p-2.5 rounded-xl bg-[#F8FAFC] border border-[#000080]/15 text-[#71808D] hover:bg-[#E6E6FA] hover:text-[#000080] transition cursor-pointer shadow-2xs shrink-0"
-                    >
-                        <ArrowLeft size={18} />
-                    </button>
-                    <p className="text-[15px] font-medium text-[#71808D] flex flex-wrap items-center gap-2">
-                        <button
-                            type="button"
-                            onClick={() => {
-                                if (onKeDashboard) onKeDashboard();
-                                else if (onKembali) onKembali();
-                            }}
-                            className="hover:text-[#000080] hover:underline cursor-pointer font-medium"
-                        >
-                            BERANDA
-                        </button>
-                        <span>/</span>
-                        <button
-                            type="button"
-                            onClick={onKembali}
-                            className="hover:text-[#000080] hover:underline cursor-pointer font-medium"
-                        >
-                            TUGAS
-                        </button>
-                        <span>/</span>
-                        <span className="font-semibold text-[#17242E]">STATUS PENGUMPULAN</span>
-                    </p>
-                </div>
+                {/* BREADCRUMB INTERAKTIF */}
+                {(() => {
+                    const resolvedCourseId =
+                        mySubmission?.course_id ||
+                        tugas?.course_id ||
+                        activeCourseId;
+                    let savedCourseName = '';
+                    try {
+                        const saved = JSON.parse(localStorage.getItem('student_active_course_data') || 'null');
+                        if (saved && (!resolvedCourseId || saved.id === resolvedCourseId)) {
+                            savedCourseName = saved.nama || saved.title || '';
+                        }
+                    } catch { /* ignore */ }
+                    const courseLabel =
+                        mySubmission?.course_name ||
+                        tugas?.course_name ||
+                        tugas?.kelas_nama ||
+                        savedCourseName ||
+                        'Mata Pelajaran';
+                    const tugasTabUrl = resolvedCourseId ? `/kelas/detail/${resolvedCourseId}?tab=tugas` : '/kelas-saya';
+                    const courseUrl = resolvedCourseId ? `/kelas/detail/${resolvedCourseId}` : '/kelas-saya';
+
+                    return (
+                        <BreadcrumbB5
+                            backTo={
+                                tugasId
+                                    ? `/kelas/detail/tugas/${tugasId}`
+                                    : tugasTabUrl
+                            }
+                            onBack={onKembali}
+                            items={[
+                                { label: 'Beranda', to: '/dashboard-siswa' },
+                                { label: 'Kelas Saya', to: '/kelas-saya' },
+                                { label: courseLabel, to: courseUrl },
+                                { label: 'Tugas', to: tugasTabUrl },
+                                {
+                                    label: tugas?.title || mySubmission?.assignment_title || 'Detail Tugas',
+                                    to: tugasId ? `/kelas/detail/tugas/${tugasId}` : undefined,
+                                },
+                                { label: 'Status Pengumpulan' },
+                            ]}
+                        />
+                    );
+                })()}
 
                 {/* KARTU 1: DETAIL TUGAS ATAS */}
                 <div className="bg-white p-8 rounded-3xl border border-[#000080]/15 shadow-[0_8px_20px_rgba(0,0,128,0.08)] space-y-6 w-full mb-6">
@@ -227,15 +258,13 @@ const StatusTugasSiswa = ({
 
                     <div className="space-y-3">
                         <h2 className="text-[18px] font-bold text-[#17242E]">Instruksi</h2>
-                        <div className="p-5 rounded-2xl bg-[#E6E6FA]/40 border border-[#000080]/15 space-y-3 text-[15px] font-medium text-[#17242E] leading-relaxed">
-                            <p className="whitespace-pre-line">{tugas?.instructions || 'Selesaikan soal sesuai petunjuk guru.'}</p>
-                            {tugas?.instructions_list && (
-                                <ul className="list-disc list-inside space-y-1 font-medium">
-                                    {tugas.instructions_list.map((item, idx) => (
-                                        <li key={idx}>{item}</li>
-                                    ))}
-                                </ul>
-                            )}
+                        <div className="p-5 rounded-2xl bg-[#E6E6FA]/40 border border-[#000080]/15 text-[15px] font-medium text-[#17242E] leading-relaxed">
+                            <div
+                                className="b5-rich-html space-y-2 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_li]:my-0.5"
+                                dangerouslySetInnerHTML={{
+                                    __html: sanitizeRichHtml(tugas?.instructions || 'Selesaikan soal sesuai petunjuk guru.'),
+                                }}
+                            />
                         </div>
                     </div>
 
@@ -476,4 +505,10 @@ const StatusTugasSiswa = ({
     );
 };
 
-export default StatusTugasSiswa;
+const StatusTugasSiswaWithBoundary = (props) => (
+    <ErrorBoundary>
+        <StatusTugasSiswa {...props} />
+    </ErrorBoundary>
+);
+
+export default StatusTugasSiswaWithBoundary;

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../../context/AuthContext';
 import {
   ChevronRight
@@ -20,6 +20,7 @@ const API_BASE_URL = rawApiUrl.replace(/\/api\/v1\/?$/, '');
 
 const DashboardGuru = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { user } = useAuth();
   const [halamanAktif, setHalamanAktif] = useState('beranda');
   const [selectedMaterialId, setSelectedMaterialId] = useState(null);
@@ -96,10 +97,10 @@ const DashboardGuru = () => {
     item.tugas.toLowerCase().includes(keywordPencarian.toLowerCase())
   );
 
-  // Sinkronisasi URL browser secara aman tanpa merusak fungsi state
+  // Sinkronisasi URL browser menggunakan React Router agar Link/Breadcrumb selalu re-render
   const ubahHalaman = (halaman, urlPath) => {
-    window.history.pushState({}, '', urlPath);
     setHalamanAktif(halaman);
+    navigate(urlPath);
   };
 
   // --- FUNGSI GLOBAL TERPUSAT UNTUK PROFIL & NOTIFIKASI ---
@@ -113,59 +114,53 @@ const DashboardGuru = () => {
   };
 
   useEffect(() => {
-    const syncFromPath = () => {
-      const path = window.location.pathname;
-      if (path === '/kelas') setHalamanAktif('kelas10');
-      else if (path === '/kelas/11') setHalamanAktif('kelas11');
-      else if (path === '/kelas/12') setHalamanAktif('kelas12');
-      else if (path.startsWith('/kelas/detail/file/')) {
-        const id = path.replace('/kelas/detail/file/', '');
-        setSelectedMaterialId(id);
-        setHalamanAktif('detailFile');
+    const path = location.pathname;
+    if (path === '/kelas' || path === '/kelas/10') setHalamanAktif('kelas10');
+    else if (path === '/kelas/11') setHalamanAktif('kelas11');
+    else if (path === '/kelas/12') setHalamanAktif('kelas12');
+    else if (path.startsWith('/kelas/detail/file/')) {
+      const id = path.replace('/kelas/detail/file/', '');
+      setSelectedMaterialId(id);
+      setHalamanAktif('detailFile');
+    }
+    else if (path.startsWith('/kelas/detail/tugas/')) {
+      const id = path.replace('/kelas/detail/tugas/', '');
+      setSelectedAssignmentId(id);
+      setHalamanAktif('detailAssignment');
+    }
+    else if (path.startsWith('/kelas/detail/')) {
+      const cId = path.replace('/kelas/detail/', '');
+      if (cId) {
+        localStorage.setItem('teacher_active_course_id', cId);
+        setKelasTerpilih((prev) => (prev && prev.id === cId ? prev : { id: cId }));
       }
-      else if (path.startsWith('/kelas/detail/tugas/')) {
-        const id = path.replace('/kelas/detail/tugas/', '');
-        setSelectedAssignmentId(id);
-        setHalamanAktif('detailAssignment');
+      setHalamanAktif('detailCourse');
+    }
+    else if (path === '/kelas/detail') setHalamanAktif('detailCourse');
+    else if (path.startsWith('/kelas/kelola/')) {
+      const cId = path.replace('/kelas/kelola/', '');
+      if (cId) {
+        localStorage.setItem('teacher_active_course_id', cId);
+        setKelasTerpilih((prev) => (prev && prev.id === cId ? prev : { id: cId }));
       }
-      else if (path.startsWith('/kelas/detail/')) {
-        const cId = path.replace('/kelas/detail/', '');
-        if (cId) {
-          localStorage.setItem('teacher_active_course_id', cId);
-          setKelasTerpilih((prev) => (prev && prev.id === cId ? prev : { id: cId }));
-        }
-        setHalamanAktif('detailCourse');
-      }
-      else if (path === '/kelas/detail') setHalamanAktif('detailCourse');
-      else if (path.startsWith('/kelas/kelola/')) {
-        const cId = path.replace('/kelas/kelola/', '');
-        if (cId) {
-          localStorage.setItem('teacher_active_course_id', cId);
-          setKelasTerpilih((prev) => (prev && prev.id === cId ? prev : { id: cId }));
-        }
-        setHalamanAktif('kelolaCourse');
-      }
-      else if (path === '/kelas/kelola') setHalamanAktif('kelolaCourse');
-      else if (path.startsWith('/kelas/edit-assignment/')) {
-        const id = path.replace('/kelas/edit-assignment/', '');
-        setSelectedAssignmentId(id);
-        setHalamanAktif('editAssignment');
-      }
-      else if (path === '/kelas/edit-assignment') setHalamanAktif('editAssignment');
-      else if (path === '/profil') setHalamanAktif('profil');
-      else setHalamanAktif('beranda');
-    };
-    syncFromPath();
-    window.addEventListener('popstate', syncFromPath);
-    return () => window.removeEventListener('popstate', syncFromPath);
-  }, []);
+      setHalamanAktif('kelolaCourse');
+    }
+    else if (path === '/kelas/kelola') setHalamanAktif('kelolaCourse');
+    else if (path.startsWith('/kelas/edit-assignment/')) {
+      const id = path.replace('/kelas/edit-assignment/', '');
+      setSelectedAssignmentId(id);
+      setHalamanAktif('editAssignment');
+    }
+    else if (path === '/kelas/edit-assignment') setHalamanAktif('editAssignment');
+    else if (path === '/profil') setHalamanAktif('profil');
+    else setHalamanAktif('beranda');
+  }, [location.pathname]);
 
   // Render Halaman Profil Guru
   if (halamanAktif === 'profil') {
     return (
       <ProfilGuru
         onKembali={() => ubahHalaman('beranda', '/dashboard')}
-        onLogout={() => alert("Berhasil keluar akun")}
       />
     );
   }
@@ -340,19 +335,18 @@ const DashboardGuru = () => {
           onPilihNotif={handlePilihNotif}
         />
 
-        {/* BREADCRUMB & TITLE */}
+        {/* TITLE */}
         <div className="mb-6">
-          <p className="text-[15px] font-bold text-[#71808D] mb-1">Beranda /</p>
-          <h2 className="text-[28px] font-bold text-[#17242E]">Beranda</h2>
+          <h1 className="text-[28px] font-bold text-[#17242E]">Beranda</h1>
         </div>
 
         {/* WELCOME BANNER GURU */}
-        <section className="bg-gradient-to-r from-[#E6E6FA] via-[#EEF0FF] to-[#DCE2FF] px-6 sm:px-8 py-6 rounded-3xl mb-8 flex justify-between items-center relative overflow-hidden shadow-xs w-full min-h-[150px] border border-[#000080]/10">
+        <section className="bg-gradient-to-r from-[#000080] via-[#0A1F8F] to-[#1D3FD3] px-6 sm:px-8 py-6 rounded-3xl mb-8 flex justify-between items-center relative overflow-hidden shadow-xs w-full min-h-[150px] border border-[#000080]/20">
           <div className="w-full lg:max-w-[65%] z-10 pr-2">
-            <h3 className="text-[28px] sm:text-[32px] font-bold text-[#000080] mb-2 leading-tight">
+            <h3 className="text-[28px] sm:text-[32px] font-bold text-white mb-2 leading-tight">
               Selamat Datang,<br />{teacherName || user?.name || 'Guru'}
             </h3>
-            <p className="text-[16px] text-[#000080] font-bold leading-relaxed">
+            <p className="text-[16px] text-white/95 font-bold leading-relaxed">
               Mari kelola materi dan evaluasi tugas siswa dengan lebih mudah dan cepat.
             </p>
           </div>

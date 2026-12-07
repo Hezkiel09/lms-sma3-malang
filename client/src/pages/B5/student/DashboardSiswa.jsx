@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import {
     BookOpen,
     FileText,
@@ -26,12 +27,14 @@ import {
 } from './studentApi';
 
 const DashboardSiswa = () => {
+    const navigate = useNavigate();
+    const location = useLocation();
     const [halamanAktif, setHalamanAktif] = useState('beranda');
     const [keywordPencarian, setKeywordPencarian] = useState('');
 
-    // --- STATE KALENDER & FILTER TIMELINE (Fokus pada DL) ---
+    // --- STATE KALENDER & FILTER TIMELINE ---
     const [currentDate, setCurrentDate] = useState(new Date());
-    const [selectedDate, setSelectedDate] = useState(null); // Null artinya tampilkan semua tugas aktif
+    const [selectedDate, setSelectedDate] = useState(null);
 
     // Data Kelas Saya & Timeline Tugas dari Backend
     const [kelasSaya, setKelasSaya] = useState([]);
@@ -123,10 +126,10 @@ const DashboardSiswa = () => {
         tugas.day === activeDeadlineDate && tugas.month === currentDate.getMonth() && tugas.year === currentYear
     );
 
-    // Sinkronisasi URL browser secara aman tanpa merusak fungsi state (persis seperti DashboardGuru)
+    // Sinkronisasi URL browser menggunakan React Router agar Link/Breadcrumb selalu re-render
     const ubahHalaman = (halaman, urlPath) => {
-        window.history.pushState({}, '', urlPath);
         setHalamanAktif(halaman);
+        navigate(urlPath);
     };
 
     // Fungsi Terpusat untuk Profil Siswa
@@ -135,27 +138,23 @@ const DashboardSiswa = () => {
     };
 
     useEffect(() => {
-        const handlePopState = () => {
-            if (window.location.pathname === '/profil-siswa') {
-                setHalamanAktif('profil');
-            } else if (window.location.pathname === '/kelas-saya') {
-                setHalamanAktif('daftarKelas');
-            } else if (window.location.pathname.startsWith('/kelas/detail')) {
-                setHalamanAktif('detailCourseSiswa');
-            } else {
-                setHalamanAktif('beranda');
-            }
-        };
-        window.addEventListener('popstate', handlePopState);
-        return () => window.removeEventListener('popstate', handlePopState);
-    }, []);
+        const path = location.pathname;
+        if (path === '/profil-siswa') {
+            setHalamanAktif('profil');
+        } else if (path === '/kelas-saya') {
+            setHalamanAktif('daftarKelas');
+        } else if (path.startsWith('/kelas/detail')) {
+            setHalamanAktif('detailCourseSiswa');
+        } else {
+            setHalamanAktif('beranda');
+        }
+    }, [location.pathname]);
 
     // Render Halaman Profil Siswa secara kondisional (persis seperti DashboardGuru)
     if (halamanAktif === 'profil') {
         return (
             <ProfilSiswa
                 onKembali={() => ubahHalaman('beranda', '/dashboard-siswa')}
-                onLogout={() => alert("Berhasil keluar akun")}
             />
         );
     }
@@ -362,17 +361,16 @@ const DashboardSiswa = () => {
                 />
 
                 <div className="mb-6">
-                    <p className="text-[15px] font-medium text-[#71808D] mb-1">Beranda /</p>
-                    <h2 className="text-[28px] font-bold text-[#17242E]">Beranda</h2>
+                    <h1 className="text-[28px] font-bold text-[#17242E]">Beranda</h1>
                 </div>
 
                 {/* WELCOME BANNER SISWA */}
-                <section className="bg-[#E6E6FA] px-6 sm:px-8 py-6 rounded-3xl mb-8 flex justify-between items-center relative overflow-hidden shadow-xs w-full min-h-[150px]">
+                <section className="bg-gradient-to-r from-[#000080] via-[#0A1F8F] to-[#1D3FD3] px-6 sm:px-8 py-6 rounded-3xl mb-8 flex justify-between items-center relative overflow-hidden shadow-xs w-full min-h-[150px] border border-[#000080]/20">
                     <div className="w-full lg:max-w-[65%] z-10 pr-2">
-                        <h3 className="text-[28px] font-bold text-[#000080] mb-2 leading-tight">
-                            Selamat Datang,<br />{studentName}
+                        <h3 className="text-[28px] font-bold text-white mb-2 leading-tight">
+                            Selamat Datang<br />{studentName}
                         </h3>
-                        <p className="text-[15px] text-[#000080] font-medium leading-relaxed">
+                        <p className="text-[15px] text-white/95 font-medium leading-relaxed">
                             Siap untuk belajar hari ini? Jangan lupa selesaikan tugas sebelum batas waktu ya!
                         </p>
                     </div>
@@ -381,7 +379,7 @@ const DashboardSiswa = () => {
                         <img
                             src={bannerSiswaImg}
                             alt="Ilustrasi siswa 3D"
-                            className="h-[115%] w-auto object-contain object-bottom max-w-[260px]"
+                            className="h-[115%] w-auto object-contain object-bottom max-w-[240px]"
                         />
                     </div>
                 </section>

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
     ArrowLeft, FileText, Download,
     Calendar, Clock, CheckCircle, AlertCircle, Loader2
@@ -6,6 +7,8 @@ import {
 import SidebarSiswa from './SidebarSiswa';
 import TopbarSiswa from './TopbarSiswa';
 import BreadcrumbB5 from '../../../components/B5/BreadcrumbB5';
+import ToastB5 from '../../../components/B5/ToastB5';
+import { sanitizeRichHtml } from '../../../utils/sanitizeHtml';
 import { getStudentAssignmentDetail, getStudentMySubmission, downloadFileDirect } from './studentApi';
 
 const DetailTugasSiswa = ({
@@ -18,12 +21,21 @@ const DetailTugasSiswa = ({
     onKeStatusTugas,
     onKeNilai,
 }) => {
+    const navigate = useNavigate();
     const [tugas, setTugas] = useState(null);
     const [mySubmission, setMySubmission] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const [searchTerm, setSearchTerm] = useState('');
     const [downloadingFile, setDownloadingFile] = useState(null);
+    const [toast, setToast] = useState(() => {
+        const msg = sessionStorage.getItem('b5_student_toast');
+        if (msg) {
+            sessionStorage.removeItem('b5_student_toast');
+            return { message: msg, type: 'success' };
+        }
+        return { message: '', type: 'success' };
+    });
 
     const handleDownloadFile = async (url, fileName, fileId) => {
         if (!url) return;
@@ -128,6 +140,11 @@ const DetailTugasSiswa = ({
             className="flex min-h-screen bg-white text-[#17242E] text-[15px] font-medium w-full"
             style={{ fontFamily: "'Plus Jakarta Sans', 'Inter', system-ui, sans-serif" }}
         >
+            <ToastB5
+                message={toast.message}
+                type={toast.type}
+                onClose={() => setToast({ message: '', type: 'success' })}
+            />
             <SidebarSiswa
                 menuAktif="beranda"
                 onPilihMenu={(menu) => {
@@ -145,31 +162,37 @@ const DetailTugasSiswa = ({
                 />
 
                 {/* BREADCRUMB INTERAKTIF */}
-                <BreadcrumbB5
-                    backTo={
-                        (tugas?.course_id || localStorage.getItem('student_active_course_id'))
-                            ? `/kelas/detail/${tugas?.course_id || localStorage.getItem('student_active_course_id')}?tab=tugas`
-                            : '/kelas-saya'
-                    }
-                    onBack={onKembali}
-                    items={[
-                        { label: 'Beranda', to: '/dashboard-siswa' },
-                        { label: 'Kelas Saya', to: '/kelas-saya' },
-                        {
-                            label: tugas?.class_name || tugas?.kelas_nama || 'Detail Kelas',
-                            to: (tugas?.course_id || localStorage.getItem('student_active_course_id'))
-                                ? `/kelas/detail/${tugas?.course_id || localStorage.getItem('student_active_course_id')}`
-                                : '/kelas-saya',
-                        },
-                        {
-                            label: 'Tugas',
-                            to: (tugas?.course_id || localStorage.getItem('student_active_course_id'))
-                                ? `/kelas/detail/${tugas?.course_id || localStorage.getItem('student_active_course_id')}?tab=tugas`
-                                : '/kelas-saya',
-                        },
-                        { label: tugas?.title || 'Detail Tugas' },
-                    ]}
-                />
+                {(() => {
+                    const activeCourseId = tugas?.course_id || localStorage.getItem('student_active_course_id');
+                    let savedCourseName = '';
+                    try {
+                        const saved = JSON.parse(localStorage.getItem('student_active_course_data') || 'null');
+                        if (saved && (!activeCourseId || saved.id === activeCourseId)) {
+                            savedCourseName = saved.nama || saved.title || '';
+                        }
+                    } catch { /* ignore */ }
+                    const courseLabel =
+                        tugas?.course_name ||
+                        tugas?.kelas_nama ||
+                        savedCourseName ||
+                        'Mata Pelajaran';
+                    const tugasTabUrl = activeCourseId ? `/kelas/detail/${activeCourseId}?tab=tugas` : '/kelas-saya';
+                    const courseUrl = activeCourseId ? `/kelas/detail/${activeCourseId}` : '/kelas-saya';
+
+                    return (
+                        <BreadcrumbB5
+                            backTo={tugasTabUrl}
+                            onBack={onKembali}
+                            items={[
+                                { label: 'Beranda', to: '/dashboard-siswa' },
+                                { label: 'Kelas Saya', to: '/kelas-saya' },
+                                { label: courseLabel, to: courseUrl },
+                                { label: 'Tugas', to: tugasTabUrl },
+                                { label: tugas?.title || 'Detail Tugas' },
+                            ]}
+                        />
+                    );
+                })()}
 
                 {/* KARTU UTAMA DETAIL TUGAS */}
                 <div className="bg-white p-8 rounded-3xl border border-[#000080]/15 shadow-[0_8px_20px_rgba(0,0,128,0.08)] space-y-6 w-full">
@@ -227,12 +250,12 @@ const DetailTugasSiswa = ({
                     <div className="space-y-3">
                         <h2 className="text-[18px] font-bold text-[#17242E]">Instruksi</h2>
                         <div className="p-5 rounded-2xl bg-[#E6E6FA]/40 border border-[#000080]/15 space-y-3 text-[15px] font-medium text-[#17242E] leading-relaxed">
-                            <p className="whitespace-pre-line">{tugas?.instructions || 'Selesaikan soal sesuai petunjuk guru.'}</p>
-                            {tugas?.instructions_list && (
-                                <ul className="list-disc list-inside space-y-1 pl-1 text-[#17242E] font-medium">
-                                    {tugas.instructions_list.map((item, idx) => (<li key={idx}>{item}</li>))}
-                                </ul>
-                            )}
+                            <div
+                                className="[&_i]:italic [&_em]:italic [&_b]:font-semibold [&_strong]:font-semibold [&_u]:underline [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:mb-1.5"
+                                dangerouslySetInnerHTML={{
+                                    __html: sanitizeRichHtml(tugas?.instructions || 'Selesaikan soal sesuai petunjuk guru.'),
+                                }}
+                            />
                         </div>
                     </div>
 
@@ -269,7 +292,8 @@ const DetailTugasSiswa = ({
                                         </button>
                                     ) : (
                                         <button
-                                            onClick={() => alert("File tidak dapat diakses")}
+                                            type="button"
+                                            onClick={() => setToast({ message: 'File tidak dapat diakses.', type: 'error' })}
                                             className="p-2.5 bg-[#000080] hover:bg-[#000060] text-white rounded-xl transition cursor-pointer shadow-xs shrink-0"
                                         >
                                             <Download size={18} />
@@ -348,6 +372,7 @@ const DetailTugasSiswa = ({
                                 type="button"
                                 onClick={() => {
                                     if (onKeStatusTugas) onKeStatusTugas();
+                                    else if (tugasId || tugas?.id) navigate(`/kelas/detail/tugas/${tugasId || tugas?.id}/terkirim`);
                                 }}
                                 className="px-5 py-3 rounded-2xl text-[15px] font-semibold text-[#000080] border border-[#000080] hover:bg-[#E6E6FA]/50 transition cursor-pointer shadow-xs"
                             >
@@ -369,6 +394,7 @@ const DetailTugasSiswa = ({
                                 type="button"
                                 onClick={() => {
                                     if (onKeKirimTugas) onKeKirimTugas();
+                                    else if (tugasId || tugas?.id) navigate(`/kelas/detail/tugas/${tugasId || tugas?.id}/kirim`);
                                 }}
                                 className="px-7 py-3 rounded-2xl text-[15px] font-semibold text-white transition cursor-pointer shadow-sm flex items-center gap-2 bg-[#000080] hover:bg-[#000060]"
                             >

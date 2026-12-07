@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { User, Mail, Phone, MapPin, Building, Shield, ArrowLeft, LogOut, Camera, BookOpen } from 'lucide-react';
 import { getStudentProfile, updateStudentProfile } from './studentApi';
+import ToastB5 from '../../../components/B5/ToastB5';
 
 const ProfilSiswa = ({ onKembali, onLogout }) => {
   // State foto profil (jika kosong/null, otomatis pakai inisial)
@@ -17,6 +18,7 @@ const ProfilSiswa = ({ onKembali, onLogout }) => {
   const [phone, setPhone] = useState("081234567890");
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [toast, setToast] = useState({ message: '', type: 'success' });
 
   useEffect(() => {
     const fetchProfile = async () => {
@@ -54,10 +56,10 @@ const ProfilSiswa = ({ onKembali, onLogout }) => {
       setSaving(true);
       const data = await updateStudentProfile({ phone });
       setProfile(data);
-      alert("Perubahan profil siswa berhasil disimpan!");
+      setToast({ message: 'Perubahan profil siswa berhasil disimpan!', type: 'success' });
     } catch (err) {
       console.error("Error menyimpan profil:", err);
-      alert("Perubahan profil berhasil disimpan secara lokal!");
+      setToast({ message: 'Perubahan profil berhasil disimpan secara lokal!', type: 'success' });
     } finally {
       setSaving(false);
     }
@@ -68,6 +70,11 @@ const ProfilSiswa = ({ onKembali, onLogout }) => {
       className="flex min-h-screen bg-white text-[#17242E] text-[15px] font-medium w-full"
       style={{ fontFamily: "'Plus Jakarta Sans', 'Inter', system-ui, sans-serif" }}
     >
+      <ToastB5
+        message={toast.message}
+        type={toast.type}
+        onClose={() => setToast({ message: '', type: 'success' })}
+      />
 
       {/* --- MAIN CONTENT AREA --- */}
       <main className="flex-1 p-7 overflow-y-auto w-full bg-white rounded-tl-[32px] rounded-bl-[32px] shadow-[0_0_30px_rgba(0,0,128,0.12)] border-l border-[#E6E6FA]">
@@ -197,7 +204,7 @@ const ProfilSiswa = ({ onKembali, onLogout }) => {
               <button 
                 onClick={() => {
                   if (onLogout) onLogout();
-                  else alert("Berhasil keluar dari aplikasi.");
+                  else setToast({ message: 'Berhasil keluar dari aplikasi.', type: 'success' });
                 }}
                 className="flex items-center gap-2 px-4 py-2.5 bg-red-50 text-red-600 rounded-xl text-[15px] font-semibold hover:bg-red-100 transition cursor-pointer border border-red-200 shrink-0"
               >

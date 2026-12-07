@@ -5,10 +5,12 @@ import LoginGuru from "./LoginGuru";
 import LupaPassword from "./LupaPassword";
 import LandingPage from "./LandingPage";
 import LoginSiswa from "./LoginSiswa";
+import ToastB5 from "../../../components/B5/ToastB5";
 
 const AuthLayout = ({ onLoginSuccess }) => {
     // Navigasi view: 'landing', 'login-siswa', 'login-guru', 'forgot'
     const [activeView, setActiveView] = useState("landing");
+    const [toastMessage, setToastMessage] = useState("");
 
     const handleLoginSubmit = (credentials) => {
         // credentials berisi { username, password, role: 'student' | 'teacher' }
@@ -18,12 +20,17 @@ const AuthLayout = ({ onLoginSuccess }) => {
     };
 
     const handleResetSubmit = (email) => {
-        alert(`Instruksi reset kata sandi telah dikirim ke: ${email}`);
+        setToastMessage(`Instruksi reset kata sandi telah dikirim ke: ${email}`);
         setActiveView("login-siswa");
     };
 
     return (
         <div className="flex h-screen w-full bg-white font-sans text-[#17242E] overflow-hidden">
+            <ToastB5
+                message={toastMessage}
+                type="success"
+                onClose={() => setToastMessage("")}
+            />
             {/* SISI KIRI: ILUSTRASI LANDING PAGE */}
             <div className="hidden lg:flex lg:w-[44%] xl:w-[42%] lg:shrink-0 h-full items-center justify-start overflow-hidden">
                 <img

@@ -16,7 +16,9 @@ import TinjauNilaiGuru from "./TinjauNilaiGuru";
 import EditNilaiGuru from "./EditNilaiGuru";
 import SidebarGuru from "./SidebarGuru";
 import TopbarGuru from "./TopbarGuru";
-import BreadcrumbB5 from "../../../components/B5/BreadcrumbB5";
+import BreadcrumbB5, { getTeacherGradeLevel } from "../../../components/B5/BreadcrumbB5";
+import ToastB5 from "../../../components/B5/ToastB5";
+import { sanitizeRichHtml } from "../../../utils/sanitizeHtml";
 
 const rawApiUrl = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000";
 const API_BASE_URL = rawApiUrl.replace(/\/api\/v1\/?$/, "");
@@ -233,6 +235,9 @@ const formatDeadlineIndo = (dateStr) => {
 
 const DetailTugasGuru = ({
   assignmentId,
+  courseId: propCourseId,
+  courseName: propCourseName,
+  tingkatKelas: propTingkatKelas,
   onKembali,
   onLogout,
   onEdit,
@@ -247,6 +252,7 @@ const DetailTugasGuru = ({
   const [halamanAktif, setHalamanAktif] = useState('tabel'); // 'tabel', 'detailNilai', 'tinjauNilai'
   const [siswaTerpilih, setSiswaTerpilih] = useState(null);
   const [students, setStudents] = useState([]);
+  const [toast, setToast] = useState({ message: '', type: 'success' });
   const [filter, setFilter] = useState("Semua");
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
@@ -365,7 +371,7 @@ const DetailTugasGuru = ({
 
   const handleDownload = (url, fileName) => {
     if (!url) {
-      alert("File belum terhubung. Silakan hubungkan alamat file melalui sistem.");
+      setToast({ message: 'File belum terhubung. Silakan hubungkan alamat file melalui sistem.', type: 'error' });
       return;
     }
 
@@ -419,34 +425,50 @@ const DetailTugasGuru = ({
       className="w-full text-[15px] font-bold text-[#17242E]"
       style={{ fontFamily: "'Plus Jakarta Sans', 'Inter', system-ui, sans-serif" }}
     >
+      <ToastB5
+        message={toast.message}
+        type={toast.type}
+        onClose={() => setToast({ message: '', type: 'success' })}
+      />
       {/* KONDISI HALAMAN AKTIF */}
       {halamanAktif === 'detailNilai' ? (
         <DetailNilaiGuru 
           studentData={siswaTerpilih}
+          courseId={assignment?.course_id || propCourseId || localStorage.getItem('teacher_active_course_id')}
+          courseName={propCourseName || assignment?.course_name || assignment?.course?.name}
+          tingkatKelas={propTingkatKelas || getTeacherGradeLevel(propCourseName || assignment?.course_name || assignment?.className)}
           onKembali={() => setHalamanAktif('tabel')}
           onEditNilai={() => setHalamanAktif('editNilai')} // <--- Ini akan memicu state ke 'editNilai'
         />
       ) : halamanAktif === 'editNilai' ? (
         <EditNilaiGuru 
           studentData={siswaTerpilih}
+          courseId={assignment?.course_id || propCourseId || localStorage.getItem('teacher_active_course_id')}
+          courseName={propCourseName || assignment?.course_name || assignment?.course?.name}
+          tingkatKelas={propTingkatKelas || getTeacherGradeLevel(propCourseName || assignment?.course_name || assignment?.className)}
           onBatal={() => setHalamanAktif('detailNilai')} // Kembali ke detail nilai jika dibatalkan
           onSimpanPerubahan={(updatedData) => {
             setSiswaTerpilih(updatedData);
             setStudents((prev) =>
               prev.map((s) => (s.id === updatedData.id ? { ...s, ...updatedData } : s))
             );
+            setToast({ message: 'Nilai tugas berhasil disimpan', type: 'success' });
             setHalamanAktif('detailNilai'); // Kembali ke detail nilai setelah disimpan
           }}
         />
       ) : halamanAktif === 'tinjauNilai' ? (
         <TinjauNilaiGuru 
           studentData={siswaTerpilih}
+          courseId={assignment?.course_id || propCourseId || localStorage.getItem('teacher_active_course_id')}
+          courseName={propCourseName || assignment?.course_name || assignment?.course?.name}
+          tingkatKelas={propTingkatKelas || getTeacherGradeLevel(propCourseName || assignment?.course_name || assignment?.className)}
           onKembali={() => setHalamanAktif('tabel')}
           onSimpanSukses={(updatedData) => {
             setSiswaTerpilih(updatedData);
             setStudents((prev) =>
               prev.map((s) => (s.id === updatedData.id ? { ...s, ...updatedData } : s))
             );
+            setToast({ message: 'Nilai tugas berhasil disimpan', type: 'success' });
             setHalamanAktif('detailNilai');
           }}
         />
@@ -456,33 +478,41 @@ const DetailTugasGuru = ({
           {/* BREADCRUMB & TOMBOL KEMBALI */}
           {/* ================================= */}
 
-          <BreadcrumbB5
-            backTo={
-              assignment?.course_id || localStorage.getItem('teacher_active_course_id')
-                ? `/kelas/detail/${assignment?.course_id || localStorage.getItem('teacher_active_course_id')}?tab=tugas`
-                : '/kelas'
-            }
-            onBack={handleBack}
-            items={[
-              { label: 'Beranda', to: '/dashboard' },
-              { label: 'Kelas Saya', to: '/kelas' },
-              {
-                label: assignment?.className || assignment?.course_title || 'Detail Kelas',
-                to:
-                  assignment?.course_id || localStorage.getItem('teacher_active_course_id')
-                    ? `/kelas/detail/${assignment?.course_id || localStorage.getItem('teacher_active_course_id')}`
-                    : '/kelas',
-              },
-              {
-                label: 'Tugas',
-                to:
-                  assignment?.course_id || localStorage.getItem('teacher_active_course_id')
-                    ? `/kelas/detail/${assignment?.course_id || localStorage.getItem('teacher_active_course_id')}?tab=tugas`
-                    : '/kelas',
-              },
-              { label: assignment?.title || 'Detail Tugas' },
-            ]}
-          />
+          {(() => {
+            const activeCourseId = assignment?.course_id || propCourseId || localStorage.getItem('teacher_active_course_id');
+            let savedCourseName = '';
+            try {
+              const saved = JSON.parse(localStorage.getItem('teacher_active_course_data') || 'null');
+              if (saved && (!activeCourseId || saved.id === activeCourseId)) {
+                savedCourseName = saved.nama || saved.title || '';
+              }
+            } catch { /* ignore */ }
+            const courseLabel =
+              propCourseName ||
+              assignment?.course_name ||
+              assignment?.course?.name ||
+              (assignment?.subject && assignment?.className ? `${assignment.subject} ${assignment.className}` : assignment?.className) ||
+              savedCourseName ||
+              'Mata Pelajaran';
+            const tingkat = getTeacherGradeLevel(courseLabel || assignment?.className, propTingkatKelas);
+            const kelasListUrl = `/kelas/${tingkat}`;
+            const courseUrl = activeCourseId ? `/kelas/detail/${activeCourseId}` : kelasListUrl;
+            const tugasTabUrl = activeCourseId ? `/kelas/detail/${activeCourseId}?tab=tugas` : kelasListUrl;
+
+            return (
+              <BreadcrumbB5
+                backTo={tugasTabUrl}
+                onBack={handleBack}
+                items={[
+                  { label: 'Beranda', to: '/dashboard' },
+                  { label: `Kelas ${tingkat}`, to: kelasListUrl },
+                  { label: courseLabel, to: courseUrl },
+                  { label: 'Tugas', to: tugasTabUrl },
+                  { label: assignment?.title || 'Detail Tugas' },
+                ]}
+              />
+            );
+          })()}
 
           {/* ================================= */}
           {/* HEADER JUDUL HALAMAN */}
@@ -515,9 +545,12 @@ const DetailTugasGuru = ({
                 INSTRUKSI
               </h3>
 
-              <p className="whitespace-pre-line text-[15px] font-bold leading-[1.8] text-[#71808D]">
-                {assignment.instruction}
-              </p>
+              <div
+                className="text-[15px] font-bold leading-[1.8] text-[#71808D] [&_i]:italic [&_em]:italic [&_b]:font-semibold [&_strong]:font-semibold [&_u]:underline [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:mb-1.5"
+                dangerouslySetInnerHTML={{
+                  __html: sanitizeRichHtml(assignment.instruction || assignment.instructions || assignment.description || ''),
+                }}
+              />
 
               {/* INFORMASI TUGAS */}
               <div className="mt-auto flex flex-wrap gap-3 pt-8">

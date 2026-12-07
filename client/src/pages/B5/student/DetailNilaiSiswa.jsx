@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { ArrowLeft, FileText, CheckCircle, Download, AlertCircle, Clock, Loader2 } from 'lucide-react';
 import SidebarSiswa from './SidebarSiswa';
 import TopbarSiswa from './TopbarSiswa';
+import BreadcrumbB5 from '../../../components/B5/BreadcrumbB5';
 import { getStudentGradeDetail, downloadFileDirect } from './studentApi';
 
 const DetailNilaiSiswa = ({ nilaiId, onKembali, onKeDashboard, onKeProfil, onPilihNotif }) => {
@@ -116,33 +117,36 @@ const DetailNilaiSiswa = ({ nilaiId, onKembali, onKeDashboard, onKeProfil, onPil
                 />
 
                 {/* BREADCRUMB INTERAKTIF */}
-                <div className="mb-4 flex items-center gap-3 mt-2">
-                    <button
-                        onClick={onKembali}
-                        className="p-2.5 rounded-xl bg-[#F8FAFC] border border-[#000080]/15 text-[#71808D] hover:bg-[#E6E6FA] hover:text-[#000080] transition cursor-pointer shadow-2xs shrink-0"
-                    >
-                        <ArrowLeft size={18} />
-                    </button>
-                    <p className="text-[15px] font-medium text-[#71808D] flex flex-wrap items-center gap-2">
-                        <button
-                            type="button"
-                            onClick={() => { if (onKeDashboard) onKeDashboard(); }}
-                            className="hover:text-[#000080] hover:underline cursor-pointer font-medium"
-                        >
-                            BERANDA
-                        </button>
-                        <span>/</span>
-                        <button
-                            type="button"
-                            onClick={onKembali}
-                            className="hover:text-[#000080] hover:underline cursor-pointer font-medium uppercase"
-                        >
-                            NILAI
-                        </button>
-                        <span>/</span>
-                        <span className="font-semibold text-[#17242E] uppercase">DETAIL NILAI</span>
-                    </p>
-                </div>
+                {(() => {
+                    const activeCourseId = detailNilai?.course_id || localStorage.getItem('student_active_course_id');
+                    let savedCourseName = '';
+                    try {
+                        const saved = JSON.parse(localStorage.getItem('student_active_course_data') || 'null');
+                        if (saved && (!activeCourseId || saved.id === activeCourseId)) {
+                            savedCourseName = saved.nama || saved.title || '';
+                        }
+                    } catch { /* ignore */ }
+                    const courseLabel =
+                        detailNilai?.course_name ||
+                        savedCourseName ||
+                        'Mata Pelajaran';
+                    const nilaiTabUrl = activeCourseId ? `/kelas/detail/${activeCourseId}?tab=nilai` : '/kelas-saya';
+                    const courseUrl = activeCourseId ? `/kelas/detail/${activeCourseId}` : '/kelas-saya';
+
+                    return (
+                        <BreadcrumbB5
+                            backTo={nilaiTabUrl}
+                            onBack={onKembali}
+                            items={[
+                                { label: 'Beranda', to: '/dashboard-siswa' },
+                                { label: 'Kelas Saya', to: '/kelas-saya' },
+                                { label: courseLabel, to: courseUrl },
+                                { label: 'Nilai', to: nilaiTabUrl },
+                                { label: 'Detail Nilai' },
+                            ]}
+                        />
+                    );
+                })()}
 
                 {/* BAGIAN ATAS: INFO SISWA & LINGKARAN NILAI */}
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">

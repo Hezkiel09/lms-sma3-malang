@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { handleCleanRichPaste } from '../../../utils/sanitizeHtml';
 import { 
   UploadCloud, File as FileIcon, X, 
   Bold, Italic, Underline, List 
@@ -148,7 +149,6 @@ const TambahAssignmentGuru = ({ onKembali, onSaveSuccess, sectionId, courseId })
         throw new Error(result.message || 'Gagal menyimpan tugas.');
       }
 
-      alert('Tugas berhasil dibuat!');
       const newId = result.data?.id;
       if (onSaveSuccess) {
         onSaveSuccess(newId, result.data);
@@ -244,6 +244,7 @@ const TambahAssignmentGuru = ({ onKembali, onSaveSuccess, sectionId, courseId })
             <div
               ref={editorRef}
               contentEditable="true"
+              onPaste={(e) => handleCleanRichPaste(e, editorRef.current, setInstruksi)}
               onInput={(e) => setInstruksi(e.currentTarget.innerHTML || '')}
               className="w-full p-4 text-[15px] font-bold text-[#17242E] focus:outline-none min-h-[120px] bg-[#E6E6FA]/20"
               style={{ whiteSpace: 'pre-wrap' }}

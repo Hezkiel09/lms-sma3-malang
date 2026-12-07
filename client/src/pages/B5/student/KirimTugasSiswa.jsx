@@ -7,6 +7,8 @@ import {
 import SidebarSiswa from './SidebarSiswa';
 import TopbarSiswa from './TopbarSiswa';
 import BreadcrumbB5 from '../../../components/B5/BreadcrumbB5';
+import ToastB5 from '../../../components/B5/ToastB5';
+import { sanitizeRichHtml } from '../../../utils/sanitizeHtml';
 import { getStudentAssignmentDetail, submitStudentAssignment } from './studentApi';
 
 const KirimTugasSiswa = ({
@@ -50,6 +52,7 @@ const KirimTugasSiswa = ({
     };
 
     const [isDragging, setIsDragging] = useState(false);
+    const [toast, setToast] = useState({ message: '', type: 'success' });
 
     useEffect(() => {
         fetchDetail();
@@ -174,10 +177,14 @@ const KirimTugasSiswa = ({
 
             await submitStudentAssignment(tugasId || tugas?.id, formData);
 
-            alert(existingSubmission ? 'Tugas berhasil diperbarui (diunggah ulang)!' : 'Tugas berhasil dikumpulkan!');
+            const successMsg = existingSubmission
+                ? 'Tugas berhasil diperbarui (diunggah ulang)!'
+                : 'Tugas berhasil dikumpulkan!';
+            sessionStorage.setItem('b5_student_toast', successMsg);
+            setToast({ message: successMsg, type: 'success' });
             setIsEditingMode(false);
             if (onKirimSukses) {
-                onKirimSukses();
+                onKirimSukses(successMsg);
             } else {
                 fetchDetail();
             }
@@ -194,6 +201,11 @@ const KirimTugasSiswa = ({
             className="flex min-h-screen bg-white text-[#17242E] text-[15px] font-medium w-full"
             style={{ fontFamily: "'Plus Jakarta Sans', 'Inter', system-ui, sans-serif" }}
         >
+            <ToastB5
+                message={toast.message}
+                type={toast.type}
+                onClose={() => setToast({ message: '', type: 'success' })}
+            />
             <SidebarSiswa
                 menuAktif="beranda"
                 onPilihMenu={(menu) => {
@@ -211,27 +223,42 @@ const KirimTugasSiswa = ({
                 />
 
                 {/* BREADCRUMB */}
-                <BreadcrumbB5
-                    onBack={onKembali}
-                    items={[
-                        { label: 'Beranda', to: '/dashboard-siswa' },
-                        { label: 'Kelas Saya', to: '/kelas-saya' },
-                        {
-                            label: tugas?.class_name || tugas?.kelas_nama || 'Detail Kelas',
-                            to: (tugas?.course_id || localStorage.getItem('student_active_course_id'))
-                                ? `/kelas/detail/${tugas?.course_id || localStorage.getItem('student_active_course_id')}`
-                                : '/kelas-saya',
-                        },
-                        {
-                            label: 'Tugas',
-                            to: (tugas?.course_id || localStorage.getItem('student_active_course_id'))
-                                ? `/kelas/detail/${tugas?.course_id || localStorage.getItem('student_active_course_id')}?tab=tugas`
-                                : '/kelas-saya',
-                        },
-                        { label: tugas?.title || 'Detail Tugas', onClick: onKembali },
-                        { label: 'Pengumpulan Tugas' },
-                    ]}
-                />
+                {(() => {
+                    const activeCourseId = tugas?.course_id || localStorage.getItem('student_active_course_id');
+                    let savedCourseName = '';
+                    try {
+                        const saved = JSON.parse(localStorage.getItem('student_active_course_data') || 'null');
+                        if (saved && (!activeCourseId || saved.id === activeCourseId)) {
+                            savedCourseName = saved.nama || saved.title || '';
+                        }
+                    } catch { /* ignore */ }
+                    const courseLabel =
+                        tugas?.course_name ||
+                        tugas?.kelas_nama ||
+                        savedCourseName ||
+                        'Mata Pelajaran';
+                    const tugasTabUrl = activeCourseId ? `/kelas/detail/${activeCourseId}?tab=tugas` : '/kelas-saya';
+                    const courseUrl = activeCourseId ? `/kelas/detail/${activeCourseId}` : '/kelas-saya';
+
+                    return (
+                        <BreadcrumbB5
+                            backTo={tugasId ? `/kelas/detail/tugas/${tugasId}` : tugasTabUrl}
+                            onBack={onKembali}
+                            items={[
+                                { label: 'Beranda', to: '/dashboard-siswa' },
+                                { label: 'Kelas Saya', to: '/kelas-saya' },
+                                { label: courseLabel, to: courseUrl },
+                                { label: 'Tugas', to: tugasTabUrl },
+                                {
+                                    label: tugas?.title || 'Detail Tugas',
+                                    to: tugasId ? `/kelas/detail/tugas/${tugasId}` : undefined,
+                                    onClick: !tugasId ? onKembali : undefined,
+                                },
+                                { label: 'Kirim Tugas' },
+                            ]}
+                        />
+                    );
+                })()}
 
                 {/* ALERT ERROR JIKA ADA */}
                 {errorMessage && (
@@ -300,14 +327,12 @@ const KirimTugasSiswa = ({
                     <div className="space-y-3">
                         <h2 className="text-[18px] font-bold text-[#17242E]">Instruksi</h2>
                         <div className="p-5 rounded-2xl bg-[#E6E6FA]/40 border border-[#000080]/15 space-y-3 text-[15px] font-medium text-[#17242E] leading-relaxed">
-                            <p className="whitespace-pre-line">{tugas?.instructions || 'Selesaikan soal sesuai petunjuk guru.'}</p>
-                            {tugas?.instructions_list && (
-                                <ul className="list-disc list-inside space-y-1 font-medium">
-                                    {tugas.instructions_list.map((item, idx) => (
-                                        <li key={idx}>{item}</li>
-                                    ))}
-                                </ul>
-                            )}
+                            <div
+                                className="[&_i]:italic [&_em]:italic [&_b]:font-semibold [&_strong]:font-semibold [&_u]:underline [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:mb-1.5"
+                                dangerouslySetInnerHTML={{
+                                    __html: sanitizeRichHtml(tugas?.instructions || 'Selesaikan soal sesuai petunjuk guru.'),
+                                }}
+                            />
                         </div>
                     </div>
 

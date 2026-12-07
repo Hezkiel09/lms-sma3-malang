@@ -3,6 +3,22 @@ import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 
 /**
+ * Ekstrak tingkat kelas ('10' | '11' | '12') dari nama kelas/course guru.
+ */
+export const getTeacherGradeLevel = (labelOrClass = '', fallback = null) => {
+  const text = String(labelOrClass || '').toUpperCase();
+  if (/\b(XII|12)\b/.test(text) || /XII[-_\s]/.test(text)) return '12';
+  if (/\b(XI|11)\b/.test(text) || /XI[-_\s]/.test(text)) return '11';
+  if (/\b(X|10)\b/.test(text) || /X[-_\s]/.test(text)) return '10';
+  if (fallback) return String(fallback);
+  try {
+    return localStorage.getItem('teacher_active_tingkat') || '10';
+  } catch {
+    return '10';
+  }
+};
+
+/**
  * Komponen Breadcrumb interaktif & tombol Back standar untuk modul B5.
  * @param {Array<{ label: string, to?: string, onClick?: () => void }>} items
  * @param {string} [backTo] - Rute tujuan tombol Back jika onBack tidak diberikan
@@ -29,13 +45,13 @@ const BreadcrumbB5 = ({ items = [], backTo, onBack }) => {
           onClick={handleBackClick}
           title="Kembali"
           aria-label="Kembali"
-          className="p-2 rounded-xl bg-[#F8FAFC] border border-gray-200 text-[#71808D] hover:bg-cyan-50 hover:text-[#0088A8] transition cursor-pointer shadow-2xs shrink-0"
+          className="p-2.5 rounded-xl bg-[#F8FAFC] border border-[#000080]/15 text-[#71808D] hover:bg-[#E6E6FA] hover:text-[#000080] transition cursor-pointer shadow-2xs shrink-0"
         >
           <ArrowLeft size={18} />
         </button>
       )}
 
-      <nav aria-label="Breadcrumb" className="text-[11px] text-[#71808D] flex flex-wrap items-center gap-1.5">
+      <nav aria-label="Breadcrumb" className="text-[13px] text-[#71808D] flex flex-wrap items-center gap-1.5">
         {items.map((item, idx) => {
           const isLast = idx === items.length - 1;
           return (
@@ -46,7 +62,7 @@ const BreadcrumbB5 = ({ items = [], backTo, onBack }) => {
               ) : item.to ? (
                 <Link
                   to={item.to}
-                  className="hover:text-[#0088A8] hover:underline cursor-pointer font-medium uppercase transition-colors"
+                  className="hover:text-[#000080] hover:underline cursor-pointer font-semibold uppercase transition-colors"
                 >
                   {item.label}
                 </Link>
@@ -54,12 +70,12 @@ const BreadcrumbB5 = ({ items = [], backTo, onBack }) => {
                 <button
                   type="button"
                   onClick={item.onClick}
-                  className="hover:text-[#0088A8] hover:underline cursor-pointer font-medium uppercase transition-colors"
+                  className="hover:text-[#000080] hover:underline cursor-pointer font-semibold uppercase transition-colors"
                 >
                   {item.label}
                 </button>
               ) : (
-                <span className="font-medium uppercase">{item.label}</span>
+                <span className="font-semibold uppercase">{item.label}</span>
               )}
             </React.Fragment>
           );

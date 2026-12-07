@@ -5,13 +5,16 @@ import {
   Pencil,
   Trash2
 } from 'lucide-react';
+import ConfirmDeleteModal from '../../../components/B5/ConfirmDeleteModal';
+import ToastB5 from '../../../components/B5/ToastB5';
 
 const rawApiUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
 const API_BASE_URL = rawApiUrl.replace(/\/api\/v1\/?$/, '');
 
-const TabTugasGuru = ({ searchTerm = '', courseId = '', onKeEditTugas, onPilihTugas }) => {
+const TabTugasGuru = ({ searchTerm = '', courseId = '', courseMeta = null, onKeEditTugas, onPilihTugas, onNotify }) => {
   const [daftarTugas, setDaftarTugas] = useState([]);
   const [deletingId, setDeletingId] = useState(null);
+  const [errorToast, setErrorToast] = useState('');
 
   const fetchTugas = useCallback(async () => {
     try {
@@ -53,8 +56,8 @@ const TabTugasGuru = ({ searchTerm = '', courseId = '', onKeEditTugas, onPilihTu
                     year: 'numeric'
                   })}`
                 : '-',
-              mapel: t.course_name || t.subject || '-',
-              kelas: t.class_name || t.kelas || '-',
+              mapel: t.subject_name || t.course_name || t.subject || courseMeta?.subject_name || '-',
+              kelas: t.class_name || t.kelas || courseMeta?.class_name || '-',
               tenggat:
                 t.deadline_formatted ||
                 (t.deadline
@@ -83,24 +86,28 @@ const TabTugasGuru = ({ searchTerm = '', courseId = '', onKeEditTugas, onPilihTu
     fetchTugas();
   }, [fetchTugas]);
 
-  const handleHapusTugas = async (idTugas, judulTugas) => {
-    const konfirmasi = window.confirm(
-      `Apakah Anda yakin ingin menghapus tugas "${judulTugas || 'ini'}"?`
-    );
-    if (!konfirmasi) return;
+  const [deleteTarget, setDeleteTarget] = useState(null);
 
+  const handleHapusTugas = (idTugas, judulTugas) => {
+    setDeleteTarget({ id: idTugas, title: judulTugas || 'ini' });
+  };
+
+  const confirmHapusTugas = async () => {
+    if (!deleteTarget) return;
     try {
-      setDeletingId(idTugas);
-      const res = await fetch(`${API_BASE_URL}/api/v1/b5/assignments/${idTugas}`, {
+      setDeletingId(deleteTarget.id);
+      const res = await fetch(`${API_BASE_URL}/api/v1/b5/assignments/${deleteTarget.id}`, {
         method: 'DELETE'
       });
       if (!res.ok) {
         const errData = await res.json().catch(() => ({}));
         throw new Error(errData.message || 'Gagal menghapus tugas.');
       }
-      setDaftarTugas((prev) => prev.filter((item) => item.id !== idTugas));
+      setDaftarTugas((prev) => prev.filter((item) => item.id !== deleteTarget.id));
+      setDeleteTarget(null);
+      if (onNotify) onNotify('Tugas berhasil dihapus');
     } catch (err) {
-      alert('Gagal menghapus tugas: ' + err.message);
+      setErrorToast('Gagal menghapus tugas: ' + err.message);
     } finally {
       setDeletingId(null);
     }
@@ -126,6 +133,11 @@ const TabTugasGuru = ({ searchTerm = '', courseId = '', onKeEditTugas, onPilihTu
       className="space-y-8 w-full text-[15px] font-bold text-[#17242E]"
       style={{ fontFamily: "'Plus Jakarta Sans', 'Inter', system-ui, sans-serif" }}
     >
+      <ToastB5
+        message={errorToast}
+        type="error"
+        onClose={() => setErrorToast('')}
+      />
       {/* STATS CARDS */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 w-full">
         <div className="bg-white p-6 rounded-3xl border border-[#000080]/15 shadow-[0_8px_20px_rgba(0,0,128,0.08)] flex flex-col justify-center items-center text-center">
@@ -242,6 +254,15 @@ const TabTugasGuru = ({ searchTerm = '', courseId = '', onKeEditTugas, onPilihTu
           </table>
         </div>
       </div>
+
+      <ConfirmDeleteModal
+        isOpen={Boolean(deleteTarget)}
+        title="Hapus Tugas?"
+        itemName={deleteTarget?.title}
+        isLoading={Boolean(deletingId)}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={confirmHapusTugas}
+      />
     </div>
   );
 };

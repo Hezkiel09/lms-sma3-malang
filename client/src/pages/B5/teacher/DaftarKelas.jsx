@@ -8,7 +8,8 @@ import {
   AlertCircle
 } from 'lucide-react';
 import SidebarGuru from './SidebarGuru';
-import TopbarGuru from './TopbarGuru'; 
+import TopbarGuru from './TopbarGuru';
+import BreadcrumbB5 from '../../../components/B5/BreadcrumbB5';
 
 const rawApiUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
 const API_BASE_URL = rawApiUrl.replace(/\/api\/v1\/?$/, '');
@@ -19,6 +20,10 @@ const DaftarKelas = ({ tingkat = '10', onKembali, onPilihKelas, onKeProfil, onPi
   const [daftarKelas, setDaftarKelas] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    localStorage.setItem('teacher_active_tingkat', String(tingkat));
+  }, [tingkat]);
 
   useEffect(() => {
     const fetchCourses = async () => {
@@ -86,20 +91,17 @@ const DaftarKelas = ({ tingkat = '10', onKembali, onPilihKelas, onKeProfil, onPi
           onPilihNotif={onPilihNotif}
         />
 
-        {/* HEADER TITLE & TOMBOL KEMBALI */}
-        <div className="mb-6 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <button
-              onClick={onKembali}
-              className="p-2.5 rounded-xl bg-[#F8FAFC] border border-[#000080]/15 text-[#71808D] hover:bg-[#E6E6FA] hover:text-[#000080] transition cursor-pointer shadow-2xs shrink-0"
-            >
-              <ArrowLeft size={18} />
-            </button>
-            <div>
-              <p className="text-[15px] font-bold text-[#71808D] mb-0.5">Beranda / Kelas {tingkat}</p>
-              <h2 className="text-[28px] font-bold text-[#17242E]">Kelas {tingkat}</h2>
-            </div>
-          </div>
+        {/* BREADCRUMB & HEADER TITLE */}
+        <BreadcrumbB5
+          backTo="/dashboard"
+          onBack={onKembali}
+          items={[
+            { label: 'Beranda', to: '/dashboard' },
+            { label: `Kelas ${tingkat}` },
+          ]}
+        />
+        <div className="mb-6">
+          <h1 className="text-[28px] font-bold text-[#17242E]">Kelas {tingkat}</h1>
         </div>
 
         {/* STATUS LOADING / ERROR */}

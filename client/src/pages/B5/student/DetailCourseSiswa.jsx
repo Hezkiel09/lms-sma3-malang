@@ -13,7 +13,10 @@ import SidebarSiswa from './SidebarSiswa';
 import TopbarSiswa from './TopbarSiswa';
 import TabTugasSiswa from './TabTugasSiswa';
 import TabNilaiSiswa from './TabNilaiSiswa';
+import ToastB5 from '../../../components/B5/ToastB5';
+import { sanitizeRichHtml } from '../../../utils/sanitizeHtml';
 import {
+    getStudentCourses,
     getStudentCourseSections,
     getStudentCourseMaterials,
     getStudentCourseAssignments,
@@ -35,11 +38,21 @@ const DetailCourseSiswa = ({ kelasData, onKembali, onKeDashboard, onKeDaftarKela
             localStorage.setItem('student_active_course_id', courseId);
         }
     }, [courseId]);
+    const [courseMeta, setCourseMeta] = useState(() => {
+        if (kelasData) return kelasData;
+        try {
+            const saved = JSON.parse(localStorage.getItem('student_active_course_data') || 'null');
+            return saved && saved.id === courseId ? saved : null;
+        } catch {
+            return null;
+        }
+    });
     const [daftarBab, setDaftarBab] = useState([]);
     const [daftarMateri, setDaftarMateri] = useState([]);
     const [daftarTugas, setDaftarTugas] = useState([]);
     const [loadingAPI, setLoadingAPI] = useState(true);
     const [errorAPI, setErrorAPI] = useState('');
+    const [toast, setToast] = useState({ message: '', type: 'error' });
 
     const [searchParams, setSearchParams] = useSearchParams();
     const initialTab = ['materi', 'tugas', 'nilai'].includes(searchParams.get('tab'))
@@ -75,20 +88,27 @@ const DetailCourseSiswa = ({ kelasData, onKembali, onKeDashboard, onKeDaftarKela
         );
     });
 
+    const activeCourseInfo = kelasData || courseMeta;
+    const courseTitle =
+        activeCourseInfo?.nama ||
+        activeCourseInfo?.title ||
+        daftarTugas[0]?.course_title ||
+        daftarTugas[0]?.class_name ||
+        'Mata Pelajaran';
     const infoTab = {
         materi: {
-            breadcrumb: "MATERI",
-            judul: kelasData ? (kelasData.nama || kelasData.title || "") : "",
-            deskripsi: kelasData ? (kelasData.desc || kelasData.deskripsi || "") : ""
+            breadcrumb: "Materi",
+            judul: courseTitle,
+            deskripsi: activeCourseInfo?.desc || activeCourseInfo?.deskripsi || "Pelajari konsep materi, tugas, dan evaluasi pembelajaran mata pelajaran ini."
         },
         tugas: {
-            breadcrumb: "TUGAS",
-            judul: "Tugas Siswa",
+            breadcrumb: "Tugas",
+            judul: courseTitle,
             deskripsi: "Daftar tugas dan evaluasi pembelajaran mata pelajaran ini."
         },
         nilai: {
-            breadcrumb: "NILAI",
-            judul: "Rekap Nilai Saya",
+            breadcrumb: "Nilai",
+            judul: courseTitle,
             deskripsi: "Daftar nilai dan hasil pengumpulan tugas yang telah dinilai oleh guru."
         }
     };
@@ -122,6 +142,19 @@ const DetailCourseSiswa = ({ kelasData, onKembali, onKeDashboard, onKeDaftarKela
                 );
                 setDaftarMateri(hasilMateri || []);
                 setDaftarTugas(hasilTugas || []);
+
+                if (!kelasData && (!courseMeta || courseMeta.id !== courseId)) {
+                    try {
+                        const courses = await getStudentCourses();
+                        const found = (courses || []).find((c) => c.id === courseId);
+                        if (found) {
+                            setCourseMeta(found);
+                            localStorage.setItem('student_active_course_data', JSON.stringify(found));
+                        }
+                    } catch {
+                        // abaikan error fallback metadata course
+                    }
+                }
             } catch (error) {
                 console.error('Error mengambil data course siswa:', error);
                 setErrorAPI(error.message || 'Gagal mengambil data dari server');
@@ -151,6 +184,11 @@ const DetailCourseSiswa = ({ kelasData, onKembali, onKeDashboard, onKeDaftarKela
 
             {/* --- MAIN CONTENT AREA --- */}
             <main className="flex-1 p-7 overflow-y-auto w-full bg-white rounded-tl-[32px] rounded-bl-[32px] shadow-[0_0_30px_rgba(0,0,128,0.12)] border-l border-[#E6E6FA]">
+                <ToastB5
+                    message={toast.message}
+                    type={toast.type}
+                    onClose={() => setToast({ message: '', type: 'error' })}
+                />
 
                 {/* TOPBAR SISWA */}
                 <TopbarSiswa
@@ -167,14 +205,17 @@ const DetailCourseSiswa = ({ kelasData, onKembali, onKeDashboard, onKeDaftarKela
                     items={[
                         { label: 'Beranda', to: '/dashboard-siswa' },
                         { label: 'Kelas Saya', to: '/kelas-saya' },
-                        { label: kelasData?.nama || kelasData?.title || 'Detail Kelas', to: `/kelas/detail/${courseId}` },
+                        {
+                            label: courseTitle,
+                            onClick: () => handleSelectTab('materi'),
+                        },
                         { label: kontenAktif.breadcrumb },
                     ]}
                 />
 
                 {/* HEADER COURSE */}
                 <div className="mb-6 w-full">
-                    <h2 className="text-[28px] font-bold text-[#17242E]">{kontenAktif.judul}</h2>
+                    <h1 className="text-[28px] font-bold text-[#17242E]">{kontenAktif.judul}</h1>
                     <p className="text-[15px] font-medium text-[#71808D] mt-1">{kontenAktif.deskripsi}</p>
                 </div>
 
@@ -263,21 +304,24 @@ const DetailCourseSiswa = ({ kelasData, onKembali, onKeDashboard, onKeDaftarKela
                                                                 onPilihMateri(materi.id);
                                                             }
                                                         }}
-                                                        className="bg-white border border-[#000080]/15 p-4 rounded-2xl shadow-2xs space-y-3 cursor-pointer hover:border-[#000080] transition"
+                                                        className="bg-white border border-[#000080]/15 p-4 rounded-2xl shadow-2xs cursor-pointer hover:border-[#000080] transition"
                                                     >
                                                         <div className="flex flex-row items-start justify-between gap-4">
                                                             <div className="flex items-start gap-3 flex-1 min-w-0">
                                                                 <div className="w-10 h-10 rounded-xl bg-[#E6E6FA] text-[#000080] flex items-center justify-center shrink-0 mt-0.5">
                                                                     <FileText size={18} />
                                                                 </div>
-                                                                <div className="min-w-0">
+                                                                <div className="min-w-0 flex-1">
                                                                     <h4 className="font-semibold text-[16px] text-[#17242E] transition">
                                                                         {materi.title || materi.file_name || ''}
                                                                     </h4>
                                                                     {materi.description && (
-                                                                        <p className="text-[15px] font-medium text-[#71808D] leading-relaxed mt-0.5">
-                                                                            {materi.description}
-                                                                        </p>
+                                                                        <div
+                                                                            className="b5-rich-html text-[15px] font-medium text-[#71808D] leading-relaxed mt-0.5 space-y-1 [&_i]:italic [&_em]:italic [&_b]:font-semibold [&_strong]:font-semibold [&_u]:underline [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5"
+                                                                            dangerouslySetInnerHTML={{
+                                                                                __html: sanitizeRichHtml(materi.description),
+                                                                            }}
+                                                                        />
                                                                     )}
                                                                     <p className="text-[12px] font-medium text-[#71808D] uppercase mt-1">
                                                                         {materi.file_name ? materi.file_name : 'DOKUMEN'}{materi.file_size ? ` • ${Math.round(materi.file_size / 1024)} KB` : ''}
@@ -286,15 +330,19 @@ const DetailCourseSiswa = ({ kelasData, onKembali, onKeDashboard, onKeDaftarKela
                                                             </div>
 
                                                             <button
+                                                                type="button"
                                                                 onClick={(e) => {
                                                                     e.stopPropagation();
                                                                     if (materi.file_url) {
                                                                         window.open(materi.file_url, '_blank');
                                                                     } else {
-                                                                        alert(`File materi ${materi.title || ''} belum tersedia.`);
+                                                                        setToast({
+                                                                            message: `File materi ${materi.title || ''} belum tersedia.`,
+                                                                            type: 'error',
+                                                                        });
                                                                     }
                                                                 }}
-                                                                className="px-4 py-2 rounded-xl text-[15px] font-semibold flex items-center gap-1.5 transition cursor-pointer shrink-0 self-start bg-[#000080] text-white hover:bg-[#000060]"
+                                                                className="px-4 py-2 rounded-xl text-[15px] font-semibold inline-flex items-center justify-center gap-1.5 transition cursor-pointer shrink-0 self-start bg-[#000080] text-white hover:bg-[#000060]"
                                                             >
                                                                 <Download size={16} /> Unduh
                                                             </button>
@@ -317,14 +365,14 @@ const DetailCourseSiswa = ({ kelasData, onKembali, onKeDashboard, onKeDaftarKela
                                                                     onPilihMateri(link.id);
                                                                 }
                                                             }}
-                                                            className="bg-white border border-[#000080]/15 p-4 rounded-2xl shadow-2xs space-y-2.5 cursor-pointer hover:border-[#000080] transition"
+                                                            className="bg-white border border-[#000080]/15 p-4 rounded-2xl shadow-2xs cursor-pointer hover:border-[#000080] transition"
                                                         >
                                                             <div className="flex flex-row items-start justify-between gap-4">
                                                                 <div className="flex items-start gap-3 flex-1 min-w-0">
                                                                     <div className="w-10 h-10 rounded-xl bg-[#E6E6FA] text-[#000080] flex items-center justify-center shrink-0 mt-0.5">
                                                                         <ExternalLink size={18} />
                                                                     </div>
-                                                                    <div className="min-w-0">
+                                                                    <div className="min-w-0 flex-1">
                                                                         <span className="text-[13px] font-semibold uppercase tracking-wider bg-[#E6E6FA] text-[#000080] px-2.5 py-0.5 rounded-lg border border-[#000080]/15 inline-block">
                                                                             TAUTAN (URL)
                                                                         </span>
@@ -332,9 +380,12 @@ const DetailCourseSiswa = ({ kelasData, onKembali, onKeDashboard, onKeDaftarKela
                                                                             {link.title}
                                                                         </h4>
                                                                         {link.description && (
-                                                                            <p className="text-[15px] font-medium text-[#71808D] leading-relaxed mt-0.5">
-                                                                                {link.description}
-                                                                            </p>
+                                                                            <div
+                                                                                className="b5-rich-html text-[15px] font-medium text-[#71808D] leading-relaxed mt-0.5 space-y-1 [&_i]:italic [&_em]:italic [&_b]:font-semibold [&_strong]:font-semibold [&_u]:underline [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5"
+                                                                                dangerouslySetInnerHTML={{
+                                                                                    __html: sanitizeRichHtml(link.description),
+                                                                                }}
+                                                                            />
                                                                         )}
                                                                         {linkUrl && (
                                                                             <a
@@ -357,7 +408,7 @@ const DetailCourseSiswa = ({ kelasData, onKembali, onKeDashboard, onKeDaftarKela
                                                                             e.stopPropagation();
                                                                             window.open(linkUrl, '_blank', 'noopener,noreferrer');
                                                                         }}
-                                                                        className="px-4 py-2 rounded-xl text-[15px] font-semibold flex items-center gap-1.5 transition cursor-pointer shrink-0 self-start bg-[#000080] text-white hover:bg-[#000060]"
+                                                                        className="px-4 py-2 rounded-xl text-[15px] font-semibold inline-flex items-center justify-center gap-1.5 transition cursor-pointer shrink-0 self-start bg-[#000080] text-white hover:bg-[#000060]"
                                                                     >
                                                                         <ExternalLink size={16} /> Buka
                                                                     </button>
@@ -380,6 +431,7 @@ const DetailCourseSiswa = ({ kelasData, onKembali, onKeDashboard, onKeDaftarKela
                 {tabAktif === 'tugas' && (
                     <TabTugasSiswa
                         daftarTugas={daftarTugas}
+                        courseName={courseTitle}
                         onPilihTugas={onPilihTugas}
                     />
                 )}

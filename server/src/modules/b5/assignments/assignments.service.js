@@ -492,6 +492,16 @@ export const getAssignmentByIdService = async (id) => {
     instruction: assignment.instructions,
     subject: subjectResult.data?.name || courseResult.data?.subject_name || 'Mata Pelajaran',
     className: classResult.data?.name || courseResult.data?.class_name || 'Kelas',
+    class_name: classResult.data?.name || courseResult.data?.class_name || 'Kelas',
+    course_name:
+      courseResult.data?.name ||
+      [
+        subjectResult.data?.name || courseResult.data?.subject_name,
+        classResult.data?.name || courseResult.data?.class_name,
+      ]
+        .filter(Boolean)
+        .join(' ') ||
+      null,
 
     author: {
       name: teacherResult.data?.name || courseResult.data?.teacher_name || 'Guru',

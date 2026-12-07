@@ -1,13 +1,23 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { 
   FileText, Download, 
   ArrowLeft 
 } from 'lucide-react';
+import ToastB5 from '../../../components/B5/ToastB5';
+import BreadcrumbB5, { getTeacherGradeLevel } from '../../../components/B5/BreadcrumbB5';
 
 // ==========================================
 // HALAMAN DETAIL NILAI GURU (SUDAH DINILAI) - UC-07
 // ==========================================
-const DetailNilaiGuru = ({ studentData, onKembali, onEditNilai }) => {
+const DetailNilaiGuru = ({ studentData, courseId: propCourseId, courseName: propCourseName, tingkatKelas: propTingkatKelas, onKembali, onEditNilai }) => {
+  const [toast, setToast] = useState(() => {
+    const msg = sessionStorage.getItem('b5_teacher_toast');
+    if (msg) {
+      sessionStorage.removeItem('b5_teacher_toast');
+      return { message: msg, type: 'success' };
+    }
+    return { message: '', type: 'success' };
+  });
   // Data default dengan pengaman jika studentData kosong
   const currentStudent = {
     id: studentData?.id || studentData?.submission_id,
@@ -32,7 +42,7 @@ const DetailNilaiGuru = ({ studentData, onKembali, onEditNilai }) => {
 
   const handleDownload = (fileUrl, fileName) => {
     if (!fileUrl) {
-      alert("Berkas belum tersedia untuk diunduh.");
+      setToast({ message: 'Berkas belum tersedia untuk diunduh.', type: 'error' });
       return;
     }
     const link = document.createElement("a");
@@ -52,21 +62,52 @@ const DetailNilaiGuru = ({ studentData, onKembali, onEditNilai }) => {
       className="w-full text-[15px] font-bold text-[#17242E]"
       style={{ fontFamily: "'Plus Jakarta Sans', 'Inter', system-ui, sans-serif" }}
     >
+      <ToastB5
+        message={toast.message}
+        type={toast.type}
+        onClose={() => setToast({ message: '', type: 'success' })}
+      />
 
       {/* BREADCRUMB */}
-      <div className="mb-4 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <button 
-            onClick={onKembali}
-            className="p-2.5 rounded-xl bg-[#F8FAFC] border border-[#000080]/15 text-[#71808D] hover:bg-[#E6E6FA] hover:text-[#000080] transition cursor-pointer shadow-2xs shrink-0"
-          >
-            <ArrowLeft size={18} />
-          </button>
-          <p className="text-[15px] font-bold text-[#71808D]">
-            BERANDA &nbsp;/&nbsp; KELAS 10 &nbsp;/&nbsp; NILAI &nbsp;/&nbsp; <span className="font-bold text-[#17242E]">DETAIL NILAI</span>
-          </p>
-        </div>
-      </div>
+      {(() => {
+        const activeCourseId =
+          propCourseId ||
+          studentData?.course_id ||
+          localStorage.getItem('teacher_active_course_id');
+        let savedCourseName = '';
+        try {
+          const saved = JSON.parse(localStorage.getItem('teacher_active_course_data') || 'null');
+          if (saved && (!activeCourseId || saved.id === activeCourseId)) {
+            savedCourseName = saved.nama || saved.title || '';
+          }
+        } catch { /* ignore */ }
+        const courseLabel =
+          propCourseName ||
+          studentData?.course_name ||
+          savedCourseName ||
+          'Mata Pelajaran';
+        const tingkat = getTeacherGradeLevel(
+          courseLabel || studentData?.class_name || currentStudent.kelas,
+          propTingkatKelas
+        );
+        const kelasListUrl = `/kelas/${tingkat}`;
+        const courseUrl = activeCourseId ? `/kelas/detail/${activeCourseId}` : kelasListUrl;
+        const nilaiTabUrl = activeCourseId ? `/kelas/detail/${activeCourseId}?tab=nilai` : kelasListUrl;
+
+        return (
+          <BreadcrumbB5
+            backTo={nilaiTabUrl}
+            onBack={onKembali}
+            items={[
+              { label: 'Beranda', to: '/dashboard' },
+              { label: `Kelas ${tingkat}`, to: kelasListUrl },
+              { label: courseLabel, to: courseUrl },
+              { label: 'Nilai', ...(onKembali ? { onClick: onKembali } : { to: nilaiTabUrl }) },
+              { label: 'Detail Nilai' },
+            ]}
+          />
+        );
+      })()}
 
       {/* KONTEN UTAMA: GRID 2 KOLOM (INFO SISWA & KARTU NILAI) */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">

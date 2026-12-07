@@ -15,6 +15,10 @@ import {
 
 import SidebarGuru from './SidebarGuru'; // <--- Komponen Sidebar Terpisah
 import TopbarGuru from './TopbarGuru';     // <--- Komponen Topbar Terpisah
+import ToastB5 from '../../../components/B5/ToastB5';
+import ConfirmDeleteModal from '../../../components/B5/ConfirmDeleteModal';
+import BreadcrumbB5, { getTeacherGradeLevel } from '../../../components/B5/BreadcrumbB5';
+import { handleCleanRichPaste, sanitizeRichHtml } from '../../../utils/sanitizeHtml';
 
 const rawApiUrl =
   import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api/v1';
@@ -40,6 +44,7 @@ const EditFileGuru = ({ materialId, onKembali, onSaveSuccess, onKeProfil, onPili
   const [deskripsi, setDeskripsi] = useState('');
   const [statusPublikasi, setStatusPublikasi] = useState('published');
   const [sectionTitle, setSectionTitle] = useState('');
+  const [courseMeta, setCourseMeta] = useState(null);
 
   // Lampiran yang sudah tersimpan di database
   const [existingFiles, setExistingFiles] = useState([]);
@@ -55,6 +60,8 @@ const EditFileGuru = ({ materialId, onKembali, onSaveSuccess, onKeProfil, onPili
   const [formError, setFormError] = useState('');
   const [fileError, setFileError] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
+  const [toast, setToast] = useState({ message: '', type: 'success' });
+  const [deleteFileTarget, setDeleteFileTarget] = useState(null);
 
   const fileInputRef = useRef(null);
   const editorRef = useRef(null);
@@ -89,6 +96,11 @@ const EditFileGuru = ({ materialId, onKembali, onSaveSuccess, onKeProfil, onPili
           const linkFile = (data.material_files || []).find((f) => f.file_type === 'link');
           setLinkUrl(linkFile?.file_url || '');
           setSectionTitle(data.section?.title || '');
+          setCourseMeta({
+            course_id: data.course_id || data.section?.course_id || null,
+            course_name: data.course_name || data.course_title || data.course?.name || '',
+            class_name: data.class_name || data.course?.class_name || '',
+          });
           
           if (editorRef.current) {
             editorRef.current.innerHTML = data.description || '';
@@ -166,9 +178,13 @@ const EditFileGuru = ({ materialId, onKembali, onSaveSuccess, onKeProfil, onPili
   };
 
   // Hapus lampiran yang sudah tersimpan di database
-  const handleDeleteExistingFile = async (fileId, fileName) => {
-    if (!window.confirm(`Hapus lampiran "${fileName}"?`)) return;
+  const handleDeleteExistingFile = (fileId, fileName) => {
+    setDeleteFileTarget({ fileId, fileName });
+  };
 
+  const confirmDeleteExistingFile = async () => {
+    if (!deleteFileTarget) return;
+    const { fileId } = deleteFileTarget;
     try {
       setDeletingFileId(fileId);
       const res = await fetch(
@@ -182,8 +198,10 @@ const EditFileGuru = ({ materialId, onKembali, onSaveSuccess, onKeProfil, onPili
       }
 
       setExistingFiles((prev) => prev.filter((f) => f.id !== fileId));
+      setDeleteFileTarget(null);
+      setToast({ message: 'Lampiran berhasil dihapus.', type: 'success' });
     } catch (err) {
-      alert('Gagal menghapus lampiran: ' + err.message);
+      setToast({ message: 'Gagal menghapus lampiran: ' + err.message, type: 'error' });
     } finally {
       setDeletingFileId(null);
     }
@@ -220,7 +238,7 @@ const EditFileGuru = ({ materialId, onKembali, onSaveSuccess, onKeProfil, onPili
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             title: judul.trim(),
-            description: deskripsi.trim(),
+            description: sanitizeRichHtml(deskripsi.trim()),
             status: statusPublikasi,
             url: linkUrl.trim(),
           }),
@@ -228,7 +246,7 @@ const EditFileGuru = ({ materialId, onKembali, onSaveSuccess, onKeProfil, onPili
       } else {
         const formData = new FormData();
         formData.append('title', judul.trim());
-        formData.append('description', deskripsi.trim());
+        formData.append('description', sanitizeRichHtml(deskripsi.trim()));
         formData.append('status', statusPublikasi);
 
         newFiles.forEach((file) => {
@@ -247,7 +265,8 @@ const EditFileGuru = ({ materialId, onKembali, onSaveSuccess, onKeProfil, onPili
         throw new Error(result?.message || `Gagal memperbarui materi (HTTP ${res.status}).`);
       }
 
-      alert('Materi berhasil diperbarui!');
+      sessionStorage.setItem('b5_teacher_toast', 'Materi berhasil diperbarui');
+      setToast({ message: 'Materi berhasil diperbarui', type: 'success' });
       if (onSaveSuccess) {
         onSaveSuccess(materialId, result.data);
       } else if (onKembali) {
@@ -300,6 +319,19 @@ const EditFileGuru = ({ materialId, onKembali, onSaveSuccess, onKeProfil, onPili
       className="flex min-h-screen bg-white text-[#17242E] text-[15px] font-bold w-full relative"
       style={{ fontFamily: "'Plus Jakarta Sans', 'Inter', system-ui, sans-serif" }}
     >
+      <ToastB5
+        message={toast.message}
+        type={toast.type}
+        onClose={() => setToast({ message: '', type: 'success' })}
+      />
+      <ConfirmDeleteModal
+        isOpen={Boolean(deleteFileTarget)}
+        title="Hapus Lampiran?"
+        itemName={deleteFileTarget?.fileName}
+        isLoading={Boolean(deletingFileId)}
+        onClose={() => setDeleteFileTarget(null)}
+        onConfirm={confirmDeleteExistingFile}
+      />
       {/* SIDEBAR TERPISAH */}
       <SidebarGuru 
         menuAktif="beranda" 
@@ -321,18 +353,35 @@ const EditFileGuru = ({ materialId, onKembali, onSaveSuccess, onKeProfil, onPili
         />
 
         {/* BREADCRUMB */}
-        <div className="mb-4 flex items-center gap-3">
-          <button
-            onClick={onKembali}
-            className="p-2.5 rounded-xl bg-[#F8FAFC] border border-[#000080]/15 text-[#71808D] hover:bg-[#E6E6FA] hover:text-[#000080] transition cursor-pointer shadow-2xs shrink-0"
-          >
-            <ArrowLeft size={18} />
-          </button>
-          <p className="text-[15px] font-bold text-[#71808D]">
-            BERANDA &nbsp;/&nbsp; KELAS 10 &nbsp;/&nbsp; MATERI &nbsp;/&nbsp;{' '}
-            <span className="font-bold text-[#17242E]">EDIT MATERI</span>
-          </p>
-        </div>
+        {(() => {
+          const activeCourseId = courseMeta?.course_id || localStorage.getItem('teacher_active_course_id');
+          let savedCourseName = '';
+          try {
+            const saved = JSON.parse(localStorage.getItem('teacher_active_course_data') || 'null');
+            if (saved && (!activeCourseId || saved.id === activeCourseId)) {
+              savedCourseName = saved.nama || saved.title || '';
+            }
+          } catch { /* ignore */ }
+          const courseLabel = courseMeta?.course_name || savedCourseName || 'Mata Pelajaran';
+          const tingkat = getTeacherGradeLevel(courseLabel || courseMeta?.class_name);
+          const kelasListUrl = `/kelas/${tingkat}`;
+          const courseUrl = activeCourseId ? `/kelas/detail/${activeCourseId}` : kelasListUrl;
+          const materiTabUrl = activeCourseId ? `/kelas/detail/${activeCourseId}?tab=materi` : kelasListUrl;
+
+          return (
+            <BreadcrumbB5
+              backTo={materiTabUrl}
+              onBack={onKembali}
+              items={[
+                { label: 'Beranda', to: '/dashboard' },
+                { label: `Kelas ${tingkat}`, to: kelasListUrl },
+                { label: courseLabel, to: courseUrl },
+                { label: 'Materi', to: materiTabUrl },
+                { label: 'Edit Materi' },
+              ]}
+            />
+          );
+        })()}
 
         {/* HEADER TITLE */}
         <div className="mb-6">
@@ -415,6 +464,7 @@ const EditFileGuru = ({ materialId, onKembali, onSaveSuccess, onKeProfil, onPili
                 ref={editorRef}
                 contentEditable="true"
                 onInput={(e) => setDeskripsi(e.currentTarget.innerHTML || '')}
+                onPaste={(e) => handleCleanRichPaste(e, editorRef.current, setDeskripsi)}
                 className="w-full p-4 text-[15px] font-bold text-[#17242E] focus:outline-none min-h-[140px] bg-[#E6E6FA]/20"
                 style={{ whiteSpace: 'pre-wrap' }}
               ></div>

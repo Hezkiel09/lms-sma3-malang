@@ -6,7 +6,8 @@ import {
   ArrowLeft
 } from 'lucide-react';
 import SidebarSiswa from './SidebarSiswa';
-import TopbarSiswa from './TopbarSiswa'; 
+import TopbarSiswa from './TopbarSiswa';
+import BreadcrumbB5 from '../../../components/B5/BreadcrumbB5';
 import { getStudentCourses } from './studentApi';
 
 const DaftarKelas = ({ onKembali, onPilihKelas, onKeProfil }) => {
@@ -64,18 +65,15 @@ const DaftarKelas = ({ onKembali, onPilihKelas, onKeProfil }) => {
           onKeProfil={onKeProfil}
         />
 
-        {/* BREADCRUMB DENGAN TOMBOL KEMBALI */}
-        <div className="mb-4 flex items-center gap-3 mt-4">
-          <button 
-            onClick={onKembali}
-            className="p-2.5 rounded-xl bg-[#F8FAFC] border border-[#000080]/15 text-[#71808D] hover:bg-[#E6E6FA] hover:text-[#000080] transition cursor-pointer shadow-2xs shrink-0"
-          >
-            <ArrowLeft size={18} />
-          </button>
-          <p className="text-[15px] font-medium text-[#71808D]">
-            BERANDA &nbsp;/&nbsp; <span className="font-semibold text-[#17242E]">KELAS SAYA</span>
-          </p>
-        </div>
+        {/* BREADCRUMB INTERAKTIF */}
+        <BreadcrumbB5
+          backTo="/dashboard-siswa"
+          onBack={onKembali}
+          items={[
+            { label: 'Beranda', to: '/dashboard-siswa' },
+            { label: 'Kelas Saya' },
+          ]}
+        />
 
         {/* HEADER TITLE */}
         <div className="mb-6">
@@ -89,9 +87,9 @@ const DaftarKelas = ({ onKembali, onPilihKelas, onKeProfil }) => {
               <div key={kelas.id} className="bg-white rounded-3xl overflow-hidden shadow-[0_8px_20px_rgba(0,0,128,0.12)] border border-[#000080]/20 flex flex-col justify-between p-2 w-full hover:shadow-lg transition-all duration-300">
                 <div>
                   {/* Header Cover Kartu */}
-                  <div className={`h-28 ${kelas.coverBg || 'bg-gradient-to-br from-[#000080] via-[#1D2B9C] to-[#E6E6FA]'} rounded-2xl flex flex-col items-center justify-center text-[#000080] p-4 relative overflow-hidden`}>
-                    <ImageIcon size={24} className="text-[#000080] mb-1 opacity-80" />
-                    <span className="text-[15px] font-semibold tracking-widest text-[#000080] uppercase">{kelas.mapel}</span>
+                  <div className="h-28 bg-gradient-to-br from-[#000080] via-[#1D2B9C] to-[#E6E6FA] rounded-2xl flex flex-col items-center justify-center text-white p-4 relative overflow-hidden">
+                    <ImageIcon size={24} className="text-white mb-1 opacity-90" />
+                    <span className="text-[15px] font-semibold tracking-widest text-white uppercase">{kelas.mapel}</span>
                   </div>
 
                   <div className="p-4">

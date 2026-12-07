@@ -170,12 +170,21 @@ const TabNilaiSiswa = ({ courseId, onPilihNilai }) => {
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-gray-100">
-                                {sortedDataNilai.map((item) => (
+                                {sortedDataNilai.map((item) => {
+                                    const rawType = item.assessment_type || item.jenis_asesmen || item.jenis || 'Tugas';
+                                    const isKuis = String(rawType).toLowerCase() === 'kuis';
+                                    const labelAsesmen = isKuis ? 'Kuis' : 'Tugas';
+
+                                    return (
                                     <tr key={item.id} className="hover:bg-[#E6E6FA]/20 transition">
                                         <td className="py-3 px-4 font-semibold text-[#17242E]">{item.asesmen}</td>
                                         <td className="py-3 px-4">
-                                            <span className="px-2.5 py-1 bg-[#E6E6FA] text-[#000080] rounded-lg font-semibold text-[13px] border border-[#000080]/15 inline-block">
-                                                {item.jenis}
+                                            <span className={`px-2.5 py-1 rounded-lg font-semibold text-[13px] border inline-block ${
+                                                isKuis
+                                                    ? 'bg-teal-50 text-teal-700 border-teal-200'
+                                                    : 'bg-[#E6E6FA] text-[#000080] border-[#000080]/15'
+                                            }`}>
+                                                {labelAsesmen}
                                             </span>
                                         </td>
                                         <td className="py-3 px-4 font-medium text-[#71808D]">{item.dikumpulkan}</td>
@@ -202,7 +211,8 @@ const TabNilaiSiswa = ({ courseId, onPilihNilai }) => {
                                             )}
                                         </td>
                                     </tr>
-                                ))}
+                                    );
+                                })}
                             </tbody>
                         </table>
                     </div>

@@ -3,6 +3,9 @@ import {
   FileText, Download, 
   ArrowLeft, ChevronLeft, ChevronRight, MoreHorizontal, X, UploadCloud 
 } from 'lucide-react';
+import ToastB5 from '../../../components/B5/ToastB5';
+import ConfirmDeleteModal from '../../../components/B5/ConfirmDeleteModal';
+import BreadcrumbB5, { getTeacherGradeLevel } from '../../../components/B5/BreadcrumbB5';
 
 // ==========================================
 // HALAMAN EDIT NILAI GURU (UC-07)
@@ -10,7 +13,7 @@ import {
 const rawApiUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
 const API_BASE_URL = rawApiUrl.replace(/\/api\/v1\/?$/, '');
 
-const EditNilaiGuru = ({ studentData, onSimpanPerubahan, onBatal }) => {
+const EditNilaiGuru = ({ studentData, courseId: propCourseId, courseName: propCourseName, tingkatKelas: propTingkatKelas, onSimpanPerubahan, onBatal }) => {
   const [nilai, setNilai] = useState(
     studentData?.score !== null && studentData?.score !== undefined 
       ? String(studentData.score) 
@@ -26,6 +29,9 @@ const EditNilaiGuru = ({ studentData, onSimpanPerubahan, onBatal }) => {
   const [fileError, setFileError] = useState('');
   const [loading, setLoading] = useState(false);
   const [fileKoreksiTerhapus, setFileKoreksiTerhapus] = useState(false);
+  const [toast, setToast] = useState({ message: '', type: 'success' });
+  const [showDeleteFileModal, setShowDeleteFileModal] = useState(false);
+  const [isDeletingFile, setIsDeletingFile] = useState(false);
 
   const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
 
@@ -76,13 +82,13 @@ const EditNilaiGuru = ({ studentData, onSimpanPerubahan, onBatal }) => {
     e.preventDefault();
 
     if (fileError) {
-      alert(fileError);
+      setToast({ message: fileError, type: 'error' });
       return;
     }
 
     const nilaiAngka = Number(nilai);
     if (nilai === '' || isNaN(nilaiAngka) || nilaiAngka < 0 || nilaiAngka > 100) {
-      alert('Masukkan nilai yang valid antara 0 sampai 100.');
+      setToast({ message: 'Masukkan nilai yang valid antara 0 sampai 100.', type: 'error' });
       return;
     }
 
@@ -119,23 +125,23 @@ const EditNilaiGuru = ({ studentData, onSimpanPerubahan, onBatal }) => {
 
         const json = await res.json();
         if (!res.ok) {
-          alert(json.message || 'Gagal menyimpan perubahan nilai.');
+          setToast({ message: json.message || 'Gagal menyimpan perubahan nilai.', type: 'error' });
           setLoading(false);
           return;
         }
 
-        alert(`Perubahan nilai untuk ${currentStudent.name} berhasil disimpan!`);
+        setToast({ message: 'Nilai tugas berhasil disimpan', type: 'success' });
         if (onSimpanPerubahan) {
           onSimpanPerubahan(json.data);
         }
       } catch (err) {
         console.error('Error saat menyimpan nilai:', err);
-        alert('Terjadi kesalahan koneksi saat menyimpan nilai.');
+        setToast({ message: 'Terjadi kesalahan koneksi saat menyimpan nilai.', type: 'error' });
       } finally {
         setLoading(false);
       }
     } else {
-      alert(`Perubahan nilai untuk ${currentStudent.name} berhasil disimpan!`);
+      setToast({ message: 'Nilai tugas berhasil disimpan', type: 'success' });
       if (onSimpanPerubahan) {
         onSimpanPerubahan({ 
           ...studentData, 
@@ -149,28 +155,34 @@ const EditNilaiGuru = ({ studentData, onSimpanPerubahan, onBatal }) => {
     }
   };
 
-  const handleHapusFileKoreksi = async () => {
-    if (!window.confirm("Apakah Anda yakin ingin menghapus file koreksi ini?")) {
-      return;
-    }
+  const handleHapusFileKoreksi = () => {
+    setShowDeleteFileModal(true);
+  };
 
+  const confirmHapusFileKoreksi = async () => {
     const subId = currentStudent.submission_id;
     const fileId = currentStudent.fileKoreksiId;
     const isUuid = typeof subId === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(subId);
 
+    setIsDeletingFile(true);
     if (isUuid && fileId) {
       try {
         const res = await fetch(`${API_BASE_URL}/api/v1/b5/submissions/${subId}/correction-files/${fileId}`, {
           method: 'DELETE',
         });
         if (res.ok) {
-          alert("File koreksi berhasil dihapus dari database.");
+          setToast({ message: 'File koreksi berhasil dihapus.', type: 'success' });
         }
       } catch (err) {
         console.warn("Gagal menghapus file koreksi via API:", err);
+        setToast({ message: 'Gagal menghapus file koreksi.', type: 'error' });
       }
+    } else {
+      setToast({ message: 'File koreksi berhasil dihapus.', type: 'success' });
     }
 
+    setIsDeletingFile(false);
+    setShowDeleteFileModal(false);
     setFileKoreksi(null);
     setFileError('');
     setFileKoreksiTerhapus(true);
@@ -179,7 +191,7 @@ const EditNilaiGuru = ({ studentData, onSimpanPerubahan, onBatal }) => {
 
   const handleDownload = (fileUrl, fileName) => {
     if (!fileUrl) {
-      alert("Berkas belum tersedia untuk diunduh.");
+      setToast({ message: 'Berkas belum tersedia untuk diunduh.', type: 'error' });
       return;
     }
     const link = document.createElement("a");
@@ -199,31 +211,72 @@ const EditNilaiGuru = ({ studentData, onSimpanPerubahan, onBatal }) => {
       className="w-full text-[15px] font-bold text-[#17242E]"
       style={{ fontFamily: "'Plus Jakarta Sans', 'Inter', system-ui, sans-serif" }}
     >
+      <ToastB5
+        message={toast.message}
+        type={toast.type}
+        onClose={() => setToast({ message: '', type: 'success' })}
+      />
+      <ConfirmDeleteModal
+        isOpen={showDeleteFileModal}
+        title="Hapus File Koreksi?"
+        itemName={fileKoreksi ? fileKoreksi.name : currentStudent.fileKoreksiName}
+        isLoading={isDeletingFile}
+        onClose={() => setShowDeleteFileModal(false)}
+        onConfirm={confirmHapusFileKoreksi}
+      />
 
       {/* BREADCRUMB & TOMBOL NAVIGASI SEBELUMNYA/BERIKUTNYA */}
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <button 
-            onClick={onBatal}
-            className="p-2.5 rounded-xl bg-[#F8FAFC] border border-[#000080]/15 text-[#71808D] hover:bg-[#E6E6FA] hover:text-[#000080] transition cursor-pointer shadow-2xs shrink-0"
-          >
-            <ArrowLeft size={18} />
-          </button>
-          <p className="text-[15px] font-bold text-[#71808D]">
-            BERANDA &nbsp;/&nbsp; KELAS 10 &nbsp;/&nbsp; NILAI &nbsp;/&nbsp; <span className="font-bold text-[#17242E]">EDIT NILAI</span>
-          </p>
-        </div>
+        {(() => {
+          const activeCourseId =
+            propCourseId ||
+            studentData?.course_id ||
+            localStorage.getItem('teacher_active_course_id');
+          let savedCourseName = '';
+          try {
+            const saved = JSON.parse(localStorage.getItem('teacher_active_course_data') || 'null');
+            if (saved && (!activeCourseId || saved.id === activeCourseId)) {
+              savedCourseName = saved.nama || saved.title || '';
+            }
+          } catch { /* ignore */ }
+          const courseLabel =
+            propCourseName ||
+            studentData?.course_name ||
+            savedCourseName ||
+            'Mata Pelajaran';
+          const tingkat = getTeacherGradeLevel(
+            courseLabel || studentData?.class_name || currentStudent.kelas,
+            propTingkatKelas
+          );
+          const kelasListUrl = `/kelas/${tingkat}`;
+          const courseUrl = activeCourseId ? `/kelas/detail/${activeCourseId}` : kelasListUrl;
+          const nilaiTabUrl = activeCourseId ? `/kelas/detail/${activeCourseId}?tab=nilai` : kelasListUrl;
+
+          return (
+            <BreadcrumbB5
+              backTo={nilaiTabUrl}
+              onBack={onBatal}
+              items={[
+                { label: 'Beranda', to: '/dashboard' },
+                { label: `Kelas ${tingkat}`, to: kelasListUrl },
+                { label: courseLabel, to: courseUrl },
+                { label: 'Nilai', ...(onBatal ? { onClick: onBatal } : { to: nilaiTabUrl }) },
+                { label: 'Edit Nilai' },
+              ]}
+            />
+          );
+        })()}
 
         {/* TOMBOL NAVIGASI SEBELUMNYA / BERIKUTNYA */}
         <div className="flex items-center gap-2">
           <button 
-            onClick={() => alert("Fitur navigasi antar siswa tersedia saat daftar siswa aktif.")}
+            onClick={() => setToast({ message: 'Fitur navigasi antar siswa tersedia saat daftar siswa aktif.', type: 'error' })}
             className="px-4 py-2 rounded-full border border-[#000080]/20 text-[15px] font-bold text-[#000080] hover:bg-[#E6E6FA] transition flex items-center gap-1.5 cursor-pointer shadow-2xs"
           >
             <ChevronLeft size={16} /> Sebelumnya
           </button>
           <button 
-            onClick={() => alert("Fitur navigasi antar siswa tersedia saat daftar siswa aktif.")}
+            onClick={() => setToast({ message: 'Fitur navigasi antar siswa tersedia saat daftar siswa aktif.', type: 'error' })}
             className="px-4 py-2 rounded-full border border-[#000080]/20 text-[15px] font-bold text-[#000080] hover:bg-[#E6E6FA] transition flex items-center gap-1.5 cursor-pointer shadow-2xs"
           >
             Berikutnya <ChevronRight size={16} />

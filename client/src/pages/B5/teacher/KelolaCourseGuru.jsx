@@ -23,13 +23,16 @@ import {
 
 import SidebarGuru from './SidebarGuru';
 import TopbarGuru from './TopbarGuru';
-import BreadcrumbB5 from '../../../components/B5/BreadcrumbB5';
+import BreadcrumbB5, { getTeacherGradeLevel } from '../../../components/B5/BreadcrumbB5';
 import TambahMateri from './TambahMateri';
 import EditFileGuru from './EditFileGuru';
 import EditAssignmentGuru from './EditAssignmentGuru';
 import TambahAssignmentGuru from './TambahAssignmentGuru';
 import DetailFileGuru from './DetailFileGuru';
 import DetailTugasGuru from './DetailTugasGuru';
+import ToastB5 from '../../../components/B5/ToastB5';
+import ConfirmDeleteModal from '../../../components/B5/ConfirmDeleteModal';
+import { sanitizeRichHtml } from '../../../utils/sanitizeHtml';
 
 const rawApiUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
 const API_BASE_URL = rawApiUrl.replace(/\/api\/v1\/?$/, '');
@@ -83,6 +86,34 @@ const KelolaCourseGuru = ({ courseId: propCourseId, kelasData, onKembali, onKePr
   // State Daftar Bab dan Sub-bagian
   const [daftarBab, setDaftarBab] = useState([]);
   const [selectedSectionId, setSelectedSectionId] = useState(null);
+  const [toast, setToast] = useState({ message: '', type: 'success' });
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [isDeletingItem, setIsDeletingItem] = useState(false);
+
+  const confirmDeleteMaterialOrLink = async () => {
+    if (!deleteTarget) return;
+    try {
+      setIsDeletingItem(true);
+      const res = await fetch(
+        `${API_BASE_URL}/api/v1/b5/materials/${deleteTarget.id}`,
+        { method: 'DELETE' }
+      );
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.message || `Gagal menghapus ${deleteTarget.kind}.`);
+      }
+      setDaftarMateriAPI((prev) => prev.filter((item) => item.id !== deleteTarget.id));
+      setToast({
+        message: `${deleteTarget.kind === 'tautan' ? 'Tautan' : 'Materi'} berhasil dihapus`,
+        type: 'success',
+      });
+      setDeleteTarget(null);
+    } catch (err) {
+      setToast({ message: `Gagal menghapus ${deleteTarget.kind}: ${err.message}`, type: 'error' });
+    } finally {
+      setIsDeletingItem(false);
+    }
+  };
   const [searchTerm, setSearchTerm] = useState('');
 
   // Mengambil data Section dan Materi dari backend
@@ -287,7 +318,7 @@ const KelolaCourseGuru = ({ courseId: propCourseId, kelasData, onKembali, onKePr
     if (!trimmed) return true;
 
     if (!activeCourseId) {
-      alert('ID Course tidak ditemukan.');
+      setToast({ message: 'ID Course tidak ditemukan.', type: 'error' });
       return false;
     }
 
@@ -318,7 +349,7 @@ const KelolaCourseGuru = ({ courseId: propCourseId, kelasData, onKembali, onKePr
       return true;
     } catch (err) {
       console.error('Gagal menambah section:', err);
-      alert(err.message || 'Gagal menyimpan bagian baru ke database.');
+      setToast({ message: err.message || 'Gagal menyimpan bagian baru ke database.', type: 'error' });
       return false;
     }
   };
@@ -421,6 +452,7 @@ const KelolaCourseGuru = ({ courseId: propCourseId, kelasData, onKembali, onKePr
             ]);
           }
           fetchTugas();
+          setToast({ message: 'Tugas berhasil diunggah', type: 'success' });
           setSelectedAssignmentId(newId);
           setSubHalaman('detailAssignment');
         }}
@@ -516,14 +548,28 @@ const KelolaCourseGuru = ({ courseId: propCourseId, kelasData, onKembali, onKePr
             onPilihNotif={onPilihNotif}
           />
 
-          <div className="mb-4">
-            <p className="text-[15px] font-bold text-[#71808D]">
-              BERANDA &nbsp;/&nbsp; KELAS 10 &nbsp;/&nbsp;
-              <span className="font-bold text-[#17242E]">
-                MATEMATIKA X A
-              </span>
-            </p>
-          </div>
+          {(() => {
+            const courseLabel = courseMeta?.nama || courseMeta?.title || 'Mata Pelajaran';
+            const tingkat = getTeacherGradeLevel(courseLabel || courseMeta?.class_name, courseMeta?.tingkat);
+            const kelasListUrl = `/kelas/${tingkat}`;
+            const courseUrl = activeCourseId ? `/kelas/detail/${activeCourseId}` : kelasListUrl;
+            const materiTabUrl = activeCourseId ? `/kelas/detail/${activeCourseId}?tab=materi` : kelasListUrl;
+
+            return (
+              <BreadcrumbB5
+                backTo={materiTabUrl}
+                onBack={() => setSubHalaman(null)}
+                items={[
+                  { label: 'Beranda', to: '/dashboard' },
+                  { label: `Kelas ${tingkat}`, to: kelasListUrl },
+                  { label: courseLabel, to: courseUrl },
+                  { label: 'Materi', to: materiTabUrl },
+                  { label: 'Kelola Materi', onClick: () => setSubHalaman(null) },
+                  { label: 'Tambah Tautan' },
+                ]}
+              />
+            );
+          })()}
 
           <div className="mb-6">
             <h2 className="text-[28px] font-bold text-[#17242E]">
@@ -676,6 +722,19 @@ const KelolaCourseGuru = ({ courseId: propCourseId, kelasData, onKembali, onKePr
       className="flex min-h-screen bg-white text-[#17242E] text-[15px] font-bold w-full relative"
       style={{ fontFamily: "'Plus Jakarta Sans', 'Inter', system-ui, sans-serif" }}
     >
+      <ToastB5
+        message={toast.message}
+        type={toast.type}
+        onClose={() => setToast({ message: '', type: 'success' })}
+      />
+      <ConfirmDeleteModal
+        isOpen={Boolean(deleteTarget)}
+        title={deleteTarget?.kind === 'tautan' ? 'Hapus Tautan?' : 'Hapus Materi?'}
+        itemName={deleteTarget?.title}
+        isLoading={isDeletingItem}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={confirmDeleteMaterialOrLink}
+      />
       {/* SIDEBAR TERPISAH */}
       <SidebarGuru
         menuAktif="beranda"
@@ -697,23 +756,27 @@ const KelolaCourseGuru = ({ courseId: propCourseId, kelasData, onKembali, onKePr
         />
 
         {/* BREADCRUMB */}
-        <BreadcrumbB5
-          backTo={activeCourseId ? `/kelas/detail/${activeCourseId}` : '/kelas'}
-          onBack={onKembali}
-          items={[
-            { label: 'Beranda', to: '/dashboard' },
-            { label: 'Kelas Saya', to: '/kelas' },
-            {
-              label: courseMeta?.nama || 'Detail Kelas',
-              to: activeCourseId ? `/kelas/detail/${activeCourseId}` : '/kelas',
-            },
-            {
-              label: 'Materi',
-              to: activeCourseId ? `/kelas/detail/${activeCourseId}?tab=materi` : '/kelas',
-            },
-            { label: 'Kelola Materi' },
-          ]}
-        />
+        {(() => {
+          const courseLabel = courseMeta?.nama || courseMeta?.title || 'Mata Pelajaran';
+          const tingkat = getTeacherGradeLevel(courseLabel || courseMeta?.class_name, courseMeta?.tingkat);
+          const kelasListUrl = `/kelas/${tingkat}`;
+          const courseUrl = activeCourseId ? `/kelas/detail/${activeCourseId}` : kelasListUrl;
+          const materiTabUrl = activeCourseId ? `/kelas/detail/${activeCourseId}?tab=materi` : kelasListUrl;
+
+          return (
+            <BreadcrumbB5
+              backTo={materiTabUrl}
+              onBack={onKembali}
+              items={[
+                { label: 'Beranda', to: '/dashboard' },
+                { label: `Kelas ${tingkat}`, to: kelasListUrl },
+                { label: courseLabel, to: courseUrl },
+                { label: 'Materi', to: materiTabUrl },
+                { label: 'Kelola Materi' },
+              ]}
+            />
+          );
+        })()}
 
         {/* HEADER COURSE */}
         <div className="flex flex-wrap justify-between items-start gap-4 mb-6 w-full">
@@ -868,7 +931,7 @@ const KelolaCourseGuru = ({ courseId: propCourseId, kelasData, onKembali, onKePr
                                 setSelectedMaterialId(targetMateri.id);
                                 setSubHalaman('editFile');
                               } else {
-                                alert('Belum ada materi di dalam bab ini untuk diedit.');
+                                setToast({ message: 'Belum ada materi di dalam bab ini untuk diedit.', type: 'error' });
                               }
                               setActivePopover(null);
                             }}
@@ -926,9 +989,12 @@ const KelolaCourseGuru = ({ courseId: propCourseId, kelasData, onKembali, onKePr
                                       {materi.title || 'Dokumen Materi.pdf'}
                                     </h4>
                                     {materi.description && (
-                                      <p className="text-[15px] font-bold text-[#71808D] leading-relaxed mt-0.5">
-                                        {materi.description}
-                                      </p>
+                                      <div
+                                        className="b5-rich-html text-[15px] font-bold text-[#71808D] leading-relaxed mt-0.5 space-y-1 [&_i]:italic [&_em]:italic [&_b]:font-semibold [&_strong]:font-semibold [&_u]:underline [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5"
+                                        dangerouslySetInnerHTML={{
+                                          __html: sanitizeRichHtml(materi.description),
+                                        }}
+                                      />
                                     )}
                                     <p className="text-[12px] font-bold text-[#71808D] uppercase mt-1">
                                       DOKUMEN • 2.4 MB &nbsp;•&nbsp; Status:{' '}
@@ -942,7 +1008,7 @@ const KelolaCourseGuru = ({ courseId: propCourseId, kelasData, onKembali, onKePr
                                 <button
                                   onClick={(e) => {
                                     e.stopPropagation();
-                                    alert(`Mengunduh file: ${materi.title || 'Dokumen Materi'}`);
+                                    setToast({ message: `Mengunduh file: ${materi.title || 'Dokumen Materi'}`, type: 'success' });
                                   }}
                                   className="px-4 py-2 rounded-xl text-[15px] font-bold flex items-center gap-1.5 transition cursor-pointer shrink-0 bg-[#000080] text-white hover:bg-[#000060]"
                                 >
@@ -979,33 +1045,17 @@ const KelolaCourseGuru = ({ courseId: propCourseId, kelasData, onKembali, onKePr
                                     >
                                       Edit
                                     </button>
-                                    <button
-                                      type="button"
-                                      onClick={async (e) => {
-                                        e.stopPropagation();
-                                        if (confirm('Apakah Anda yakin ingin menghapus materi ini?')) {
-                                          try {
-                                            const res = await fetch(
-                                              `${API_BASE_URL}/api/v1/b5/materials/${materi.id}`,
-                                              { method: 'DELETE' }
-                                            );
-                                            if (!res.ok) {
-                                              const errData = await res.json().catch(() => ({}));
-                                              throw new Error(errData.message || 'Gagal menghapus materi.');
-                                            }
-                                            setDaftarMateriAPI((prev) =>
-                                              prev.filter((item) => item.id !== materi.id)
-                                            );
-                                          } catch (err) {
-                                            alert('Gagal menghapus materi: ' + err.message);
-                                          }
-                                        }
-                                        setActiveMaterialPopover(null);
-                                      }}
-                                      className="w-full text-left px-3 py-1.5 text-[#E53935] hover:bg-[#FFF0F0] rounded-lg cursor-pointer"
-                                    >
-                                      Hapus
-                                    </button>
+                                      <button
+                                        type="button"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          setDeleteTarget({ id: materi.id, title: materi.title, kind: 'materi' });
+                                          setActiveMaterialPopover(null);
+                                        }}
+                                        className="w-full text-left px-3 py-1.5 text-[#E53935] hover:bg-[#FFF0F0] rounded-lg cursor-pointer"
+                                      >
+                                        Hapus
+                                      </button>
                                   </div>
                                 )}
                               </div>
@@ -1044,9 +1094,12 @@ const KelolaCourseGuru = ({ courseId: propCourseId, kelasData, onKembali, onKePr
                                       {link.title}
                                     </h4>
                                     {link.description && (
-                                      <p className="text-[14px] font-bold text-[#71808D] mt-0.5 leading-relaxed">
-                                        {link.description}
-                                      </p>
+                                      <div
+                                        className="b5-rich-html text-[14px] font-bold text-[#71808D] mt-0.5 leading-relaxed space-y-1 [&_i]:italic [&_em]:italic [&_b]:font-semibold [&_strong]:font-semibold [&_u]:underline [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5"
+                                        dangerouslySetInnerHTML={{
+                                          __html: sanitizeRichHtml(link.description),
+                                        }}
+                                      />
                                     )}
                                     {linkUrl && (
                                       <a
@@ -1108,25 +1161,9 @@ const KelolaCourseGuru = ({ courseId: propCourseId, kelasData, onKembali, onKePr
                                       </button>
                                       <button
                                         type="button"
-                                        onClick={async (e) => {
+                                        onClick={(e) => {
                                           e.stopPropagation();
-                                          if (confirm('Apakah Anda yakin ingin menghapus tautan ini?')) {
-                                            try {
-                                              const res = await fetch(
-                                                `${API_BASE_URL}/api/v1/b5/materials/${link.id}`,
-                                                { method: 'DELETE' }
-                                              );
-                                              if (!res.ok) {
-                                                const errData = await res.json().catch(() => ({}));
-                                                throw new Error(errData.message || 'Gagal menghapus tautan.');
-                                              }
-                                              setDaftarMateriAPI((prev) =>
-                                                prev.filter((item) => item.id !== link.id)
-                                              );
-                                            } catch (err) {
-                                              alert('Gagal menghapus tautan: ' + err.message);
-                                            }
-                                          }
+                                          setDeleteTarget({ id: link.id, title: link.title, kind: 'tautan' });
                                           setActiveMaterialPopover(null);
                                         }}
                                         className="w-full text-left px-3 py-1.5 text-[#E53935] hover:bg-[#FFF0F0] rounded-lg cursor-pointer"
@@ -1443,14 +1480,7 @@ const KelolaCourseGuru = ({ courseId: propCourseId, kelasData, onKembali, onKePr
               })}
             </div>
 
-            <div className="flex items-center justify-between gap-4 pt-4 border-t border-gray-100">
-              <span className="text-[15px] text-[#71808D] font-bold min-w-0">
-                <span className="font-bold text-[#17242E]">
-                  {daftarAktivitas.find((item) => item.id === pilihanAktivitas)?.title || pilihanAktivitas}
-                </span>{' '}
-                terpilih (ID Bagian: {selectedSectionId})
-              </span>
-
+            <div className="flex items-center justify-end gap-4 pt-4 border-t border-gray-100">
               <button
                 onClick={() => {
                   setShowModalAktivitas(false);
@@ -1460,7 +1490,7 @@ const KelolaCourseGuru = ({ courseId: propCourseId, kelasData, onKembali, onKePr
                   } else if (pilihanAktivitas === 'File') {
                     setSubHalaman('tambahMateri');
                   } else {
-                    alert(`Aktivitas ${pilihanAktivitas} belum tersedia.`);
+                    setToast({ message: `Aktivitas ${pilihanAktivitas} belum tersedia.`, type: 'error' });
                   }
                 }}
                 className="px-7 py-2.5 bg-[#000080] hover:bg-[#000060] text-white rounded-xl text-[15px] font-bold transition shadow-xs cursor-pointer shrink-0"

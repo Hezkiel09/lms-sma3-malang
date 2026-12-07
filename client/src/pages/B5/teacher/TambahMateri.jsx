@@ -12,6 +12,8 @@ import {
 } from 'lucide-react';
 
 import SidebarGuru from './SidebarGuru';
+import BreadcrumbB5, { getTeacherGradeLevel } from '../../../components/B5/BreadcrumbB5';
+import { handleCleanRichPaste } from '../../../utils/sanitizeHtml';
 
 const rawApiUrl =
   import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api/v1';
@@ -199,24 +201,37 @@ const TambahMateri = ({
       />
 
       <main className="flex-1 p-7 overflow-y-auto w-full bg-white rounded-tl-[32px] rounded-bl-[32px] shadow-[0_0_30px_rgba(0,0,128,0.12)] border-l border-[#E6E6FA]">
-        <div className="mb-4 flex items-center gap-3">
-          <button
-            type="button"
-            onClick={onKembali}
-            disabled={isSubmitting}
-            className="p-2.5 rounded-xl bg-[#F8FAFC] border border-[#000080]/15 text-[#71808D] hover:bg-[#E6E6FA] hover:text-[#000080] transition cursor-pointer shadow-2xs shrink-0 disabled:opacity-50"
-            title="Kembali"
-          >
-            <ArrowLeft size={18} />
-          </button>
+        {(() => {
+          const activeCourseId = localStorage.getItem('teacher_active_course_id');
+          let savedCourseName = '';
+          let savedClassName = '';
+          try {
+            const saved = JSON.parse(localStorage.getItem('teacher_active_course_data') || 'null');
+            if (saved && (!activeCourseId || saved.id === activeCourseId)) {
+              savedCourseName = saved.nama || saved.title || '';
+              savedClassName = saved.class_name || '';
+            }
+          } catch { /* ignore */ }
+          const courseLabel = savedCourseName || 'Mata Pelajaran';
+          const tingkat = getTeacherGradeLevel(courseLabel || savedClassName);
+          const kelasListUrl = `/kelas/${tingkat}`;
+          const courseUrl = activeCourseId ? `/kelas/detail/${activeCourseId}` : kelasListUrl;
+          const materiTabUrl = activeCourseId ? `/kelas/detail/${activeCourseId}?tab=materi` : kelasListUrl;
 
-          <p className="text-[15px] font-bold text-[#71808D]">
-            BERANDA &nbsp;/&nbsp; KELAS 10 &nbsp;/&nbsp;
-            <span className="font-bold text-[#17242E]">
-              {sectionTitle || 'MATEMATIKA X A'}
-            </span>
-          </p>
-        </div>
+          return (
+            <BreadcrumbB5
+              backTo={materiTabUrl}
+              onBack={onKembali}
+              items={[
+                { label: 'Beranda', to: '/dashboard' },
+                { label: `Kelas ${tingkat}`, to: kelasListUrl },
+                { label: courseLabel, to: courseUrl },
+                { label: 'Materi', to: materiTabUrl },
+                { label: 'Tambah Materi' },
+              ]}
+            />
+          );
+        })()}
 
         <div className="mb-6">
           <h2 className="text-[28px] font-bold text-[#17242E]">Tambah Materi</h2>
@@ -301,6 +316,7 @@ const TambahMateri = ({
                 ref={editorRef}
                 contentEditable="true"
                 onInput={(e) => setDeskripsi(e.currentTarget.innerHTML || '')}
+                onPaste={(e) => handleCleanRichPaste(e, editorRef.current, setDeskripsi)}
                 className="w-full p-4 text-[15px] font-bold text-[#17242E] focus:outline-none min-h-[120px] bg-[#E6E6FA]/20"
                 style={{ whiteSpace: 'pre-wrap' }}
               ></div>

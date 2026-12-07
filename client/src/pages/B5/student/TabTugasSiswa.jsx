@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { FileText, CheckCircle, Search } from 'lucide-react';
+import { sanitizeRichHtml } from '../../../utils/sanitizeHtml';
 
-const TabTugasSiswa = ({ daftarTugas = [], onPilihTugas }) => {
+const TabTugasSiswa = ({ daftarTugas = [], courseName = '', onPilihTugas }) => {
   const [keyword, setKeyword] = useState('');
   const [sortBy, setSortBy] = useState('Terbaru');
   const [statusSelesai, setStatusSelesai] = useState(() => {
@@ -91,11 +92,22 @@ const TabTugasSiswa = ({ daftarTugas = [], onPilihTugas }) => {
       <div className="space-y-4">
         {sortedTugas.length > 0 ? (
           sortedTugas.map((tugas) => {
-            const isSelesai = Boolean(statusSelesai[tugas.id] || statusSelesai[tugas.title]);
+            const subStatus = tugas.submission_status || tugas.status_pengumpulan || tugas.status;
             const isSudahDikumpulkan =
-              tugas.submission_status === 'SUDAH DINILAI' ||
-              tugas.submission_status === 'DISERAHKAN';
-            const aktifSelesai = isSelesai || isSudahDikumpulkan;
+              tugas.is_submitted === true ||
+              Boolean(tugas.submission) ||
+              subStatus === 'SUDAH DINILAI' ||
+              subStatus === 'DISERAHKAN' ||
+              subStatus === 'TERLAMBAT';
+            const isSelesaiManual = !isSudahDikumpulkan && Boolean(statusSelesai[tugas.id] || statusSelesai[tugas.title]);
+            const aktifSelesai = isSudahDikumpulkan || isSelesaiManual;
+            const nilaiTugas = tugas.grade ?? tugas.score;
+            const labelKelas =
+              tugas.class_name ||
+              tugas.course_title ||
+              [tugas.mapel_nama, tugas.kelas_nama].filter(Boolean).join(' ') ||
+              courseName ||
+              '-';
 
             return (
               <div 
@@ -113,28 +125,34 @@ const TabTugasSiswa = ({ daftarTugas = [], onPilihTugas }) => {
                       </span>
                       <h3 className="text-[17px] font-bold text-[#17242E]">{tugas.title || 'Latihan Mandiri: Grafik Parabola'}</h3>
                     </div>
-                    <p className="text-[14px] font-medium text-[#71808D]">Kelas: {tugas.class_name || tugas.course_title || 'Matematika X-A'}</p>
+                    <p className="text-[14px] font-medium text-[#71808D]">Kelas: {labelKelas}</p>
                   </div>
 
                   <div className="text-left sm:text-right shrink-0">
                     <p className="text-[12px] font-semibold text-[#71808D] uppercase tracking-wider">DEADLINE</p>
                     <p className="text-[14px] font-bold text-[#17242E] mt-0.5">{tugas.deadline_formatted || '12/10/2026'}</p>
-                    {tugas.submission_status && (
+                    {subStatus && (
                       <span className={`inline-block mt-1.5 text-[12px] font-semibold px-2.5 py-0.5 rounded-md uppercase tracking-wider ${
-                        tugas.submission_status === 'SUDAH DINILAI' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' :
-                        tugas.submission_status === 'DISERAHKAN' ? 'bg-[#E6E6FA] text-[#000080] border border-[#000080]/20' :
-                        tugas.submission_status === 'TERLEWAT' ? 'bg-rose-50 text-rose-700 border border-rose-200' :
+                        subStatus === 'SUDAH DINILAI' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' :
+                        subStatus === 'DISERAHKAN' ? 'bg-[#E6E6FA] text-[#000080] border border-[#000080]/20' :
+                        subStatus === 'TERLAMBAT' ? 'bg-amber-50 text-amber-800 border border-amber-200' :
+                        subStatus === 'TERLEWAT' ? 'bg-rose-50 text-rose-700 border border-rose-200' :
                         'bg-amber-50 text-amber-800 border border-amber-200'
                       }`}>
-                        {tugas.submission_status} {tugas.grade !== null && tugas.grade !== undefined ? `(${tugas.grade})` : ''}
+                        {subStatus} {nilaiTugas !== null && nilaiTugas !== undefined ? `(${nilaiTugas})` : ''}
                       </span>
                     )}
                   </div>
                 </div>
 
-                <p className="text-[14px] font-medium text-[#17242E] leading-relaxed">
-                  {tugas.instructions || 'Selesaikan soal sesuai petunjuk yang terlampir. Lampirkan langkah-langkah penyelesaian.'}
-                </p>
+                <div
+                  className="b5-rich-html text-[14px] font-medium text-[#17242E] leading-relaxed space-y-1.5 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_li]:my-0.5"
+                  dangerouslySetInnerHTML={{
+                    __html: sanitizeRichHtml(
+                      tugas.instructions || 'Selesaikan soal sesuai petunjuk yang terlampir. Lampirkan langkah-langkah penyelesaian.'
+                    ),
+                  }}
+                />
 
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between pt-3.5 border-t border-gray-100 gap-3">
                   <div className="flex flex-wrap items-center gap-2.5">
@@ -158,20 +176,28 @@ const TabTugasSiswa = ({ daftarTugas = [], onPilihTugas }) => {
                     )}
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={(e) => toggleSelesai(e, tugas)}
-                    className={`px-4 py-2 rounded-xl text-[14px] font-semibold flex items-center gap-1.5 transition cursor-pointer shadow-xs shrink-0 ${
-                      aktifSelesai
-                        ? 'bg-emerald-600 text-white hover:bg-emerald-700'
-                        : 'bg-[#E6E6FA] text-[#000080] hover:bg-[#D8D8F6]'
-                    }`}
-                  >
-                    {aktifSelesai && <CheckCircle size={15} />}
-                    {tugas.submission_status === 'SUDAH DINILAI' ? 'Sudah Dinilai' :
-                     tugas.submission_status === 'DISERAHKAN' ? 'Telah Diserahkan' :
-                     isSelesai ? 'Selesai' : 'Tandai Selesai'}
-                  </button>
+                  {isSudahDikumpulkan ? (
+                    <span
+                      onClick={(e) => e.stopPropagation()}
+                      className="px-4 py-2 rounded-xl text-[14px] font-semibold flex items-center gap-1.5 shadow-xs shrink-0 bg-emerald-600 text-white select-none cursor-default"
+                    >
+                      <CheckCircle size={15} />
+                      Selesai
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={(e) => toggleSelesai(e, tugas)}
+                      className={`px-4 py-2 rounded-xl text-[14px] font-semibold flex items-center gap-1.5 transition cursor-pointer shadow-xs shrink-0 ${
+                        isSelesaiManual
+                          ? 'bg-emerald-600 text-white hover:bg-emerald-700'
+                          : 'bg-[#E6E6FA] text-[#000080] hover:bg-[#D8D8F6]'
+                      }`}
+                    >
+                      {isSelesaiManual && <CheckCircle size={15} />}
+                      {isSelesaiManual ? 'Selesai' : 'Tandai Selesai'}
+                    </button>
+                  )}
                 </div>
               </div>
             );

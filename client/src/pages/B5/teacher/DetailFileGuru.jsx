@@ -5,7 +5,10 @@ import {
 } from 'lucide-react';
 import SidebarGuru from './SidebarGuru'; // <--- Komponen Sidebar Terpisah
 import TopbarGuru from './TopbarGuru';     // <--- Komponen Topbar Terpisah
-import BreadcrumbB5 from '../../../components/B5/BreadcrumbB5';
+import BreadcrumbB5, { getTeacherGradeLevel } from '../../../components/B5/BreadcrumbB5';
+import ConfirmDeleteModal from '../../../components/B5/ConfirmDeleteModal';
+import ToastB5 from '../../../components/B5/ToastB5';
+import { sanitizeRichHtml } from '../../../utils/sanitizeHtml';
 
 const rawApiUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
 const API_BASE_URL = rawApiUrl.replace(/\/api\/v1\/?$/, '');
@@ -105,9 +108,17 @@ const DetailFileGuru = ({ materialId, courseId, onKembali, onDelete, onKeProfil,
     }
   };
 
-  const handleDelete = async () => {
-    if (!window.confirm('Apakah Anda yakin ingin menghapus materi ini?')) return;
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [errorToast, setErrorToast] = useState('');
+
+  const handleDelete = () => {
+    setIsDeleteModalOpen(true);
+  };
+
+  const confirmDelete = async () => {
     try {
+      setIsDeleting(true);
       const res = await fetch(`${API_BASE_URL}/api/v1/b5/materials/${materialId}`, {
         method: 'DELETE',
       });
@@ -115,11 +126,13 @@ const DetailFileGuru = ({ materialId, courseId, onKembali, onDelete, onKeProfil,
         const errData = await res.json().catch(() => ({}));
         throw new Error(errData.message || 'Gagal menghapus materi.');
       }
-      alert('Materi berhasil dihapus.');
+      setIsDeleteModalOpen(false);
       if (onDelete) onDelete();
       else if (onKembali) onKembali();
     } catch (err) {
-      alert('Gagal menghapus materi: ' + err.message);
+      setErrorToast('Gagal menghapus materi: ' + err.message);
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -167,6 +180,11 @@ const DetailFileGuru = ({ materialId, courseId, onKembali, onDelete, onKeProfil,
       className="flex min-h-screen bg-white text-[#17242E] text-[15px] font-bold w-full"
       style={{ fontFamily: "'Plus Jakarta Sans', 'Inter', system-ui, sans-serif" }}
     >
+      <ToastB5
+        message={errorToast}
+        type="error"
+        onClose={() => setErrorToast('')}
+      />
       
       {/* SIDEBAR TERPISAH */}
       <SidebarGuru 
@@ -189,23 +207,40 @@ const DetailFileGuru = ({ materialId, courseId, onKembali, onDelete, onKeProfil,
         />
 
         {/* BREADCRUMB */}
-        <BreadcrumbB5
-          backTo={material?.section?.course_id ? `/kelas/detail/${material.section.course_id}?tab=materi` : '/kelas'}
-          onBack={onKembali}
-          items={[
-            { label: 'Beranda', to: '/dashboard' },
-            { label: 'Kelas Saya', to: '/kelas' },
-            {
-              label: material?.course_title || (material?.subject_name && material?.class_name ? `${material.subject_name} ${material.class_name}` : material?.subject_name || 'Detail Kelas'),
-              to: material?.section?.course_id ? `/kelas/detail/${material.section.course_id}` : '/kelas',
-            },
-            {
-              label: 'Materi',
-              to: material?.section?.course_id ? `/kelas/detail/${material.section.course_id}?tab=materi` : '/kelas',
-            },
-            { label: material?.title || 'Detail Materi' },
-          ]}
-        />
+        {(() => {
+          const activeCourseId = material?.course_id || material?.section?.course_id || courseId || localStorage.getItem('teacher_active_course_id');
+          let savedCourseName = '';
+          try {
+            const saved = JSON.parse(localStorage.getItem('teacher_active_course_data') || 'null');
+            if (saved && (!activeCourseId || saved.id === activeCourseId)) {
+              savedCourseName = saved.nama || saved.title || '';
+            }
+          } catch { /* ignore */ }
+          const courseLabel =
+            material?.course_name ||
+            material?.course_title ||
+            (material?.subject_name && material?.class_name ? `${material.subject_name} ${material.class_name}` : material?.subject_name) ||
+            savedCourseName ||
+            'Mata Pelajaran';
+          const tingkat = getTeacherGradeLevel(courseLabel || material?.class_name);
+          const kelasListUrl = `/kelas/${tingkat}`;
+          const courseUrl = activeCourseId ? `/kelas/detail/${activeCourseId}` : kelasListUrl;
+          const materiTabUrl = activeCourseId ? `/kelas/detail/${activeCourseId}?tab=materi` : kelasListUrl;
+
+          return (
+            <BreadcrumbB5
+              backTo={materiTabUrl}
+              onBack={onKembali}
+              items={[
+                { label: 'Beranda', to: '/dashboard' },
+                { label: `Kelas ${tingkat}`, to: kelasListUrl },
+                { label: courseLabel, to: courseUrl },
+                { label: 'Materi', to: materiTabUrl },
+                { label: material?.title || 'Detail Materi' },
+              ]}
+            />
+          );
+        })()}
 
         {/* HEADER JUDUL & TOMBOL HAPUS */}
         <div className="flex flex-wrap justify-between items-start gap-4 mb-6 w-full">
@@ -248,9 +283,12 @@ const DetailFileGuru = ({ materialId, courseId, onKembali, onDelete, onKeProfil,
             {/* CARD DESKRIPSI MATERI */}
             <div className="bg-white p-7 rounded-3xl border border-[#000080]/15 shadow-[0_8px_20px_rgba(0,0,128,0.08)] space-y-3">
               <h2 className="text-[18px] font-bold text-[#17242E]">Deskripsi Materi</h2>
-              <div className="text-[#71808D] text-[15px] font-bold leading-relaxed whitespace-pre-line">
-                {material?.description || 'Tidak ada deskripsi materi.'}
-              </div>
+              <div
+                className="b5-rich-html text-[#71808D] text-[15px] font-bold leading-relaxed space-y-2 [&_i]:italic [&_em]:italic [&_b]:font-semibold [&_strong]:font-semibold [&_u]:underline [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_li]:my-0.5"
+                dangerouslySetInnerHTML={{
+                  __html: sanitizeRichHtml(material?.description || 'Tidak ada deskripsi materi.'),
+                }}
+              />
             </div>
 
             {/* CARD PRATINJAU FILE MURNI DINAMIS */}
@@ -461,6 +499,15 @@ const DetailFileGuru = ({ materialId, courseId, onKembali, onDelete, onKeProfil,
 
         </div>
       </main>
+
+      <ConfirmDeleteModal
+        isOpen={isDeleteModalOpen}
+        title="Hapus Materi?"
+        itemName={material?.title}
+        isLoading={isDeleting}
+        onClose={() => setIsDeleteModalOpen(false)}
+        onConfirm={confirmDelete}
+      />
     </div>
   );
 };

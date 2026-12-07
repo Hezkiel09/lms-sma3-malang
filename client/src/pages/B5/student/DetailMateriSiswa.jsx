@@ -6,6 +6,8 @@ import {
 import SidebarSiswa from './SidebarSiswa';
 import TopbarSiswa from './TopbarSiswa';
 import BreadcrumbB5 from '../../../components/B5/BreadcrumbB5';
+import ToastB5 from '../../../components/B5/ToastB5';
+import { sanitizeRichHtml } from '../../../utils/sanitizeHtml';
 import { getStudentMaterialDetail, toggleStudentMaterialComplete, downloadFileDirect } from './studentApi';
 
 const getFileExtension = (fileName = '') => {
@@ -67,6 +69,7 @@ const DetailMateriSiswa = ({ materialId, onKembali, onKeDashboard, onKeProfil, o
     const [error, setError] = useState(null);
     const [searchTerm, setSearchTerm] = useState('');
     const [downloadingFile, setDownloadingFile] = useState(null);
+    const [toastMsg, setToastMsg] = useState('');
 
     const handleDownloadFile = async (url, fileName) => {
         if (!url) return;
@@ -131,6 +134,7 @@ const DetailMateriSiswa = ({ materialId, onKembali, onKeDashboard, onKeProfil, o
 
             const result = await getStudentMaterialDetail(materialId);
             setMaterial(result);
+            setIsCompleted(Boolean(result?.is_completed));
         } catch (err) {
             console.error('Error fetching detail materi:', err);
             setError(err.message || 'Gagal memuat detail materi');
@@ -187,6 +191,11 @@ const DetailMateriSiswa = ({ materialId, onKembali, onKeDashboard, onKeProfil, o
 
             {/* MAIN CONTENT AREA */}
             <main className="flex-1 p-7 overflow-y-auto w-full bg-white rounded-tl-[32px] rounded-bl-[32px] shadow-[0_0_30px_rgba(0,0,128,0.12)] border-l border-[#E6E6FA]">
+                <ToastB5
+                    message={toastMsg}
+                    type="success"
+                    onClose={() => setToastMsg('')}
+                />
 
                 {/* TOPBAR SISWA */}
                 <TopbarSiswa
@@ -198,31 +207,38 @@ const DetailMateriSiswa = ({ materialId, onKembali, onKeDashboard, onKeProfil, o
                 />
 
                 {/* BREADCRUMB INTERAKTIF */}
-                <BreadcrumbB5
-                    backTo={
-                        (material?.course_id || material?.section?.course_id || localStorage.getItem('student_active_course_id'))
-                            ? `/kelas/detail/${material?.course_id || material?.section?.course_id || localStorage.getItem('student_active_course_id')}?tab=materi`
-                            : '/kelas-saya'
-                    }
-                    onBack={onKembali}
-                    items={[
-                        { label: 'Beranda', to: '/dashboard-siswa' },
-                        { label: 'Kelas Saya', to: '/kelas-saya' },
-                        {
-                            label: material?.subject_name && material?.class_name ? `${material.subject_name} ${material.class_name}` : material?.subject_name || 'Detail Kelas',
-                            to: (material?.course_id || material?.section?.course_id || localStorage.getItem('student_active_course_id'))
-                                ? `/kelas/detail/${material?.course_id || material?.section?.course_id || localStorage.getItem('student_active_course_id')}`
-                                : '/kelas-saya',
-                        },
-                        {
-                            label: 'Materi',
-                            to: (material?.course_id || material?.section?.course_id || localStorage.getItem('student_active_course_id'))
-                                ? `/kelas/detail/${material?.course_id || material?.section?.course_id || localStorage.getItem('student_active_course_id')}?tab=materi`
-                                : '/kelas-saya',
-                        },
-                        { label: material?.title || 'Detail Materi' },
-                    ]}
-                />
+                {(() => {
+                    const activeCourseId = material?.course_id || material?.section?.course_id || localStorage.getItem('student_active_course_id');
+                    let savedCourseName = '';
+                    try {
+                        const saved = JSON.parse(localStorage.getItem('student_active_course_data') || 'null');
+                        if (saved && (!activeCourseId || saved.id === activeCourseId)) {
+                            savedCourseName = saved.nama || saved.title || '';
+                        }
+                    } catch { /* ignore */ }
+                    const courseLabel =
+                        material?.course_name ||
+                        material?.course?.name ||
+                        (material?.subject_name && material?.class_name ? `${material.subject_name} ${material.class_name}` : material?.subject_name) ||
+                        savedCourseName ||
+                        'Mata Pelajaran';
+                    const materiTabUrl = activeCourseId ? `/kelas/detail/${activeCourseId}?tab=materi` : '/kelas-saya';
+                    const courseUrl = activeCourseId ? `/kelas/detail/${activeCourseId}` : '/kelas-saya';
+
+                    return (
+                        <BreadcrumbB5
+                            backTo={materiTabUrl}
+                            onBack={onKembali}
+                            items={[
+                                { label: 'Beranda', to: '/dashboard-siswa' },
+                                { label: 'Kelas Saya', to: '/kelas-saya' },
+                                { label: courseLabel, to: courseUrl },
+                                { label: 'Materi', to: materiTabUrl },
+                                { label: material?.title || 'Detail Materi' },
+                            ]}
+                        />
+                    );
+                })()}
 
                 {/* HEADER JUDUL & TOMBOL MARK AS COMPLETED */}
                 <div className="flex flex-wrap justify-between items-start gap-4 mb-6 w-full">
@@ -276,9 +292,12 @@ const DetailMateriSiswa = ({ materialId, onKembali, onKeDashboard, onKeProfil, o
                         {/* CARD DESKRIPSI MATERI */}
                         <div className="bg-white p-7 rounded-3xl border border-[#000080]/15 shadow-[0_8px_20px_rgba(0,0,128,0.08)] space-y-4">
                             <h2 className="text-[18px] font-bold text-[#17242E]">Deskripsi Materi</h2>
-                            <div className="text-[#17242E] font-medium text-[15px] leading-relaxed whitespace-pre-line">
-                                {material?.description || 'Tidak ada deskripsi materi.'}
-                            </div>
+                            <div
+                                className="b5-rich-html text-[#17242E] font-medium text-[15px] leading-relaxed space-y-2 [&_i]:italic [&_em]:italic [&_b]:font-semibold [&_strong]:font-semibold [&_u]:underline [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_li]:my-0.5"
+                                dangerouslySetInnerHTML={{
+                                    __html: sanitizeRichHtml(material?.description || 'Tidak ada deskripsi materi.'),
+                                }}
+                            />
                         </div>
 
                         {/* CARD PRATINJAU FILE */}
@@ -481,7 +500,7 @@ const DetailMateriSiswa = ({ materialId, onKembali, onKeDashboard, onKeProfil, o
                                     </div>
                                     <a
                                         href="#"
-                                        onClick={(e) => { e.preventDefault(); alert('Mengunduh file Garis Lurus.pdf'); }}
+                                        onClick={(e) => { e.preventDefault(); setToastMsg('Mengunduh file Garis Lurus.pdf'); }}
                                         className="p-2.5 bg-[#000080] hover:bg-[#000060] text-white rounded-xl transition cursor-pointer shadow-xs shrink-0 ml-2"
                                         title="Unduh file"
                                     >

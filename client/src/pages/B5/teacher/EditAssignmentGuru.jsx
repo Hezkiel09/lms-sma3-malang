@@ -1,4 +1,5 @@
 import React, { useRef, useState, useEffect } from 'react';
+import { handleCleanRichPaste } from '../../../utils/sanitizeHtml';
 import {
   ArrowLeft,
   UploadCloud,
@@ -17,6 +18,7 @@ import {
 
 import SidebarGuru from './SidebarGuru'; // <--- Komponen Sidebar Terpisah
 import TopbarGuru from './TopbarGuru';     // <--- Komponen Topbar Terpisah
+import BreadcrumbB5, { getTeacherGradeLevel } from '../../../components/B5/BreadcrumbB5';
 
 const rawApiUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
 const API_BASE_URL = rawApiUrl.replace(/\/api\/v1\/?$/, '');
@@ -83,6 +85,7 @@ const EditAssignmentGuru = ({ assignmentId, onKembali, onSaveSuccess, onKeProfil
     );
   };
   const [sectionTitle, setSectionTitle] = useState('');
+  const [courseMeta, setCourseMeta] = useState(null);
 
   // Lampiran tersimpan di database
   const [existingFiles, setExistingFiles] = useState([]);
@@ -151,6 +154,11 @@ const EditAssignmentGuru = ({ assignmentId, onKembali, onSaveSuccess, onKeProfil
             .filter((t) => SUBMISSION_TYPES.includes(t));
           setSubmissionTypes(rawTypes.length > 0 ? rawTypes : ['pdf']);
           setSectionTitle(data.section?.title || '');
+          setCourseMeta({
+            course_id: data.course_id || data.course?.id || null,
+            course_name: data.course_name || data.course?.name || '',
+            class_name: data.class_name || data.className || data.course?.class_name || '',
+          });
 
           if (editorRef.current) {
             editorRef.current.innerHTML = loadedInstruksi;
@@ -289,7 +297,6 @@ const EditAssignmentGuru = ({ assignmentId, onKembali, onSaveSuccess, onKeProfil
         throw new Error(result.message || 'Gagal menyimpan perubahan tugas.');
       }
 
-      alert('Perubahan tugas berhasil disimpan!');
       if (onSaveSuccess) {
         onSaveSuccess(assignmentId, result.data);
       } else {
@@ -365,18 +372,35 @@ const EditAssignmentGuru = ({ assignmentId, onKembali, onSaveSuccess, onKeProfil
         />
 
         {/* BREADCRUMB */}
-        <div className="mb-4 flex items-center gap-3">
-          <button
-            onClick={onKembali}
-            className="p-2.5 rounded-xl bg-[#F8FAFC] border border-[#000080]/15 text-[#71808D] hover:bg-[#E6E6FA] hover:text-[#000080] transition cursor-pointer shadow-2xs shrink-0"
-          >
-            <ArrowLeft size={18} />
-          </button>
-          <p className="text-[15px] font-bold text-[#71808D]">
-            BERANDA &nbsp;/&nbsp; KELAS 10 &nbsp;/&nbsp; TUGAS &nbsp;/&nbsp;{' '}
-            <span className="font-bold text-[#17242E]">EDIT TUGAS</span>
-          </p>
-        </div>
+        {(() => {
+          const activeCourseId = courseMeta?.course_id || localStorage.getItem('teacher_active_course_id');
+          let savedCourseName = '';
+          try {
+            const saved = JSON.parse(localStorage.getItem('teacher_active_course_data') || 'null');
+            if (saved && (!activeCourseId || saved.id === activeCourseId)) {
+              savedCourseName = saved.nama || saved.title || '';
+            }
+          } catch { /* ignore */ }
+          const courseLabel = courseMeta?.course_name || savedCourseName || 'Mata Pelajaran';
+          const tingkat = getTeacherGradeLevel(courseLabel || courseMeta?.class_name);
+          const kelasListUrl = `/kelas/${tingkat}`;
+          const courseUrl = activeCourseId ? `/kelas/detail/${activeCourseId}` : kelasListUrl;
+          const tugasTabUrl = activeCourseId ? `/kelas/detail/${activeCourseId}?tab=tugas` : kelasListUrl;
+
+          return (
+            <BreadcrumbB5
+              backTo={tugasTabUrl}
+              onBack={onKembali}
+              items={[
+                { label: 'Beranda', to: '/dashboard' },
+                { label: `Kelas ${tingkat}`, to: kelasListUrl },
+                { label: courseLabel, to: courseUrl },
+                { label: 'Tugas', to: tugasTabUrl },
+                { label: 'Edit Tugas' },
+              ]}
+            />
+          );
+        })()}
 
         {/* TITLE */}
         <div className="mb-6">
@@ -457,6 +481,7 @@ const EditAssignmentGuru = ({ assignmentId, onKembali, onSaveSuccess, onKeProfil
               <div
                 ref={editorRef}
                 contentEditable="true"
+                onPaste={(e) => handleCleanRichPaste(e, editorRef.current, setInstruksi)}
                 onInput={(e) => setInstruksi(e.currentTarget.innerHTML || '')}
                 className="w-full p-4 text-[15px] font-bold text-[#17242E] focus:outline-none min-h-[120px] bg-[#E6E6FA]/20"
                 style={{ whiteSpace: 'pre-wrap' }}

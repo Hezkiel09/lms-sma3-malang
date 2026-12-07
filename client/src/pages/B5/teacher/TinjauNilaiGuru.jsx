@@ -6,7 +6,8 @@ import {
 } from 'lucide-react';
 import PdfAnnotatorModal from '../../../components/B5/PdfAnnotatorModal';
 import ErrorBoundary from '../../../components/B5/ErrorBoundary';
-import BreadcrumbB5 from '../../../components/B5/BreadcrumbB5';
+import BreadcrumbB5, { getTeacherGradeLevel } from '../../../components/B5/BreadcrumbB5';
+import ToastB5 from '../../../components/B5/ToastB5';
 
 // ==========================================
 // HALAMAN TINJAU & NILAI GURU (UC-07)
@@ -14,13 +15,14 @@ import BreadcrumbB5 from '../../../components/B5/BreadcrumbB5';
 const rawApiUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
 const API_BASE_URL = rawApiUrl.replace(/\/api\/v1\/?$/, '');
 
-const TinjauNilaiGuru = ({ studentData, onKembali, onSimpanSukses }) => {
+const TinjauNilaiGuru = ({ studentData, courseId: propCourseId, courseName: propCourseName, tingkatKelas: propTingkatKelas, onKembali, onSimpanSukses }) => {
   // State untuk input nilai, feedback, dan file koreksi
   const [nilai, setNilai] = useState(studentData?.score ?? '');
   const [feedback, setFeedback] = useState(studentData?.feedback || '');
   const [fileKoreksi, setFileKoreksi] = useState(null);
   const [fileError, setFileError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [toast, setToast] = useState({ message: '', type: 'success' });
 
   // State detail submission dari backend (memastikan signed_url & file_type tersedia)
   const [submissionDetail, setSubmissionDetail] = useState(null);
@@ -113,7 +115,7 @@ const TinjauNilaiGuru = ({ studentData, onKembali, onSimpanSukses }) => {
 
   const handleOpenAnnotator = async (url, fName) => {
     if (!url) {
-      alert('URL berkas PDF belum tersedia.');
+      setToast({ message: 'URL berkas PDF belum tersedia.', type: 'error' });
       return;
     }
     try {
@@ -126,7 +128,7 @@ const TinjauNilaiGuru = ({ studentData, onKembali, onSimpanSukses }) => {
       setIsAnnotatorOpen(true);
     } catch (err) {
       console.error('[TinjauNilaiGuru] Gagal membuka annotator:', err);
-      alert(err.message || 'Gagal membuka editor PDF.');
+      setToast({ message: err.message || 'Gagal membuka editor PDF.', type: 'error' });
     } finally {
       setLoadingPdfBuffer(false);
     }
@@ -136,7 +138,7 @@ const TinjauNilaiGuru = ({ studentData, onKembali, onSimpanSukses }) => {
     e.preventDefault();
 
     if (fileError) {
-      alert(fileError);
+      setToast({ message: fileError, type: 'error' });
       return;
     }
 
@@ -148,7 +150,7 @@ const TinjauNilaiGuru = ({ studentData, onKembali, onSimpanSukses }) => {
       nilaiAngka < 0 ||
       nilaiAngka > 100
     ) {
-      alert('Masukkan nilai yang valid antara 0 sampai 100.');
+      setToast({ message: 'Masukkan nilai yang valid antara 0 sampai 100.', type: 'error' });
       return;
     }
 
@@ -178,18 +180,18 @@ const TinjauNilaiGuru = ({ studentData, onKembali, onSimpanSukses }) => {
 
         const json = await res.json();
         if (!res.ok) {
-          alert(json.message || 'Gagal menyimpan nilai.');
+          setToast({ message: json.message || 'Gagal menyimpan nilai.', type: 'error' });
           setLoading(false);
           return;
         }
 
-        alert('Nilai tugas berhasil disimpan ke database!');
+        setToast({ message: 'Nilai tugas berhasil disimpan', type: 'success' });
         if (onSimpanSukses) {
           onSimpanSukses(json.data);
         }
       } catch (err) {
         console.error('Error saat menyimpan nilai:', err);
-        alert('Terjadi kesalahan koneksi saat menyimpan nilai.');
+        setToast({ message: 'Terjadi kesalahan koneksi saat menyimpan nilai.', type: 'error' });
       } finally {
         setLoading(false);
       }
@@ -203,7 +205,7 @@ const TinjauNilaiGuru = ({ studentData, onKembali, onSimpanSukses }) => {
         fileKoreksiName: fileKoreksi ? fileKoreksi.name : currentStudent.fileKoreksiName,
       };
 
-      alert('Nilai berhasil disimpan.');
+      setToast({ message: 'Nilai tugas berhasil disimpan', type: 'success' });
       if (onSimpanSukses) {
         onSimpanSukses(dataNilai);
       }
@@ -212,7 +214,7 @@ const TinjauNilaiGuru = ({ studentData, onKembali, onSimpanSukses }) => {
 
   const handleDownload = () => {
     if (!currentStudent.fileUrl) {
-      alert("File siswa belum terhubung dengan URL unduhan.");
+      setToast({ message: 'File siswa belum terhubung dengan URL unduhan.', type: 'error' });
       return;
     }
     const link = document.createElement("a");
@@ -231,41 +233,67 @@ const TinjauNilaiGuru = ({ studentData, onKembali, onSimpanSukses }) => {
         className="w-full text-[#17242E] text-[16px] font-bold"
         style={{ fontFamily: "'Plus Jakarta Sans', 'Inter', system-ui, sans-serif" }}
       >
+      <ToastB5
+        message={toast.message}
+        type={toast.type}
+        onClose={() => setToast({ message: '', type: 'success' })}
+      />
 
       {/* BREADCRUMB */}
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <BreadcrumbB5
-          onBack={onKembali}
-          items={[
-            { label: 'Beranda', to: '/dashboard' },
-            { label: 'Kelas Saya', to: '/kelas' },
-            {
-              label: currentStudent.kelas || 'Detail Kelas',
-              to: localStorage.getItem('teacher_active_course_id')
-                ? `/kelas/detail/${localStorage.getItem('teacher_active_course_id')}`
-                : '/kelas',
-            },
-            {
-              label: 'Tugas',
-              to: localStorage.getItem('teacher_active_course_id')
-                ? `/kelas/detail/${localStorage.getItem('teacher_active_course_id')}?tab=tugas`
-                : '/kelas',
-            },
-            { label: currentStudent.tugas || 'Detail Tugas', onClick: onKembali },
-            { label: 'Tinjau & Nilai' },
-          ]}
-        />
+        {(() => {
+          const activeCourseId =
+            propCourseId ||
+            submissionDetail?.course_id ||
+            submissionDetail?.assignment?.course_id ||
+            studentData?.course_id ||
+            localStorage.getItem('teacher_active_course_id');
+          let savedCourseName = '';
+          try {
+            const saved = JSON.parse(localStorage.getItem('teacher_active_course_data') || 'null');
+            if (saved && (!activeCourseId || saved.id === activeCourseId)) {
+              savedCourseName = saved.nama || saved.title || '';
+            }
+          } catch { /* ignore */ }
+          const courseLabel =
+            propCourseName ||
+            submissionDetail?.course_name ||
+            studentData?.course_name ||
+            savedCourseName ||
+            'Mata Pelajaran';
+          const tingkat = getTeacherGradeLevel(
+            courseLabel || submissionDetail?.class_name || currentStudent.kelas,
+            propTingkatKelas
+          );
+          const kelasListUrl = `/kelas/${tingkat}`;
+          const courseUrl = activeCourseId ? `/kelas/detail/${activeCourseId}` : kelasListUrl;
+          const nilaiTabUrl = activeCourseId ? `/kelas/detail/${activeCourseId}?tab=nilai` : kelasListUrl;
+
+          return (
+            <BreadcrumbB5
+              backTo={nilaiTabUrl}
+              onBack={onKembali}
+              items={[
+                { label: 'Beranda', to: '/dashboard' },
+                { label: `Kelas ${tingkat}`, to: kelasListUrl },
+                { label: courseLabel, to: courseUrl },
+                { label: 'Nilai', ...(onKembali ? { onClick: onKembali } : { to: nilaiTabUrl }) },
+                { label: currentStudent.name ? `Tinjau Nilai (${currentStudent.name})` : 'Tinjau & Nilai' },
+              ]}
+            />
+          );
+        })()}
 
         {/* TOMBOL NAVIGASI SEBELUMNYA / BERIKUTNYA */}
         <div className="flex items-center gap-2">
           <button 
-            onClick={() => alert("Fitur navigasi antar siswa tersedia saat daftar siswa aktif.")}
+            onClick={() => setToast({ message: 'Fitur navigasi antar siswa tersedia saat daftar siswa aktif.', type: 'error' })}
             className="px-4 py-2 rounded-full border border-[#000080]/20 text-[15px] font-bold text-[#000080] hover:bg-[#E6E6FA] transition flex items-center gap-1.5 cursor-pointer shadow-2xs"
           >
             <ChevronLeft size={16} /> Sebelumnya
           </button>
           <button 
-            onClick={() => alert("Fitur navigasi antar siswa tersedia saat daftar siswa aktif.")}
+            onClick={() => setToast({ message: 'Fitur navigasi antar siswa tersedia saat daftar siswa aktif.', type: 'error' })}
             className="px-4 py-2 rounded-full border border-[#000080]/20 text-[15px] font-bold text-[#000080] hover:bg-[#E6E6FA] transition flex items-center gap-1.5 cursor-pointer shadow-2xs"
           >
             Berikutnya <ChevronRight size={16} />
@@ -381,7 +409,7 @@ const TinjauNilaiGuru = ({ studentData, onKembali, onSimpanSukses }) => {
                           type="button"
                           onClick={() => {
                             if (!fUrl) {
-                              alert('File siswa belum terhubung dengan URL unduhan.');
+                              setToast({ message: 'File siswa belum terhubung dengan URL unduhan.', type: 'error' });
                               return;
                             }
                             const link = document.createElement('a');

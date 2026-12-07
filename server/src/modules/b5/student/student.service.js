@@ -562,7 +562,7 @@ export const getStudentMaterialDetailService = async (materialId, user) => {
       const { data: crs } = await supabaseAdmin
         .schema('master')
         .from('course_details')
-        .select('id, subject_name, class_name, teacher_name')
+        .select('id, name, subject_name, class_name, teacher_name')
         .eq('id', sec.course_id)
         .maybeSingle();
       courseData = crs;
@@ -618,6 +618,11 @@ export const getStudentMaterialDetailService = async (materialId, user) => {
     ...material,
     section: sectionData,
     course: courseData,
+    course_id: courseData?.id || sectionData?.course_id || null,
+    course_name:
+      courseData?.name ||
+      [courseData?.subject_name, courseData?.class_name].filter(Boolean).join(' ') ||
+      null,
     teacher: teacherData,
     teacher_name: teacherData?.name || courseData?.teacher_name || null,
     subject_name: courseData?.subject_name || null,
@@ -730,14 +735,17 @@ export const getStudentCourseAssignmentsService = async (courseId, user, query =
   const assignmentIds = assignments.map((a) => a.id);
 
   // 3. Ambil pengumpulan tugas siswa ini
-  const { data: mySubmissions } = await supabaseAdmin
-    .schema('b5')
-    .from('submissions')
-    .select(
-      'id, assignment_id, student_id, status, score, feedback, is_late, submitted_at, graded_at'
-    )
-    .in('assignment_id', assignmentIds)
-    .eq('student_id', user.studentId);
+  const activeStudentId = user?.studentId || user?.id;
+  const { data: mySubmissions } = activeStudentId
+    ? await supabaseAdmin
+        .schema('b5')
+        .from('submissions')
+        .select(
+          'id, assignment_id, student_id, status, score, feedback, is_late, submitted_at, graded_at'
+        )
+        .in('assignment_id', assignmentIds)
+        .eq('student_id', activeStudentId)
+    : { data: [] };
 
   const submissionMap = new Map();
   (mySubmissions || []).forEach((sub) => {
@@ -783,6 +791,11 @@ export const getStudentCourseAssignmentsService = async (courseId, user, query =
         ? formatDateTimeIndo(asg.deadline).date
         : '12 Okt 2026';
 
+      const courseDisplayName =
+        courseInfo?.name ||
+        [courseInfo?.subject_name, courseInfo?.class_name].filter(Boolean).join(' ') ||
+        'Kelas';
+
       return {
         id: asg.id,
         assignment_id: asg.id,
@@ -790,18 +803,23 @@ export const getStudentCourseAssignmentsService = async (courseId, user, query =
         instructions: asg.instructions,
         section_id: asg.section_id,
         course_id: asg.course_id,
-        kelas_nama: courseInfo?.class_name || 'X-A',
-        mapel_nama: courseInfo?.subject_name || 'Matematika',
+        class_name: courseDisplayName,
+        course_title: courseDisplayName,
+        kelas_nama: courseInfo?.class_name || '',
+        mapel_nama: courseInfo?.subject_name || '',
         deadline: asg.deadline,
         deadline_formatted: deadlineFormatted,
         deadline_raw: asg.deadline,
         start_at: asg.start_at,
         status: statusSiswa,
         status_pengumpulan: statusSiswa,
-        is_selesai: statusSiswa === 'DISERAHKAN' || statusSiswa === 'SUDAH DINILAI',
+        submission_status: statusSiswa,
+        is_submitted: Boolean(mySub),
+        is_selesai: Boolean(mySub),
         allow_late_submission: asg.allow_late_submission,
         submission: mySub || null,
         score: mySub?.score ?? null,
+        grade: mySub?.score ?? null,
         file_name: primaryFile?.file_name || null,
         file_url: primaryFile?.signed_url || null,
         assignment_files: filesWithUrls,
@@ -961,12 +979,18 @@ export const getStudentAssignmentDetailService = async (assignmentId, user) => {
   const guruName = teacherData?.name || courseDetails?.teacher_name || 'Guru Pengajar';
   const subjectName = courseDetails?.subject_name || 'Mata Pelajaran';
   const className = courseDetails?.class_name || 'X-A';
+  const courseName =
+    courseDetails?.name || [subjectName, className].filter(Boolean).join(' ');
 
   return {
     id: assignment.id,
     assignment_id: assignment.id,
+    course_id: assignment.course_id || courseDetails?.id || null,
+    course_name: courseName,
+    class_name: className,
+    subject_name: subjectName,
     title: assignment.title,
-    kelas_nama: `${subjectName} ${className}`,
+    kelas_nama: courseName,
     guru_nama: guruName,
     guru_role: `Guru ${subjectName}`,
     start_date: startFormatted.date,
@@ -1125,8 +1149,38 @@ export const getStudentMySubmissionService = async (assignmentId, user) => {
 
   const submittedFormatted = formatDateTimeIndo(submission.submitted_at);
 
+  // Ambil metadata assignment & course untuk breadcrumb saat reload langsung
+  let assignmentMeta = null;
+  let courseMeta = null;
+  if (submission.assignment_id) {
+    const { data: asg } = await supabaseAdmin
+      .schema('b5')
+      .from('assignments')
+      .select('id, title, course_id')
+      .eq('id', submission.assignment_id)
+      .maybeSingle();
+    assignmentMeta = asg;
+
+    if (asg?.course_id) {
+      const { data: crs } = await supabaseAdmin
+        .schema('master')
+        .from('course_details')
+        .select('id, name, class_name, subject_name')
+        .eq('id', asg.course_id)
+        .maybeSingle();
+      courseMeta = crs;
+    }
+  }
+
   return {
     ...submission,
+    course_id: assignmentMeta?.course_id || courseMeta?.id || null,
+    course_name:
+      courseMeta?.name ||
+      [courseMeta?.subject_name, courseMeta?.class_name].filter(Boolean).join(' ') ||
+      null,
+    class_name: courseMeta?.class_name || null,
+    assignment_title: assignmentMeta?.title || null,
     submitted_at_formatted:
       submittedFormatted.date && submittedFormatted.time
         ? `${submittedFormatted.date}, ${submittedFormatted.time}`
@@ -1461,14 +1515,16 @@ export const getStudentCourseGradesService = async (courseId, user) => {
     const submittedFormatted = sub?.submitted_at ? formatDateTimeIndo(sub.submitted_at) : null;
     const nilaiAngka = sub?.score !== null && sub?.score !== undefined ? Number(sub.score) : 0;
     const nilaiStr = sub?.score !== null && sub?.score !== undefined ? `${sub.score}/100` : '—';
-    const jenis = asg.submission_type ? asg.submission_type.toUpperCase() : 'TUGAS';
+    const assessmentType = 'Tugas';
 
     return {
       id: sub?.id || asg.id,
       assignment_id: asg.id,
       submission_id: sub?.id || null,
       asesmen: asg.title,
-      jenis,
+      assessment_type: assessmentType,
+      jenis_asesmen: assessmentType,
+      jenis: assessmentType,
       dikumpulkan: submittedFormatted ? submittedFormatted.date : '—',
       status,
       badgeColor,
@@ -1668,10 +1724,27 @@ export const getStudentGradeDetailService = async (identifier, user) => {
   const isGraded = submission.score !== null && submission.score !== undefined;
   const primaryCorrectionFile = correctionFilesWithUrls[0] || null;
 
+  let courseDetails = null;
+  if (assignment?.course_id) {
+    const { data: crs } = await supabaseAdmin
+      .schema('master')
+      .from('course_details')
+      .select('id, name, class_name, subject_name')
+      .eq('id', assignment.course_id)
+      .maybeSingle();
+    courseDetails = crs;
+  }
+
   return {
     id: submission.id,
     submission_id: submission.id,
     assignment_id: assignment?.id || submission.assignment_id,
+    course_id: assignment?.course_id || courseDetails?.id || null,
+    course_name:
+      courseDetails?.name ||
+      [courseDetails?.subject_name, courseDetails?.class_name].filter(Boolean).join(' ') ||
+      null,
+    class_name: courseDetails?.class_name || classData?.name || null,
     namaSiswa: student?.name || user.name || 'Siswa',
     nis: student?.nis || user.nis || '-',
     kelas: classData?.name || user.className || 'X - A',
