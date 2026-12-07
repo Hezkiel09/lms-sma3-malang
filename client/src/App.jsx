@@ -80,6 +80,7 @@ import DetailPresensiAnak from './pages/ortu/DetailPresensiAnak';
 import PesanGuru from './pages/ortu/PesanGuru';
 import RekapNilai from './pages/ortu/RekapNilai';
 import DetailNilai from './pages/ortu/DetailNilai';
+import ProfilOrtu from './pages/ortu/ProfilOrtu';
 
 // ==========================================
 // PLACEHOLDER GURU
@@ -442,11 +443,11 @@ export default function App() {
             />
 
             {/* PROFIL ORANG TUA */}
-
             <Route
               path="profil"
               element={<Navigate to="/ortu" replace />}
             />
+            <Route path="akun" element={<ProfilOrtu />} />
           </Route>
 
           {/* ==================================

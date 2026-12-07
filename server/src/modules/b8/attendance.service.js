@@ -604,7 +604,7 @@ export async function exportAttendances(userId, { classId, subjectId, from, to }
   const cls = unwrap(await master().from('classes').select('name').eq('id', classId).maybeSingle());
   const subj = unwrap(await master().from('subjects').select('name').eq('id', subjectId).maybeSingle());
 
-  const header = ['NIS', 'Nama', 'Hadir', 'Sakit', 'Izin', 'Alpha', 'Bolos', 'Dispensasi', 'Total'];
+  const header = ['NIS', 'Nama', 'Hadir', 'Sakit', 'Izin', 'Alpha', 'Tidak Mengikuti Mapel', 'Dispensasi', 'Total'];
   const lines = students.map((s) => {
     const t = tally[s.id];
     const total = t.hadir + t.sakit + t.izin + t.alpha + t.bolos + t.dispensasi;
@@ -642,8 +642,7 @@ export async function getStudentAttendances(userId, role, studentId, { from, to 
   const subjectBySchedule = await subjectNameBySchedule(rows.map((r) => r.schedule_id));
   const records = rows.map((r) => ({
     ...r,
-    // "Bolos" adalah catatan internal guru; siswa tidak boleh melihatnya.
-    status: role === 'student' && r.status === 'bolos' ? 'alpha' : r.status,
+    status: r.status,
     subject_name: subjectBySchedule[r.schedule_id] ?? null,
   }));
   const summary = summarize(records);

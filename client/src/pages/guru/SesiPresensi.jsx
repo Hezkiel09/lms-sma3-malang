@@ -73,7 +73,7 @@ const statusOptions = [
   },
   {
     value: "bolos",
-    label: "Bolos",
+    label: "Tidak Mengikuti Mapel",
     description: "Tidak mengikuti pelajaran tanpa izin",
     color: "#991b1b",
     background: "#fee2e2",
@@ -92,7 +92,7 @@ const statusLabels = {
   izin: "Izin",
   sakit: "Sakit",
   alpha: "Alfa",
-  bolos: "Bolos",
+  bolos: "Tidak Mengikuti Mapel",
   dispensasi: "Dispensasi",
   pending: "Belum mengisi",
 };
@@ -675,7 +675,7 @@ export default function SesiPresensi() {
     ["izin", "Izin", summary.izin],
     ["sakit", "Sakit", summary.sakit],
     ["alpha", "Alfa", summary.alpha],
-    ["bolos", "Bolos", summary.bolos],
+    ["bolos", "Tidak Mengikuti Mapel", summary.bolos],
     ["dispensasi", "Dispensasi", summary.dispensasi],
   ];
 
@@ -719,7 +719,7 @@ export default function SesiPresensi() {
       icon: AlertTriangle,
     },
     {
-      title: "Bolos",
+      title: "Tidak Mengikuti Mapel",
       value: summary.bolos,
       color: "#991b1b",
       icon: AlertTriangle,

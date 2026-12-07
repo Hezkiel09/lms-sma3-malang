@@ -128,12 +128,11 @@ const STATUS_LABEL = {
   izin: 'Izin',
   sakit: 'Sakit',
   alpha: 'Alfa',
-  bolos: 'Bolos',
+  bolos: 'Tidak Mengikuti Mapel',
   dispensasi: 'Dispensasi',
 };
 
-// Siswa tidak boleh melihat status "Bolos" (khusus catatan guru). Tampilkan sebagai Alfa.
-const statusForStudent = (status) => (status === 'bolos' ? 'alpha' : status);
+const statusForStudent = (status) => status;
 
 // Hitung ringkasan. Sesi yang masih berjalan: siswa yang belum mengisi dihitung "pending".
 // Sesi yang sudah berakhir/ditutup: yang belum mengisi otomatis dihitung alfa.

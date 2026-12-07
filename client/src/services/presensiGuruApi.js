@@ -182,7 +182,7 @@ function formatSession(session) {
                 izin: "Izin",
                 sakit: "Sakit",
                 alpha: "Alfa",
-                bolos: "Bolos",
+                bolos: "Tidak Mengikuti Mapel",
                 dispensasi: "Dispensasi",
               }[item.status] || item.status,
         };

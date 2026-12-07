@@ -20,14 +20,13 @@ const LABEL = {
   izin: 'Izin',
   sakit: 'Sakit',
   alpha: 'Alfa',
-  bolos: 'Bolos',
+  bolos: 'Tidak Mengikuti Mapel',
   dispensasi: 'Dispensasi',
 };
 // Urutan keparahan untuk status harian: yang terburuk menang.
 const SEVERITY = { hadir: 0, izin: 1, dispensasi: 2, sakit: 3, alpha: 4, bolos: 5 };
 
-// "Bolos" adalah catatan internal guru; siswa tidak boleh melihatnya.
-const visibleStatus = (status, role) => (role === 'student' && status === 'bolos' ? 'alpha' : status);
+const visibleStatus = (status) => status;
 
 const isValidDate = (s) =>
   typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(new Date(s).getTime());

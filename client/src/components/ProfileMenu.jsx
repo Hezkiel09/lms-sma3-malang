@@ -143,6 +143,11 @@ export default function ProfileMenu({ student }) {
   // DETEKSI ROLE
   const roleInfo = getRoleInfo(user);
 
+  // Ortu: hanya Profil saya & Bantuan (sandi ada di halaman profil, notif ada di ikon lonceng)
+  const items = roleInfo.type === 'parent'
+    ? ITEMS.filter((i) => i.key === 'profil' || i.key === 'bantuan')
+    : ITEMS;
+
   // GABUNGKAN DATA SESUAI ROLE
   const profile = roleInfo.type === 'student'
     ? { ...user, ...(student || {}) }
@@ -264,13 +269,16 @@ export default function ProfileMenu({ student }) {
 
           {/* MENU PROFIL */}
           <div className="pf-list">
-            {ITEMS.map(({ key, label, icon: Icon }) => (
+            {items.map(({ key, label, icon: Icon }) => (
               <button
                 key={key}
                 type="button"
                 role="menuitem"
                 className="pf-item"
-                onClick={() => setOpen(false)}
+                onClick={() => {
+                  setOpen(false);
+                  if (roleInfo.type === 'parent' && key === 'profil') navigate('/ortu/akun');
+                }}
               >
                 <span className="pf-ico">
                   <Icon size={18} />

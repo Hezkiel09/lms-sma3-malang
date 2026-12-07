@@ -68,7 +68,7 @@ const statusOptions = [
   },
   {
     value: "bolos",
-    label: "Bolos",
+    label: "Tidak Mengikuti Mapel",
     color: "#991b1b",
     bg: "#fee2e2",
   },
@@ -1487,7 +1487,7 @@ export default function PresensiManual() {
         />
 
         <SummaryCard
-          title="Bolos"
+          title="Tidak Mengikuti Mapel"
           value={summary.bolos}
           color="#991b1b"
           icon={AlertCircle}

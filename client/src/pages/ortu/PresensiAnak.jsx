@@ -402,7 +402,7 @@ function AttendanceCalendar({
                   {dayNumber}
                 </span>
 
-                {day?.status && (
+                {day?.status && !(skipped && ['bolos', 'tidak_mengikuti_mapel'].includes(day.status)) && (
                   <StatusTag
                     status={status}
                     label={day.label}
