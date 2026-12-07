@@ -275,14 +275,14 @@ const DetailCourseSiswa = ({ kelasData, onKembali, onKeDashboard, onKeDaftarKela
                                                                 onPilihMateri(materi.id);
                                                             }
                                                         }}
-                                                        className="bg-white border border-[#000080]/15 p-4 rounded-2xl shadow-2xs space-y-3 cursor-pointer hover:border-[#000080] transition"
+                                                        className="bg-white border border-[#000080]/15 p-4 rounded-2xl shadow-2xs cursor-pointer hover:border-[#000080] transition"
                                                     >
-                                                        <div className="flex flex-wrap items-center justify-between gap-3">
-                                                            <div className="flex items-start gap-3 min-w-0">
+                                                        <div className="flex items-start sm:items-center justify-between gap-4">
+                                                            <div className="flex items-start gap-3 flex-1 min-w-0">
                                                                 <div className="w-10 h-10 rounded-xl bg-[#E6E6FA] text-[#000080] flex items-center justify-center shrink-0 mt-0.5">
                                                                     <FileText size={18} />
                                                                 </div>
-                                                                <div className="min-w-0">
+                                                                <div className="min-w-0 flex-1">
                                                                     <h4 className="font-semibold text-[16px] text-[#17242E] transition">
                                                                         {materi.title || materi.file_name || ''}
                                                                     </h4>
@@ -298,6 +298,7 @@ const DetailCourseSiswa = ({ kelasData, onKembali, onKeDashboard, onKeDaftarKela
                                                             </div>
 
                                                             <button
+                                                                type="button"
                                                                 onClick={(e) => {
                                                                     e.stopPropagation();
                                                                     if (materi.file_url) {
@@ -306,7 +307,7 @@ const DetailCourseSiswa = ({ kelasData, onKembali, onKeDashboard, onKeDaftarKela
                                                                         alert(`File materi ${materi.title || ''} belum tersedia.`);
                                                                     }
                                                                 }}
-                                                                className="px-4 py-2 rounded-xl text-[15px] font-semibold flex items-center gap-1.5 transition cursor-pointer shrink-0 bg-[#000080] text-white hover:bg-[#000060]"
+                                                                className="px-4 py-2 rounded-xl text-[15px] font-semibold inline-flex items-center justify-center gap-1.5 transition cursor-pointer shrink-0 bg-[#000080] text-white hover:bg-[#000060]"
                                                             >
                                                                 <Download size={16} /> Unduh
                                                             </button>
@@ -329,14 +330,14 @@ const DetailCourseSiswa = ({ kelasData, onKembali, onKeDashboard, onKeDaftarKela
                                                                     onPilihMateri(link.id);
                                                                 }
                                                             }}
-                                                            className="bg-white border border-[#000080]/15 p-4 rounded-2xl shadow-2xs space-y-2.5 cursor-pointer hover:border-[#000080] transition"
+                                                            className="bg-white border border-[#000080]/15 p-4 rounded-2xl shadow-2xs cursor-pointer hover:border-[#000080] transition"
                                                         >
-                                                            <div className="flex flex-wrap items-start justify-between gap-3">
-                                                                <div className="flex items-start gap-3 min-w-0">
+                                                            <div className="flex items-start sm:items-center justify-between gap-4">
+                                                                <div className="flex items-start gap-3 flex-1 min-w-0">
                                                                     <div className="w-10 h-10 rounded-xl bg-[#E6E6FA] text-[#000080] flex items-center justify-center shrink-0 mt-0.5">
                                                                         <ExternalLink size={18} />
                                                                     </div>
-                                                                    <div className="min-w-0">
+                                                                    <div className="min-w-0 flex-1">
                                                                         <span className="text-[13px] font-semibold uppercase tracking-wider bg-[#E6E6FA] text-[#000080] px-2.5 py-0.5 rounded-lg border border-[#000080]/15 inline-block">
                                                                             TAUTAN (URL)
                                                                         </span>
@@ -369,7 +370,7 @@ const DetailCourseSiswa = ({ kelasData, onKembali, onKeDashboard, onKeDaftarKela
                                                                             e.stopPropagation();
                                                                             window.open(linkUrl, '_blank', 'noopener,noreferrer');
                                                                         }}
-                                                                        className="px-4 py-2 rounded-xl text-[15px] font-semibold flex items-center gap-1.5 transition cursor-pointer shrink-0 bg-[#000080] text-white hover:bg-[#000060]"
+                                                                        className="px-4 py-2 rounded-xl text-[15px] font-semibold inline-flex items-center justify-center gap-1.5 transition cursor-pointer shrink-0 bg-[#000080] text-white hover:bg-[#000060]"
                                                                     >
                                                                         <ExternalLink size={16} /> Buka
                                                                     </button>

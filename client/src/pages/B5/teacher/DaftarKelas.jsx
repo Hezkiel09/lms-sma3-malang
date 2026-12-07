@@ -91,7 +91,16 @@ const DaftarKelas = ({ tingkat = '10', onKembali, onPilihKelas, onKeProfil, onPi
               <ArrowLeft size={18} />
             </button>
             <div>
-              <p className="text-[15px] font-bold text-[#71808D] mb-0.5">Beranda / Kelas {tingkat}</p>
+              <p className="text-[15px] font-bold text-[#71808D] mb-0.5">
+                <button
+                  type="button"
+                  onClick={onKembali}
+                  className="hover:text-[#000080] hover:underline transition cursor-pointer font-bold"
+                >
+                  Beranda
+                </button>{' '}
+                / Kelas {tingkat}
+              </p>
               <h2 className="text-[28px] font-bold text-[#17242E]">Kelas {tingkat}</h2>
             </div>
           </div>

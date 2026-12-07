@@ -29,9 +29,9 @@ const DashboardSiswa = () => {
     const [halamanAktif, setHalamanAktif] = useState('beranda');
     const [keywordPencarian, setKeywordPencarian] = useState('');
 
-    // --- STATE KALENDER & FILTER TIMELINE (Fokus pada DL) ---
+    // --- STATE KALENDER & FILTER TIMELINE ---
     const [currentDate, setCurrentDate] = useState(new Date());
-    const [selectedDate, setSelectedDate] = useState(null); // Null artinya tampilkan semua tugas aktif
+    const [selectedDate, setSelectedDate] = useState(null);
 
     // Data Kelas Saya & Timeline Tugas dari Backend
     const [kelasSaya, setKelasSaya] = useState([]);
@@ -367,12 +367,12 @@ const DashboardSiswa = () => {
                 </div>
 
                 {/* WELCOME BANNER SISWA */}
-                <section className="bg-[#E6E6FA] px-6 sm:px-8 py-6 rounded-3xl mb-8 flex justify-between items-center relative overflow-hidden shadow-xs w-full min-h-[150px]">
+                <section className="bg-gradient-to-r from-[#000080] via-[#0A1F8F] to-[#1D3FD3] px-6 sm:px-8 py-6 rounded-3xl mb-8 flex justify-between items-center relative overflow-hidden shadow-xs w-full min-h-[150px] border border-[#000080]/20">
                     <div className="w-full lg:max-w-[65%] z-10 pr-2">
-                        <h3 className="text-[28px] font-bold text-[#000080] mb-2 leading-tight">
-                            Selamat Datang,<br />{studentName}
+                        <h3 className="text-[28px] font-bold text-white mb-2 leading-tight">
+                            Selamat Datang<br />{studentName}
                         </h3>
-                        <p className="text-[15px] text-[#000080] font-medium leading-relaxed">
+                        <p className="text-[15px] text-white/95 font-medium leading-relaxed">
                             Siap untuk belajar hari ini? Jangan lupa selesaikan tugas sebelum batas waktu ya!
                         </p>
                     </div>
@@ -381,7 +381,7 @@ const DashboardSiswa = () => {
                         <img
                             src={bannerSiswaImg}
                             alt="Ilustrasi siswa 3D"
-                            className="h-[115%] w-auto object-contain object-bottom max-w-[260px]"
+                            className="h-[115%] w-auto object-contain object-bottom max-w-[240px]"
                         />
                     </div>
                 </section>

@@ -305,12 +305,12 @@ const DashboardGuru = () => {
         </div>
 
         {/* WELCOME BANNER GURU */}
-        <section className="bg-gradient-to-r from-[#E6E6FA] via-[#EEF0FF] to-[#DCE2FF] px-6 sm:px-8 py-6 rounded-3xl mb-8 flex justify-between items-center relative overflow-hidden shadow-xs w-full min-h-[150px] border border-[#000080]/10">
+        <section className="bg-gradient-to-r from-[#000080] via-[#0A1F8F] to-[#1D3FD3] px-6 sm:px-8 py-6 rounded-3xl mb-8 flex justify-between items-center relative overflow-hidden shadow-xs w-full min-h-[150px] border border-[#000080]/20">
           <div className="w-full lg:max-w-[65%] z-10 pr-2">
-            <h3 className="text-[28px] sm:text-[32px] font-bold text-[#000080] mb-2 leading-tight">
-              Selamat Datang,<br />Karina
+            <h3 className="text-[28px] sm:text-[32px] font-bold text-white mb-2 leading-tight">
+              Selamat Datang<br />Karina
             </h3>
-            <p className="text-[16px] text-[#000080] font-bold leading-relaxed">
+            <p className="text-[16px] text-white/95 font-bold leading-relaxed">
               Mari kelola materi dan evaluasi tugas siswa dengan lebih mudah dan cepat.
             </p>
           </div>

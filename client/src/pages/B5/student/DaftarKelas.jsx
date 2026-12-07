@@ -73,7 +73,14 @@ const DaftarKelas = ({ onKembali, onPilihKelas, onKeProfil }) => {
             <ArrowLeft size={18} />
           </button>
           <p className="text-[15px] font-medium text-[#71808D]">
-            BERANDA &nbsp;/&nbsp; <span className="font-semibold text-[#17242E]">KELAS SAYA</span>
+            <button
+              type="button"
+              onClick={onKembali}
+              className="hover:text-[#000080] hover:underline transition cursor-pointer font-medium"
+            >
+              BERANDA
+            </button>
+            &nbsp;/&nbsp; <span className="font-semibold text-[#17242E]">KELAS SAYA</span>
           </p>
         </div>
 
@@ -89,9 +96,9 @@ const DaftarKelas = ({ onKembali, onPilihKelas, onKeProfil }) => {
               <div key={kelas.id} className="bg-white rounded-3xl overflow-hidden shadow-[0_8px_20px_rgba(0,0,128,0.12)] border border-[#000080]/20 flex flex-col justify-between p-2 w-full hover:shadow-lg transition-all duration-300">
                 <div>
                   {/* Header Cover Kartu */}
-                  <div className={`h-28 ${kelas.coverBg || 'bg-gradient-to-br from-[#000080] via-[#1D2B9C] to-[#E6E6FA]'} rounded-2xl flex flex-col items-center justify-center text-[#000080] p-4 relative overflow-hidden`}>
-                    <ImageIcon size={24} className="text-[#000080] mb-1 opacity-80" />
-                    <span className="text-[15px] font-semibold tracking-widest text-[#000080] uppercase">{kelas.mapel}</span>
+                  <div className="h-28 bg-gradient-to-br from-[#000080] via-[#1D2B9C] to-[#E6E6FA] rounded-2xl flex flex-col items-center justify-center text-white p-4 relative overflow-hidden">
+                    <ImageIcon size={24} className="text-white mb-1 opacity-90" />
+                    <span className="text-[15px] font-semibold tracking-widest text-white uppercase">{kelas.mapel}</span>
                   </div>
 
                   <div className="p-4">
