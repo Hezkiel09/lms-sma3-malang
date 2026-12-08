@@ -64,7 +64,7 @@ export default function UserTable({
                     <button
                       type="button"
                       onClick={() => onDetail(item)}
-                      className="text-xs font-semibold text-[#008994] hover:text-[#00707a] transition-colors"
+                      className="text-xs font-semibold text-b8-navy hover:text-b8-blue transition-colors"
                     >
                       {detailLabel}
                     </button>

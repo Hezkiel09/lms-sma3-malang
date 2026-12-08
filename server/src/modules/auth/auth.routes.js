@@ -6,6 +6,7 @@ const router = Router();
 
 // Public: Login untuk semua role (admin, teacher, student, parent)
 router.post('/login', authController.login);
+router.post('/logout', authenticateUser, authController.logout);
 
 // Protected: Pengguna yang sudah login (semua role)
 router.get('/me', authenticateUser, authController.getMe);

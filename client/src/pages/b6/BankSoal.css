@@ -327,35 +327,35 @@
   color: inherit !important;
 }
 
-.bank-soal-theme aside {
+.bank-soal-theme aside:not(.b6-guru-sidebar) {
   border-color: var(--bank-divider);
 }
 
-.bank-soal-theme aside a {
+.bank-soal-theme aside:not(.b6-guru-sidebar) a {
   font-size: 18px !important;
 }
 
-.bank-soal-theme aside a[class*="bg-[#e6f4f5]"] {
+.bank-soal-theme aside:not(.b6-guru-sidebar) a[class*="bg-[#e6f4f5]"] {
   background-color: var(--bank-active) !important;
   color: var(--bank-deep-teal) !important;
 }
 
-.bank-soal-theme aside a[class*="bg-[#e6f4f5]"] svg {
+.bank-soal-theme aside:not(.b6-guru-sidebar) a[class*="bg-[#e6f4f5]"] svg {
   color: var(--bank-teal) !important;
 }
 
-.bank-soal-theme aside a[class*="text-slate-500"],
-.bank-soal-theme aside a[class*="text-slate-400"] {
+.bank-soal-theme aside:not(.b6-guru-sidebar) a[class*="text-slate-500"],
+.bank-soal-theme aside:not(.b6-guru-sidebar) a[class*="text-slate-400"] {
   color: var(--bank-muted) !important;
 }
 
-.bank-soal-theme aside footer,
-.bank-soal-theme aside footer button {
+.bank-soal-theme aside:not(.b6-guru-sidebar) footer,
+.bank-soal-theme aside:not(.b6-guru-sidebar) footer button {
   border-color: var(--bank-divider) !important;
   font-size: 18px !important;
 }
 
-.bank-soal-theme aside footer button {
+.bank-soal-theme aside:not(.b6-guru-sidebar) footer button {
   background-color: var(--bank-danger-bg) !important;
   color: var(--bank-danger) !important;
 }
@@ -425,11 +425,11 @@
   box-shadow: none;
 }
 
-.bank-soal-theme aside button:not(:disabled):hover {
+.bank-soal-theme aside:not(.b6-guru-sidebar) button:not(:disabled):hover {
   box-shadow: 0 2px 8px rgb(0 0 102 / 12%);
 }
 
-.bank-soal-theme aside footer button:not(:disabled):hover {
+.bank-soal-theme aside:not(.b6-guru-sidebar) footer button:not(:disabled):hover {
   background-color: var(--bank-danger-bg) !important;
   border-color: var(--bank-danger) !important;
   color: var(--bank-danger) !important;

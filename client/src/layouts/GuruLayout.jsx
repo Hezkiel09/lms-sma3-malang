@@ -22,7 +22,7 @@ export default function GuruLayout() {
       <GuruSidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 
       {/* Main Content Area */}
-      <div className="flex flex-1 flex-col lg:pl-64">
+      <div className="flex min-w-0 flex-1 flex-col lg:pl-[255px]">
         {/* Mobile top bar with hamburger */}
         <div
           className={`flex h-16 items-center px-4 border-b border-slate-100 bg-white lg:hidden ${
@@ -31,8 +31,11 @@ export default function GuruLayout() {
         >
           <button
             onClick={() => setSidebarOpen(true)}
-            className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"
+            type="button"
+            className="flex h-11 w-11 items-center justify-center rounded-xl border border-[#DFE5F1] bg-white text-[#10058F] shadow-md hover:bg-[#EAF1FF]"
             aria-label="Buka menu"
+            aria-controls="b6-sidebar-guru"
+            aria-expanded={sidebarOpen}
           >
             <Menu className="h-6 w-6" />
           </button>

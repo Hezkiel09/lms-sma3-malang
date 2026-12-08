@@ -15,17 +15,111 @@ import ClassTable from '../../components/admin/academic/ClassTable';
 import ClassFormModal from '../../components/admin/academic/ClassFormModal';
 import CourseTable from '../../components/admin/academic/CourseTable';
 import CourseFormModal from '../../components/admin/academic/CourseFormModal';
+import UserFormModal from '../../components/admin/users/UserFormModal';
+import { collectAssignmentPairs, findTeacherAssignmentConflicts, saveTeacherCourseAssignments } from '../../lib/teacherCourseAssignments';
 
 export default function AkademikPage() {
   const showFeedback = useFeedback();
   const [activeTab, setActiveTab] = useState('Mata Pelajaran');
-  const tabs = ['Mata Pelajaran', 'Jadwal Pelajaran', 'Kelas', 'Course'];
+  const tabs = ['Mata Pelajaran', 'Jadwal Pelajaran', 'Kelas', 'Course', 'Tahun Ajaran'];
 
   // ==========================================
   // SHARED REFERENCE DATA
   // ==========================================
   const [classes, setClasses] = useState([]);
   const [teachers, setTeachers] = useState([]);
+  const [academicYears, setAcademicYears] = useState([]);
+  const [loadingAcademicYears, setLoadingAcademicYears] = useState(false);
+  const [showAcademicYearModal, setShowAcademicYearModal] = useState(false);
+  const [selectedAcademicYear, setSelectedAcademicYear] = useState(null);
+  const [academicYearForm, setAcademicYearForm] = useState({ name: '', is_active: false });
+  const [savingAcademicYear, setSavingAcademicYear] = useState(false);
+  const [deletingAcademicYearId, setDeletingAcademicYearId] = useState(null);
+  const [togglingAcademicYearId, setTogglingAcademicYearId] = useState(null);
+
+  const fetchAcademicYears = async () => {
+    try {
+      setLoadingAcademicYears(true);
+      const data = await apiFetch('/master/academic/years');
+      const years = Array.isArray(data) ? data : [];
+      setAcademicYears(years);
+      setSelectedCourseAcademicYearFilter((current) => current === '__active__' && !years.some((year) => year.is_active) ? '__all__' : current);
+    } catch (error) {
+      console.error('Gagal mengambil data tahun ajaran:', error);
+      alert(error.message);
+    } finally {
+      setLoadingAcademicYears(false);
+    }
+  };
+
+  const handleOpenAcademicYearAdd = () => {
+    setSelectedAcademicYear(null);
+    setAcademicYearForm({ name: '', is_active: false });
+    setShowAcademicYearModal(true);
+  };
+
+  const handleOpenAcademicYearEdit = (year) => {
+    setSelectedAcademicYear(year);
+    setAcademicYearForm({ name: year.name, is_active: year.is_active !== false });
+    setShowAcademicYearModal(true);
+  };
+
+  const handleSaveAcademicYear = async (event) => {
+    event?.preventDefault();
+    const name = academicYearForm.name.trim();
+    if (!name) {
+      alert('Nama tahun ajaran wajib diisi.');
+      return;
+    }
+    try {
+      setSavingAcademicYear(true);
+      await apiFetch(selectedAcademicYear
+        ? `/master/academic/years/${selectedAcademicYear.id}`
+        : '/master/academic/years', {
+        method: selectedAcademicYear ? 'PUT' : 'POST',
+        body: JSON.stringify({ name, ...(selectedAcademicYear ? { is_active: academicYearForm.is_active } : {}) }),
+      });
+      setShowAcademicYearModal(false);
+      setSelectedAcademicYear(null);
+      await fetchAcademicYears();
+      await fetchCourses();
+      alert(selectedAcademicYear ? 'Tahun ajaran berhasil diperbarui.' : 'Tahun ajaran berhasil ditambahkan.');
+    } catch (error) {
+      alert(error.message);
+    } finally {
+      setSavingAcademicYear(false);
+    }
+  };
+
+  const handleDeleteAcademicYear = async (year) => {
+    if (!window.confirm(`Hapus tahun ajaran ${year.name}? Tahun yang sudah dipakai assignment tidak dapat dihapus.`)) return;
+    try {
+      setDeletingAcademicYearId(year.id);
+      await apiFetch(`/master/academic/years/${year.id}`, { method: 'DELETE' });
+      await fetchAcademicYears();
+      alert('Tahun ajaran berhasil dihapus.');
+    } catch (error) {
+      alert(error.message);
+    } finally {
+      setDeletingAcademicYearId(null);
+    }
+  };
+
+  const handleToggleAcademicYear = async (year) => {
+    try {
+      setTogglingAcademicYearId(year.id);
+      await apiFetch(`/master/academic/years/${year.id}`, {
+        method: 'PUT',
+        body: JSON.stringify({ name: year.name, is_active: !year.is_active }),
+      });
+      await fetchAcademicYears();
+      await fetchCourses();
+    } catch (error) {
+      alert(error.message);
+    } finally {
+      setTogglingAcademicYearId(null);
+    }
+  };
 
   const fetchClasses = async () => {
     try {
@@ -525,9 +619,12 @@ export default function AkademikPage() {
   // ==========================================
   const [courses, setCourses] = useState([]);
   const [loadingCourses, setLoadingCourses] = useState(false);
+  const [courseLoadError, setCourseLoadError] = useState('');
+  const [coursesLoaded, setCoursesLoaded] = useState(false);
   const [courseSearch, setCourseSearch] = useState('');
   const [selectedCourseClassFilter, setSelectedCourseClassFilter] = useState('Semua Kelas');
   const [selectedCourseSemesterFilter, setSelectedCourseSemesterFilter] = useState('Semua Semester');
+  const [selectedCourseAcademicYearFilter, setSelectedCourseAcademicYearFilter] = useState('__active__');
   const [courseCurrentPage, setCourseCurrentPage] = useState(1);
   const [courseItemsPerPage, setCourseItemsPerPage] = useState(10);
 
@@ -536,13 +633,13 @@ export default function AkademikPage() {
   const [showCourseEditModal, setShowCourseEditModal] = useState(false);
 
   const [courseForm, setCourseForm] = useState({
-    class_id: '',
-    subject_id: '',
+    assignments: [{ class_id: '', subject_id: '' }],
     teacher_id: '',
-    academic_year: '2026/2027',
+    academic_year: '',
     semester: 'Ganjil',
   });
   const [savingCourse, setSavingCourse] = useState(false);
+  const [courseAssignmentConflicts, setCourseAssignmentConflicts] = useState([]);
   const [deletingCourseId, setDeletingCourseId] = useState(null);
 
   const fetchCourses = async () => {
@@ -550,20 +647,26 @@ export default function AkademikPage() {
       setLoadingCourses(true);
       const data = await apiFetch('/master/courses');
       setCourses(Array.isArray(data) ? data : []);
+      setCourseLoadError('');
+      setCoursesLoaded(true);
+      return true;
     } catch (error) {
       console.error('Gagal mengambil data course:', error);
-      showFeedback(error.message, 'error');
+      setCourseLoadError(error.message || 'Gagal mengambil daftar course.');
+      setCoursesLoaded(false);
+      return false;
     } finally {
       setLoadingCourses(false);
     }
   };
 
-  const handleOpenCourseAdd = () => {
+  const handleOpenCourseAdd = async () => {
+    if (!coursesLoaded && !(await fetchCourses())) return;
+    setCourseAssignmentConflicts([]);
     setCourseForm({
-      class_id: classes[0]?.id || '',
-      subject_id: subjects[0]?.id || '',
+      assignments: [{ class_id: '', subject_id: '' }],
       teacher_id: teachers[0]?.id || '',
-      academic_year: '2026/2027',
+      academic_year: academicYears.find((year) => year.is_active)?.name || '',
       semester: 'Ganjil',
     });
     setShowCourseAddModal(true);
@@ -575,43 +678,54 @@ export default function AkademikPage() {
 
   const handleSaveCourseAdd = async (e) => {
     if (e) e.preventDefault();
-    if (!courseForm.class_id || !courseForm.subject_id || !courseForm.teacher_id) {
-      showFeedback('Mata pelajaran, kelas, dan guru pengampu wajib dipilih!', 'error');
+    const pairs = collectAssignmentPairs(courseForm.assignments || []);
+    if (!pairs.length || !courseForm.teacher_id) {
+      alert('Pilih guru, minimal satu mata pelajaran, dan minimal satu kelas.');
       return;
     }
+    if (!academicYears.some((year) => year.name === courseForm.academic_year)) {
+      alert('Pilih tahun ajaran yang terdaftar di Master Tahun Ajaran.');
+      return;
+    }
+    const conflicts = findTeacherAssignmentConflicts({ courses, assignments: courseForm.assignments, teacherId: courseForm.teacher_id, academicYear: courseForm.academic_year, semester: courseForm.semester });
+    setCourseAssignmentConflicts(conflicts);
+    if (conflicts.length) return;
 
     try {
       setSavingCourse(true);
-      await apiFetch('/master/courses', {
-        method: 'POST',
-        body: JSON.stringify({
-          class_id: courseForm.class_id,
-          subject_id: courseForm.subject_id,
-          teacher_id: courseForm.teacher_id,
-          academic_year: courseForm.academic_year?.trim() || '2026/2027',
-          semester: courseForm.semester || 'Ganjil',
-        }),
+      await saveTeacherCourseAssignments({
+        courses,
+        assignments: courseForm.assignments,
+        teacherId: courseForm.teacher_id,
+        academicYear: courseForm.academic_year?.trim(),
+        semester: courseForm.semester || 'Ganjil',
+        sourceTeacherId: null,
       });
-
-      showFeedback('Course baru berhasil ditambahkan!', 'success');
-      handleCloseCourseAdd();
       await fetchCourses();
+      alert(`Assignment berhasil dibuat: ${pairs.length} pasangan mata pelajaran dan kelas.`);
+      handleCloseCourseAdd();
     } catch (error) {
       console.error('Gagal menambahkan course:', error);
-      showFeedback(error.message, 'error');
+      if (error.code === 'TEACHER_ASSIGNMENT_CONFLICT' && error.conflict) setCourseAssignmentConflicts([error.conflict]);
+      else alert(error.message);
     } finally {
       setSavingCourse(false);
     }
   };
 
   const handleOpenCourseEdit = (course) => {
+    setCourseAssignmentConflicts([]);
     setSelectedCourse(course);
+    const academicYear = academicYears.find((year) => year.id === course.academic_year_id)?.name
+      || course.academic_year
+      || '';
+    const semester = course.semester || 'Ganjil';
+    const teacherId = course.teacher_id || course.teacher?.id || '';
     setCourseForm({
-      class_id: course.class_id || course.class?.id || '',
-      subject_id: course.subject_id || course.subject?.id || '',
-      teacher_id: course.teacher_id || course.teacher?.id || '',
-      academic_year: course.academic_year || '2026/2027',
-      semester: course.semester || 'Ganjil',
+      assignments: [{ class_id: course.class_id, subject_id: course.subject_id }],
+      teacher_id: teacherId,
+      academic_year: academicYear,
+      semester,
     });
     setShowCourseEditModal(true);
   };
@@ -623,30 +737,40 @@ export default function AkademikPage() {
 
   const handleSaveCourseEdit = async (e) => {
     if (e) e.preventDefault();
-    if (!courseForm.class_id || !courseForm.subject_id || !courseForm.teacher_id) {
-      showFeedback('Mata pelajaran, kelas, dan guru pengampu wajib dipilih!', 'error');
+    const pairs = collectAssignmentPairs(courseForm.assignments || []);
+    if (!pairs.length || !courseForm.teacher_id) {
+      alert('Pilih guru, minimal satu mata pelajaran, dan minimal satu kelas.');
       return;
     }
+    if (!academicYears.some((year) => year.name === courseForm.academic_year)) {
+      alert('Pilih tahun ajaran yang terdaftar di Master Tahun Ajaran.');
+      return;
+    }
+    const conflicts = findTeacherAssignmentConflicts({ courses, assignments: courseForm.assignments, teacherId: courseForm.teacher_id, academicYear: courseForm.academic_year, semester: courseForm.semester });
+    setCourseAssignmentConflicts(conflicts);
+    if (conflicts.length) return;
 
     try {
       setSavingCourse(true);
       await apiFetch(`/master/courses/${selectedCourse.id}`, {
         method: 'PUT',
         body: JSON.stringify({
-          class_id: courseForm.class_id,
-          subject_id: courseForm.subject_id,
+          ...pairs[0],
           teacher_id: courseForm.teacher_id,
-          academic_year: courseForm.academic_year?.trim() || '2026/2027',
+          academic_year: courseForm.academic_year.trim(),
           semester: courseForm.semester || 'Ganjil',
         }),
       });
 
-      showFeedback('Data course berhasil diperbarui!', 'success');
+      const refreshed = await fetchCourses();
       handleCloseCourseEdit();
-      await fetchCourses();
+      alert(refreshed
+        ? 'Assignment berhasil diperbarui. Assignment lain tetap tidak berubah.'
+        : 'Assignment berhasil disimpan, tetapi daftar course belum berhasil dimuat ulang.');
     } catch (error) {
       console.error('Gagal memperbarui course:', error);
-      showFeedback(error.message, 'error');
+      if (error.code === 'TEACHER_ASSIGNMENT_CONFLICT' && error.conflict) setCourseAssignmentConflicts([error.conflict]);
+      else alert(error.message);
     } finally {
       setSavingCourse(false);
     }
@@ -696,11 +820,18 @@ export default function AkademikPage() {
       c.class_id === selectedCourseClassFilter ||
       c.class?.id === selectedCourseClassFilter;
 
+    const selectedYear = academicYears.find((year) => year.id === selectedCourseAcademicYearFilter);
+    const effectiveYear = selectedCourseAcademicYearFilter === '__active__'
+      ? academicYears.find((year) => year.is_active)
+      : selectedYear;
+    const matchYear = selectedCourseAcademicYearFilter === '__all__'
+      || (effectiveYear && c.academic_year_id === effectiveYear.id);
+
     const matchSemester =
       selectedCourseSemesterFilter === 'Semua Semester' ||
       c.semester === selectedCourseSemesterFilter;
 
-    return matchSearch && matchClass && matchSemester;
+    return matchSearch && matchClass && matchSemester && matchYear;
   });
 
   const courseTotalPages = Math.ceil(filteredCourses.length / courseItemsPerPage) || 1;
@@ -716,14 +847,13 @@ export default function AkademikPage() {
     Promise.resolve().then(() => {
       if (!active) return;
       fetchSubjects();
+      fetchAcademicYears();
       fetchSchedules();
       fetchClasses();
       fetchTeachers();
       fetchCourses();
     });
-    return () => {
-      active = false;
-    };
+    return () => { active = false; };
   }, []);
 
   return (
@@ -743,7 +873,7 @@ export default function AkademikPage() {
           {activeTab === 'Mata Pelajaran' && (
             <button
               onClick={handleOpenSubjectAdd}
-              className="flex items-center gap-2 rounded-full bg-[#008994] px-5 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-xs hover:bg-[#007682] transition-colors"
+              className="flex items-center gap-2 rounded-full bg-b8-navy px-5 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-xs hover:bg-b8-blue transition-colors"
             >
               <Plus className="h-4 w-4 stroke-[2.5]" />
               <span>Tambah Mata Pelajaran</span>
@@ -753,7 +883,7 @@ export default function AkademikPage() {
           {activeTab === 'Jadwal Pelajaran' && (
             <button
               onClick={handleOpenScheduleAdd}
-              className="flex items-center gap-2 rounded-full bg-[#008994] px-5 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-xs hover:bg-[#007682] transition-colors"
+              className="flex items-center gap-2 rounded-full bg-b8-navy px-5 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-xs hover:bg-b8-blue transition-colors"
             >
               <Plus className="h-4 w-4 stroke-[2.5]" />
               <span>Tambah Jadwal</span>
@@ -763,7 +893,7 @@ export default function AkademikPage() {
           {activeTab === 'Kelas' && (
             <button
               onClick={handleOpenClassAdd}
-              className="flex items-center gap-2 rounded-full bg-[#008994] px-5 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-xs hover:bg-[#007682] transition-colors"
+              className="flex items-center gap-2 rounded-full bg-b8-navy px-5 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-xs hover:bg-b8-blue transition-colors"
             >
               <Plus className="h-4 w-4 stroke-[2.5]" />
               <span>Tambah Kelas</span>
@@ -773,10 +903,21 @@ export default function AkademikPage() {
           {activeTab === 'Course' && (
             <button
               onClick={handleOpenCourseAdd}
-              className="flex items-center gap-2 rounded-full bg-[#008994] px-5 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-xs hover:bg-[#007682] transition-colors"
+              disabled={loadingCourses}
+              className="flex items-center gap-2 rounded-full bg-b8-navy px-5 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-xs hover:bg-b8-blue transition-colors disabled:opacity-50"
             >
               <Plus className="h-4 w-4 stroke-[2.5]" />
               <span>Tambah Course</span>
+            </button>
+          )}
+
+          {activeTab === 'Tahun Ajaran' && (
+            <button
+              onClick={handleOpenAcademicYearAdd}
+              className="flex items-center gap-2 rounded-full bg-b8-navy px-5 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-xs hover:bg-b8-blue transition-colors"
+            >
+              <Plus className="h-4 w-4 stroke-[2.5]" />
+              <span>Tambah Tahun Ajaran</span>
             </button>
           )}
         </div>
@@ -791,7 +932,7 @@ export default function AkademikPage() {
               onClick={() => setActiveTab(tab)}
               className={`whitespace-nowrap rounded-xl px-5 py-2 text-xs sm:text-sm font-semibold transition-all ${
                 activeTab === tab
-                  ? 'bg-[#008994] text-white shadow-xs'
+                  ? 'bg-b8-navy text-white shadow-xs'
                   : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
               }`}
             >
@@ -831,7 +972,7 @@ export default function AkademikPage() {
 
             <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-xs">
               <span className="text-xs text-slate-400 font-medium">Jadwal Terdaftar</span>
-              <div className="mt-2 text-2xl font-bold tracking-tight text-[#008994]">
+              <div className="mt-2 text-2xl font-bold tracking-tight text-b8-navy">
                 {schedules.length}
               </div>
             </div>
@@ -849,7 +990,7 @@ export default function AkademikPage() {
                   setSubjectCurrentPage(1);
                 }}
                 placeholder="Cari nama mata pelajaran..."
-                className="w-full rounded-xl border border-slate-200 bg-slate-50/50 pl-10 pr-4 py-2 text-xs sm:text-sm font-medium text-slate-800 placeholder-slate-400 focus:bg-white focus:border-[#008994] focus:outline-none focus:ring-2 focus:ring-[#008994]/20"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50/50 pl-10 pr-4 py-2 text-xs sm:text-sm font-medium text-slate-800 placeholder-slate-400 focus:bg-white focus:border-b8-navy focus:outline-none focus:ring-2 focus:ring-b8-navy/20"
               />
             </div>
             <span className="text-xs text-slate-400">
@@ -902,7 +1043,7 @@ export default function AkademikPage() {
                     setScheduleCurrentPage(1);
                   }}
                   placeholder="Cari mata pelajaran, guru pengajar, atau kelas..."
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50/50 pl-10 pr-4 py-2 text-xs sm:text-sm font-medium text-slate-800 placeholder-slate-400 focus:bg-white focus:border-[#008994] focus:outline-none focus:ring-2 focus:ring-[#008994]/20"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50/50 pl-10 pr-4 py-2 text-xs sm:text-sm font-medium text-slate-800 placeholder-slate-400 focus:bg-white focus:border-b8-navy focus:outline-none focus:ring-2 focus:ring-b8-navy/20"
                 />
               </div>
 
@@ -916,7 +1057,7 @@ export default function AkademikPage() {
                       setSelectedClassFilter(e.target.value);
                       setScheduleCurrentPage(1);
                     }}
-                    className="appearance-none rounded-xl border border-slate-200 bg-white pl-3.5 pr-8 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 focus:border-[#008994] focus:outline-none focus:ring-2 focus:ring-[#008994]/20"
+                    className="appearance-none rounded-xl border border-slate-200 bg-white pl-3.5 pr-8 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 focus:border-b8-navy focus:outline-none focus:ring-2 focus:ring-b8-navy/20"
                   >
                     <option value="Semua Kelas">Semua Kelas</option>
                     {classes.map((cls) => (
@@ -936,7 +1077,7 @@ export default function AkademikPage() {
                       setSelectedDayFilter(e.target.value);
                       setScheduleCurrentPage(1);
                     }}
-                    className="appearance-none rounded-xl border border-slate-200 bg-white pl-3.5 pr-8 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 focus:border-[#008994] focus:outline-none focus:ring-2 focus:ring-[#008994]/20"
+                    className="appearance-none rounded-xl border border-slate-200 bg-white pl-3.5 pr-8 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 focus:border-b8-navy focus:outline-none focus:ring-2 focus:ring-b8-navy/20"
                   >
                     <option value="Semua Hari">Semua Hari</option>
                     {daysList.map((d) => (
@@ -1013,12 +1154,27 @@ export default function AkademikPage() {
                     setCourseCurrentPage(1);
                   }}
                   placeholder="Cari nama course, mata pelajaran, guru, atau kelas..."
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50/50 pl-10 pr-4 py-2 text-xs sm:text-sm font-medium text-slate-800 placeholder-slate-400 focus:bg-white focus:border-[#008994] focus:outline-none focus:ring-2 focus:ring-[#008994]/20"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50/50 pl-10 pr-4 py-2 text-xs sm:text-sm font-medium text-slate-800 placeholder-slate-400 focus:bg-white focus:border-b8-navy focus:outline-none focus:ring-2 focus:ring-b8-navy/20"
                 />
               </div>
 
               {/* Filters */}
               <div className="flex flex-wrap items-center gap-2.5">
+                <div className="relative">
+                  <select
+                    value={selectedCourseAcademicYearFilter}
+                    onChange={(event) => {
+                      setSelectedCourseAcademicYearFilter(event.target.value);
+                      setCourseCurrentPage(1);
+                    }}
+                    className="appearance-none rounded-xl border border-slate-200 bg-white pl-3.5 pr-8 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 focus:border-b8-navy focus:outline-none focus:ring-2 focus:ring-b8-navy/20"
+                  >
+                    {academicYears.some((year) => year.is_active) && <option value="__active__">Tahun Ajaran Aktif</option>}
+                    <option value="__all__">Semua Tahun Ajaran</option>
+                    {academicYears.map((year) => <option key={year.id} value={year.id}>{year.name}{year.is_active ? ' · Aktif' : ''}</option>)}
+                  </select>
+                  <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                </div>
                 {/* Filter Kelas */}
                 <div className="relative">
                   <select
@@ -1027,7 +1183,7 @@ export default function AkademikPage() {
                       setSelectedCourseClassFilter(e.target.value);
                       setCourseCurrentPage(1);
                     }}
-                    className="appearance-none rounded-xl border border-slate-200 bg-white pl-3.5 pr-8 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 focus:border-[#008994] focus:outline-none focus:ring-2 focus:ring-[#008994]/20"
+                    className="appearance-none rounded-xl border border-slate-200 bg-white pl-3.5 pr-8 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 focus:border-b8-navy focus:outline-none focus:ring-2 focus:ring-b8-navy/20"
                   >
                     <option value="Semua Kelas">Semua Kelas</option>
                     {classes.map((cls) => (
@@ -1047,7 +1203,7 @@ export default function AkademikPage() {
                       setSelectedCourseSemesterFilter(e.target.value);
                       setCourseCurrentPage(1);
                     }}
-                    className="appearance-none rounded-xl border border-slate-200 bg-white pl-3.5 pr-8 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 focus:border-[#008994] focus:outline-none focus:ring-2 focus:ring-[#008994]/20"
+                    className="appearance-none rounded-xl border border-slate-200 bg-white pl-3.5 pr-8 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 focus:border-b8-navy focus:outline-none focus:ring-2 focus:ring-b8-navy/20"
                   >
                     <option value="Semua Semester">Semua Semester</option>
                     <option value="Ganjil">Ganjil</option>
@@ -1061,8 +1217,20 @@ export default function AkademikPage() {
 
           {/* Reusable CourseTable */}
           <div className="rounded-2xl border border-slate-100 bg-white p-5 sm:p-6 shadow-xs space-y-4">
+            {courseLoadError && (
+              <div role="alert" className="flex flex-col gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800 sm:flex-row sm:items-center sm:justify-between">
+                <p>{courseLoadError}</p>
+                <button type="button" onClick={fetchCourses} className="shrink-0 font-semibold underline">Coba muat ulang</button>
+              </div>
+            )}
+            {!academicYears.some((year) => year.is_active) && (
+              <p className="rounded-xl bg-amber-50 px-4 py-3 text-xs font-medium text-amber-800">
+                Belum ada tahun ajaran aktif. Daftar di bawah menampilkan semua periode; aktifkan tahun ajaran dari tab Tahun Ajaran untuk membuat assignment baru.
+              </p>
+            )}
             <CourseTable
               courses={paginatedCourses}
+              academicYears={academicYears}
               loading={loadingCourses}
               onEdit={handleOpenCourseEdit}
               onDelete={handleDeleteCourse}
@@ -1085,6 +1253,39 @@ export default function AkademikPage() {
             />
           </div>
         </div>
+      )}
+
+      {activeTab === 'Tahun Ajaran' && (
+        <section className="space-y-4 rounded-2xl border border-slate-100 bg-white p-5 shadow-xs">
+          <div>
+            <h2 className="text-base font-bold text-slate-800">Master Tahun Ajaran</h2>
+            <p className="mt-1 text-xs text-slate-400">Periode yang tersimpan di sini tersedia pada dropdown assignment Guru.</p>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm text-slate-600">
+              <thead className="border-b border-slate-100 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                <tr><th className="px-3 py-3">Tahun Ajaran</th><th className="px-3 py-3">Status</th><th className="px-3 py-3">Ditambahkan</th><th className="px-3 py-3 text-right">Aksi</th></tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {loadingAcademicYears ? <tr><td colSpan="4" className="px-3 py-8 text-center text-slate-400">Memuat tahun ajaran...</td></tr>
+                  : academicYears.length === 0 ? <tr><td colSpan="4" className="px-3 py-8 text-center text-slate-400">Belum ada tahun ajaran. Tambahkan untuk mulai membuat assignment.</td></tr>
+                    : academicYears.map((year) => <tr key={year.id}>
+                      <td className="px-3 py-4 font-semibold text-slate-800">{year.name}</td>
+                      <td className="px-3 py-4">
+                        <button type="button" disabled={togglingAcademicYearId === year.id} onClick={() => handleToggleAcademicYear(year)} className={`rounded-full px-3 py-1 text-xs font-semibold disabled:opacity-50 ${year.is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'}`}>
+                          {togglingAcademicYearId === year.id ? 'Menyimpan…' : year.is_active ? 'Aktif · klik nonaktifkan' : 'Nonaktif · klik aktifkan'}
+                        </button>
+                      </td>
+                      <td className="px-3 py-4">{year.created_at ? new Date(year.created_at).toLocaleDateString('id-ID') : '—'}</td>
+                      <td className="px-3 py-4 text-right whitespace-nowrap">
+                        <button type="button" onClick={() => handleOpenAcademicYearEdit(year)} className="mr-3 font-semibold text-b8-blue hover:underline">Edit</button>
+                        <button type="button" disabled={deletingAcademicYearId === year.id || year.is_active} onClick={() => handleDeleteAcademicYear(year)} className="font-semibold text-rose-600 hover:underline disabled:opacity-50" title={year.is_active ? 'Nonaktifkan atau aktifkan tahun pengganti terlebih dahulu' : undefined}>{deletingAcademicYearId === year.id ? 'Menghapus…' : 'Hapus'}</button>
+                      </td>
+                    </tr>)}
+              </tbody>
+            </table>
+          </div>
+        </section>
       )}
 
       {/* =========================================================================
@@ -1175,6 +1376,10 @@ export default function AkademikPage() {
         classes={classes}
         subjects={subjects}
         teachers={teachers}
+        academicYears={academicYears}
+        conflicts={courseAssignmentConflicts}
+        onAcademicYearChange={(academic_year) => { setCourseAssignmentConflicts([]); setCourseForm((current) => ({ ...current, academic_year })); }}
+        onSemesterChange={(semester) => { setCourseAssignmentConflicts([]); setCourseForm((current) => ({ ...current, semester })); }}
         onClose={handleCloseCourseAdd}
         onSubmit={handleSaveCourseAdd}
         saving={savingCourse}
@@ -1189,10 +1394,34 @@ export default function AkademikPage() {
         classes={classes}
         subjects={subjects}
         teachers={teachers}
+        academicYears={academicYears}
+        conflicts={courseAssignmentConflicts}
+        onAcademicYearChange={(academic_year) => { setCourseAssignmentConflicts([]); setCourseForm((current) => ({ ...current, academic_year })); }}
+        onSemesterChange={(semester) => { setCourseAssignmentConflicts([]); setCourseForm((current) => ({ ...current, semester })); }}
         onClose={handleCloseCourseEdit}
         onSubmit={handleSaveCourseEdit}
         saving={savingCourse}
       />
+
+      <UserFormModal
+        isOpen={showAcademicYearModal}
+        title={selectedAcademicYear ? 'Edit Tahun Ajaran' : 'Tambah Tahun Ajaran'}
+        subtitle="Tahun ajaran disimpan sebagai data Master dan digunakan oleh assignment Guru."
+        onClose={() => setShowAcademicYearModal(false)}
+        onSubmit={handleSaveAcademicYear}
+        saving={savingAcademicYear}
+        submitLabel={selectedAcademicYear ? 'Simpan Perubahan' : 'Simpan Tahun Ajaran'}
+      >
+        <div>
+          <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wide text-slate-500">Tahun Ajaran <span className="text-red-500">*</span></label>
+          <input type="text" required maxLength={20} value={academicYearForm.name} onChange={(event) => setAcademicYearForm((current) => ({ ...current, name: event.target.value }))} placeholder="Contoh: 2027/2028" className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-medium text-slate-800 focus:border-b8-navy focus:outline-none" />
+          <p className="mt-1 text-[11px] text-slate-400">Maksimal 20 karakter. Nilai yang sama tidak bisa didaftarkan dua kali.</p>
+        </div>
+        {selectedAcademicYear && <label className="flex items-center gap-2 text-sm font-medium text-slate-700">
+          <input type="checkbox" checked={academicYearForm.is_active} onChange={(event) => setAcademicYearForm((current) => ({ ...current, is_active: event.target.checked }))} />
+          Aktif untuk assignment baru
+        </label>}
+      </UserFormModal>
     </div>
   );
 }
