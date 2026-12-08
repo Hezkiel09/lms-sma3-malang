@@ -577,7 +577,7 @@ const PdfAnnotatorModal = ({ isOpen, pdfBytes, fileName = 'dokumen.pdf', onClose
             }}
             className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition ${
               tool === 'draw'
-                ? 'bg-[#0088A8] text-white'
+                ? 'bg-b8-navy text-white'
                 : 'bg-slate-700 text-slate-200 hover:bg-slate-600'
             }`}
           >
@@ -592,7 +592,7 @@ const PdfAnnotatorModal = ({ isOpen, pdfBytes, fileName = 'dokumen.pdf', onClose
             }}
             className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition ${
               tool === 'highlight'
-                ? 'bg-[#0088A8] text-white'
+                ? 'bg-b8-navy text-white'
                 : 'bg-slate-700 text-slate-200 hover:bg-slate-600'
             }`}
           >
@@ -604,7 +604,7 @@ const PdfAnnotatorModal = ({ isOpen, pdfBytes, fileName = 'dokumen.pdf', onClose
             onClick={() => setTool('text')}
             className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition ${
               tool === 'text'
-                ? 'bg-[#0088A8] text-white'
+                ? 'bg-b8-navy text-white'
                 : 'bg-slate-700 text-slate-200 hover:bg-slate-600'
             }`}
           >
@@ -750,7 +750,7 @@ const PdfAnnotatorModal = ({ isOpen, pdfBytes, fileName = 'dokumen.pdf', onClose
             type="button"
             onClick={handleSaveExport}
             disabled={loadingPdf || exporting || Boolean(renderError)}
-            className="px-4 py-1.5 rounded-xl bg-[#054C5A] hover:bg-[#033742] disabled:opacity-50 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer transition shadow-sm"
+            className="px-4 py-1.5 rounded-xl bg-b8-navy hover:bg-b8-blue disabled:opacity-50 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer transition shadow-sm"
           >
             {exporting ? (
               <>
@@ -783,7 +783,7 @@ const PdfAnnotatorModal = ({ isOpen, pdfBytes, fileName = 'dokumen.pdf', onClose
       <div className="flex-1 overflow-auto p-6 flex justify-center items-start">
         {loadingPdf ? (
           <div className="flex flex-col items-center justify-center py-20 text-white gap-3">
-            <Loader2 size={32} className="animate-spin text-cyan-400" />
+            <Loader2 size={32} className="animate-spin text-b8-navy" />
             <p className="text-xs font-medium text-slate-300">Memuat halaman PDF...</p>
           </div>
         ) : renderError ? (
@@ -853,7 +853,7 @@ const PdfAnnotatorModal = ({ isOpen, pdfBytes, fileName = 'dokumen.pdf', onClose
                   left: `${pendingText.x * 100}%`,
                   top: `${pendingText.y * 100}%`,
                 }}
-                className="absolute z-20 bg-white border-2 border-[#0088A8] rounded-xl shadow-lg p-2 flex items-center gap-1.5 min-w-[200px]"
+                className="absolute z-20 bg-white border-2 border-b8-navy rounded-xl shadow-lg p-2 flex items-center gap-1.5 min-w-[200px]"
                 onPointerDown={(e) => e.stopPropagation()}
               >
                 <input
@@ -877,7 +877,7 @@ const PdfAnnotatorModal = ({ isOpen, pdfBytes, fileName = 'dokumen.pdf', onClose
                 <button
                   type="button"
                   onClick={handleConfirmPendingText}
-                  className="p-1 rounded-lg bg-[#054C5A] text-white hover:bg-[#033742] cursor-pointer"
+                  className="p-1 rounded-lg bg-b8-navy text-white hover:bg-b8-blue cursor-pointer"
                   title="Simpan teks"
                 >
                   <Check size={13} />

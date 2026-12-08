@@ -77,7 +77,7 @@ export default function ImportSoalExcelPage() {
   };
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto">
+    <div className="b6-page space-y-6 max-w-7xl mx-auto">
       {/* 1. Breadcrumbs */}
       <nav className="flex items-center gap-2 text-xs font-medium text-slate-400">
         <Link to="/b6/beranda" className="hover:text-slate-600 transition-colors">
@@ -94,7 +94,7 @@ export default function ImportSoalExcelPage() {
           </Link>
         )}
         <ChevronRight className="h-3.5 w-3.5 text-slate-300" />
-        <span className="text-[#005b64] font-semibold">Import Soal dari Excel</span>
+        <span className="text-b8-navy font-semibold">Import Soal dari Excel</span>
       </nav>
 
       {/* 2. Header */}
@@ -122,16 +122,16 @@ export default function ImportSoalExcelPage() {
 
       {/* 3. Horizontal Stepper (1 Siapkan berkas -> 2 Validasi soal -> 3 Impor ke kuis) */}
       <div className="flex items-center gap-4 text-xs font-semibold text-slate-400">
-        <div className="flex items-center gap-2 text-[#005b64]">
-          <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#008994] text-white text-xs font-bold">
+        <div className="flex items-center gap-2 text-b8-navy">
+          <span className="flex h-6 w-6 items-center justify-center rounded-full bg-b8-navy text-white text-xs font-bold">
             1
           </span>
           <span>Siapkan berkas</span>
         </div>
-        <div className="h-0.5 w-16 bg-cyan-200" />
+        <div className="h-0.5 w-16 bg-b8-border" />
 
-        <div className="flex items-center gap-2 text-[#005b64]">
-          <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#008994] text-white text-xs font-bold">
+        <div className="flex items-center gap-2 text-b8-navy">
+          <span className="flex h-6 w-6 items-center justify-center rounded-full bg-b8-navy text-white text-xs font-bold">
             2
           </span>
           <span>Validasi soal</span>
@@ -157,7 +157,7 @@ export default function ImportSoalExcelPage() {
           </div>
           <button
             onClick={handleDownloadTemplate}
-            className="rounded-xl border border-cyan-200 bg-[#e0f7fa] px-4 py-2 text-xs font-semibold text-[#006064] hover:bg-[#b2ebf2] transition-colors"
+            className="rounded-xl border border-b8-border bg-b8-light px-4 py-2 text-xs font-semibold text-b8-navy hover:bg-b8-border transition-colors"
           >
             Unduh Template CSV
           </button>
@@ -184,14 +184,14 @@ export default function ImportSoalExcelPage() {
 
           {/* Drag & Drop Card */}
           <div className="space-y-3">
-            <label className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-cyan-300 bg-cyan-50/20 p-8 text-center transition-colors hover:bg-cyan-50/40 cursor-pointer">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-cyan-100 text-[#008994] mb-3">
+            <label className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-b8-navy/30 bg-b8-light/20 p-8 text-center transition-colors hover:bg-b8-light/40 cursor-pointer">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-b8-light text-b8-navy mb-3">
                 <Upload className="h-6 w-6 stroke-[2.2]" />
               </div>
               <h3 className="text-sm font-bold text-slate-800">
                 Seret berkas Excel ke sini
               </h3>
-              <p className="text-xs font-semibold text-[#005b64] mt-1 hover:underline">
+              <p className="text-xs font-semibold text-b8-navy mt-1 hover:underline">
                 {file ? file.name : 'atau pilih berkas dari komputer'}
               </p>
               <p className="text-[11px] text-slate-400 mt-2">
@@ -201,9 +201,9 @@ export default function ImportSoalExcelPage() {
             </label>
 
             {/* File Info Card (Uploaded State) */}
-            {file && <div className="flex items-center justify-between rounded-xl border border-cyan-200/80 bg-cyan-50/50 p-3.5">
+            {file && <div className="flex items-center justify-between rounded-xl border border-b8-border/80 bg-b8-light/50 p-3.5">
               <div className="flex items-center gap-3">
-                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-white border border-cyan-200 text-[#008994]">
+                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-white border border-b8-border text-b8-navy">
                   <FileSpreadsheet className="h-5 w-5" />
                 </div>
                 <div>
@@ -213,7 +213,7 @@ export default function ImportSoalExcelPage() {
                   </p>
                 </div>
               </div>
-              <span className="text-[11px] font-semibold text-[#005b64]">Dipilih</span>
+              <span className="text-[11px] font-semibold text-b8-navy">Dipilih</span>
             </div>}
           </div>
         </div>
@@ -233,11 +233,11 @@ export default function ImportSoalExcelPage() {
         {/* 4 Mini Stat Badges */}
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
           <div className="rounded-xl border border-slate-100 bg-slate-50/50 p-3.5">
-            <span className="text-2xl font-bold text-[#005b64]">0</span>
+            <span className="text-2xl font-bold text-b8-navy">0</span>
             <p className="text-xs text-slate-500 font-medium mt-0.5">Total soal</p>
           </div>
           <div className="rounded-xl border border-slate-100 bg-slate-50/50 p-3.5">
-            <span className="text-2xl font-bold text-[#008994]">0</span>
+            <span className="text-2xl font-bold text-b8-navy">0</span>
             <p className="text-xs text-slate-500 font-medium mt-0.5">Soal valid</p>
           </div>
           <div className="rounded-xl border border-slate-100 bg-slate-50/50 p-3.5">
@@ -245,7 +245,7 @@ export default function ImportSoalExcelPage() {
             <p className="text-xs text-slate-500 font-medium mt-0.5">Perlu perbaikan</p>
           </div>
           <div className="rounded-xl border border-slate-100 bg-slate-50/50 p-3.5">
-            <span className="text-2xl font-bold text-[#005b64]">0</span>
+            <span className="text-2xl font-bold text-b8-navy">0</span>
             <p className="text-xs text-slate-500 font-medium mt-0.5">Total poin</p>
           </div>
         </div>
@@ -285,7 +285,7 @@ export default function ImportSoalExcelPage() {
               navigate('/b6/buat-kuis', { state: { selectedQuestions: location.state?.selectedQuestions, formData: location.state?.formData } });
             }
           }}
-          className="rounded-xl bg-[#e6f7f8] px-5 py-2.5 text-xs sm:text-sm font-semibold text-[#005b64] hover:bg-[#d5f0f2] transition-colors"
+          className="rounded-xl bg-b8-light px-5 py-2.5 text-xs sm:text-sm font-semibold text-b8-navy hover:bg-b8-border transition-colors"
         >
           Kembali
         </button>
@@ -293,7 +293,7 @@ export default function ImportSoalExcelPage() {
         <button
           onClick={handleImporSubmit}
           disabled={isImporting}
-          className="rounded-xl bg-[#004d57] px-6 py-2.5 text-xs sm:text-sm font-semibold text-white hover:bg-[#003c44] shadow-xs transition-colors disabled:opacity-60"
+          className="rounded-xl bg-b8-navy px-6 py-2.5 text-xs sm:text-sm font-semibold text-white hover:bg-b8-blue shadow-xs transition-colors disabled:opacity-60"
         >
           {isImporting ? 'Mengunggah...' : 'Unggah untuk Validasi'}
         </button>

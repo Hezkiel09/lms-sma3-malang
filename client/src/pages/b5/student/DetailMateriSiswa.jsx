@@ -190,7 +190,7 @@ const DetailMateriSiswa = ({ materialId, onKembali, onKeDashboard, onKeProfil, o
             />
 
             {/* MAIN CONTENT AREA */}
-            <main className="flex-1 p-7 overflow-y-auto w-full bg-white rounded-tl-[32px] rounded-bl-[32px] shadow-[0_0_30px_rgba(0,0,128,0.12)] border-l border-[#E6E6FA]">
+            <main className="flex-1 p-7 overflow-y-auto w-full bg-white rounded-tl-[32px] rounded-bl-[32px] shadow-[0_0_30px_rgba(0,0,128,0.12)] border-l border-b8-light">
                 <ToastB5
                     message={toastMsg}
                     type="success"
@@ -271,7 +271,7 @@ const DetailMateriSiswa = ({ materialId, onKembali, onKeDashboard, onKeProfil, o
                         onClick={handleToggleComplete}
                         className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-[15px] font-semibold transition cursor-pointer shadow-xs shrink-0 disabled:opacity-60 ${isCompleted
                             ? 'bg-emerald-600 text-white hover:bg-emerald-700'
-                            : 'bg-[#E6E6FA] text-[#000080] hover:bg-[#D8D8F6]'
+                            : 'bg-b8-light text-[#000080] hover:bg-b8-border'
                             }`}
                     >
                         {togglingComplete ? (
@@ -351,11 +351,11 @@ const DetailMateriSiswa = ({ materialId, onKembali, onKeDashboard, onKeProfil, o
                                                             );
                                                         }
                                                         return (
-                                                            <div className="p-6 bg-[#E6E6FA]/40 border border-[#000080]/15 rounded-2xl flex flex-col items-center justify-center text-center space-y-3">
+                                                            <div className="p-6 bg-b8-light/40 border border-[#000080]/15 rounded-2xl flex flex-col items-center justify-center text-center space-y-3">
                                                                 <div className="p-3 bg-white text-[#000080] rounded-2xl shadow-xs">
                                                                     <ExternalLink size={28} />
                                                                 </div>
-                                                                <span className="text-[15px] font-semibold uppercase tracking-wider bg-[#E6E6FA] text-[#000080] px-2.5 py-0.5 rounded-lg border border-[#000080]/15 inline-block">
+                                                                <span className="text-[15px] font-semibold uppercase tracking-wider bg-b8-light text-[#000080] px-2.5 py-0.5 rounded-lg border border-[#000080]/15 inline-block">
                                                                     TAUTAN (URL)
                                                                 </span>
                                                                 <p className="text-[15px] font-medium text-[#000080] break-all max-w-lg">{fileLink}</p>
@@ -387,7 +387,7 @@ const DetailMateriSiswa = ({ materialId, onKembali, onKeDashboard, onKeProfil, o
                                                         />
                                                     </div>
                                                 ) : (
-                                                    <div className="p-6 bg-[#E6E6FA]/40 border border-[#000080]/15 rounded-2xl flex flex-col items-center justify-center text-center space-y-3">
+                                                    <div className="p-6 bg-b8-light/40 border border-[#000080]/15 rounded-2xl flex flex-col items-center justify-center text-center space-y-3">
                                                         <div className="p-3 bg-white text-[#000080] rounded-2xl shadow-xs">
                                                             <FileText size={32} />
                                                         </div>
@@ -448,7 +448,7 @@ const DetailMateriSiswa = ({ materialId, onKembali, onKeDashboard, onKeProfil, o
                                     const isLink = file.file_type === 'link';
 
                                     return (
-                                        <div key={file.id || 1} className="flex items-center justify-between p-3.5 bg-[#E6E6FA]/40 border border-[#000080]/15 rounded-2xl">
+                                        <div key={file.id || 1} className="flex items-center justify-between p-3.5 bg-b8-light/40 border border-[#000080]/15 rounded-2xl">
                                             <div className="flex items-center gap-3 min-w-0">
                                                 <div className="p-2.5 bg-white text-[#000080] rounded-xl shrink-0">
                                                     {isLink ? <ExternalLink size={18} /> : <FileText size={18} />}
@@ -488,7 +488,7 @@ const DetailMateriSiswa = ({ materialId, onKembali, onKeDashboard, onKeProfil, o
                                     );
                                 })
                             ) : (
-                                <div className="flex items-center justify-between p-3.5 bg-[#E6E6FA]/40 border border-[#000080]/15 rounded-2xl">
+                                <div className="flex items-center justify-between p-3.5 bg-b8-light/40 border border-[#000080]/15 rounded-2xl">
                                     <div className="flex items-center gap-3 min-w-0">
                                         <div className="p-2.5 bg-white text-[#000080] rounded-xl shrink-0">
                                             <FileText size={18} />
@@ -534,14 +534,14 @@ const DetailMateriSiswa = ({ materialId, onKembali, onKeDashboard, onKeProfil, o
 
                         {/* CARD DIUNGGAH OLEH */}
                         <div className="bg-[#000080] p-6 rounded-3xl shadow-[0_8px_20px_rgba(0,0,128,0.12)] space-y-3 text-white">
-                            <h3 className="text-[15px] font-semibold uppercase tracking-wider text-[#E6E6FA]">Diunggah Oleh</h3>
+                            <h3 className="text-[15px] font-semibold uppercase tracking-wider text-b8-light">Diunggah Oleh</h3>
                             <div className="flex items-center gap-3 pt-1">
                                 <div className="w-10 h-10 rounded-full bg-white text-[#000080] flex items-center justify-center font-bold text-[16px] shadow-xs shrink-0">
                                     {(material?.teacher_name || material?.teacher?.name || 'G').charAt(0).toUpperCase()}
                                 </div>
                                 <div>
                                     <p className="text-[15px] font-semibold text-white">{material?.teacher_name || material?.teacher?.name || '-'}</p>
-                                    <p className="text-[15px] text-[#E6E6FA] font-medium">
+                                    <p className="text-[15px] text-b8-light font-medium">
                                         {material?.subject_name ? `Guru ${material.subject_name}` : 'Guru Mata Pelajaran'}
                                     </p>
                                 </div>

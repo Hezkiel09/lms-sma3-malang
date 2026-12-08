@@ -272,13 +272,13 @@ const EditNilaiGuru = ({ studentData, courseId: propCourseId, courseName: propCo
         <div className="flex items-center gap-2">
           <button 
             onClick={() => setToast({ message: 'Fitur navigasi antar siswa tersedia saat daftar siswa aktif.', type: 'error' })}
-            className="px-4 py-2 rounded-full border border-[#000080]/20 text-[15px] font-bold text-[#000080] hover:bg-[#E6E6FA] transition flex items-center gap-1.5 cursor-pointer shadow-2xs"
+            className="px-4 py-2 rounded-full border border-[#000080]/20 text-[15px] font-bold text-[#000080] hover:bg-b8-light transition flex items-center gap-1.5 cursor-pointer shadow-2xs"
           >
             <ChevronLeft size={16} /> Sebelumnya
           </button>
           <button 
             onClick={() => setToast({ message: 'Fitur navigasi antar siswa tersedia saat daftar siswa aktif.', type: 'error' })}
-            className="px-4 py-2 rounded-full border border-[#000080]/20 text-[15px] font-bold text-[#000080] hover:bg-[#E6E6FA] transition flex items-center gap-1.5 cursor-pointer shadow-2xs"
+            className="px-4 py-2 rounded-full border border-[#000080]/20 text-[15px] font-bold text-[#000080] hover:bg-b8-light transition flex items-center gap-1.5 cursor-pointer shadow-2xs"
           >
             Berikutnya <ChevronRight size={16} />
           </button>
@@ -302,7 +302,7 @@ const EditNilaiGuru = ({ studentData, courseId: propCourseId, courseName: propCo
             
             {/* KIRI: AVATAR & DETAIL LENGKAP SISWA */}
             <div className="flex items-start gap-5">
-              <div className="w-14 h-14 rounded-full bg-[#E6E6FA] border border-[#000080]/20 text-[#000080] flex items-center justify-center shrink-0 mt-0.5">
+              <div className="w-14 h-14 rounded-full bg-b8-light border border-[#000080]/20 text-[#000080] flex items-center justify-center shrink-0 mt-0.5">
                 <span className="text-[18px] font-bold">{currentStudent?.name ? currentStudent.name.charAt(0) : 'D'}</span>
               </div>
               
@@ -332,7 +332,7 @@ const EditNilaiGuru = ({ studentData, courseId: propCourseId, courseName: propCo
 
             {/* BADGE STATUS SUDAH DINILAI */}
             <div>
-              <span className="px-4 py-1.5 rounded-full bg-[#E6E6FA] text-[#000080] text-[15px] font-bold tracking-wider inline-block">
+              <span className="px-4 py-1.5 rounded-full bg-b8-light text-[#000080] text-[15px] font-bold tracking-wider inline-block">
                 {String(currentStudent.status).toUpperCase()}
               </span>
             </div>
@@ -346,7 +346,7 @@ const EditNilaiGuru = ({ studentData, courseId: propCourseId, courseName: propCo
               <span className="text-[15px] font-bold text-[#71808D]">1 file terkait</span>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 p-4 bg-[#E6E6FA]/50 border border-[#000080]/15 rounded-2xl">
+            <div className="flex flex-wrap items-center justify-between gap-3 p-4 bg-b8-light/50 border border-[#000080]/15 rounded-2xl">
               <div className="flex items-center gap-3.5 min-w-0">
                 <div className="p-3 bg-white text-[#000080] rounded-xl shrink-0">
                   <FileText size={22} />
@@ -373,14 +373,14 @@ const EditNilaiGuru = ({ studentData, courseId: propCourseId, courseName: propCo
                 <p className="text-[15px] font-bold text-[#71808D] mt-0.5">Hasil koreksi evaluasi guru</p>
               </div>
               {adaFileKoreksi && (
-                <span className="px-4 py-1.5 rounded-full bg-[#E6E6FA] text-[#000080] text-[15px] font-bold tracking-wider">
+                <span className="px-4 py-1.5 rounded-full bg-b8-light text-[#000080] text-[15px] font-bold tracking-wider">
                   SUDAH DIKOREKSI
                 </span>
               )}
             </div>
 
             {adaFileKoreksi ? (
-              <div className="p-4 border border-[#000080]/15 bg-[#E6E6FA]/30 rounded-2xl flex items-center justify-between relative gap-3">
+              <div className="p-4 border border-[#000080]/15 bg-b8-light/30 rounded-2xl flex items-center justify-between relative gap-3">
                 <div className="flex items-center gap-3.5 min-w-0">
                   <div className="p-3 bg-white text-[#000080] rounded-xl shrink-0">
                     <FileText size={22} />
@@ -397,7 +397,7 @@ const EditNilaiGuru = ({ studentData, courseId: propCourseId, courseName: propCo
                 <div className="relative shrink-0">
                   <button 
                     onClick={() => setShowMenuFile(!showMenuFile)}
-                    className="p-2 text-[#71808D] hover:text-[#000080] rounded-xl hover:bg-[#E6E6FA] transition cursor-pointer"
+                    className="p-2 text-[#71808D] hover:text-[#000080] rounded-xl hover:bg-b8-light transition cursor-pointer"
                   >
                     <MoreHorizontal size={18} />
                   </button>
@@ -406,7 +406,7 @@ const EditNilaiGuru = ({ studentData, courseId: propCourseId, courseName: propCo
                     <div className="absolute right-0 bottom-full mb-2 w-32 bg-white border border-[#000080]/15 rounded-xl shadow-md py-1.5 z-10 text-[15px] font-bold">
                       <label 
                         htmlFor="ganti-file-koreksi" 
-                        className="block w-full px-3.5 py-2 text-left hover:bg-[#E6E6FA] text-[#17242E] cursor-pointer"
+                        className="block w-full px-3.5 py-2 text-left hover:bg-b8-light text-[#17242E] cursor-pointer"
                       >
                         Ganti
                       </label>
@@ -427,7 +427,7 @@ const EditNilaiGuru = ({ studentData, courseId: propCourseId, courseName: propCo
                 </div>
               </div>
             ) : (
-              <label className="border-2 border-dashed border-[#000080]/25 hover:border-[#000080] bg-[#E6E6FA]/30 hover:bg-[#E6E6FA]/50 rounded-2xl p-6 flex flex-col items-center justify-center text-center cursor-pointer transition">
+              <label className="border-2 border-dashed border-[#000080]/25 hover:border-[#000080] bg-b8-light/30 hover:bg-b8-light/50 rounded-2xl p-6 flex flex-col items-center justify-center text-center cursor-pointer transition">
                 <UploadCloud size={26} className="text-[#000080] mb-2" />
                 <p className="text-[15px] font-bold text-[#17242E]">Unggah File Koreksi Baru</p>
                 <p className="text-[15px] font-bold text-[#71808D] mt-0.5">(Maks 5MB)</p>
@@ -462,7 +462,7 @@ const EditNilaiGuru = ({ studentData, courseId: propCourseId, courseName: propCo
                   max="100"
                   value={nilai}
                   onChange={(e) => setNilai(e.target.value)}
-                  className="w-32 py-3 px-4 bg-[#E6E6FA]/50 border border-[#000080]/20 rounded-2xl text-center text-[20px] font-bold text-[#000080] focus:outline-none focus:ring-2 focus:ring-[#000080] shadow-inner"
+                  className="w-32 py-3 px-4 bg-b8-light/50 border border-[#000080]/20 rounded-2xl text-center text-[20px] font-bold text-[#000080] focus:outline-none focus:ring-2 focus:ring-[#000080] shadow-inner"
                 />
                 <span className="text-[16px] font-bold text-[#71808D]">/ 100</span>
               </div>
@@ -474,7 +474,7 @@ const EditNilaiGuru = ({ studentData, courseId: propCourseId, courseName: propCo
                 rows="5"
                 value={feedback}
                 onChange={(e) => setFeedback(e.target.value)}
-                className="w-full p-3.5 bg-[#E6E6FA]/40 border border-[#000080]/15 rounded-2xl text-[15px] font-bold text-[#17242E] focus:outline-none focus:ring-2 focus:ring-[#000080] resize-none leading-relaxed"
+                className="w-full p-3.5 bg-b8-light/40 border border-[#000080]/15 rounded-2xl text-[15px] font-bold text-[#17242E] focus:outline-none focus:ring-2 focus:ring-[#000080] resize-none leading-relaxed"
               />
             </div>
 
@@ -491,7 +491,7 @@ const EditNilaiGuru = ({ studentData, courseId: propCourseId, courseName: propCo
               </button>
               <button 
                 onClick={onBatal}
-                className="w-full py-3.5 bg-[#E6E6FA] hover:bg-[#D8D8F6] text-[#000080] rounded-2xl text-[15px] font-bold transition cursor-pointer flex items-center justify-center gap-2 border border-[#000080]/15"
+                className="w-full py-3.5 bg-b8-light hover:bg-b8-border text-[#000080] rounded-2xl text-[15px] font-bold transition cursor-pointer flex items-center justify-center gap-2 border border-[#000080]/15"
               >
                 Batal
               </button>

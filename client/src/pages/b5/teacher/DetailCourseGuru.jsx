@@ -259,7 +259,7 @@ const DetailCourseGuru = ({ courseId: propCourseId, kelasData, tingkatKelas = '1
       )}
 
       {/* --- MAIN CONTENT AREA --- */}
-      <main className="flex-1 p-7 overflow-y-auto w-full bg-white rounded-tl-[32px] rounded-bl-[32px] shadow-[0_0_30px_rgba(0,0,128,0.12)] border-l border-[#E6E6FA]">
+      <main className="flex-1 p-7 overflow-y-auto w-full bg-white rounded-tl-[32px] rounded-bl-[32px] shadow-[0_0_30px_rgba(0,0,128,0.12)] border-l border-b8-light">
 
         {/* TOPBAR GURU TERPISAH */}
         <TopbarGuru
@@ -397,7 +397,7 @@ const DetailCourseGuru = ({ courseId: propCourseId, kelasData, tingkatKelas = '1
                     {/* Header Bab Akordeon */}
                     <div
                       onClick={() => toggleBab(bab.id)}
-                      className="p-5 flex justify-between items-center gap-4 bg-[#E6E6FA]/60 border-b border-[#000080]/15 cursor-pointer hover:bg-[#E6E6FA] transition"
+                      className="p-5 flex justify-between items-center gap-4 bg-b8-light/60 border-b border-[#000080]/15 cursor-pointer hover:bg-b8-light transition"
                     >
                       <div className="flex items-center gap-3">
                         {openBab[bab.id] ? (
@@ -437,7 +437,7 @@ const DetailCourseGuru = ({ courseId: propCourseId, kelasData, tingkatKelas = '1
                           >
                             <div className="flex flex-row items-start justify-between gap-4">
                               <div className="flex items-start gap-3 flex-1 min-w-0">
-                                <div className="w-10 h-10 rounded-xl bg-[#E6E6FA] text-[#000080] flex items-center justify-center shrink-0 mt-0.5">
+                                <div className="w-10 h-10 rounded-xl bg-b8-light text-[#000080] flex items-center justify-center shrink-0 mt-0.5">
                                   <FileText size={18} />
                                 </div>
                                 <div>
@@ -490,11 +490,11 @@ const DetailCourseGuru = ({ courseId: propCourseId, kelasData, tingkatKelas = '1
                             >
                               <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                                 <div className="flex items-start gap-3 min-w-0">
-                                  <div className="w-10 h-10 rounded-xl bg-[#E6E6FA] text-[#000080] flex items-center justify-center shrink-0 mt-0.5">
+                                  <div className="w-10 h-10 rounded-xl bg-b8-light text-[#000080] flex items-center justify-center shrink-0 mt-0.5">
                                     <ExternalLink size={18} />
                                   </div>
                                   <div className="min-w-0">
-                                    <span className="text-[15px] font-bold uppercase tracking-wider bg-[#E6E6FA] text-[#000080] px-2.5 py-0.5 rounded border border-[#000080]/15 inline-block">
+                                    <span className="text-[15px] font-bold uppercase tracking-wider bg-b8-light text-[#000080] px-2.5 py-0.5 rounded border border-[#000080]/15 inline-block">
                                       TAUTAN (URL)
                                     </span>
                                     <h4 className="font-bold text-[17px] text-[#17242E] mt-1">

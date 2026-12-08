@@ -120,7 +120,7 @@ const TabTugasSiswa = ({ daftarTugas = [], courseName = '', onPilihTugas }) => {
                 <div className="flex flex-wrap justify-between items-start gap-4">
                   <div>
                     <div className="flex flex-wrap items-center gap-2 mb-1">
-                      <span className="text-[12px] font-semibold uppercase tracking-wider bg-[#E6E6FA] text-[#000080] px-2.5 py-0.5 rounded-md border border-[#000080]/15">
+                      <span className="text-[12px] font-semibold uppercase tracking-wider bg-b8-light text-[#000080] px-2.5 py-0.5 rounded-md border border-[#000080]/15">
                         TUGAS
                       </span>
                       <h3 className="text-[17px] font-bold text-[#17242E]">{tugas.title || 'Latihan Mandiri: Grafik Parabola'}</h3>
@@ -134,7 +134,7 @@ const TabTugasSiswa = ({ daftarTugas = [], courseName = '', onPilihTugas }) => {
                     {subStatus && (
                       <span className={`inline-block mt-1.5 text-[12px] font-semibold px-2.5 py-0.5 rounded-md uppercase tracking-wider ${
                         subStatus === 'SUDAH DINILAI' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' :
-                        subStatus === 'DISERAHKAN' ? 'bg-[#E6E6FA] text-[#000080] border border-[#000080]/20' :
+                        subStatus === 'DISERAHKAN' ? 'bg-b8-light text-[#000080] border border-[#000080]/20' :
                         subStatus === 'TERLAMBAT' ? 'bg-amber-50 text-amber-800 border border-amber-200' :
                         subStatus === 'TERLEWAT' ? 'bg-rose-50 text-rose-700 border border-rose-200' :
                         'bg-amber-50 text-amber-800 border border-amber-200'
@@ -156,7 +156,7 @@ const TabTugasSiswa = ({ daftarTugas = [], courseName = '', onPilihTugas }) => {
 
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between pt-3.5 border-t border-gray-100 gap-3">
                   <div className="flex flex-wrap items-center gap-2.5">
-                    <span className="px-2.5 py-1 bg-[#E6E6FA]/70 text-[#000080] rounded-lg text-[11px] font-semibold uppercase tracking-wider flex items-center gap-1.5 border border-[#000080]/10">
+                    <span className="px-2.5 py-1 bg-b8-light/70 text-[#000080] rounded-lg text-[11px] font-semibold uppercase tracking-wider flex items-center gap-1.5 border border-[#000080]/10">
                       <FileText size={13} /> Lampiran
                     </span>
                     {tugas.file_url ? (
@@ -191,7 +191,7 @@ const TabTugasSiswa = ({ daftarTugas = [], courseName = '', onPilihTugas }) => {
                       className={`px-4 py-2 rounded-xl text-[14px] font-semibold flex items-center gap-1.5 transition cursor-pointer shadow-xs shrink-0 ${
                         isSelesaiManual
                           ? 'bg-emerald-600 text-white hover:bg-emerald-700'
-                          : 'bg-[#E6E6FA] text-[#000080] hover:bg-[#D8D8F6]'
+                          : 'bg-b8-light text-[#000080] hover:bg-b8-border'
                       }`}
                     >
                       {isSelesaiManual && <CheckCircle size={15} />}

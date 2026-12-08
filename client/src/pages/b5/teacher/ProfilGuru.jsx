@@ -122,7 +122,7 @@ const ProfilGuru = ({ onKembali, onLogout }) => {
       />
 
       {/* --- MAIN CONTENT AREA --- */}
-      <main className="flex-1 p-7 overflow-y-auto w-full bg-white rounded-tl-[32px] rounded-bl-[32px] shadow-[0_0_30px_rgba(0,0,128,0.12)] border-l border-[#E6E6FA]">
+      <main className="flex-1 p-7 overflow-y-auto w-full bg-white rounded-tl-[32px] rounded-bl-[32px] shadow-[0_0_30px_rgba(0,0,128,0.12)] border-l border-b8-light">
 
         {/* BREADCRUMB & KEMBALI */}
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
@@ -132,7 +132,7 @@ const ProfilGuru = ({ onKembali, onLogout }) => {
           </div>
           <button 
             onClick={() => (onKembali ? onKembali() : navigate('/dashboard'))}
-            className="flex items-center gap-2 px-4 py-2.5 bg-[#E6E6FA] text-[#000080] rounded-xl text-[15px] font-bold hover:bg-[#D8D8F6] transition cursor-pointer shrink-0"
+            className="flex items-center gap-2 px-4 py-2.5 bg-b8-light text-[#000080] rounded-xl text-[15px] font-bold hover:bg-b8-border transition cursor-pointer shrink-0"
           >
             <ArrowLeft size={18} /> Kembali ke Beranda
           </button>
@@ -162,10 +162,10 @@ const ProfilGuru = ({ onKembali, onLogout }) => {
                 <img 
                   src={fotoProfil} 
                   alt={namaGuru} 
-                  className="w-24 h-24 rounded-full object-cover border-4 border-[#E6E6FA] shadow-md"
+                  className="w-24 h-24 rounded-full object-cover border-4 border-b8-light shadow-md"
                 />
               ) : (
-                <div className="w-24 h-24 rounded-full bg-[#E6E6FA] border-4 border-[#000080]/15 shadow-md flex items-center justify-center text-[#000080] text-[24px] font-bold">
+                <div className="w-24 h-24 rounded-full bg-b8-light border-4 border-[#000080]/15 shadow-md flex items-center justify-center text-[#000080] text-[24px] font-bold">
                   {inisialNama}
                 </div>
               )}
@@ -187,7 +187,7 @@ const ProfilGuru = ({ onKembali, onLogout }) => {
 
             <h3 className="text-[18px] font-bold text-[#17242E]">{namaGuru || '-'}</h3>
             <p className="text-[15px] text-[#000080] font-bold mt-0.5">{profile.subject || "Guru Mata Pelajaran"}</p>
-            <span className="mt-3 px-4 py-1 rounded-full bg-[#E6E6FA] text-[#000080] text-[15px] font-bold">
+            <span className="mt-3 px-4 py-1 rounded-full bg-b8-light text-[#000080] text-[15px] font-bold">
               Status: {profile.status || "Aktif Mengajar"}
             </span>
 
@@ -236,7 +236,7 @@ const ProfilGuru = ({ onKembali, onLogout }) => {
                     type="text" 
                     value={phone} 
                     onChange={(e) => setPhone(e.target.value)}
-                    className="w-full px-4 py-2.5 bg-[#E6E6FA]/30 border border-[#000080]/15 rounded-xl text-[#17242E] font-bold focus:outline-none focus:ring-1 focus:ring-[#000080]"
+                    className="w-full px-4 py-2.5 bg-b8-light/30 border border-[#000080]/15 rounded-xl text-[#17242E] font-bold focus:outline-none focus:ring-1 focus:ring-[#000080]"
                   />
                 </div>
               </div>

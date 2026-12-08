@@ -304,7 +304,7 @@ const EditFileGuru = ({ materialId, onKembali, onSaveSuccess, onKeProfil, onPili
       >
         <button
           onClick={onKembali}
-          className="p-2.5 hover:bg-[#E6E6FA] hover:text-[#000080] rounded-xl transition text-[#71808D] mb-4 flex items-center gap-2 cursor-pointer text-[15px] font-bold"
+          className="p-2.5 hover:bg-b8-light hover:text-[#000080] rounded-xl transition text-[#71808D] mb-4 flex items-center gap-2 cursor-pointer text-[15px] font-bold"
         >
           <ArrowLeft size={18} /> Kembali
         </button>
@@ -342,7 +342,7 @@ const EditFileGuru = ({ materialId, onKembali, onSaveSuccess, onKeProfil, onPili
       />
 
       {/* MAIN CONTENT AREA */}
-      <main className="flex-1 p-7 overflow-y-auto w-full bg-white rounded-tl-[32px] rounded-bl-[32px] shadow-[0_0_30px_rgba(0,0,128,0.12)] border-l border-[#E6E6FA]">
+      <main className="flex-1 p-7 overflow-y-auto w-full bg-white rounded-tl-[32px] rounded-bl-[32px] shadow-[0_0_30px_rgba(0,0,128,0.12)] border-l border-b8-light">
         
         {/* TOPBAR GURU */}
         <TopbarGuru 
@@ -410,7 +410,7 @@ const EditFileGuru = ({ materialId, onKembali, onSaveSuccess, onKeProfil, onPili
               value={judul}
               onChange={(e) => setJudul(e.target.value)}
               placeholder="Contoh: Bab 4 Persamaan Garis Lurus"
-              className="w-full px-4 py-3 rounded-2xl border border-[#000080]/15 bg-[#E6E6FA]/40 text-[15px] font-bold text-[#17242E] focus:outline-none focus:ring-1 focus:ring-[#000080] placeholder-[#71808D]"
+              className="w-full px-4 py-3 rounded-2xl border border-[#000080]/15 bg-b8-light/40 text-[15px] font-bold text-[#17242E] focus:outline-none focus:ring-1 focus:ring-[#000080] placeholder-[#71808D]"
               required
             />
           </div>
@@ -427,7 +427,7 @@ const EditFileGuru = ({ materialId, onKembali, onSaveSuccess, onKeProfil, onPili
                   type="button" 
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => document.execCommand('bold', false, null)} 
-                  className="p-2 hover:bg-[#E6E6FA] hover:text-[#000080] rounded-lg cursor-pointer transition" 
+                  className="p-2 hover:bg-b8-light hover:text-[#000080] rounded-lg cursor-pointer transition" 
                   title="Tebal"
                 >
                   <Bold size={16} />
@@ -436,7 +436,7 @@ const EditFileGuru = ({ materialId, onKembali, onSaveSuccess, onKeProfil, onPili
                   type="button" 
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => document.execCommand('italic', false, null)} 
-                  className="p-2 hover:bg-[#E6E6FA] hover:text-[#000080] rounded-lg cursor-pointer transition" 
+                  className="p-2 hover:bg-b8-light hover:text-[#000080] rounded-lg cursor-pointer transition" 
                   title="Miring"
                 >
                   <Italic size={16} />
@@ -445,7 +445,7 @@ const EditFileGuru = ({ materialId, onKembali, onSaveSuccess, onKeProfil, onPili
                   type="button" 
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => document.execCommand('underline', false, null)} 
-                  className="p-2 hover:bg-[#E6E6FA] hover:text-[#000080] rounded-lg cursor-pointer transition" 
+                  className="p-2 hover:bg-b8-light hover:text-[#000080] rounded-lg cursor-pointer transition" 
                   title="Garis Bawah"
                 >
                   <Underline size={16} />
@@ -454,7 +454,7 @@ const EditFileGuru = ({ materialId, onKembali, onSaveSuccess, onKeProfil, onPili
                   type="button"
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={handleInsertBullet}
-                  className="p-2 hover:bg-[#E6E6FA] hover:text-[#000080] rounded-lg cursor-pointer flex items-center gap-1 transition"
+                  className="p-2 hover:bg-b8-light hover:text-[#000080] rounded-lg cursor-pointer flex items-center gap-1 transition"
                   title="Tambah Bullet Point"
                 >
                   <List size={16} /> <span className="text-[15px] font-bold"></span>
@@ -466,7 +466,7 @@ const EditFileGuru = ({ materialId, onKembali, onSaveSuccess, onKeProfil, onPili
                 contentEditable="true"
                 onInput={(e) => setDeskripsi(e.currentTarget.innerHTML || '')}
                 onPaste={(e) => handleCleanRichPaste(e, editorRef.current, setDeskripsi)}
-                className="w-full p-4 text-[15px] font-bold text-[#17242E] focus:outline-none min-h-[140px] bg-[#E6E6FA]/20"
+                className="w-full p-4 text-[15px] font-bold text-[#17242E] focus:outline-none min-h-[140px] bg-b8-light/20"
                 style={{ whiteSpace: 'pre-wrap' }}
               ></div>
 
@@ -522,7 +522,7 @@ const EditFileGuru = ({ materialId, onKembali, onSaveSuccess, onKeProfil, onPili
                   value={linkUrl}
                   onChange={(e) => setLinkUrl(e.target.value)}
                   placeholder="https://example.com"
-                  className="w-full pl-11 pr-4 py-3 rounded-2xl border border-[#000080]/15 bg-[#E6E6FA]/40 text-[15px] font-bold text-[#17242E] focus:outline-none focus:ring-1 focus:ring-[#000080] placeholder-[#71808D]"
+                  className="w-full pl-11 pr-4 py-3 rounded-2xl border border-[#000080]/15 bg-b8-light/40 text-[15px] font-bold text-[#17242E] focus:outline-none focus:ring-1 focus:ring-[#000080] placeholder-[#71808D]"
                   required
                 />
               </div>
@@ -541,7 +541,7 @@ const EditFileGuru = ({ materialId, onKembali, onSaveSuccess, onKeProfil, onPili
                 {existingFiles.map((file) => (
                   <div
                     key={file.id}
-                    className="flex items-center justify-between gap-3 p-3.5 bg-[#E6E6FA]/50 border border-[#000080]/15 rounded-2xl text-[15px] font-bold"
+                    className="flex items-center justify-between gap-3 p-3.5 bg-b8-light/50 border border-[#000080]/15 rounded-2xl text-[15px] font-bold"
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <div className="p-2.5 bg-white text-[#000080] rounded-xl shrink-0">
@@ -599,8 +599,8 @@ const EditFileGuru = ({ materialId, onKembali, onSaveSuccess, onKeProfil, onPili
               }}
               className={`border-2 border-dashed p-6 rounded-2xl text-center cursor-pointer transition ${
                 isDragging
-                  ? 'border-[#000080] bg-[#E6E6FA]/60'
-                  : 'border-[#000080]/25 bg-[#E6E6FA]/30 hover:bg-[#E6E6FA]/50'
+                  ? 'border-[#000080] bg-b8-light/60'
+                  : 'border-[#000080]/25 bg-b8-light/30 hover:bg-b8-light/50'
               }`}
             >
               <CloudUpload size={28} className="mx-auto text-[#000080] mb-2" />
@@ -618,7 +618,7 @@ const EditFileGuru = ({ materialId, onKembali, onSaveSuccess, onKeProfil, onPili
                 {newFiles.map((file, idx) => (
                   <div
                     key={idx}
-                    className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#E6E6FA]/50 border border-[#000080]/15 text-[15px] font-bold"
+                    className="flex items-center justify-between gap-3 p-3 rounded-xl bg-b8-light/50 border border-[#000080]/15 text-[15px] font-bold"
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
                       <FileIcon size={16} className="text-[#000080] shrink-0" />

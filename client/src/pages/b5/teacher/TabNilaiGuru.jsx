@@ -148,7 +148,7 @@ const TabNilaiGuru = ({
               setFilterJenis(e.target.value);
               setFilterAsesmen('all');
             }}
-            className="w-full px-3.5 py-2.5 rounded-xl border border-[#000080]/15 bg-[#E6E6FA]/30 text-[15px] font-bold text-[#17242E] focus:outline-none focus:ring-1 focus:ring-[#000080]"
+            className="w-full px-3.5 py-2.5 rounded-xl border border-[#000080]/15 bg-b8-light/30 text-[15px] font-bold text-[#17242E] focus:outline-none focus:ring-1 focus:ring-[#000080]"
           >
             <option value="all">Semua Jenis</option>
             <option value="TUGAS">Tugas</option>
@@ -163,7 +163,7 @@ const TabNilaiGuru = ({
           <select
             value={filterAsesmen}
             onChange={(e) => setFilterAsesmen(e.target.value)}
-            className="w-full px-3.5 py-2.5 rounded-xl border border-[#000080]/15 bg-[#E6E6FA]/30 text-[15px] font-bold text-[#17242E] focus:outline-none focus:ring-1 focus:ring-[#000080]"
+            className="w-full px-3.5 py-2.5 rounded-xl border border-[#000080]/15 bg-b8-light/30 text-[15px] font-bold text-[#17242E] focus:outline-none focus:ring-1 focus:ring-[#000080]"
           >
             <option value="all">Semua Asesmen</option>
             {filteredAssessmentOptions.map((opt) => (
@@ -185,7 +185,7 @@ const TabNilaiGuru = ({
               value={localSearch}
               onChange={(e) => setLocalSearch(e.target.value)}
               placeholder="Cari nama / NIS siswa..."
-              className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-[#000080]/15 bg-[#E6E6FA]/30 text-[15px] font-bold text-[#17242E] focus:outline-none focus:ring-1 focus:ring-[#000080] placeholder-[#71808D]"
+              className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-[#000080]/15 bg-b8-light/30 text-[15px] font-bold text-[#17242E] focus:outline-none focus:ring-1 focus:ring-[#000080] placeholder-[#71808D]"
             />
             <Search size={16} className="absolute right-3.5 text-[#71808D] pointer-events-none" />
           </div>
@@ -194,7 +194,7 @@ const TabNilaiGuru = ({
 
       {/* 4 KARTU RINGKASAN STATISTIK */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 w-full">
-        <div className="bg-[#E6E6FA]/60 p-6 rounded-3xl border border-[#000080]/15 shadow-[0_8px_20px_rgba(0,0,128,0.08)] flex items-center justify-between gap-3">
+        <div className="bg-b8-light/60 p-6 rounded-3xl border border-[#000080]/15 shadow-[0_8px_20px_rgba(0,0,128,0.08)] flex items-center justify-between gap-3">
           <div>
             <p className="text-[15px] font-bold text-[#71808D] uppercase tracking-wider mb-1">RATA-RATA NILAI</p>
             <h3 className="text-[28px] font-bold text-[#17242E]">{formattedRataRata}</h3>
@@ -204,7 +204,7 @@ const TabNilaiGuru = ({
           </div>
         </div>
 
-        <div className="bg-[#E6E6FA]/60 p-6 rounded-3xl border border-[#000080]/15 shadow-[0_8px_20px_rgba(0,0,128,0.08)] flex items-center justify-between gap-3">
+        <div className="bg-b8-light/60 p-6 rounded-3xl border border-[#000080]/15 shadow-[0_8px_20px_rgba(0,0,128,0.08)] flex items-center justify-between gap-3">
           <div>
             <p className="text-[15px] font-bold text-[#71808D] uppercase tracking-wider mb-1">NILAI TERTINGGI</p>
             <h3 className="text-[28px] font-bold text-[#17242E]">{summary.nilai_tertinggi ?? '--'}</h3>
@@ -214,7 +214,7 @@ const TabNilaiGuru = ({
           </div>
         </div>
 
-        <div className="bg-[#E6E6FA]/60 p-6 rounded-3xl border border-[#000080]/15 shadow-[0_8px_20px_rgba(0,0,128,0.08)] flex items-center justify-between gap-3">
+        <div className="bg-b8-light/60 p-6 rounded-3xl border border-[#000080]/15 shadow-[0_8px_20px_rgba(0,0,128,0.08)] flex items-center justify-between gap-3">
           <div>
             <p className="text-[15px] font-bold text-[#71808D] uppercase tracking-wider mb-1">NILAI TERENDAH</p>
             <h3 className="text-[28px] font-bold text-[#17242E]">{summary.nilai_terendah ?? '--'}</h3>
@@ -224,7 +224,7 @@ const TabNilaiGuru = ({
           </div>
         </div>
 
-        <div className="bg-[#E6E6FA]/60 p-6 rounded-3xl border border-[#000080]/15 shadow-[0_8px_20px_rgba(0,0,128,0.08)] flex items-center justify-between gap-3">
+        <div className="bg-b8-light/60 p-6 rounded-3xl border border-[#000080]/15 shadow-[0_8px_20px_rgba(0,0,128,0.08)] flex items-center justify-between gap-3">
           <div>
             <p className="text-[15px] font-bold text-[#71808D] uppercase tracking-wider mb-1">BELUM DINILAI</p>
             <h3 className="text-[28px] font-bold text-[#17242E]">{summary.belum_dinilai ?? 0}</h3>
@@ -246,7 +246,7 @@ const TabNilaiGuru = ({
         <div className="overflow-x-auto bg-white rounded-2xl border border-[#000080]/15 shadow-2xs">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="bg-[#E6E6FA] text-[15px] font-bold text-[#000080] uppercase border-b border-[#000080]/15">
+              <tr className="bg-b8-light text-[15px] font-bold text-[#000080] uppercase border-b border-[#000080]/15">
                 <th className="py-4 px-5">SISWA</th>
                 <th className="py-4 px-5">ASESMEN</th>
                 <th className="py-4 px-5">JENIS ASESMEN</th>
@@ -269,14 +269,14 @@ const TabNilaiGuru = ({
                   const studentData = mapToStudentData(item);
 
                   return (
-                    <tr key={item.id} className="hover:bg-[#E6E6FA]/25 transition">
+                    <tr key={item.id} className="hover:bg-b8-light/25 transition">
                       <td className="py-4 px-5">
                         <p className="font-bold text-[#17242E]">{item.student_name}</p>
                         <p className="text-[15px] font-bold text-[#71808D] mt-0.5">NIS: {item.student_nis}</p>
                       </td>
                       <td className="py-4 px-5 text-[#17242E] font-bold">{item.assessment_title}</td>
                       <td className="py-4 px-5">
-                        <span className="inline-flex items-center whitespace-nowrap px-3 py-1 rounded-full bg-[#E6E6FA] text-[#000080] text-[15px] font-bold border border-[#000080]/15">
+                        <span className="inline-flex items-center whitespace-nowrap px-3 py-1 rounded-full bg-b8-light text-[#000080] text-[15px] font-bold border border-[#000080]/15">
                           {item.jenis_asesmen}
                         </span>
                       </td>
@@ -312,7 +312,7 @@ const TabNilaiGuru = ({
                         <span
                           className={`inline-block font-bold text-[16px] px-3 py-1 rounded-xl ${
                             hasScore
-                              ? 'bg-[#E6E6FA] text-[#000080] border border-[#000080]/15'
+                              ? 'bg-b8-light text-[#000080] border border-[#000080]/15'
                               : 'text-[#71808D] border border-dashed border-gray-300'
                           }`}
                         >
@@ -343,7 +343,7 @@ const TabNilaiGuru = ({
                               <button
                                 type="button"
                                 onClick={() => onKeTinjauNilai && onKeTinjauNilai(studentData)}
-                                className="px-3.5 py-1.5 rounded-xl bg-[#E6E6FA] text-[#000080] hover:bg-[#D8D8F6] transition font-bold text-[15px] cursor-pointer"
+                                className="px-3.5 py-1.5 rounded-xl bg-b8-light text-[#000080] hover:bg-b8-border transition font-bold text-[15px] cursor-pointer"
                               >
                                 Lihat
                               </button>

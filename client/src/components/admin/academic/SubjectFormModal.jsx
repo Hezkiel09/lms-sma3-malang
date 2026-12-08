@@ -36,7 +36,7 @@ export default function SubjectFormModal({
             setForm((prev) => ({ ...prev, name: e.target.value }))
           }
           placeholder="Contoh: Matematika Peminatan"
-          className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-800 placeholder-slate-400 transition-all focus:border-[#008994] focus:outline-none focus:ring-2 focus:ring-[#008994]/20"
+          className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-800 placeholder-slate-400 transition-all focus:border-b8-navy focus:outline-none focus:ring-2 focus:ring-b8-navy/20"
         />
         <p className="mt-1 text-[11px] text-slate-400">
           Masukkan nama mata pelajaran kurikulum (maksimal 100 karakter).

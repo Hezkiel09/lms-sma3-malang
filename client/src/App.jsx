@@ -23,10 +23,11 @@ import EditSoalPage from './pages/b6/EditSoal';
 import LihatSoalPage from './pages/b6/LihatSoal';
 import BuatSoal from './pages/b6/BuatSoal';
 
+import SiswaDashboard from './pages/b8/siswa/SiswaDashboard';
 import Forum from './pages/b7/Forum';
 import ForumDetail from './pages/b7/ForumDetail';
 import ChatPage from './pages/b7/Chat';
-import OrtuDashboard from './pages/ortu/OrtuDashboard';
+
 
 import DashboardGuru from './pages/b5/teacher/DashboardGuru';
 import ProfilGuru from './pages/b5/teacher/ProfilGuru';
@@ -47,6 +48,30 @@ import DetailTugasSiswa from './pages/b5/student/DetailTugasSiswa';
 import KirimTugasSiswa from './pages/b5/student/KirimTugasSiswa';
 import StatusTugasSiswa from './pages/b5/student/StatusTugasSiswa';
 import ProfilSiswa from './pages/b5/student/ProfilSiswa';
+
+// B8: Siswa
+import SiswaLayout from './components/SiswaLayout';
+import HariIni from './pages/b8/siswa/HariIni';
+import Riwayat from './pages/b8/siswa/Riwayat';
+import DetailMapel from './pages/b8/siswa/DetailMapel';
+
+// B8: Guru presensi
+import PresensiGuruLayout from './components/GuruLayout';
+import PresensiGuru from './pages/b8/guru/PresensiGuru';
+import BuatPresensi from './pages/b8/guru/BuatPresensi';
+import SesiPresensi from './pages/b8/guru/SesiPresensi';
+import PresensiManual from './pages/b8/guru/PresensiManual';
+import RekapPresensi from './pages/b8/guru/RekapPresensi';
+
+// B8: Orang tua
+import OrtuLayout from './components/OrtuLayout';
+import Beranda from './pages/b8/ortu/Beranda';
+import PresensiAnak from './pages/b8/ortu/PresensiAnak';
+import DetailPresensiAnak from './pages/b8/ortu/DetailPresensiAnak';
+import PesanGuru from './pages/b8/ortu/PesanGuru';
+import RekapNilai from './pages/b8/ortu/RekapNilai';
+import DetailNilai from './pages/b8/ortu/DetailNilai';
+import ProfilOrtu from './pages/b8/ortu/ProfilOrtu';
 
 const getActiveTeacherCourseId = () =>
   localStorage.getItem('teacher_active_course_id') || '';
@@ -71,7 +96,7 @@ function RootRedirect() {
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-3 border-[#008994] border-t-transparent" />
+        <div className="h-8 w-8 animate-spin rounded-full border-3 border-b8-navy border-t-transparent" />
       </div>
     );
   }
@@ -99,9 +124,15 @@ function AppRoutes() {
         <Route path="forum/:topicId" element={<ForumDetail />} />
       </Route>
 
-      <Route path="/b7/chat" element={<ProtectedRoute allowedRoles={['admin', 'teacher', 'student', 'parent']}><B7ForumLayout /></ProtectedRoute>}>
-        <Route index element={<ChatPage />} />
-      </Route>
+     <Route path="/b7" element={<ProtectedRoute allowedRoles={['admin', 'teacher', 'student']}><B7ForumLayout /></ProtectedRoute>}>
+  <Route index element={<Navigate to="/b7/forum" replace />} />
+  <Route path="forum" element={<Forum />} />
+  <Route path="forum/:topicId" element={<ForumDetail />} />
+</Route>
+
+<Route path="/b7/chat" element={<ProtectedRoute allowedRoles={['admin', 'teacher', 'student', 'parent']}><B7ForumLayout /></ProtectedRoute>}>
+  <Route index element={<ChatPage />} />
+</Route>
 
       {/* Rute B5: Guru & Siswa */}
       <Route
@@ -285,7 +316,7 @@ function AppRoutes() {
       {/* Rute B6, Siswa, Ortu, dan Admin */}
       <Route path="/b6" element={<ProtectedRoute allowedRoles={['teacher']}><GuruLayout /></ProtectedRoute>}>
         <Route index element={<Navigate to="/b6/buat-kuis" replace />} />
-        <Route path="beranda" element={<GuruPlaceholder title="Beranda Guru" />} />
+        <Route path="beranda" element={<Navigate to="/dashboard" replace />} />
         <Route path="bank-soal" element={<BankSoalPage />} />
         <Route path="bank-soal/edit-soal" element={<EditSoalPage />} />
         <Route path="bank-soal/lihat-soal" element={<LihatSoalPage />} />
@@ -296,13 +327,51 @@ function AppRoutes() {
         <Route path="buat-kuis/tambah-soal" element={<TambahSoalKuisPage />} />
         <Route path="rekap-nilai" element={<RekapHasilPage />} />
         <Route path="asesmen/rekap-hasil" element={<RekapHasilPage />} />
-        <Route path="presensi" element={<GuruPlaceholder title="Presensi Guru" />} />
-        <Route path="pesan" element={<GuruPlaceholder title="Pesan" />} />
+        <Route path="presensi" element={<Navigate to="/guru/presensi" replace />} />
+        
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Route>
 
       <Route path="/siswa" element={<Navigate to="/dashboard-siswa" replace />} />
-      <Route path="/ortu" element={<ProtectedRoute allowedRoles={['parent', 'admin']}><OrtuDashboard /></ProtectedRoute>} />
+      {/* B8: Siswa */}
+      <Route path="/siswa/beranda" element={<Navigate to="/dashboard-siswa" replace />} />
+      <Route path="/siswa/pesan" element={<Navigate to="/dashboard-siswa" replace />} />
+      <Route
+        element={<ProtectedRoute allowedRoles={['student']}><SiswaLayout /></ProtectedRoute>}
+      >
+        <Route path="/siswa/presensi" element={<HariIni />} />
+        <Route path="/siswa/presensi/riwayat" element={<Riwayat />} />
+        <Route path="/siswa/presensi/riwayat/:subjectId" element={<DetailMapel />} />
+      </Route>
+
+      {/* B8: Guru presensi */}
+      <Route
+        path="/guru"
+        element={<ProtectedRoute allowedRoles={['teacher']}><PresensiGuruLayout /></ProtectedRoute>}
+      >
+        <Route index element={<Navigate to="/guru/presensi" replace />} />
+        <Route path="presensi" element={<PresensiGuru />} />
+        <Route path="presensi/buat" element={<BuatPresensi />} />
+        <Route path="presensi/manual/:sessionId" element={<PresensiManual />} />
+        <Route path="presensi/sesi/:sessionId" element={<SesiPresensi />} />
+        <Route path="presensi/rekap" element={<RekapPresensi />} />
+        <Route path="*" element={<Navigate to="/guru/presensi" replace />} />
+      </Route>
+
+      {/* B8: Orang tua */}
+      <Route
+        path="/ortu"
+        element={<ProtectedRoute allowedRoles={['parent']}><OrtuLayout /></ProtectedRoute>}
+      >
+        <Route index element={<Beranda />} />
+        <Route path="presensi" element={<PresensiAnak />} />
+        <Route path="presensi/riwayat/:subjectId" element={<DetailPresensiAnak />} />
+        <Route path="pesan" element={<PesanGuru />} />
+        <Route path="nilai" element={<RekapNilai />} />
+        <Route path="nilai/:subjectId" element={<DetailNilai />} />
+        <Route path="profil" element={<Navigate to="/ortu" replace />} />
+        <Route path="akun" element={<ProfilOrtu />} />
+      </Route>
 
       <Route path="/admin" element={<ProtectedRoute allowedRoles={['admin']}><AdminLayout /></ProtectedRoute>}>
         <Route index element={<Navigate to="/admin/dashboard" replace />} />
@@ -322,7 +391,6 @@ function AppRoutes() {
       <Route path="/buat-soal" element={<Navigate to="/b6/buat-soal" replace />} />
       <Route path="/rekap-nilai" element={<Navigate to="/b6/rekap-nilai" replace />} />
       <Route path="/rekap-hasil" element={<Navigate to="/b6/rekap-nilai" replace />} />
-      <Route path="/guru/*" element={<Navigate to="/dashboard" replace />} />
       <Route path="/beranda" element={<RootRedirect />} />
       <Route path="/" element={<RootRedirect />} />
       <Route path="*" element={<RootRedirect />} />

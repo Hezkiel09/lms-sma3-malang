@@ -7,9 +7,9 @@
   display: flex;
   min-height: 100vh;
   width: 100%;
-  background: #f7f9f9;
-  font-family: Inter, "Segoe UI", Arial, sans-serif;
-  color: #20252a;
+  background: #F4F5FC;
+  font-family: Roboto, Arial, sans-serif;
+  color: #17243A;
 }
 
 .lihatsoal-page {
@@ -41,13 +41,13 @@
 }
 
 .lihatsoal-breadcrumb b {
-  color: #00647a;
+  color: #10058F;
   font-size: 20px;
   font-weight: 500;
 }
 
 .lihatsoal-breadcrumb strong {
-  color: #005b70;
+  color: #1E3A8A;
   font-weight: 500;
 }
 
@@ -73,7 +73,7 @@
   width: 100%;
   background: #ffffff;
   border: 1px solid #e7e7e7;
-  border-radius: 16px;
+  border-radius: 20px;
   padding: 22px 20px 20px;
   box-shadow: 0 3px 8px rgba(0, 0, 0, 0.025);
 }
@@ -103,8 +103,8 @@
   width: 40px;
   height: 40px;
   border-radius: 12px;
-  color: #0095ae;
-  background: #e5f5f8;
+  color: #1E3A8A;
+  background: #EAF1FF;
   flex-shrink: 0;
 }
 
@@ -123,8 +123,8 @@
 
 .detail-type-badge {
   padding: 7px 11px;
-  background: #e5f5f8;
-  color: #00596d;
+  background: #EAF1FF;
+  color: #10058F;
   font-size: 12px;
   font-weight: 600;
   border-radius: 9px;
@@ -135,7 +135,7 @@
 ===================================== */
 
 .detail-information {
-  background: #f7f9f9;
+  background: #F4F5FC;
   border: 1px solid #e7e9e9;
   border-radius: 12px;
   padding: 19px 17px;
@@ -234,13 +234,13 @@
 }
 
 .answer-item.correct-answer {
-  background: #e7f6f9;
-  border: 1px solid #00a4c4;
+  background: #EAF1FF;
+  border: 1px solid #10058F;
 }
 
 .answer-key {
   margin-left: auto;
-  color: #00596d;
+  color: #10058F;
   font-size: 12px;
   font-weight: 600;
 }
@@ -250,7 +250,7 @@
 ===================================== */
 
 .detail-discussion {
-  background: #e5f5f8;
+  background: #EAF1FF;
   border-radius: 12px;
   padding: 18px;
   margin-bottom: 23px;
@@ -262,7 +262,7 @@
   gap: 9px;
   font-size: 14px;
   font-weight: 700;
-  color: #00596d;
+  color: #10058F;
   margin: 0 0 15px;
 }
 
@@ -278,14 +278,14 @@
 }
 
 .discussion-formula {
-  color: #005b70;
+  color: #1E3A8A;
   font-size: 13px;
   line-height: 1.8;
   margin-bottom: 11px;
 }
 
 .detail-discussion > strong {
-  color: #005b70;
+  color: #1E3A8A;
   font-size: 12px;
   font-weight: 600;
 }
@@ -313,7 +313,7 @@
 }
 
 .score-title strong {
-  color: #00596d;
+  color: #10058F;
   font-size: 25px;
   font-weight: 700;
 }
@@ -355,33 +355,33 @@
 }
 
 .btn-detail-back {
-  background: #e7f6f9;
-  border: 1px solid #a6e3ee;
-  color: #00596d;
+  background: #EAF1FF;
+  border: 1px solid #DFE5F1;
+  color: #10058F;
 }
 
 .btn-detail-back:hover {
-  background: #d4f0f5;
+  background: #EAF1FF;
 }
 
 .btn-detail-delete {
   background: #fff0f0;
-  border: 1px solid #ff3838;
-  color: #e32323;
+  border: 1px solid #CE3333;
+  color: #CE3333;
 }
 
 .btn-detail-delete:hover {
-  background: #ffe1e1;
+  background: #FFE4E4;
 }
 
 .btn-detail-edit {
-  background: #005767;
-  border: 1px solid #005767;
+  background: #10058F;
+  border: 1px solid #10058F;
   color: #ffffff;
 }
 
 .btn-detail-edit:hover {
-  background: #004452;
+  background: #172554;
 }
 
 /* =====================================
@@ -441,7 +441,7 @@
   align-items: center;
   border-radius: 50%;
   background: #fff0f0;
-  color: #e32323;
+  color: #CE3333;
   font-size: 25px;
   font-weight: 700;
   margin: 0 auto 15px;
@@ -481,7 +481,7 @@
 
 .delete-confirm {
   border: none;
-  background: #e32323;
+  background: #CE3333;
   color: #ffffff;
 }
 

@@ -139,7 +139,7 @@ export default function AmbilDariBankSoalPage() {
   };
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto">
+    <div className="b6-page space-y-6 max-w-7xl mx-auto">
       {/* 1. Breadcrumbs */}
       <nav className="flex items-center gap-2 text-xs font-medium text-slate-400">
         <Link to="/b6/beranda" className="hover:text-slate-600">
@@ -150,7 +150,7 @@ export default function AmbilDariBankSoalPage() {
           Buat Kuis
         </Link>
         <ChevronRight className="h-3.5 w-3.5 text-slate-300" />
-        <span className="text-[#005b64] font-semibold">Ambil dari Bank Soal</span>
+        <span className="text-b8-navy font-semibold">Ambil dari Bank Soal</span>
       </nav>
 
       {/* 2. Header Title & Button */}
@@ -166,7 +166,7 @@ export default function AmbilDariBankSoalPage() {
         <div>
           <button
             onClick={returnToQuiz}
-            className="rounded-xl bg-[#e6f7f8] px-4 py-2.5 text-xs sm:text-sm font-semibold text-[#005b64] hover:bg-[#d5f0f2] transition-colors"
+            className="rounded-xl bg-b8-light px-4 py-2.5 text-xs sm:text-sm font-semibold text-b8-navy hover:bg-b8-border transition-colors"
           >
             Kembali ke Kuis
           </button>
@@ -195,7 +195,7 @@ export default function AmbilDariBankSoalPage() {
               <select
                 value={selectedKelas}
                 onChange={(e) => chooseMatchingBank('class_level', e.target.value)}
-                className="w-full appearance-none rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 pr-9 text-xs sm:text-sm font-medium text-slate-800 focus:border-[#004d57] focus:outline-none"
+                className="w-full appearance-none rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 pr-9 text-xs sm:text-sm font-medium text-slate-800 focus:border-b8-navy focus:outline-none"
               >
                 {classOptions.map((level) => <option key={level} value={level}>Kelas {level}</option>)}
               </select>
@@ -212,7 +212,7 @@ export default function AmbilDariBankSoalPage() {
               <select
                 value={selectedMapel}
                 onChange={(e) => chooseMatchingBank('subject_name', e.target.value)}
-                className="w-full appearance-none rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 pr-9 text-xs sm:text-sm font-medium text-slate-800 focus:border-[#004d57] focus:outline-none"
+                className="w-full appearance-none rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 pr-9 text-xs sm:text-sm font-medium text-slate-800 focus:border-b8-navy focus:outline-none"
               >
                 {subjectOptions.map((subject) => <option key={subject} value={subject}>{subject}</option>)}
               </select>
@@ -229,7 +229,7 @@ export default function AmbilDariBankSoalPage() {
               <select
                 value={selectedMateri}
                 onChange={(e) => chooseMatchingBank('topic_name', e.target.value)}
-                className="w-full appearance-none rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 pr-9 text-xs sm:text-sm font-medium text-slate-800 focus:border-[#004d57] focus:outline-none"
+                className="w-full appearance-none rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 pr-9 text-xs sm:text-sm font-medium text-slate-800 focus:border-b8-navy focus:outline-none"
               >
                 {topicOptions.map((topic) => <option key={topic} value={topic}>{topic}</option>)}
               </select>
@@ -262,7 +262,7 @@ export default function AmbilDariBankSoalPage() {
               {items.length} soal tersedia di {selectedBank?.name || 'bank terpilih'}.
             </p>
           </div>
-          <span className="rounded-full bg-[#e6f7f8] px-3.5 py-1 text-xs font-semibold text-[#005b64]">
+          <span className="rounded-full bg-b8-light px-3.5 py-1 text-xs font-semibold text-b8-navy">
             {selectedKelas} • {selectedMapel}
           </span>
         </div>
@@ -276,7 +276,7 @@ export default function AmbilDariBankSoalPage() {
               placeholder="Cari pertanyaan dalam materi ini..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50/50 pl-10 pr-4 py-2 text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:border-[#004d57] focus:bg-white focus:outline-none"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50/50 pl-10 pr-4 py-2 text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:border-b8-navy focus:bg-white focus:outline-none"
             />
           </div>
 
@@ -284,7 +284,7 @@ export default function AmbilDariBankSoalPage() {
             <select
               value={selectedJenisSoal}
               onChange={(e) => setSelectedJenisSoal(e.target.value)}
-              className="w-full appearance-none rounded-xl border border-slate-200 bg-white px-3.5 py-2 pr-9 text-xs sm:text-sm font-medium text-slate-700 hover:bg-slate-50 focus:border-[#004d57] focus:outline-none"
+              className="w-full appearance-none rounded-xl border border-slate-200 bg-white px-3.5 py-2 pr-9 text-xs sm:text-sm font-medium text-slate-700 hover:bg-slate-50 focus:border-b8-navy focus:outline-none"
             >
               <option value="Semua jenis">Semua jenis</option>
               <option value="Pilihan Ganda">Pilihan Ganda</option>
@@ -301,7 +301,7 @@ export default function AmbilDariBankSoalPage() {
               type="checkbox"
               checked={allSelected}
               onChange={handleToggleAll}
-              className="h-4 w-4 rounded accent-[#004d57]"
+              className="h-4 w-4 rounded accent-b8-navy"
             />
             <span>Pilih semua ({visibleItems.length} soal)</span>
           </label>
@@ -318,7 +318,7 @@ export default function AmbilDariBankSoalPage() {
               onClick={() => handleToggle(q.id)}
               className={`flex items-start gap-4 rounded-2xl border p-4 transition-all cursor-pointer select-none ${
                 q.selected
-                  ? 'border-cyan-200 bg-cyan-50/20 shadow-2xs'
+                  ? 'border-b8-border bg-b8-light/20 shadow-2xs'
                   : 'border-slate-100 bg-white hover:border-slate-200'
               }`}
             >
@@ -328,7 +328,7 @@ export default function AmbilDariBankSoalPage() {
                   type="checkbox"
                   checked={q.selected}
                   onChange={() => {}} // handled by parent onClick
-                  className="h-4 w-4 rounded accent-[#004d57]"
+                  className="h-4 w-4 rounded accent-b8-navy"
                 />
               </div>
 
@@ -336,7 +336,7 @@ export default function AmbilDariBankSoalPage() {
               <div className="flex-1 space-y-2">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <span className="rounded-md bg-[#e0f7fa] px-2 py-0.5 text-xs font-semibold text-[#006064]">
+                    <span className="rounded-md bg-b8-light px-2 py-0.5 text-xs font-semibold text-b8-navy">
                       {q.tipe}
                     </span>
                   </div>
@@ -363,7 +363,7 @@ export default function AmbilDariBankSoalPage() {
                       e.stopPropagation();
                       setPreviewItem(q);
                     }}
-                    className="rounded-xl bg-[#e6f7f8] px-4 py-1.5 text-xs font-semibold text-[#005b64] hover:bg-[#d5f0f2] transition-colors"
+                    className="rounded-xl bg-b8-light px-4 py-1.5 text-xs font-semibold text-b8-navy hover:bg-b8-border transition-colors"
                   >
                     Pratinjau
                   </button>
@@ -389,7 +389,7 @@ export default function AmbilDariBankSoalPage() {
           <div className="flex items-center gap-2.5">
             <button
               onClick={returnToQuiz}
-              className="rounded-xl bg-[#e6f7f8] px-4 py-2.5 text-xs sm:text-sm font-semibold text-[#005b64] hover:bg-[#d5f0f2] transition-colors"
+              className="rounded-xl bg-b8-light px-4 py-2.5 text-xs sm:text-sm font-semibold text-b8-navy hover:bg-b8-border transition-colors"
             >
               Batal
             </button>
@@ -397,7 +397,7 @@ export default function AmbilDariBankSoalPage() {
             <button
               onClick={handleTambahkanKeKuis}
               disabled={selectedCount === 0 || loading}
-              className="rounded-xl bg-[#004d57] px-5 py-2.5 text-xs sm:text-sm font-semibold text-white hover:bg-[#003c44] shadow-xs transition-colors disabled:opacity-50"
+              className="rounded-xl bg-b8-navy px-5 py-2.5 text-xs sm:text-sm font-semibold text-white hover:bg-b8-blue shadow-xs transition-colors disabled:opacity-50"
             >
               Tambahkan {selectedCount} Soal ke Kuis
             </button>
@@ -415,7 +415,7 @@ export default function AmbilDariBankSoalPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-xs">
           <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl border border-slate-100 space-y-4">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <span className="rounded-lg bg-[#e0f7fa] px-2.5 py-1 text-xs font-semibold text-[#006064]">
+              <span className="rounded-lg bg-b8-light px-2.5 py-1 text-xs font-semibold text-b8-navy">
                 Pratinjau Soal • {previewItem.tipe}
               </span>
               <button
@@ -437,7 +437,7 @@ export default function AmbilDariBankSoalPage() {
             <div className="flex justify-end pt-2">
               <button
                 onClick={() => setPreviewItem(null)}
-                className="rounded-xl bg-[#004d57] px-5 py-2 text-xs font-semibold text-white hover:bg-[#003c44]"
+                className="rounded-xl bg-b8-navy px-5 py-2 text-xs font-semibold text-white hover:bg-b8-blue"
               >
                 Tutup
               </button>

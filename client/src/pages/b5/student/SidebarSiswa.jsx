@@ -1,15 +1,18 @@
+
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../../context/AuthContext';
-import { 
-  Home, 
-  Calendar as CalendarIcon, 
+
+import {
+  LayoutDashboard,
+  CalendarDays,
   MessageCircle,
-  MessageSquare, 
-  LogOut, 
+  MessageSquare,
+  LogOut,
   Menu,
-  X
+  X,
 } from 'lucide-react';
+
 import logoSmanti from '../../../assets/Logo.png';
 
 const SidebarSiswa = ({ menuAktif = 'beranda', onPilihMenu }) => {
@@ -34,11 +37,20 @@ const SidebarSiswa = ({ menuAktif = 'beranda', onPilihMenu }) => {
   }, [isMobileOpen]);
 
   const pilihMenu = (menu) => {
-    if (onPilihMenu) {
-      onPilihMenu(menu);
-    } else if (menu === 'beranda') {
-      navigate('/dashboard-siswa');
+    if (menu === 'beranda') {
+      if (onPilihMenu) {
+        onPilihMenu(menu);
+      } else {
+        navigate('/dashboard-siswa');
+      }
+    } else if (menu === 'presensi') {
+      navigate('/siswa/presensi');
+    } else if (menu === 'forum') {
+      navigate('/b7/forum');
+    } else if (menu === 'pesan') {
+      navigate('/b7/chat');
     }
+
     setIsMobileOpen(false);
   };
 
@@ -51,9 +63,9 @@ const SidebarSiswa = ({ menuAktif = 'beranda', onPilihMenu }) => {
           aria-label="Buka navigasi"
           aria-controls="sidebar-siswa"
           aria-expanded={false}
-          className="fixed left-4 top-4 z-[60] flex h-11 w-11 items-center justify-center rounded-xl border border-[#000080]/20 bg-white text-[#000080] shadow-md transition hover:bg-[#E6E6FA] lg:hidden"
+          className="fixed left-4 top-4 z-[60] flex h-11 w-11 items-center justify-center rounded-xl border border-[#DFE5F1] bg-white text-[#10058F] shadow-md transition hover:bg-[#EAF1FF] lg:hidden"
         >
-          <Menu size={20} />
+          <Menu size={24} />
         </button>
       )}
 
@@ -62,95 +74,130 @@ const SidebarSiswa = ({ menuAktif = 'beranda', onPilihMenu }) => {
           type="button"
           onClick={() => setIsMobileOpen(false)}
           aria-label="Tutup navigasi"
-          className="fixed inset-0 z-40 bg-black/30 lg:hidden"
+          className="fixed inset-0 z-40 bg-[rgba(15,23,42,0.4)] lg:hidden"
         />
       )}
 
       <aside
         id="sidebar-siswa"
-        style={{ fontFamily: "'Plus Jakarta Sans', 'Inter', system-ui, sans-serif" }}
-        className={`fixed inset-y-0 left-0 z-50 flex h-screen w-80 max-w-[85vw] flex-col justify-between border-r border-gray-100 bg-white p-6 text-[15px] font-medium transition-transform duration-300 lg:sticky lg:top-0 lg:z-auto lg:min-h-screen lg:max-w-none lg:shrink-0 lg:translate-x-0 ${
+        aria-label="Navigasi Siswa"
+        style={{
+          fontFamily: "'Roboto', Arial, sans-serif",
+          fontSize: 18,
+          color: '#172554',
+        }}
+        className={`fixed inset-y-0 left-0 z-50 flex h-screen w-[min(285px,85vw)] flex-col overflow-y-auto border-r border-[#DFE5F1] bg-white shadow-[4px_0_26px_rgba(23,43,77,0.15)] transition-transform duration-300 lg:sticky lg:top-0 lg:z-auto lg:min-h-screen lg:w-[255px] lg:shrink-0 lg:translate-x-0 lg:rounded-none lg:shadow-none ${
           isMobileOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
-        {isMobileOpen && (
-          <button
-            type="button"
-            onClick={() => setIsMobileOpen(false)}
-            aria-label="Tutup navigasi"
-            className="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-xl text-[#71808D] transition hover:bg-gray-100 lg:hidden"
-          >
-            <X size={20} />
-          </button>
-        )}
+        {/* Logo */}
+        <div className="flex min-h-[112px] items-center justify-between px-6 py-[25px]">
+          <img
+            src={logoSmanti}
+            alt="SMANTI Connect"
+            className="block h-auto w-[150px] max-w-full object-contain"
+          />
 
-        <div>
-          {/* Logo Brand */}
-          <div className="mt-4 mb-8 pl-0">
-            <img src={logoSmanti} alt="SMANTI Connect" className="h-12 object-contain" />
-          </div>
-
-          {/* Navigation Items (Beranda, Presensi, Pesan) */}
-          <nav className="space-y-1">
+          {isMobileOpen && (
             <button
-              onClick={() => pilihMenu('beranda')}
-              className={`flex items-center gap-3 px-4 py-3 rounded-xl text-[15px] w-full text-left transition cursor-pointer ${
-                menuAktif === 'beranda'
-                  ? 'bg-[#E6E6FA] text-[#000080] font-semibold'
-                  : 'text-[#71808D] hover:bg-gray-50 font-medium'
-              }`}
+              type="button"
+              onClick={() => setIsMobileOpen(false)}
+              aria-label="Tutup sidebar"
+              className="flex items-center justify-center text-[#10058F] lg:hidden"
             >
-              <Home size={20} className={menuAktif === 'beranda' ? 'text-[#000080]' : 'text-[#71808D]'} />
-              <span>Beranda</span>
+              <X size={23} />
             </button>
-
-            <button
-              onClick={() => pilihMenu('presensi')}
-              className={`flex items-center gap-3 px-4 py-3 rounded-xl text-[15px] w-full text-left transition cursor-pointer ${
-                menuAktif === 'presensi'
-                  ? 'bg-[#E6E6FA] text-[#000080] font-semibold'
-                  : 'text-[#71808D] hover:bg-gray-50 font-medium'
-              }`}
-            >
-              <CalendarIcon size={20} className={menuAktif === 'presensi' ? 'text-[#000080]' : 'text-[#71808D]'} />
-              <span>Presensi</span>
-            </button>
-
-            <button
-              onClick={() => pilihMenu('forum')}
-              className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm w-full text-left transition cursor-pointer ${
-                menuAktif === 'forum'
-                  ? 'bg-[#E0F7FA] text-[#007A99] font-bold'
-                  : 'text-[#71808D] hover:bg-gray-50 font-normal'
-              }`}
-            >
-              <MessageSquare size={22} className={menuAktif === 'forum' ? 'text-[#0088A8]' : 'text-[#71808D]'} />
-              <span>Forum Diskusi</span>
-            </button>
-
-            <button
-              onClick={() => pilihMenu('pesan')}
-              className={`flex items-center gap-3 px-4 py-3 rounded-xl text-[15px] w-full text-left transition cursor-pointer ${
-                menuAktif === 'pesan'
-                  ? 'bg-[#E6E6FA] text-[#000080] font-semibold'
-                  : 'text-[#71808D] hover:bg-gray-50 font-medium'
-              }`}
-            >
-              <MessageCircle size={22} className={menuAktif === 'pesan' ? 'text-[#000080]' : 'text-[#71808D]'} />
-              <span>Pesan</span>
-            </button>
-          </nav>
+          )}
         </div>
 
-        {/* Logout Button */}
-        <button
-          type="button"
-          onClick={handleLogout}
-          className="flex items-center justify-between w-full px-4 py-3 rounded-xl bg-[#FFF0F0] text-[#E53935] font-semibold text-[15px] hover:bg-red-100 transition cursor-pointer"
-        >
-          <span>Keluar</span>
-          <LogOut size={20} />
-        </button>
+        {/* Navigasi */}
+        <nav className="flex flex-1 flex-col gap-[9px] px-[15px] py-2">
+
+          {/* Beranda */}
+          <button
+            type="button"
+            onClick={() => pilihMenu('beranda')}
+            aria-current={menuAktif === 'beranda' ? 'page' : undefined}
+            className={`group flex min-h-[53px] w-full items-center gap-[14px] rounded-[12px] px-[15px] py-3 text-left text-[18px] transition cursor-pointer ${
+              menuAktif === 'beranda'
+                ? 'bg-[#10058F] font-bold text-white'
+                : 'font-medium text-[#172554] hover:bg-[#EAF1FF] hover:text-[#10058F]'
+            }`}
+          >
+            <LayoutDashboard
+              size={22}
+              className={menuAktif === 'beranda' ? 'text-white' : 'text-[#172554] group-hover:text-[#10058F]'}
+            />
+            <span>Beranda</span>
+          </button>
+
+          {/* Presensi */}
+          <button
+            type="button"
+            onClick={() => pilihMenu('presensi')}
+            aria-current={menuAktif === 'presensi' ? 'page' : undefined}
+            className={`group flex min-h-[53px] w-full items-center gap-[14px] rounded-[12px] px-[15px] py-3 text-left text-[18px] transition cursor-pointer ${
+              menuAktif === 'presensi'
+                ? 'bg-[#10058F] font-bold text-white'
+                : 'font-medium text-[#172554] hover:bg-[#EAF1FF] hover:text-[#10058F]'
+            }`}
+          >
+            <CalendarDays
+              size={22}
+              className={menuAktif === 'presensi' ? 'text-white' : 'text-[#172554] group-hover:text-[#10058F]'}
+            />
+            <span>Presensi</span>
+          </button>
+
+          {/* Forum Diskusi */}
+          <button
+            type="button"
+            onClick={() => pilihMenu('forum')}
+            aria-current={menuAktif === 'forum' ? 'page' : undefined}
+            className={`group flex min-h-[53px] w-full items-center gap-[14px] rounded-[12px] px-[15px] py-3 text-left text-[18px] transition cursor-pointer ${
+              menuAktif === 'forum'
+                ? 'bg-[#10058F] font-bold text-white'
+                : 'font-medium text-[#172554] hover:bg-[#EAF1FF] hover:text-[#10058F]'
+            }`}
+          >
+            <MessageSquare
+              size={22}
+              className={menuAktif === 'forum' ? 'text-white' : 'text-[#172554] group-hover:text-[#10058F]'}
+            />
+            <span>Forum Diskusi</span>
+          </button>
+
+          {/* Pesan */}
+          <button
+            type="button"
+            onClick={() => pilihMenu('pesan')}
+            aria-current={menuAktif === 'pesan' ? 'page' : undefined}
+            className={`group flex min-h-[53px] w-full items-center gap-[14px] rounded-[12px] px-[15px] py-3 text-left text-[18px] transition cursor-pointer ${
+              menuAktif === 'pesan'
+                ? 'bg-[#10058F] font-bold text-white'
+                : 'font-medium text-[#172554] hover:bg-[#EAF1FF] hover:text-[#10058F]'
+            }`}
+          >
+            <MessageCircle
+              size={22}
+              className={menuAktif === 'pesan' ? 'text-white' : 'text-[#172554] group-hover:text-[#10058F]'}
+            />
+            <span>Pesan</span>
+          </button>
+
+        </nav>
+
+        {/* Logout */}
+        <div className="mt-auto px-[15px] pb-[25px] pt-[15px]">
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="flex min-h-[53px] w-full items-center justify-between rounded-[12px] bg-[#FFF0F0] px-[17px] py-3 text-[18px] font-bold text-[#CE3333] transition hover:bg-[#FFE4E4] cursor-pointer"
+          >
+            <span>Keluar</span>
+            <LogOut size={21} />
+          </button>
+        </div>
       </aside>
     </>
   );

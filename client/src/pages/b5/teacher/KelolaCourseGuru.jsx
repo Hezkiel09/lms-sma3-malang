@@ -539,7 +539,7 @@ const KelolaCourseGuru = ({ courseId: propCourseId, kelasData, onKembali, onKePr
           }}
         />
 
-        <main onClick={() => { setActiveMaterialPopover(null); }} className="flex-1 p-7 overflow-y-auto w-full bg-white rounded-tl-[32px] rounded-bl-[32px] shadow-[0_0_30px_rgba(0,0,128,0.12)] border-l border-[#E6E6FA]">
+        <main onClick={() => { setActiveMaterialPopover(null); }} className="flex-1 p-7 overflow-y-auto w-full bg-white rounded-tl-[32px] rounded-bl-[32px] shadow-[0_0_30px_rgba(0,0,128,0.12)] border-l border-b8-light">
 
           <TopbarGuru
             searchTerm={searchTerm}
@@ -598,7 +598,7 @@ const KelolaCourseGuru = ({ courseId: propCourseId, kelasData, onKembali, onKePr
                 placeholder="Masukkan judul link materi..."
                 value={linkJudul}
                 onChange={(e) => setLinkJudul(e.target.value)}
-                className="w-full px-4 py-3 rounded-2xl border border-[#000080]/15 bg-[#E6E6FA]/40 text-[15px] font-bold text-[#17242E] focus:outline-none focus:ring-1 focus:ring-[#000080] placeholder-[#71808D]"
+                className="w-full px-4 py-3 rounded-2xl border border-[#000080]/15 bg-b8-light/40 text-[15px] font-bold text-[#17242E] focus:outline-none focus:ring-1 focus:ring-[#000080] placeholder-[#71808D]"
               />
             </div>
 
@@ -618,7 +618,7 @@ const KelolaCourseGuru = ({ courseId: propCourseId, kelasData, onKembali, onKePr
                   placeholder="https://example.com"
                   value={linkURL}
                   onChange={(e) => setLinkURL(e.target.value)}
-                  className="w-full pl-11 pr-4 py-3 rounded-2xl border border-[#000080]/15 bg-[#E6E6FA]/40 text-[15px] font-bold text-[#17242E] focus:outline-none focus:ring-1 focus:ring-[#000080] placeholder-[#71808D]"
+                  className="w-full pl-11 pr-4 py-3 rounded-2xl border border-[#000080]/15 bg-b8-light/40 text-[15px] font-bold text-[#17242E] focus:outline-none focus:ring-1 focus:ring-[#000080] placeholder-[#71808D]"
                 />
               </div>
             </div>
@@ -633,7 +633,7 @@ const KelolaCourseGuru = ({ courseId: propCourseId, kelasData, onKembali, onKePr
                 placeholder="Masukkan deskripsi tautan materi..."
                 value={linkDeskripsi}
                 onChange={(e) => setLinkDeskripsi(e.target.value)}
-                className="w-full p-4 rounded-2xl border border-[#000080]/15 text-[15px] font-bold text-[#17242E] focus:outline-none focus:ring-1 focus:ring-[#000080] bg-[#E6E6FA]/25 placeholder-[#71808D]"
+                className="w-full p-4 rounded-2xl border border-[#000080]/15 text-[15px] font-bold text-[#17242E] focus:outline-none focus:ring-1 focus:ring-[#000080] bg-b8-light/25 placeholder-[#71808D]"
               />
             </div>
 
@@ -745,7 +745,7 @@ const KelolaCourseGuru = ({ courseId: propCourseId, kelasData, onKembali, onKePr
       />
 
       {/* MAIN CONTENT */}
-      <main className="flex-1 p-7 overflow-y-auto w-full bg-white rounded-tl-[32px] rounded-bl-[32px] shadow-[0_0_30px_rgba(0,0,128,0.12)] border-l border-[#E6E6FA]">
+      <main className="flex-1 p-7 overflow-y-auto w-full bg-white rounded-tl-[32px] rounded-bl-[32px] shadow-[0_0_30px_rgba(0,0,128,0.12)] border-l border-b8-light">
 
         {/* TOPBAR GURU */}
         <TopbarGuru
@@ -833,7 +833,7 @@ const KelolaCourseGuru = ({ courseId: propCourseId, kelasData, onKembali, onKePr
               </p>
             </div>
           ) : daftarBab.length === 0 ? (
-            <div className="p-8 rounded-3xl border border-dashed border-[#000080]/25 bg-[#E6E6FA]/30 text-center space-y-3">
+            <div className="p-8 rounded-3xl border border-dashed border-[#000080]/25 bg-b8-light/30 text-center space-y-3">
               <p className="text-[15px] font-bold text-[#71808D]">
                 Belum ada bagian materi untuk mata pelajaran ini.
               </p>
@@ -936,7 +936,7 @@ const KelolaCourseGuru = ({ courseId: propCourseId, kelasData, onKembali, onKePr
                               }
                               setActivePopover(null);
                             }}
-                            className="w-full text-left px-3 py-2 text-[#17242E] hover:bg-[#E6E6FA] hover:text-[#000080] rounded-lg cursor-pointer"
+                            className="w-full text-left px-3 py-2 text-[#17242E] hover:bg-b8-light hover:text-[#000080] rounded-lg cursor-pointer"
                           >
                             Edit Bab / Materi
                           </button>
@@ -961,7 +961,7 @@ const KelolaCourseGuru = ({ courseId: propCourseId, kelasData, onKembali, onKePr
                   {bab.isOpen && (
                     <div className="p-6 space-y-4">
                       {materiPerSection.length === 0 && linkPerSection.length === 0 ? (
-                        <div className="p-4 rounded-2xl border border-dashed border-[#000080]/20 bg-[#E6E6FA]/25">
+                        <div className="p-4 rounded-2xl border border-dashed border-[#000080]/20 bg-b8-light/25">
                           <p className="text-[15px] font-bold text-[#71808D]">
                             Belum ada materi pada bagian ini.
                           </p>
@@ -982,7 +982,7 @@ const KelolaCourseGuru = ({ courseId: propCourseId, kelasData, onKembali, onKePr
                             >
                               <div className="flex flex-wrap items-center justify-between gap-3 pr-8">
                                 <div className="flex items-start gap-3 min-w-0">
-                                  <div className="w-10 h-10 rounded-xl bg-[#E6E6FA] text-[#000080] flex items-center justify-center shrink-0 mt-0.5">
+                                  <div className="w-10 h-10 rounded-xl bg-b8-light text-[#000080] flex items-center justify-center shrink-0 mt-0.5">
                                     <FileText size={18} />
                                   </div>
                                   <div className="min-w-0">
@@ -1042,7 +1042,7 @@ const KelolaCourseGuru = ({ courseId: propCourseId, kelasData, onKembali, onKePr
                                         setSubHalaman('editFile');
                                         setActiveMaterialPopover(null);
                                       }}
-                                      className="w-full text-left px-3 py-1.5 text-[#17242E] hover:bg-[#E6E6FA] hover:text-[#000080] rounded-lg cursor-pointer"
+                                      className="w-full text-left px-3 py-1.5 text-[#17242E] hover:bg-b8-light hover:text-[#000080] rounded-lg cursor-pointer"
                                     >
                                       Edit
                                     </button>
@@ -1084,11 +1084,11 @@ const KelolaCourseGuru = ({ courseId: propCourseId, kelasData, onKembali, onKePr
                                 className="bg-white border border-[#000080]/15 p-4 rounded-2xl shadow-2xs flex flex-wrap items-center justify-between gap-3 cursor-pointer hover:border-[#000080] transition relative"
                               >
                                 <div className="flex items-start gap-3 min-w-0 pr-8">
-                                  <div className="w-10 h-10 rounded-xl bg-[#E6E6FA] text-[#000080] flex items-center justify-center shrink-0 mt-0.5">
+                                  <div className="w-10 h-10 rounded-xl bg-b8-light text-[#000080] flex items-center justify-center shrink-0 mt-0.5">
                                     <ExternalLink size={18} />
                                   </div>
                                   <div className="min-w-0">
-                                    <span className="text-[13px] font-bold uppercase tracking-wider bg-[#E6E6FA] text-[#000080] px-2.5 py-0.5 rounded border border-[#000080]/15 inline-block">
+                                    <span className="text-[13px] font-bold uppercase tracking-wider bg-b8-light text-[#000080] px-2.5 py-0.5 rounded border border-[#000080]/15 inline-block">
                                       TAUTAN (URL)
                                     </span>
                                     <h4 className="font-bold text-[14px] text-[#17242E] mt-1">
@@ -1156,7 +1156,7 @@ const KelolaCourseGuru = ({ courseId: propCourseId, kelasData, onKembali, onKePr
                                           setSubHalaman('editFile');
                                           setActiveMaterialPopover(null);
                                         }}
-                                        className="w-full text-left px-3 py-1.5 text-[#17242E] hover:bg-[#E6E6FA] hover:text-[#000080] rounded-lg cursor-pointer"
+                                        className="w-full text-left px-3 py-1.5 text-[#17242E] hover:bg-b8-light hover:text-[#000080] rounded-lg cursor-pointer"
                                       >
                                         Edit
                                       </button>
@@ -1257,7 +1257,7 @@ const KelolaCourseGuru = ({ courseId: propCourseId, kelasData, onKembali, onKePr
                                       );
                                       setActivePopover(null);
                                     }}
-                                    className="w-full text-left px-3 py-1.5 text-[#17242E] hover:bg-[#E6E6FA] hover:text-[#000080] rounded-lg cursor-pointer"
+                                    className="w-full text-left px-3 py-1.5 text-[#17242E] hover:bg-b8-light hover:text-[#000080] rounded-lg cursor-pointer"
                                   >
                                     Edit
                                   </button>
@@ -1288,7 +1288,7 @@ const KelolaCourseGuru = ({ courseId: propCourseId, kelasData, onKembali, onKePr
                             </div>
                           </div>
 
-                          <div className="border border-dashed border-[#000080]/25 rounded-xl p-2.5 text-center bg-[#E6E6FA]/25 hover:bg-[#E6E6FA]/50 transition">
+                          <div className="border border-dashed border-[#000080]/25 rounded-xl p-2.5 text-center bg-b8-light/25 hover:bg-b8-light/50 transition">
                             <button
                               onClick={() => {
                                 setSelectedSectionId(bab.id);
@@ -1305,7 +1305,7 @@ const KelolaCourseGuru = ({ courseId: propCourseId, kelasData, onKembali, onKePr
 
                       {/* FORM TAMBAH SUB-BAGIAN */}
                       {addingSubBabId === bab.id ? (
-                        <div className="p-4 border border-[#000080]/20 rounded-2xl bg-[#E6E6FA]/30 space-y-2">
+                        <div className="p-4 border border-[#000080]/20 rounded-2xl bg-b8-light/30 space-y-2">
                           <label className="block text-[15px] font-bold text-[#000080]">
                             Judul Sub-bagian Baru
                           </label>
@@ -1349,7 +1349,7 @@ const KelolaCourseGuru = ({ courseId: propCourseId, kelasData, onKembali, onKePr
                                   : `tambah-opt-${bab.id}`
                               );
                             }}
-                            className="text-[15px] font-bold text-[#000080] flex items-center gap-2 px-3 py-2 rounded-xl hover:bg-[#E6E6FA] transition cursor-pointer"
+                            className="text-[15px] font-bold text-[#000080] flex items-center gap-2 px-3 py-2 rounded-xl hover:bg-b8-light transition cursor-pointer"
                           >
                             <Plus size={16} />
                             Tambah Materi atau Sumber
@@ -1363,7 +1363,7 @@ const KelolaCourseGuru = ({ courseId: propCourseId, kelasData, onKembali, onKePr
                                   setShowModalAktivitas(true);
                                   setActivePopover(null);
                                 }}
-                                className="w-full text-left px-4 py-2.5 text-[15px] font-bold text-[#17242E] hover:bg-[#E6E6FA] hover:text-[#000080] rounded-xl flex items-center gap-2 cursor-pointer"
+                                className="w-full text-left px-4 py-2.5 text-[15px] font-bold text-[#17242E] hover:bg-b8-light hover:text-[#000080] rounded-xl flex items-center gap-2 cursor-pointer"
                               >
                                 <Plus size={16} className="text-[#000080]" />
                                 Materi atau Sumber
@@ -1374,7 +1374,7 @@ const KelolaCourseGuru = ({ courseId: propCourseId, kelasData, onKembali, onKePr
                                   setAddingSubBabId(bab.id);
                                   setActivePopover(null);
                                 }}
-                                className="w-full text-left px-4 py-2.5 text-[15px] font-bold text-[#17242E] hover:bg-[#E6E6FA] hover:text-[#000080] rounded-xl flex items-center gap-2 cursor-pointer"
+                                className="w-full text-left px-4 py-2.5 text-[15px] font-bold text-[#17242E] hover:bg-b8-light hover:text-[#000080] rounded-xl flex items-center gap-2 cursor-pointer"
                               >
                                 <FolderPlus size={16} className="text-[#000080]" />
                                 Tambah Sub-bagian
@@ -1427,7 +1427,7 @@ const KelolaCourseGuru = ({ courseId: propCourseId, kelasData, onKembali, onKePr
               ) : (
                 <button
                   onClick={() => setIsAddingBab(true)}
-                  className="w-full py-3.5 border border-[#000080]/20 rounded-2xl text-[15px] font-bold text-[#000080] bg-[#E6E6FA]/30 hover:bg-[#E6E6FA]/60 flex items-center justify-center gap-2 transition cursor-pointer shadow-2xs"
+                  className="w-full py-3.5 border border-[#000080]/20 rounded-2xl text-[15px] font-bold text-[#000080] bg-b8-light/30 hover:bg-b8-light/60 flex items-center justify-center gap-2 transition cursor-pointer shadow-2xs"
                 >
                   <Plus size={16} />
                   Tambah Bagian Baru
@@ -1449,7 +1449,7 @@ const KelolaCourseGuru = ({ courseId: propCourseId, kelasData, onKembali, onKePr
 
               <button
                 onClick={() => setShowModalAktivitas(false)}
-                className="w-9 h-9 rounded-full bg-gray-100 text-[#71808D] hover:bg-[#E6E6FA] hover:text-[#000080] flex items-center justify-center transition cursor-pointer absolute right-0"
+                className="w-9 h-9 rounded-full bg-gray-100 text-[#71808D] hover:bg-b8-light hover:text-[#000080] flex items-center justify-center transition cursor-pointer absolute right-0"
               >
                 <X size={18} />
               </button>
@@ -1465,11 +1465,11 @@ const KelolaCourseGuru = ({ courseId: propCourseId, kelasData, onKembali, onKePr
                     key={item.id}
                     onClick={() => setPilihanAktivitas(item.id)}
                     className={`w-full sm:w-56 p-5 rounded-2xl border flex flex-col items-center justify-center text-center cursor-pointer transition-all duration-200 ${isSelected
-                      ? 'border-[#000080] bg-[#E6E6FA]/50 shadow-xs ring-1 ring-[#000080]'
-                      : 'border-[#000080]/15 hover:border-[#000080]/40 hover:bg-[#E6E6FA]/25'
+                      ? 'border-[#000080] bg-b8-light/50 shadow-xs ring-1 ring-[#000080]'
+                      : 'border-[#000080]/15 hover:border-[#000080]/40 hover:bg-b8-light/25'
                       }`}
                   >
-                    <div className="w-12 h-12 rounded-2xl bg-[#E6E6FA] text-[#000080] flex items-center justify-center mb-3">
+                    <div className="w-12 h-12 rounded-2xl bg-b8-light text-[#000080] flex items-center justify-center mb-3">
                       <IconComponent size={22} />
                     </div>
 

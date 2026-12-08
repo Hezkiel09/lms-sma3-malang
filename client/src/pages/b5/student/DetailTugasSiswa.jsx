@@ -152,7 +152,7 @@ const DetailTugasSiswa = ({
                 }}
             />
 
-            <main className="flex-1 p-7 overflow-y-auto w-full bg-white rounded-tl-[32px] rounded-bl-[32px] shadow-[0_0_30px_rgba(0,0,128,0.12)] border-l border-[#E6E6FA]">
+            <main className="flex-1 p-7 overflow-y-auto w-full bg-white rounded-tl-[32px] rounded-bl-[32px] shadow-[0_0_30px_rgba(0,0,128,0.12)] border-l border-b8-light">
                 <TopbarSiswa
                     searchTerm={searchTerm}
                     onSearchChange={(val) => setSearchTerm(val)}
@@ -202,7 +202,7 @@ const DetailTugasSiswa = ({
                     </div>
 
                     <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-full bg-[#E6E6FA] text-[#000080] flex items-center justify-center font-bold text-[16px] shadow-2xs shrink-0">
+                        <div className="w-10 h-10 rounded-full bg-b8-light text-[#000080] flex items-center justify-center font-bold text-[16px] shadow-2xs shrink-0">
                             {tugas?.teacher_name ? tugas.teacher_name.charAt(0).toUpperCase() : (tugas?.guru_nama ? tugas.guru_nama.charAt(0).toUpperCase() : 'G')}
                         </div>
                         <div>
@@ -249,7 +249,7 @@ const DetailTugasSiswa = ({
                     {/* INSTRUKSI */}
                     <div className="space-y-3">
                         <h2 className="text-[18px] font-bold text-[#17242E]">Instruksi</h2>
-                        <div className="p-5 rounded-2xl bg-[#E6E6FA]/40 border border-[#000080]/15 space-y-3 text-[15px] font-medium text-[#17242E] leading-relaxed">
+                        <div className="p-5 rounded-2xl bg-b8-light/40 border border-[#000080]/15 space-y-3 text-[15px] font-medium text-[#17242E] leading-relaxed">
                             <div
                                 className="[&_i]:italic [&_em]:italic [&_b]:font-semibold [&_strong]:font-semibold [&_u]:underline [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:mb-1.5"
                                 dangerouslySetInnerHTML={{
@@ -266,7 +266,7 @@ const DetailTugasSiswa = ({
                             tugas.assignment_files.map((file, idx) => (
                                 <div key={file.id || idx} className="flex flex-wrap items-center justify-between gap-3 p-4 bg-gray-50 border border-[#000080]/15 rounded-2xl mb-2">
                                     <div className="flex items-center gap-3 min-w-0">
-                                        <div className="p-2.5 bg-[#E6E6FA] text-[#000080] rounded-xl shrink-0">
+                                        <div className="p-2.5 bg-b8-light text-[#000080] rounded-xl shrink-0">
                                             <FileText size={20} />
                                         </div>
                                         <div className="min-w-0">
@@ -319,7 +319,7 @@ const DetailTugasSiswa = ({
                                 .map((fmt) => (
                                     <span
                                         key={fmt}
-                                        className="px-4 py-2 rounded-xl bg-[#E6E6FA] border border-[#000080]/20 text-[#000080] font-semibold text-[15px] flex items-center gap-2 shadow-2xs"
+                                        className="px-4 py-2 rounded-xl bg-b8-light border border-[#000080]/20 text-[#000080] font-semibold text-[15px] flex items-center gap-2 shadow-2xs"
                                     >
                                         <CheckCircle size={16} className="text-[#000080]" /> {fmt}
                                     </span>
@@ -333,7 +333,7 @@ const DetailTugasSiswa = ({
                                 ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
                                 : mySubmission?.is_late
                                     ? 'bg-amber-50 border-amber-200 text-amber-800'
-                                    : 'bg-[#E6E6FA]/50 border-[#000080]/20 text-[#000080]'
+                                    : 'bg-b8-light/50 border-[#000080]/20 text-[#000080]'
                             }`}>
                             <div className="flex items-center gap-2.5">
                                 <CheckCircle size={18} className="shrink-0" />
@@ -374,7 +374,7 @@ const DetailTugasSiswa = ({
                                     if (onKeStatusTugas) onKeStatusTugas();
                                     else if (tugasId || tugas?.id) navigate(`/kelas/detail/tugas/${tugasId || tugas?.id}/terkirim`);
                                 }}
-                                className="px-5 py-3 rounded-2xl text-[15px] font-semibold text-[#000080] border border-[#000080] hover:bg-[#E6E6FA]/50 transition cursor-pointer shadow-xs"
+                                className="px-5 py-3 rounded-2xl text-[15px] font-semibold text-[#000080] border border-[#000080] hover:bg-b8-light/50 transition cursor-pointer shadow-xs"
                             >
                                 LIHAT STATUS PENGUMPULAN
                             </button>

@@ -309,8 +309,8 @@ const DashboardGuru = () => {
 
   return (
     <div
-      className="flex min-h-screen bg-white text-[#17242E] text-[15px] font-bold w-full"
-      style={{ fontFamily: "'Plus Jakarta Sans', 'Inter', system-ui, sans-serif" }}
+      className="flex min-h-screen bg-[#F4F5FC] text-[#172554] text-[18px] font-normal w-full"
+      style={{ fontFamily: "'Roboto', 'Inter', system-ui, sans-serif" }}
     >
 
       {/* --- SIDEBAR TERPISAH --- */}
@@ -322,7 +322,7 @@ const DashboardGuru = () => {
       />
 
       {/* --- MAIN CONTENT AREA --- */}
-      <main className="flex-1 p-7 overflow-y-auto w-full bg-white rounded-tl-[32px] rounded-bl-[32px] shadow-[0_0_30px_rgba(0,0,128,0.12)] border-l border-[#E6E6FA]">
+      <main className="flex-1 w-full overflow-y-auto bg-[#F4F5FC] p-4 sm:p-6 lg:px-[30px] lg:pb-[45px] lg:pt-[26px]">
 
         {/* --- TOPBAR GURU (TERHUBUNG KE HALAMAN PROFIL) --- */}
         <TopbarGuru
@@ -335,16 +335,16 @@ const DashboardGuru = () => {
 
         {/* TITLE */}
         <div className="mb-6">
-          <h1 className="text-[28px] font-bold text-[#17242E]">Beranda</h1>
+          <h1 className="text-[30px] font-extrabold text-[#10058F]">Beranda</h1>
         </div>
 
         {/* WELCOME BANNER GURU */}
-        <section className="bg-gradient-to-r from-[#000080] via-[#0A1F8F] to-[#1D3FD3] px-6 sm:px-8 py-6 rounded-3xl mb-8 flex justify-between items-center relative overflow-hidden shadow-xs w-full min-h-[150px] border border-[#000080]/20">
+        <section className="bg-gradient-to-r from-[#10058F] via-[#172C91] to-[#1765A2] px-6 py-8 sm:px-[38px] sm:py-[32px] rounded-[22px] mb-8 flex justify-between items-center relative overflow-hidden w-full min-h-[225px]">
           <div className="w-full lg:max-w-[65%] z-10 pr-2">
-            <h3 className="text-[28px] sm:text-[32px] font-bold text-white mb-2 leading-tight">
+            <h3 className="text-[30px] sm:text-[34px] font-bold text-white mb-2 leading-tight">
               Selamat Datang,<br />{teacherName || user?.name || 'Guru'}
             </h3>
-            <p className="text-[16px] text-white/95 font-bold leading-relaxed">
+            <p className="text-[18px] text-white/95 font-normal leading-relaxed">
               Mari kelola materi dan evaluasi tugas siswa dengan lebih mudah dan cepat.
             </p>
           </div>
@@ -360,44 +360,44 @@ const DashboardGuru = () => {
 
         {/* SECTION: PILIHAN KELAS (10, 11, 12) */}
         <section className="mb-8 w-full">
-          <p className="text-[15px] font-bold text-[#000080] uppercase tracking-wider mb-3">PILIHAN KELAS</p>
+          <p className="text-[18px] font-extrabold text-[#10058F] uppercase tracking-[0.5px] mb-3">PILIHAN KELAS</p>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5 w-full">
 
             <div
               onClick={() => ubahHalaman('kelas10', '/kelas')}
-              className="bg-white p-5 rounded-3xl shadow-[0_8px_20px_rgba(0,0,128,0.10)] border border-[#000080]/15 flex items-center justify-between hover:shadow-[0_12px_25px_rgba(0,0,128,0.18)] transition cursor-pointer group"
+              className="bg-white p-[22px] rounded-[19px] shadow-[0_5px_18px_rgba(16,5,143,0.045)] border border-[#DFE5F1] flex items-center justify-between hover:shadow-[0_10px_24px_rgba(16,5,143,0.12)] transition cursor-pointer group"
             >
               <div>
-                <h4 className="font-bold text-[18px] text-[#17242E] group-hover:text-[#000080] transition">Kelas 10</h4>
-                <p className="text-[15px] font-bold text-[#71808D] mt-1">Buka halaman kelas untuk kelas 10</p>
+                <h4 className="font-bold text-[20px] text-[#172554] group-hover:text-[#10058F] transition">Kelas 10</h4>
+                <p className="text-[18px] font-normal text-[#52627A] mt-1">Buka halaman kelas untuk kelas 10</p>
               </div>
-              <div className="w-10 h-10 rounded-full bg-[#E6E6FA] text-[#000080] flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-full bg-b8-light text-[#10058F] flex items-center justify-center shrink-0">
                 <ChevronRight size={18} />
               </div>
             </div>
 
             <div
               onClick={() => ubahHalaman('kelas11', '/kelas/11')}
-              className="bg-white p-5 rounded-3xl shadow-[0_8px_20px_rgba(0,0,128,0.10)] border border-[#000080]/15 flex items-center justify-between hover:shadow-[0_12px_25px_rgba(0,0,128,0.18)] transition cursor-pointer group"
+              className="bg-white p-[22px] rounded-[19px] shadow-[0_5px_18px_rgba(16,5,143,0.045)] border border-[#DFE5F1] flex items-center justify-between hover:shadow-[0_10px_24px_rgba(16,5,143,0.12)] transition cursor-pointer group"
             >
               <div>
-                <h4 className="font-bold text-[18px] text-[#17242E] group-hover:text-[#000080] transition">Kelas 11</h4>
-                <p className="text-[15px] font-bold text-[#71808D] mt-1">Buka halaman kelas untuk kelas 11</p>
+                <h4 className="font-bold text-[20px] text-[#172554] group-hover:text-[#10058F] transition">Kelas 11</h4>
+                <p className="text-[18px] font-normal text-[#52627A] mt-1">Buka halaman kelas untuk kelas 11</p>
               </div>
-              <div className="w-10 h-10 rounded-full bg-[#E6E6FA] text-[#000080] flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-full bg-b8-light text-[#10058F] flex items-center justify-center shrink-0">
                 <ChevronRight size={18} />
               </div>
             </div>
 
             <div
               onClick={() => ubahHalaman('kelas12', '/kelas/12')}
-              className="bg-white p-5 rounded-3xl shadow-[0_8px_20px_rgba(0,0,128,0.10)] border border-[#000080]/15 flex items-center justify-between hover:shadow-[0_12px_25px_rgba(0,0,128,0.18)] transition cursor-pointer group"
+              className="bg-white p-[22px] rounded-[19px] shadow-[0_5px_18px_rgba(16,5,143,0.045)] border border-[#DFE5F1] flex items-center justify-between hover:shadow-[0_10px_24px_rgba(16,5,143,0.12)] transition cursor-pointer group"
             >
               <div>
-                <h4 className="font-bold text-[18px] text-[#17242E] group-hover:text-[#000080] transition">Kelas 12</h4>
-                <p className="text-[15px] font-bold text-[#71808D] mt-1">Buka halaman kelas untuk kelas 12</p>
+                <h4 className="font-bold text-[20px] text-[#172554] group-hover:text-[#10058F] transition">Kelas 12</h4>
+                <p className="text-[18px] font-normal text-[#52627A] mt-1">Buka halaman kelas untuk kelas 12</p>
               </div>
-              <div className="w-10 h-10 rounded-full bg-[#E6E6FA] text-[#000080] flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-full bg-b8-light text-[#10058F] flex items-center justify-center shrink-0">
                 <ChevronRight size={18} />
               </div>
             </div>
@@ -407,48 +407,48 @@ const DashboardGuru = () => {
 
         {/* SECTION: RINGKASAN MENGAJAR (4 STATISTIK) */}
         <section className="mb-8 w-full">
-          <p className="text-[15px] font-bold text-[#000080] uppercase tracking-wider mb-3">RINGKASAN MENGAJAR</p>
+          <p className="text-[18px] font-extrabold text-[#10058F] uppercase tracking-[0.5px] mb-3">RINGKASAN MENGAJAR</p>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 w-full">
 
-            <div className="bg-white p-5 rounded-3xl shadow-[0_8px_20px_rgba(0,0,128,0.10)] border border-[#000080]/15">
-              <p className="text-[15px] font-bold text-[#71808D] uppercase tracking-wider">JUMLAH MATA PELAJARAN</p>
-              <p className="text-[28px] font-bold text-[#17242E] mt-2">{summary.jumlah_mapel}</p>
-              <div className="w-full bg-gray-100 h-2 rounded-full mt-3 overflow-hidden">
+            <div className="bg-white p-[22px] min-h-[180px] rounded-[19px] shadow-[0_5px_18px_rgba(16,5,143,0.045)] border border-[#DFE5F1]">
+              <p className="text-[18px] font-medium text-[#52627A] uppercase tracking-[0.5px]">JUMLAH MATA PELAJARAN</p>
+              <p className="text-[31px] font-bold text-[#10058F] mt-2">{summary.jumlah_mapel}</p>
+              <div className="w-full bg-[#E8EDF7] h-2 rounded-full mt-3 overflow-hidden">
                 <div
-                  className="bg-gradient-to-r from-[#000080] to-[#3B4CCA] h-full rounded-full transition-all"
+                  className="bg-gradient-to-r from-[#10058F] to-[#1765A2] h-full rounded-full transition-all"
                   style={{ width: summary.jumlah_mapel > 0 ? '100%' : '0%' }}
                 ></div>
               </div>
             </div>
 
-            <div className="bg-white p-5 rounded-3xl shadow-[0_8px_20px_rgba(0,0,128,0.10)] border border-[#000080]/15">
-              <p className="text-[15px] font-bold text-[#71808D] uppercase tracking-wider">JUMLAH TUGAS AKTIF</p>
-              <p className="text-[28px] font-bold text-[#17242E] mt-2">{summary.jumlah_tugas_aktif}</p>
-              <div className="w-full bg-gray-100 h-2 rounded-full mt-3 overflow-hidden">
+            <div className="bg-white p-[22px] min-h-[180px] rounded-[19px] shadow-[0_5px_18px_rgba(16,5,143,0.045)] border border-[#DFE5F1]">
+              <p className="text-[18px] font-medium text-[#52627A] uppercase tracking-[0.5px]">JUMLAH TUGAS AKTIF</p>
+              <p className="text-[31px] font-bold text-[#10058F] mt-2">{summary.jumlah_tugas_aktif}</p>
+              <div className="w-full bg-[#E8EDF7] h-2 rounded-full mt-3 overflow-hidden">
                 <div
-                  className="bg-gradient-to-r from-[#000080] to-[#3B4CCA] h-full rounded-full transition-all"
+                  className="bg-gradient-to-r from-[#10058F] to-[#1765A2] h-full rounded-full transition-all"
                   style={{ width: `${summary.persen_tugas_aktif || 0}%` }}
                 ></div>
               </div>
             </div>
 
-            <div className="bg-white p-5 rounded-3xl shadow-[0_8px_20px_rgba(0,0,128,0.10)] border border-[#000080]/15">
-              <p className="text-[15px] font-bold text-[#71808D] uppercase tracking-wider">PERLU DINILAI</p>
-              <p className="text-[28px] font-bold text-[#17242E] mt-2">{summary.perlu_dinilai}</p>
-              <div className="w-full bg-gray-100 h-2 rounded-full mt-3 overflow-hidden">
+            <div className="bg-white p-[22px] min-h-[180px] rounded-[19px] shadow-[0_5px_18px_rgba(16,5,143,0.045)] border border-[#DFE5F1]">
+              <p className="text-[18px] font-medium text-[#52627A] uppercase tracking-[0.5px]">PERLU DINILAI</p>
+              <p className="text-[31px] font-bold text-[#10058F] mt-2">{summary.perlu_dinilai}</p>
+              <div className="w-full bg-[#E8EDF7] h-2 rounded-full mt-3 overflow-hidden">
                 <div
-                  className="bg-gradient-to-r from-[#000080] to-[#3B4CCA] h-full rounded-full transition-all"
+                  className="bg-gradient-to-r from-[#10058F] to-[#1765A2] h-full rounded-full transition-all"
                   style={{ width: `${summary.persen_perlu_dinilai || 0}%` }}
                 ></div>
               </div>
             </div>
 
-            <div className="bg-white p-5 rounded-3xl shadow-[0_8px_20px_rgba(0,0,128,0.10)] border border-[#000080]/15">
-              <p className="text-[15px] font-bold text-[#71808D] uppercase tracking-wider">TOTAL SISWA</p>
-              <p className="text-[28px] font-bold text-[#17242E] mt-2">{summary.total_siswa}</p>
-              <div className="w-full bg-gray-100 h-2 rounded-full mt-3 overflow-hidden">
+            <div className="bg-white p-[22px] min-h-[180px] rounded-[19px] shadow-[0_5px_18px_rgba(16,5,143,0.045)] border border-[#DFE5F1]">
+              <p className="text-[18px] font-medium text-[#52627A] uppercase tracking-[0.5px]">TOTAL SISWA</p>
+              <p className="text-[31px] font-bold text-[#10058F] mt-2">{summary.total_siswa}</p>
+              <div className="w-full bg-[#E8EDF7] h-2 rounded-full mt-3 overflow-hidden">
                 <div
-                  className="bg-gradient-to-r from-[#000080] to-[#3B4CCA] h-full rounded-full transition-all"
+                  className="bg-gradient-to-r from-[#10058F] to-[#1765A2] h-full rounded-full transition-all"
                   style={{ width: summary.total_siswa > 0 ? '100%' : '0%' }}
                 ></div>
               </div>
@@ -458,15 +458,15 @@ const DashboardGuru = () => {
         </section>
 
         {/* SECTION: RIWAYAT TUGAS */}
-        <section className="bg-white p-6 rounded-3xl shadow-[0_8px_20px_rgba(0,0,128,0.10)] border border-[#000080]/15 mb-6 w-full">
-          <p className="text-[15px] font-bold text-[#000080] uppercase tracking-wider mb-4">
+        <section className="bg-white p-6 rounded-[21px] shadow-[0_5px_20px_rgba(16,5,143,0.045)] border border-[#DFE5F1] mb-6 w-full">
+          <p className="text-[18px] font-extrabold text-[#10058F] uppercase tracking-[0.5px] mb-4">
             RIWAYAT TUGAS
           </p>
 
           <div className="overflow-x-auto">
             <table className="w-full min-w-[760px] text-left border-collapse">
               <thead>
-                <tr className="bg-[#E6E6FA]/70 text-[15px] font-bold text-[#000080] uppercase border-b border-[#000080]/15">
+                <tr className="bg-b8-light/70 text-[18px] font-bold text-[#10058F] uppercase border-b border-[#DFE5F1]">
                   <th className="py-3 px-4">TUGAS</th>
                   <th className="py-3 px-4">KELAS</th>
                   <th className="py-3 px-4">MATA PELAJARAN</th>
@@ -475,17 +475,17 @@ const DashboardGuru = () => {
                 </tr>
               </thead>
 
-              <tbody className="divide-y divide-gray-100 text-[15px] font-bold">
+              <tbody className="divide-y divide-[#DFE5F1] text-[18px] font-normal">
                 {filteredRiwayatTugas.length > 0 ? (
                   filteredRiwayatTugas.map((item) => (
                     <tr
                       key={item.id}
                       onClick={() => navigate(`/kelas/detail/tugas/${item.id}`)}
-                      className="hover:bg-[#E6E6FA]/30 transition cursor-pointer"
+                      className="hover:bg-b8-light/30 transition cursor-pointer"
                     >
-                      <td className="py-3.5 px-4 font-bold text-[#17242E]">
+                      <td className="py-3.5 px-4 font-bold text-[#172554]">
                         <div className="flex items-center gap-2.5">
-                          <span className="w-8 h-8 rounded-full bg-[#E6E6FA] text-[#000080] flex items-center justify-center font-bold text-[15px] shrink-0">
+                          <span className="w-8 h-8 rounded-full bg-b8-light text-[#10058F] flex items-center justify-center font-bold text-[18px] shrink-0">
                             {item.tugas
                               .split(' ')
                               .slice(0, 2)
@@ -497,23 +497,23 @@ const DashboardGuru = () => {
                         </div>
                       </td>
 
-                      <td className="py-3.5 px-4 text-[#71808D]">
+                      <td className="py-3.5 px-4 text-[#52627A]">
                         {item.kelas}
                       </td>
 
-                      <td className="py-3.5 px-4 text-[#71808D]">
+                      <td className="py-3.5 px-4 text-[#52627A]">
                         {item.mapel}
                       </td>
 
-                      <td className="py-3.5 px-4 text-[#71808D]">
+                      <td className="py-3.5 px-4 text-[#52627A]">
                         {item.deadline}
                       </td>
 
                       <td className="py-3.5 px-4">
                         <span
-                          className={`px-3 py-1 rounded-md text-[15px] font-bold inline-block ${
+                          className={`px-3 py-1 rounded-md text-[18px] font-bold inline-block ${
                             item.status === 'Aktif' || item.status === 'ACTIVE'
-                              ? 'bg-[#E6E6FA] text-[#000080]'
+                              ? 'bg-b8-light text-[#10058F]'
                               : 'bg-[#FFF3C4] text-[#8C6D00]'
                           }`}
                         >
@@ -524,7 +524,7 @@ const DashboardGuru = () => {
                   ))
                 ) : (
                   <tr>
-                    <td colSpan="5" className="py-6 text-center text-[#71808D]">
+                    <td colSpan="5" className="py-6 text-center text-[#52627A]">
                       Belum ada tugas yang dibuat.
                     </td>
                   </tr>
@@ -535,12 +535,12 @@ const DashboardGuru = () => {
         </section>
 
         {/* SECTION: RIWAYAT PENGUMPULAN */}
-        <section className="bg-white p-6 rounded-3xl shadow-[0_8px_20px_rgba(0,0,128,0.10)] border border-[#000080]/15 w-full">
-          <p className="text-[15px] font-bold text-[#000080] uppercase tracking-wider mb-4">RIWAYAT PENGUMPULAN</p>
+        <section className="bg-white p-6 rounded-[21px] shadow-[0_5px_20px_rgba(16,5,143,0.045)] border border-[#DFE5F1] w-full">
+          <p className="text-[18px] font-extrabold text-[#10058F] uppercase tracking-[0.5px] mb-4">RIWAYAT PENGUMPULAN</p>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[760px] text-left border-collapse">
               <thead>
-                <tr className="bg-[#E6E6FA]/70 text-[15px] font-bold text-[#000080] uppercase border-b border-[#000080]/15">
+                <tr className="bg-b8-light/70 text-[18px] font-bold text-[#10058F] uppercase border-b border-[#DFE5F1]">
                   <th className="py-3 px-4">NAMA SISWA</th>
                   <th className="py-3 px-4">KELAS</th>
                   <th className="py-3 px-4">TUGAS</th>
@@ -548,21 +548,21 @@ const DashboardGuru = () => {
                   <th className="py-3 px-4">STATUS</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100 text-[15px] font-bold">
+              <tbody className="divide-y divide-[#DFE5F1] text-[18px] font-normal">
                 {filteredRiwayatPengumpulan.length > 0 ? (
                   filteredRiwayatPengumpulan.map((item) => (
                     <tr key={item.id}>
-                      <td className="py-3.5 px-4 font-bold text-[#17242E]">
+                      <td className="py-3.5 px-4 font-bold text-[#172554]">
                         <div className="flex items-center gap-2.5">
-                          <span className="w-8 h-8 rounded-full bg-[#E6E6FA] text-[#000080] flex items-center justify-center font-bold text-[15px] shrink-0">{item.inisial}</span>
+                          <span className="w-8 h-8 rounded-full bg-b8-light text-[#10058F] flex items-center justify-center font-bold text-[18px] shrink-0">{item.inisial}</span>
                           <span>{item.nama}</span>
                         </div>
                       </td>
-                      <td className="py-3.5 px-4 text-[#71808D]">{item.kelas}</td>
-                      <td className="py-3.5 px-4 text-[#71808D]">{item.tugas}</td>
-                      <td className="py-3.5 px-4 text-[#71808D]">{item.submitted}</td>
+                      <td className="py-3.5 px-4 text-[#52627A]">{item.kelas}</td>
+                      <td className="py-3.5 px-4 text-[#52627A]">{item.tugas}</td>
+                      <td className="py-3.5 px-4 text-[#52627A]">{item.submitted}</td>
                       <td className="py-3.5 px-4">
-                        <span className="px-3 py-1 rounded-md bg-[#E6E6FA] text-[#000080] text-[15px] font-bold inline-block">
+                        <span className="px-3 py-1 rounded-md bg-b8-light text-[#10058F] text-[18px] font-bold inline-block">
                           {item.status}
                         </span>
                       </td>
@@ -570,7 +570,7 @@ const DashboardGuru = () => {
                   ))
                 ) : (
                   <tr>
-                    <td colSpan="5" className="py-6 text-center text-[#71808D]">Riwayat pengumpulan tidak ditemukan.</td>
+                    <td colSpan="5" className="py-6 text-center text-[#52627A]">Riwayat pengumpulan tidak ditemukan.</td>
                   </tr>
                 )}
               </tbody>

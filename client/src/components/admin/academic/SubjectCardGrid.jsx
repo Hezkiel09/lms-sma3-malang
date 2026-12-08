@@ -33,7 +33,7 @@ export default function SubjectCardGrid({
           <div>
             {/* Header: Icon, Badge, and Edit/Delete Actions */}
             <div className="flex items-center justify-between">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-cyan-50 text-cyan-600">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-b8-light text-b8-navy">
                 <GraduationCap className="h-5 w-5" />
               </div>
 
@@ -45,7 +45,7 @@ export default function SubjectCardGrid({
                 <button
                   type="button"
                   onClick={() => onEdit(mapel)}
-                  className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-[#008994] transition-colors"
+                  className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-b8-navy transition-colors"
                   title="Edit Mata Pelajaran"
                 >
                   <Edit2 className="h-4 w-4" />
@@ -65,7 +65,7 @@ export default function SubjectCardGrid({
 
             {/* Title */}
             <div className="mt-4">
-              <h3 className="text-base font-bold text-slate-800 group-hover:text-[#008994] transition-colors">
+              <h3 className="text-base font-bold text-slate-800 group-hover:text-b8-navy transition-colors">
                 {mapel.name}
               </h3>
               <p className="text-xs text-slate-400 mt-0.5">
@@ -88,7 +88,7 @@ export default function SubjectCardGrid({
             <button
               type="button"
               onClick={() => onEdit(mapel)}
-              className="text-xs font-semibold text-[#008994] hover:text-[#00707a] transition-colors"
+              className="text-xs font-semibold text-b8-navy hover:text-b8-blue transition-colors"
             >
               Ubah Nama
             </button>

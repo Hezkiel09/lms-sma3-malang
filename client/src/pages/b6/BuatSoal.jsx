@@ -21,7 +21,7 @@ export default function BuatSoal() {
   });
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto pb-12">
+    <div className="b6-page space-y-6 max-w-7xl mx-auto pb-12">
       {/* 1. Breadcrumb */}
       <nav className="flex items-center gap-2 text-xs font-medium text-slate-400">
         <Link to="/b6/beranda" className="hover:text-slate-600 transition-colors">
@@ -36,7 +36,7 @@ export default function BuatSoal() {
         <ChevronRight className="h-3.5 w-3.5 text-slate-300" />
         <span className="text-slate-400">{mapel}</span>
         <ChevronRight className="h-3.5 w-3.5 text-slate-300" />
-        <span className="text-[#005b64] font-semibold">Buat Soal</span>
+        <span className="text-b8-navy font-semibold">Buat Soal</span>
       </nav>
 
       {/* 2. Header Title & Actions */}
@@ -53,7 +53,7 @@ export default function BuatSoal() {
           <button
             type="button"
             onClick={() => navigate('/b6/bank-soal')}
-            className="rounded-xl bg-[#e0f7fa] px-4 py-2.5 text-xs sm:text-sm font-semibold text-[#006064] hover:bg-[#b2ebf2] transition-colors"
+            className="rounded-xl bg-b8-light px-4 py-2.5 text-xs sm:text-sm font-semibold text-b8-navy hover:bg-b8-border transition-colors"
           >
             Kembali ke Kelas Mapel
           </button>
@@ -113,7 +113,7 @@ export default function BuatSoal() {
             3. Lihat Soal
           </button>
           <ChevronRight className="h-3.5 w-3.5 text-slate-300" />
-          <span className="rounded-full bg-[#004d57] px-3.5 py-1 text-xs font-semibold text-white shadow-xs">
+          <span className="rounded-full bg-b8-navy px-3.5 py-1 text-xs font-semibold text-white shadow-xs">
             4. Tambah / Impor Soal
           </span>
         </div>
@@ -121,9 +121,9 @@ export default function BuatSoal() {
         {/* 2 Side-by-side Option Cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
           {/* Card 1: Input Manual */}
-          <div className="rounded-2xl border border-cyan-100/90 bg-white p-6 space-y-5 flex flex-col justify-between shadow-2xs">
+          <div className="rounded-2xl border border-b8-light/90 bg-white p-6 space-y-5 flex flex-col justify-between shadow-2xs">
             <div className="space-y-4">
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-cyan-50 text-[#008994]">
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-b8-light text-b8-navy">
                 <Edit3 className="h-5 w-5 stroke-[2.2]" />
               </div>
               <div>
@@ -141,7 +141,7 @@ export default function BuatSoal() {
               <button
                 type="button"
                 onClick={() => openQuestionForm('Pilihan Ganda')}
-                className="w-full rounded-xl bg-[#e6f7f8] py-2.5 text-xs sm:text-sm font-semibold text-[#005b64] hover:bg-[#d5f0f2] transition-colors text-center border border-cyan-100/60"
+                className="w-full rounded-xl bg-b8-light py-2.5 text-xs sm:text-sm font-semibold text-b8-navy hover:bg-b8-border transition-colors text-center border border-b8-light/60"
               >
                 Pilihan Ganda
               </button>
@@ -149,7 +149,7 @@ export default function BuatSoal() {
               <button
                 type="button"
                 onClick={() => openQuestionForm('Benar / Salah')}
-                className="w-full rounded-xl bg-[#e6f7f8] py-2.5 text-xs sm:text-sm font-semibold text-[#005b64] hover:bg-[#d5f0f2] transition-colors text-center border border-cyan-100/60"
+                className="w-full rounded-xl bg-b8-light py-2.5 text-xs sm:text-sm font-semibold text-b8-navy hover:bg-b8-border transition-colors text-center border border-b8-light/60"
               >
                 Benar / Salah
               </button>
@@ -157,7 +157,7 @@ export default function BuatSoal() {
               <button
                 type="button"
                 onClick={() => openQuestionForm('Esai')}
-                className="w-full rounded-xl bg-[#e6f7f8] py-2.5 text-xs sm:text-sm font-semibold text-[#005b64] hover:bg-[#d5f0f2] transition-colors text-center border border-cyan-100/60"
+                className="w-full rounded-xl bg-b8-light py-2.5 text-xs sm:text-sm font-semibold text-b8-navy hover:bg-b8-border transition-colors text-center border border-b8-light/60"
               >
                 Esai
               </button>
@@ -165,9 +165,9 @@ export default function BuatSoal() {
           </div>
 
           {/* Card 2: Impor dari Excel */}
-          <div className="rounded-2xl border border-cyan-100/90 bg-white p-6 space-y-5 flex flex-col justify-between shadow-2xs">
+          <div className="rounded-2xl border border-b8-light/90 bg-white p-6 space-y-5 flex flex-col justify-between shadow-2xs">
             <div className="space-y-4">
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-cyan-50 text-[#008994]">
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-b8-light text-b8-navy">
                 <FileSpreadsheet className="h-5 w-5 stroke-[2.2]" />
               </div>
               <div>
@@ -201,7 +201,7 @@ export default function BuatSoal() {
                     },
                   })
                 }
-                className="w-full rounded-xl bg-[#004d57] py-2.5 text-xs sm:text-sm font-semibold text-white hover:bg-[#003c44] shadow-xs transition-colors text-center"
+                className="w-full rounded-xl bg-b8-navy py-2.5 text-xs sm:text-sm font-semibold text-white hover:bg-b8-blue shadow-xs transition-colors text-center"
               >
                 Impor dari Excel
               </button>
@@ -211,7 +211,7 @@ export default function BuatSoal() {
 
         {/* Context alert */}
         <div className="flex items-center gap-2 pt-4 border-t border-slate-100 text-xs text-slate-500">
-          <Info className="h-4 w-4 text-[#008994] flex-shrink-0" />
+          <Info className="h-4 w-4 text-b8-navy flex-shrink-0" />
           <span>
             Soal baru akan ditambahkan ke Kelas {kelas} • {mapel} • {materi}.
           </span>

@@ -111,7 +111,7 @@ export default function TambahSoalKuisPage() {
   };
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto">
+    <div className="b6-page space-y-6 max-w-7xl mx-auto">
       {/* 1. Breadcrumbs */}
       <nav className="flex items-center gap-2 text-xs font-medium text-slate-400">
         <Link to="/b6/beranda" className="hover:text-slate-600 transition-colors">
@@ -128,7 +128,7 @@ export default function TambahSoalKuisPage() {
           </Link>
         )}
         <ChevronRight className="h-3.5 w-3.5 text-slate-300" />
-        <span className="text-[#005b64] font-semibold">Tambah Soal</span>
+        <span className="text-b8-navy font-semibold">Tambah Soal</span>
       </nav>
 
       {/* 2. Header */}
@@ -166,7 +166,7 @@ export default function TambahSoalKuisPage() {
                   : 'Susun pernyataan dan tentukan jawaban yang benar.'}
               </p>
             </div>
-            <span className="rounded-md bg-[#e0f7fa] px-3 py-1 text-xs font-semibold text-[#006064]">
+            <span className="rounded-md bg-b8-light px-3 py-1 text-xs font-semibold text-b8-navy">
               Soal Baru
             </span>
           </div>
@@ -183,12 +183,12 @@ export default function TambahSoalKuisPage() {
                 onClick={() => handleTabChange('Pilihan Ganda')}
                 className={`flex items-center justify-center gap-2 rounded-xl py-2.5 text-xs sm:text-sm font-semibold transition-all ${
                   jenisSoal === 'Pilihan Ganda'
-                    ? 'border-2 border-cyan-500 bg-cyan-50/60 text-[#005b64]'
+                    ? 'border-2 border-b8-navy bg-b8-light/60 text-b8-navy'
                     : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
                 }`}
               >
                 {jenisSoal === 'Pilihan Ganda' && (
-                  <CheckCircle2 className="h-4 w-4 text-[#008994]" />
+                  <CheckCircle2 className="h-4 w-4 text-b8-navy" />
                 )}
                 <span>Pilihan Ganda</span>
               </button>
@@ -199,12 +199,12 @@ export default function TambahSoalKuisPage() {
                 onClick={() => handleTabChange('Benar / Salah')}
                 className={`flex items-center justify-center gap-2 rounded-xl py-2.5 text-xs sm:text-sm font-semibold transition-all ${
                   jenisSoal === 'Benar / Salah'
-                    ? 'border-2 border-cyan-500 bg-cyan-50/60 text-[#005b64]'
+                    ? 'border-2 border-b8-navy bg-b8-light/60 text-b8-navy'
                     : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
                 }`}
               >
                 {jenisSoal === 'Benar / Salah' && (
-                  <CheckCircle2 className="h-4 w-4 text-[#008994]" />
+                  <CheckCircle2 className="h-4 w-4 text-b8-navy" />
                 )}
                 <span>Benar / Salah</span>
               </button>
@@ -215,12 +215,12 @@ export default function TambahSoalKuisPage() {
                 onClick={() => handleTabChange('Esai')}
                 className={`flex items-center justify-center gap-2 rounded-xl py-2.5 text-xs sm:text-sm font-semibold transition-all ${
                   jenisSoal === 'Esai'
-                    ? 'border-2 border-cyan-500 bg-cyan-50/60 text-[#005b64]'
+                    ? 'border-2 border-b8-navy bg-b8-light/60 text-b8-navy'
                     : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
                 }`}
               >
                 {jenisSoal === 'Esai' && (
-                  <CheckCircle2 className="h-4 w-4 text-[#008994]" />
+                  <CheckCircle2 className="h-4 w-4 text-b8-navy" />
                 )}
                 <span>Esai</span>
               </button>
@@ -236,7 +236,7 @@ export default function TambahSoalKuisPage() {
               rows={jenisSoal === 'Esai' ? 4 : 3}
               value={pertanyaan}
               onChange={(e) => setPertanyaan(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 p-3.5 text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:border-[#004d57] focus:outline-none"
+              className="w-full rounded-xl border border-slate-200 p-3.5 text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:border-b8-navy focus:outline-none"
               placeholder="Tuliskan teks pertanyaan di sini..."
             />
             <div className="text-[11px] text-slate-400">
@@ -249,8 +249,8 @@ export default function TambahSoalKuisPage() {
             <label className="block text-xs font-semibold text-slate-700">
               Gambar Soal (Opsional)
             </label>
-            <div className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-cyan-200 bg-slate-50/40 p-6 text-center">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-cyan-100/70 text-[#008994] mb-2">
+            <div className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-b8-border bg-slate-50/40 p-6 text-center">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-b8-light/70 text-b8-navy mb-2">
                 <Upload className="h-5 w-5" />
               </div>
               <p className="text-xs font-bold text-slate-800">
@@ -284,7 +284,7 @@ export default function TambahSoalKuisPage() {
                       onClick={() => setKunciBenarSalah(val)}
                       className={`flex items-center justify-between rounded-xl border p-3.5 transition-all cursor-pointer ${
                         isChecked
-                          ? 'border-2 border-cyan-400 bg-cyan-50/50 shadow-2xs'
+                          ? 'border-2 border-b8-navy bg-b8-light/50 shadow-2xs'
                           : 'border-slate-200 bg-white hover:border-slate-300'
                       }`}
                     >
@@ -292,7 +292,7 @@ export default function TambahSoalKuisPage() {
                         <div
                           className={`flex h-4 w-4 items-center justify-center rounded-full border transition-all ${
                             isChecked
-                              ? 'border-[#008994] bg-[#008994]'
+                              ? 'border-b8-navy bg-b8-navy'
                               : 'border-slate-300 bg-white'
                           }`}
                         >
@@ -306,7 +306,7 @@ export default function TambahSoalKuisPage() {
                       </div>
 
                       {isChecked && (
-                        <span className="text-xs font-semibold text-[#005b64]">
+                        <span className="text-xs font-semibold text-b8-navy">
                           Kunci jawaban
                         </span>
                       )}
@@ -338,7 +338,7 @@ export default function TambahSoalKuisPage() {
                       onClick={() => setKunciJawabanPG(key)}
                       className={`flex items-center justify-between rounded-xl border p-3 transition-all cursor-pointer ${
                         isChecked
-                          ? 'border-2 border-cyan-400 bg-cyan-50/50 shadow-2xs'
+                          ? 'border-2 border-b8-navy bg-b8-light/50 shadow-2xs'
                           : 'border-slate-200 bg-white hover:border-slate-300'
                       }`}
                     >
@@ -346,7 +346,7 @@ export default function TambahSoalKuisPage() {
                         <div
                           className={`flex h-4 w-4 items-center justify-center rounded-full border ${
                             isChecked
-                              ? 'border-[#008994] bg-[#008994]'
+                              ? 'border-b8-navy bg-b8-navy'
                               : 'border-slate-300 bg-white'
                           }`}
                         >
@@ -371,7 +371,7 @@ export default function TambahSoalKuisPage() {
                       </div>
 
                       {isChecked && (
-                        <span className="text-xs font-semibold text-[#005b64] pl-2">
+                        <span className="text-xs font-semibold text-b8-navy pl-2">
                           Kunci jawaban
                         </span>
                       )}
@@ -391,7 +391,7 @@ export default function TambahSoalKuisPage() {
                   Jawaban Acuan
                 </label>
                 <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-2">
-                  <textarea rows={4} value={jawabanAcuan} onChange={(event) => setJawabanAcuan(event.target.value)} className="w-full rounded-lg border border-slate-200 p-3 text-xs sm:text-sm text-slate-800 focus:border-[#004d57] focus:outline-none" placeholder="Tuliskan jawaban acuan (opsional)." />
+                  <textarea rows={4} value={jawabanAcuan} onChange={(event) => setJawabanAcuan(event.target.value)} className="w-full rounded-lg border border-slate-200 p-3 text-xs sm:text-sm text-slate-800 focus:border-b8-navy focus:outline-none" placeholder="Tuliskan jawaban acuan (opsional)." />
                   <div className="pt-2 text-xs text-slate-400 border-t border-slate-50">
                     Acuan untuk guru; langkah setara yang benar tetap diterima.
                   </div>
@@ -416,7 +416,7 @@ export default function TambahSoalKuisPage() {
                       className="flex items-center justify-between px-4 py-3 text-xs sm:text-sm"
                     >
                       <span className="text-slate-700">{rubric.text}</span>
-                      <span className="font-bold text-[#005b64] pl-3 whitespace-nowrap">
+                      <span className="font-bold text-b8-navy pl-3 whitespace-nowrap">
                         {rubric.poin}
                       </span>
                     </div>
@@ -437,7 +437,7 @@ export default function TambahSoalKuisPage() {
                   type="number"
                   value={bobot}
                   onChange={(e) => setBobot(Number(e.target.value))}
-                  className="w-24 rounded-xl border border-slate-200 px-3.5 py-2 text-xs sm:text-sm font-bold text-slate-800 focus:border-[#004d57] focus:outline-none"
+                  className="w-24 rounded-xl border border-slate-200 px-3.5 py-2 text-xs sm:text-sm font-bold text-slate-800 focus:border-b8-navy focus:outline-none"
                 />
                 <span className="text-xs font-semibold text-slate-600">poin</span>
               </div>
@@ -460,7 +460,7 @@ export default function TambahSoalKuisPage() {
                   navigate('/b6/buat-kuis');
                 }
               }}
-              className="rounded-xl bg-[#e6f7f8] px-5 py-2.5 text-xs sm:text-sm font-semibold text-[#005b64] hover:bg-[#d5f0f2] transition-colors"
+              className="rounded-xl bg-b8-light px-5 py-2.5 text-xs sm:text-sm font-semibold text-b8-navy hover:bg-b8-border transition-colors"
             >
               Kembali
             </button>
@@ -468,7 +468,7 @@ export default function TambahSoalKuisPage() {
             <button
               type="submit"
               disabled={saving}
-              className="rounded-xl bg-[#004d57] px-6 py-2.5 text-xs sm:text-sm font-semibold text-white hover:bg-[#003c44] shadow-xs transition-colors disabled:opacity-60"
+              className="rounded-xl bg-b8-navy px-6 py-2.5 text-xs sm:text-sm font-semibold text-white hover:bg-b8-blue shadow-xs transition-colors disabled:opacity-60"
             >
               {saving ? 'Menyimpan...' : 'Simpan Soal'}
             </button>

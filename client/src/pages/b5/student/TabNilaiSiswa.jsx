@@ -84,7 +84,7 @@ const TabNilaiSiswa = ({ courseId, onPilihNilai }) => {
                             <span className="text-[#71808D]">{stats.terlambat || 0} telat • {stats.terlewat || 0} terlewat</span>
                         </p>
                     </div>
-                    <div className="p-3 bg-[#E6E6FA] text-[#000080] rounded-2xl shrink-0"><TrendingUp size={20} /></div>
+                    <div className="p-3 bg-b8-light text-[#000080] rounded-2xl shrink-0"><TrendingUp size={20} /></div>
                 </div>
 
                 <div className="bg-white p-6 rounded-3xl border border-[#000080]/15 shadow-[0_8px_20px_rgba(0,0,128,0.08)] flex flex-col justify-between">
@@ -93,7 +93,7 @@ const TabNilaiSiswa = ({ courseId, onPilihNilai }) => {
                             <p className="text-[13px] font-semibold text-[#71808D] uppercase tracking-wider mb-1">PENYELESAIAN</p>
                             <h3 className="text-[28px] font-bold text-[#17242E] tracking-tight leading-tight">{stats.penyelesaian || '0%'}</h3>
                         </div>
-                        <div className="p-3 bg-[#E6E6FA] text-[#000080] rounded-2xl shrink-0"><Award size={20} /></div>
+                        <div className="p-3 bg-b8-light text-[#000080] rounded-2xl shrink-0"><Award size={20} /></div>
                     </div>
                     <div className="w-full bg-gray-100 h-2.5 rounded-full overflow-hidden mt-4">
                         <div className="bg-[#000080] h-full rounded-full" style={{ width: `${stats.penyelesaian_num || 0}%` }}></div>
@@ -109,7 +109,7 @@ const TabNilaiSiswa = ({ courseId, onPilihNilai }) => {
                             <span className="text-[#71808D]">{stats.terlambat || 0} telat • {stats.terlewat || 0} terlewat</span>
                         </p>
                     </div>
-                    <div className="p-3 bg-[#E6E6FA] text-[#000080] rounded-2xl shrink-0"><BookOpen size={20} /></div>
+                    <div className="p-3 bg-b8-light text-[#000080] rounded-2xl shrink-0"><BookOpen size={20} /></div>
                 </div>
             </div>
 
@@ -122,7 +122,7 @@ const TabNilaiSiswa = ({ courseId, onPilihNilai }) => {
                     <div className="relative">
                         <button
                             onClick={() => setDropdownOpen(!dropdownOpen)}
-                            className="px-4 py-2 bg-white border border-[#000080]/20 hover:bg-[#E6E6FA]/50 hover:border-[#000080] rounded-xl text-[14px] font-semibold text-[#17242E] flex items-center gap-2 shadow-2xs cursor-pointer transition"
+                            className="px-4 py-2 bg-white border border-[#000080]/20 hover:bg-b8-light/50 hover:border-[#000080] rounded-xl text-[14px] font-semibold text-[#17242E] flex items-center gap-2 shadow-2xs cursor-pointer transition"
                         >
                             Sort By: <span className="text-[#000080] capitalize">{sortBy}</span> <ChevronDown size={15} />
                         </button>
@@ -131,19 +131,19 @@ const TabNilaiSiswa = ({ courseId, onPilihNilai }) => {
                             <div className="absolute right-0 mt-2 w-48 bg-white border border-[#000080]/20 rounded-2xl shadow-lg py-2 z-20 text-[14px] font-medium">
                                 <button
                                     onClick={() => { setSortBy('terbaru'); setDropdownOpen(false); }}
-                                    className={`w-full text-left px-4 py-2 hover:bg-[#E6E6FA]/60 hover:text-[#000080] transition cursor-pointer ${sortBy === 'terbaru' ? 'font-semibold text-[#000080] bg-[#E6E6FA]/40' : 'text-[#17242E]'}`}
+                                    className={`w-full text-left px-4 py-2 hover:bg-b8-light/60 hover:text-[#000080] transition cursor-pointer ${sortBy === 'terbaru' ? 'font-semibold text-[#000080] bg-b8-light/40' : 'text-[#17242E]'}`}
                                 >
                                     Terbaru
                                 </button>
                                 <button
                                     onClick={() => { setSortBy('tertinggi'); setDropdownOpen(false); }}
-                                    className={`w-full text-left px-4 py-2 hover:bg-[#E6E6FA]/60 hover:text-[#000080] transition cursor-pointer ${sortBy === 'tertinggi' ? 'font-semibold text-[#000080] bg-[#E6E6FA]/40' : 'text-[#17242E]'}`}
+                                    className={`w-full text-left px-4 py-2 hover:bg-b8-light/60 hover:text-[#000080] transition cursor-pointer ${sortBy === 'tertinggi' ? 'font-semibold text-[#000080] bg-b8-light/40' : 'text-[#17242E]'}`}
                                 >
                                     Nilai Tertinggi
                                 </button>
                                 <button
                                     onClick={() => { setSortBy('terendah'); setDropdownOpen(false); }}
-                                    className={`w-full text-left px-4 py-2 hover:bg-[#E6E6FA]/60 hover:text-[#000080] transition cursor-pointer ${sortBy === 'terendah' ? 'font-semibold text-[#000080] bg-[#E6E6FA]/40' : 'text-[#17242E]'}`}
+                                    className={`w-full text-left px-4 py-2 hover:bg-b8-light/60 hover:text-[#000080] transition cursor-pointer ${sortBy === 'terendah' ? 'font-semibold text-[#000080] bg-b8-light/40' : 'text-[#17242E]'}`}
                                 >
                                     Nilai Terendah
                                 </button>
@@ -160,7 +160,7 @@ const TabNilaiSiswa = ({ courseId, onPilihNilai }) => {
                     <div className="overflow-x-auto">
                         <table className="w-full text-left border-collapse text-[14px]">
                             <thead>
-                                <tr className="bg-[#E6E6FA]/60 text-[13px] font-semibold text-[#000080] uppercase tracking-wider border-b border-[#000080]/15">
+                                <tr className="bg-b8-light/60 text-[13px] font-semibold text-[#000080] uppercase tracking-wider border-b border-[#000080]/15">
                                     <th className="py-3 px-4">Asesmen</th>
                                     <th className="py-3 px-4">Jenis Asesmen</th>
                                     <th className="py-3 px-4">Dikumpulkan</th>
@@ -176,13 +176,13 @@ const TabNilaiSiswa = ({ courseId, onPilihNilai }) => {
                                     const labelAsesmen = isKuis ? 'Kuis' : 'Tugas';
 
                                     return (
-                                    <tr key={item.id} className="hover:bg-[#E6E6FA]/20 transition">
+                                    <tr key={item.id} className="hover:bg-b8-light/20 transition">
                                         <td className="py-3 px-4 font-semibold text-[#17242E]">{item.asesmen}</td>
                                         <td className="py-3 px-4">
                                             <span className={`px-2.5 py-1 rounded-lg font-semibold text-[13px] border inline-block ${
                                                 isKuis
-                                                    ? 'bg-teal-50 text-teal-700 border-teal-200'
-                                                    : 'bg-[#E6E6FA] text-[#000080] border-[#000080]/15'
+                                                    ? 'bg-b8-light text-b8-success border-b8-border'
+                                                    : 'bg-b8-light text-[#000080] border-[#000080]/15'
                                             }`}>
                                                 {labelAsesmen}
                                             </span>
@@ -202,7 +202,7 @@ const TabNilaiSiswa = ({ courseId, onPilihNilai }) => {
                                                             onPilihNilai(item.submission_id);
                                                         }
                                                     }}
-                                                    className="px-3.5 py-1.5 bg-white border border-[#000080]/20 hover:bg-[#E6E6FA]/50 hover:border-[#000080] text-[#17242E] font-semibold text-[13px] rounded-xl transition cursor-pointer shadow-2xs"
+                                                    className="px-3.5 py-1.5 bg-white border border-[#000080]/20 hover:bg-b8-light/50 hover:border-[#000080] text-[#17242E] font-semibold text-[13px] rounded-xl transition cursor-pointer shadow-2xs"
                                                 >
                                                     Lihat Penilaian
                                                 </button>

@@ -183,7 +183,7 @@ const DetailCourseSiswa = ({ kelasData, onKembali, onKeDashboard, onKeDaftarKela
             />
 
             {/* --- MAIN CONTENT AREA --- */}
-            <main className="flex-1 p-7 overflow-y-auto w-full bg-white rounded-tl-[32px] rounded-bl-[32px] shadow-[0_0_30px_rgba(0,0,128,0.12)] border-l border-[#E6E6FA]">
+            <main className="flex-1 p-7 overflow-y-auto w-full bg-white rounded-tl-[32px] rounded-bl-[32px] shadow-[0_0_30px_rgba(0,0,128,0.12)] border-l border-b8-light">
                 <ToastB5
                     message={toast.message}
                     type={toast.type}
@@ -268,7 +268,7 @@ const DetailCourseSiswa = ({ kelasData, onKembali, onKeDashboard, onKeDaftarKela
                                         {/* Header Bab Akordeon */}
                                         <div
                                             onClick={() => toggleBab(bab.id)}
-                                            className="p-5 flex justify-between items-center bg-[#F8FAFC] border-b border-gray-100 cursor-pointer hover:bg-[#E6E6FA]/40 transition gap-3"
+                                            className="p-5 flex justify-between items-center bg-[#F8FAFC] border-b border-gray-100 cursor-pointer hover:bg-b8-light/40 transition gap-3"
                                         >
                                             <div className="flex items-center gap-3">
                                                 {openBab[bab.id] ? (
@@ -308,7 +308,7 @@ const DetailCourseSiswa = ({ kelasData, onKembali, onKeDashboard, onKeDaftarKela
                                                     >
                                                         <div className="flex flex-row items-start justify-between gap-4">
                                                             <div className="flex items-start gap-3 flex-1 min-w-0">
-                                                                <div className="w-10 h-10 rounded-xl bg-[#E6E6FA] text-[#000080] flex items-center justify-center shrink-0 mt-0.5">
+                                                                <div className="w-10 h-10 rounded-xl bg-b8-light text-[#000080] flex items-center justify-center shrink-0 mt-0.5">
                                                                     <FileText size={18} />
                                                                 </div>
                                                                 <div className="min-w-0 flex-1">
@@ -369,11 +369,11 @@ const DetailCourseSiswa = ({ kelasData, onKembali, onKeDashboard, onKeDaftarKela
                                                         >
                                                             <div className="flex flex-row items-start justify-between gap-4">
                                                                 <div className="flex items-start gap-3 flex-1 min-w-0">
-                                                                    <div className="w-10 h-10 rounded-xl bg-[#E6E6FA] text-[#000080] flex items-center justify-center shrink-0 mt-0.5">
+                                                                    <div className="w-10 h-10 rounded-xl bg-b8-light text-[#000080] flex items-center justify-center shrink-0 mt-0.5">
                                                                         <ExternalLink size={18} />
                                                                     </div>
                                                                     <div className="min-w-0 flex-1">
-                                                                        <span className="text-[13px] font-semibold uppercase tracking-wider bg-[#E6E6FA] text-[#000080] px-2.5 py-0.5 rounded-lg border border-[#000080]/15 inline-block">
+                                                                        <span className="text-[13px] font-semibold uppercase tracking-wider bg-b8-light text-[#000080] px-2.5 py-0.5 rounded-lg border border-[#000080]/15 inline-block">
                                                                             TAUTAN (URL)
                                                                         </span>
                                                                         <h4 className="font-semibold text-[16px] text-[#17242E] mt-1">

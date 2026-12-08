@@ -165,7 +165,7 @@ const dummyStudents = [
 
 const SummaryRow = ({ icon: Icon, label, value }) => (
   <div className="grid min-h-[42px] grid-cols-[32px_1fr_auto] items-center gap-3">
-    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#E6E6FA] text-[#000080]">
+    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-b8-light text-[#000080]">
       <Icon size={16} />
     </span>
 
@@ -181,13 +181,13 @@ const SummaryRow = ({ icon: Icon, label, value }) => (
 
 const StatusBadge = ({ status }) => {
   const styles = {
-    "Sudah Dinilai": "bg-[#E6E6FA] text-[#000080]",
-    "Sudah dinilai": "bg-[#E6E6FA] text-[#000080]",
-    "Belum Dinilai": "bg-[#E6E6FA] text-[#000080]",
+    "Sudah Dinilai": "bg-b8-light text-[#000080]",
+    "Sudah dinilai": "bg-b8-light text-[#000080]",
+    "Belum Dinilai": "bg-b8-light text-[#000080]",
     "Terlambat": "bg-[#FFF3C4] text-[#8C6D00]",
     "Terlewat": "bg-[#FFF0F0] text-[#E53935]",
     "Belum Mengumpulkan": "bg-slate-100 text-[#71808D]",
-    "Diserahkan": "bg-[#E6E6FA] text-[#000080]",
+    "Diserahkan": "bg-b8-light text-[#000080]",
   };
 
   return (
@@ -410,7 +410,7 @@ const DetailTugasGuru = ({
       >
         <button
           onClick={handleBack}
-          className="mb-4 flex cursor-pointer items-center gap-2 rounded-xl p-2.5 text-[15px] font-bold text-[#71808D] hover:bg-[#E6E6FA] hover:text-[#000080]"
+          className="mb-4 flex cursor-pointer items-center gap-2 rounded-xl p-2.5 text-[15px] font-bold text-[#71808D] hover:bg-b8-light hover:text-[#000080]"
         >
           <ArrowLeft size={18} /> Kembali
         </button>
@@ -555,7 +555,7 @@ const DetailTugasGuru = ({
 
               {/* INFORMASI TUGAS */}
               <div className="mt-auto flex flex-wrap gap-3 pt-8">
-                <div className="flex min-w-[120px] flex-col gap-1 rounded-xl border border-[#000080]/15 bg-[#E6E6FA]/60 px-4 py-3">
+                <div className="flex min-w-[120px] flex-col gap-1 rounded-xl border border-[#000080]/15 bg-b8-light/60 px-4 py-3">
                   <span className="text-[15px] font-bold text-[#000080]">
                     MATA PELAJARAN
                   </span>
@@ -564,7 +564,7 @@ const DetailTugasGuru = ({
                   </strong>
                 </div>
 
-                <div className="flex min-w-[115px] flex-col gap-1 rounded-xl border border-[#000080]/15 bg-[#E6E6FA]/60 px-4 py-3">
+                <div className="flex min-w-[115px] flex-col gap-1 rounded-xl border border-[#000080]/15 bg-b8-light/60 px-4 py-3">
                   <span className="text-[15px] font-bold text-[#000080]">
                     KELAS
                   </span>
@@ -573,7 +573,7 @@ const DetailTugasGuru = ({
                   </strong>
                 </div>
 
-                <div className="flex min-w-[140px] flex-col gap-1 rounded-xl border border-[#000080]/15 bg-[#E6E6FA]/60 px-4 py-3">
+                <div className="flex min-w-[140px] flex-col gap-1 rounded-xl border border-[#000080]/15 bg-b8-light/60 px-4 py-3">
                   <span className="text-[15px] font-bold text-[#000080]">
                     TENGGAT
                   </span>
@@ -594,7 +594,7 @@ const DetailTugasGuru = ({
                   LAMPIRAN
                 </h3>
 
-                <div className="flex items-center gap-3 rounded-2xl border border-[#000080]/15 bg-[#E6E6FA]/50 p-3.5">
+                <div className="flex items-center gap-3 rounded-2xl border border-[#000080]/15 bg-b8-light/50 p-3.5">
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-[#000080]">
                     <FileText size={20} />
                   </span>
@@ -658,7 +658,7 @@ const DetailTugasGuru = ({
                   />
                 </div>
 
-                <div className="mt-4 h-2 overflow-hidden rounded-full bg-[#E6E6FA]">
+                <div className="mt-4 h-2 overflow-hidden rounded-full bg-b8-light">
                   <div
                     className="h-full bg-gradient-to-r from-[#000080] to-[#3B4CCA] rounded-full"
                     style={{ width: `${participationRate}%` }}
@@ -693,7 +693,7 @@ const DetailTugasGuru = ({
                     className={`rounded-xl border px-4 py-2 text-[15px] font-bold transition cursor-pointer ${
                       filter === item
                         ? "border-[#000080] bg-[#000080] text-white"
-                        : "border-[#000080]/15 bg-white text-[#000080] hover:bg-[#E6E6FA]"
+                        : "border-[#000080]/15 bg-white text-[#000080] hover:bg-b8-light"
                     }`}
                   >
                     {item}
@@ -705,7 +705,7 @@ const DetailTugasGuru = ({
             {/* TABEL */}
             <div className="w-full overflow-x-auto">
               <table className="w-full min-w-[850px] border-collapse text-left text-[15px] font-bold">
-                <thead className="bg-[#E6E6FA]/70 text-[#000080] border-b border-[#000080]/15">
+                <thead className="bg-b8-light/70 text-[#000080] border-b border-[#000080]/15">
                   <tr>
                     <th className="px-4 py-3.5 text-[15px] font-bold">
                       SISWA
@@ -737,7 +737,7 @@ const DetailTugasGuru = ({
                   {siswaTampil.map((siswa) => (
                     <tr
                       key={siswa.id}
-                      className="border-b border-gray-100 last:border-0 hover:bg-[#E6E6FA]/25"
+                      className="border-b border-gray-100 last:border-0 hover:bg-b8-light/25"
                     >
                       {/* NAMA SISWA */}
                       <td className="px-4 py-4">
@@ -780,7 +780,7 @@ const DetailTugasGuru = ({
                               handleDownload(siswa.fileUrl, siswa.file)
                             }
                             title="Unduh file siswa"
-                            className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#E6E6FA] text-[#000080] hover:bg-[#D8D8F6] cursor-pointer"
+                            className="flex h-9 w-9 items-center justify-center rounded-xl bg-b8-light text-[#000080] hover:bg-b8-border cursor-pointer"
                           >
                             <FileText size={18} />
                           </button>
@@ -824,7 +824,7 @@ const DetailTugasGuru = ({
                               });
                               setHalamanAktif('detailNilai');
                             }}
-                            className="whitespace-nowrap rounded-xl border border-[#000080]/20 px-3.5 py-2 text-[15px] font-bold text-[#000080] hover:bg-[#E6E6FA] cursor-pointer"
+                            className="whitespace-nowrap rounded-xl border border-[#000080]/20 px-3.5 py-2 text-[15px] font-bold text-[#000080] hover:bg-b8-light cursor-pointer"
                           >
                             Lihat Pengumpulan
                           </button>

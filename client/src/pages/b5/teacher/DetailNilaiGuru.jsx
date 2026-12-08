@@ -118,7 +118,7 @@ const DetailNilaiGuru = ({ studentData, courseId: propCourseId, courseName: prop
           <div className="flex flex-wrap items-start justify-between gap-4">
             {/* KIRI: AVATAR INISIAL & DETAIL LENGKAP SISWA */}
             <div className="flex items-start gap-5">
-              <div className="w-14 h-14 rounded-full bg-[#E6E6FA] border border-[#000080]/20 text-[#000080] flex items-center justify-center shrink-0 mt-0.5 font-bold text-[18px]">
+              <div className="w-14 h-14 rounded-full bg-b8-light border border-[#000080]/20 text-[#000080] flex items-center justify-center shrink-0 mt-0.5 font-bold text-[18px]">
                 {initial}
               </div>
               
@@ -147,7 +147,7 @@ const DetailNilaiGuru = ({ studentData, courseId: propCourseId, courseName: prop
 
             {/* BADGE STATUS */}
             <div>
-              <span className="px-4 py-1.5 rounded-full bg-[#E6E6FA] text-[#000080] text-[15px] font-bold tracking-wider inline-block">
+              <span className="px-4 py-1.5 rounded-full bg-b8-light text-[#000080] text-[15px] font-bold tracking-wider inline-block">
                 {String(currentStudent.status).toUpperCase()}
               </span>
             </div>
@@ -171,11 +171,11 @@ const DetailNilaiGuru = ({ studentData, courseId: propCourseId, courseName: prop
 
         {/* KARTU NILAI BESAR (KOLOM KANAN) */}
         <div className="bg-gradient-to-br from-[#000080] via-[#1D2B9C] to-[#3B4CCA] text-white p-6 rounded-3xl shadow-[0_8px_20px_rgba(0,0,128,0.16)] flex flex-col items-center justify-center text-center">
-          <p className="text-[15px] font-bold tracking-widest uppercase text-[#E6E6FA] mb-3">NILAI</p>
-          <div className="w-24 h-24 rounded-full border-4 border-[#E6E6FA] flex items-center justify-center mb-2 shadow-inner bg-white/10">
+          <p className="text-[15px] font-bold tracking-widest uppercase text-b8-light mb-3">NILAI</p>
+          <div className="w-24 h-24 rounded-full border-4 border-b8-light flex items-center justify-center mb-2 shadow-inner bg-white/10">
             <span className="text-[32px] font-bold text-white">{currentStudent.score}</span>
           </div>
-          <p className="text-[15px] font-bold text-[#E6E6FA]">KKM: {currentStudent.kkm}</p>
+          <p className="text-[15px] font-bold text-b8-light">KKM: {currentStudent.kkm}</p>
         </div>
 
       </div>
@@ -187,7 +187,7 @@ const DetailNilaiGuru = ({ studentData, courseId: propCourseId, courseName: prop
           <span className="text-[15px] font-bold text-[#71808D]">1 file terkait</span>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 p-4 bg-[#E6E6FA]/50 border border-[#000080]/15 rounded-2xl">
+        <div className="flex flex-wrap items-center justify-between gap-3 p-4 bg-b8-light/50 border border-[#000080]/15 rounded-2xl">
           <div className="flex items-center gap-3.5 min-w-0">
             <div className="p-3 bg-white text-[#000080] rounded-xl shrink-0">
               <FileText size={22} />
@@ -209,7 +209,7 @@ const DetailNilaiGuru = ({ studentData, courseId: propCourseId, courseName: prop
       {/* UMPAN BALIK GURU */}
       <div className="bg-white p-6 rounded-3xl border border-[#000080]/15 shadow-[0_8px_20px_rgba(0,0,128,0.08)] space-y-4 mb-6">
         <h3 className="text-[15px] font-bold text-[#000080] uppercase tracking-wider">Umpan Balik Guru</h3>
-        <div className="p-4 bg-[#E6E6FA]/50 border border-[#000080]/15 rounded-2xl">
+        <div className="p-4 bg-b8-light/50 border border-[#000080]/15 rounded-2xl">
           <p className="text-[15px] font-bold text-[#17242E] leading-relaxed">
             {currentStudent.feedback || "Tidak ada catatan umpan balik."}
           </p>
@@ -224,12 +224,12 @@ const DetailNilaiGuru = ({ studentData, courseId: propCourseId, courseName: prop
               <h3 className="text-[15px] font-bold text-[#000080] uppercase tracking-wider">File Koreksi</h3>
               <p className="text-[15px] font-bold text-[#71808D] mt-0.5">Hasil koreksi evaluasi guru</p>
             </div>
-            <span className="px-4 py-1.5 rounded-full bg-[#E6E6FA] text-[#000080] text-[15px] font-bold tracking-wider">
+            <span className="px-4 py-1.5 rounded-full bg-b8-light text-[#000080] text-[15px] font-bold tracking-wider">
               SUDAH DIKOREKSI
             </span>
           </div>
 
-          <div className="p-4 border border-[#000080]/15 bg-[#E6E6FA]/30 rounded-2xl flex flex-wrap items-center justify-between gap-3">
+          <div className="p-4 border border-[#000080]/15 bg-b8-light/30 rounded-2xl flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3.5 min-w-0">
               <div className="p-3 bg-white text-[#000080] rounded-xl shrink-0">
                 <FileText size={22} />

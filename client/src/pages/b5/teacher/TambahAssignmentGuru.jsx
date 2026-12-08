@@ -195,7 +195,7 @@ const TambahAssignmentGuru = ({ onKembali, onSaveSuccess, sectionId, courseId })
             placeholder="Contoh: Latihan Mandiri: Grafik Parabola"
             value={judul} 
             onChange={(e) => setJudul(e.target.value)} 
-            className="w-full px-4 py-3 bg-[#E6E6FA]/40 rounded-xl text-[15px] font-bold text-[#17242E] border border-[#000080]/15 focus:outline-none focus:ring-1 focus:ring-[#000080] placeholder-[#71808D]" 
+            className="w-full px-4 py-3 bg-b8-light/40 rounded-xl text-[15px] font-bold text-[#17242E] border border-[#000080]/15 focus:outline-none focus:ring-1 focus:ring-[#000080] placeholder-[#71808D]" 
           />
         </div>
 
@@ -208,7 +208,7 @@ const TambahAssignmentGuru = ({ onKembali, onSaveSuccess, sectionId, courseId })
                 type="button" 
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => document.execCommand('bold', false, null)} 
-                className="p-2 hover:bg-[#E6E6FA] hover:text-[#000080] rounded-lg cursor-pointer transition" 
+                className="p-2 hover:bg-b8-light hover:text-[#000080] rounded-lg cursor-pointer transition" 
                 title="Tebal"
               >
                 <Bold size={16} />
@@ -217,7 +217,7 @@ const TambahAssignmentGuru = ({ onKembali, onSaveSuccess, sectionId, courseId })
                 type="button" 
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => document.execCommand('italic', false, null)} 
-                className="p-2 hover:bg-[#E6E6FA] hover:text-[#000080] rounded-lg cursor-pointer transition" 
+                className="p-2 hover:bg-b8-light hover:text-[#000080] rounded-lg cursor-pointer transition" 
                 title="Miring"
               >
                 <Italic size={16} />
@@ -226,7 +226,7 @@ const TambahAssignmentGuru = ({ onKembali, onSaveSuccess, sectionId, courseId })
                 type="button" 
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => document.execCommand('underline', false, null)} 
-                className="p-2 hover:bg-[#E6E6FA] hover:text-[#000080] rounded-lg cursor-pointer transition" 
+                className="p-2 hover:bg-b8-light hover:text-[#000080] rounded-lg cursor-pointer transition" 
                 title="Garis Bawah"
               >
                 <Underline size={16} />
@@ -235,7 +235,7 @@ const TambahAssignmentGuru = ({ onKembali, onSaveSuccess, sectionId, courseId })
                 type="button"
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={handleInsertBullet}
-                className="p-2 hover:bg-[#E6E6FA] hover:text-[#000080] rounded-lg cursor-pointer flex items-center gap-1 transition"
+                className="p-2 hover:bg-b8-light hover:text-[#000080] rounded-lg cursor-pointer flex items-center gap-1 transition"
                 title="Tambah Bullet Point"
               >
                 <List size={16} /> <span className="text-[15px] font-bold"></span>
@@ -247,7 +247,7 @@ const TambahAssignmentGuru = ({ onKembali, onSaveSuccess, sectionId, courseId })
               contentEditable="true"
               onPaste={(e) => handleCleanRichPaste(e, editorRef.current, setInstruksi)}
               onInput={(e) => setInstruksi(e.currentTarget.innerHTML || '')}
-              className="w-full p-4 text-[15px] font-bold text-[#17242E] focus:outline-none min-h-[120px] bg-[#E6E6FA]/20"
+              className="w-full p-4 text-[15px] font-bold text-[#17242E] focus:outline-none min-h-[120px] bg-b8-light/20"
               style={{ whiteSpace: 'pre-wrap' }}
             ></div>
 
@@ -267,7 +267,7 @@ const TambahAssignmentGuru = ({ onKembali, onSaveSuccess, sectionId, courseId })
               type="date" 
               value={startDate} 
               onChange={(e) => setStartDate(e.target.value)} 
-              className="w-full h-[42px] px-3 bg-[#E6E6FA]/40 rounded-xl text-[15px] font-bold text-[#17242E] border border-[#000080]/15 focus:outline-none focus:ring-1 focus:ring-[#000080] cursor-pointer" 
+              className="w-full h-[42px] px-3 bg-b8-light/40 rounded-xl text-[15px] font-bold text-[#17242E] border border-[#000080]/15 focus:outline-none focus:ring-1 focus:ring-[#000080] cursor-pointer" 
             />
           </div>
           <div className="min-w-0">
@@ -278,7 +278,7 @@ const TambahAssignmentGuru = ({ onKembali, onSaveSuccess, sectionId, courseId })
               type="time" 
               value={startTime} 
               onChange={(e) => setStartTime(e.target.value)} 
-              className="w-full h-[42px] px-3 bg-[#E6E6FA]/40 rounded-xl text-[15px] font-bold text-[#17242E] border border-[#000080]/15 focus:outline-none focus:ring-1 focus:ring-[#000080] cursor-pointer" 
+              className="w-full h-[42px] px-3 bg-b8-light/40 rounded-xl text-[15px] font-bold text-[#17242E] border border-[#000080]/15 focus:outline-none focus:ring-1 focus:ring-[#000080] cursor-pointer" 
             />
           </div>
           <div className="min-w-0">
@@ -289,7 +289,7 @@ const TambahAssignmentGuru = ({ onKembali, onSaveSuccess, sectionId, courseId })
               type="date" 
               value={deadlineDate} 
               onChange={(e) => setDeadlineDate(e.target.value)} 
-              className="w-full h-[42px] px-3 bg-[#E6E6FA]/40 rounded-xl text-[15px] font-bold text-[#17242E] border border-[#000080]/15 focus:outline-none focus:ring-1 focus:ring-[#000080] cursor-pointer" 
+              className="w-full h-[42px] px-3 bg-b8-light/40 rounded-xl text-[15px] font-bold text-[#17242E] border border-[#000080]/15 focus:outline-none focus:ring-1 focus:ring-[#000080] cursor-pointer" 
             />
           </div>
           <div className="min-w-0">
@@ -300,7 +300,7 @@ const TambahAssignmentGuru = ({ onKembali, onSaveSuccess, sectionId, courseId })
               type="time" 
               value={deadlineTime} 
               onChange={(e) => setDeadlineTime(e.target.value)} 
-              className="w-full h-[42px] px-3 bg-[#E6E6FA]/40 rounded-xl text-[15px] font-bold text-[#17242E] border border-[#000080]/15 focus:outline-none focus:ring-1 focus:ring-[#000080] cursor-pointer" 
+              className="w-full h-[42px] px-3 bg-b8-light/40 rounded-xl text-[15px] font-bold text-[#17242E] border border-[#000080]/15 focus:outline-none focus:ring-1 focus:ring-[#000080] cursor-pointer" 
             />
           </div>
         </div>
@@ -347,7 +347,7 @@ const TambahAssignmentGuru = ({ onKembali, onSaveSuccess, sectionId, courseId })
             onDragLeave={() => setIsDragging(false)}
             onDrop={(e) => { e.preventDefault(); setIsDragging(false); handleAddFiles(e.dataTransfer.files); }}
             className={`border-2 border-dashed p-6 rounded-2xl text-center cursor-pointer transition ${
-              isDragging ? 'border-[#000080] bg-[#E6E6FA]/60' : 'border-[#000080]/25 bg-[#E6E6FA]/30 hover:bg-[#E6E6FA]/50'
+              isDragging ? 'border-[#000080] bg-b8-light/60' : 'border-[#000080]/25 bg-b8-light/30 hover:bg-b8-light/50'
             }`}
           >
             <UploadCloud size={28} className="mx-auto text-[#000080] mb-2" />
@@ -358,7 +358,7 @@ const TambahAssignmentGuru = ({ onKembali, onSaveSuccess, sectionId, courseId })
           {selectedFiles.length > 0 && (
             <div className="mt-3 space-y-2">
               {selectedFiles.map((file, idx) => (
-                <div key={idx} className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#E6E6FA]/50 border border-[#000080]/15 text-[15px] font-bold">
+                <div key={idx} className="flex items-center justify-between gap-3 p-3 rounded-xl bg-b8-light/50 border border-[#000080]/15 text-[15px] font-bold">
                   <div className="flex items-center gap-2.5 min-w-0">
                     <FileIcon size={16} className="text-[#000080] shrink-0" />
                     <span className="font-bold text-[#17242E] truncate">{file.name}</span>

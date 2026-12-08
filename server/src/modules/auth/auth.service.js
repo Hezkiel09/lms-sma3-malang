@@ -20,23 +20,68 @@ const isAuthServiceUnavailable = (error) => {
     || message.includes('network');
 };
 
+
 const resolveIdentityCandidates = async (identifier) => {
-  if (identifier.includes('@')) {
-    return [{ email: identifier.toLowerCase(), userId: null, role: null }];
+  const cleanIdentifier = String(identifier ?? '').trim();
+
+  if (!cleanIdentifier) return [];
+
+  // 1. Login menggunakan email
+  if (cleanIdentifier.includes('@')) {
+    return [{
+      email: cleanIdentifier.toLowerCase(),
+      userId: null,
+      role: null,
+    }];
   }
 
-  const [{ data: students, error: studentError }, { data: teachers, error: teacherError }] = await Promise.all([
-    supabaseAdmin.schema('master').from('students').select('user_id, parent_id').eq('nis', identifier),
-    supabaseAdmin.schema('master').from('teachers').select('user_id').eq('nip', identifier),
+  // 2. Cari akun berdasarkan NIS siswa atau NIP guru
+  const [
+    { data: students, error: studentError },
+    { data: teachers, error: teacherError },
+  ] = await Promise.all([
+    supabaseAdmin
+      .schema('master')
+      .from('students')
+      .select('user_id, parent_id')
+      .eq('nis', cleanIdentifier),
+
+    supabaseAdmin
+      .schema('master')
+      .from('teachers')
+      .select('user_id')
+      .eq('nip', cleanIdentifier),
   ]);
 
-  if (studentError || teacherError) throw unavailableAuth();
+  if (studentError || teacherError) {
+    throw unavailableAuth();
+  }
 
+  // 3. Kumpulkan profil siswa dan guru
   const profiles = [
-    ...(students || []).filter((student) => student.user_id).map((student) => ({ userId: student.user_id, role: 'student' })),
-    ...(teachers || []).filter((teacher) => teacher.user_id).map((teacher) => ({ userId: teacher.user_id, role: 'teacher' })),
+    ...(students || [])
+      .filter((student) => student.user_id)
+      .map((student) => ({
+        userId: student.user_id,
+        role: 'student',
+      })),
+
+    ...(teachers || [])
+      .filter((teacher) => teacher.user_id)
+      .map((teacher) => ({
+        userId: teacher.user_id,
+        role: 'teacher',
+      })),
   ];
-  const parentIds = [...new Set((students || []).map((student) => student.parent_id).filter(Boolean))];
+
+  // 4. Cari akun orang tua berdasarkan NIS siswa yang terhubung
+  const parentIds = [
+    ...new Set(
+      (students || [])
+        .map((student) => student.parent_id)
+        .filter(Boolean)
+    ),
+  ];
 
   if (parentIds.length > 0) {
     const { data: parents, error: parentError } = await supabaseAdmin
@@ -45,30 +90,64 @@ const resolveIdentityCandidates = async (identifier) => {
       .select('user_id')
       .in('id', parentIds);
 
-    if (parentError) throw unavailableAuth();
-    profiles.push(...(parents || []).filter((parent) => parent.user_id)
-      .map((parent) => ({ userId: parent.user_id, role: 'parent' })));
+    if (parentError) {
+      throw unavailableAuth();
+    }
+
+    profiles.push(
+      ...(parents || [])
+        .filter((parent) => parent.user_id)
+        .map((parent) => ({
+          userId: parent.user_id,
+          role: 'parent',
+        }))
+    );
   }
 
-  const uniqueProfiles = [...new Map(profiles.map((profile) => [`${profile.role}:${profile.userId}`, profile])).values()];
+  // 5. Hilangkan profil duplikat
+  const uniqueProfiles = [
+    ...new Map(
+      profiles.map((profile) => [
+        `${profile.role}:${profile.userId}`,
+        profile,
+      ])
+    ).values(),
+  ];
+
   if (uniqueProfiles.length === 0) return [];
 
+  // 6. Ambil email dan role dari tabel users
   const { data: users, error: usersError } = await supabaseAdmin
     .schema('master')
     .from('users')
     .select('id, email, role')
-    .in('id', [...new Set(uniqueProfiles.map((profile) => profile.userId))]);
+    .in(
+      'id',
+      [...new Set(uniqueProfiles.map((profile) => profile.userId))]
+    );
 
-  if (usersError) throw unavailableAuth();
-  const userById = new Map((users || []).map((user) => [user.id, user]));
+  if (usersError) {
+    throw unavailableAuth();
+  }
 
+  const userById = new Map(
+    (users || []).map((user) => [user.id, user])
+  );
+
+  // 7. Pastikan role profil sesuai dengan role akun
   return uniqueProfiles.flatMap((profile) => {
     const user = userById.get(profile.userId);
+
     return user?.role === profile.role && user.email
-      ? [{ email: user.email.toLowerCase(), userId: user.id, role: user.role }]
+      ? [{
+          email: user.email.toLowerCase(),
+          userId: user.id,
+          role: user.role,
+        }]
       : [];
   });
 };
+
 
 /**
  * Mengambil detail profil spesifik berdasarkan role

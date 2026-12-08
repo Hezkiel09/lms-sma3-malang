@@ -53,7 +53,7 @@ export default function UserFormModal({
             <button
               type="submit"
               disabled={saving}
-              className="rounded-xl bg-[#008994] px-5 py-2 text-xs font-semibold text-white hover:bg-[#007682] transition-colors disabled:opacity-50"
+              className="rounded-xl bg-b8-navy px-5 py-2 text-xs font-semibold text-white hover:bg-b8-blue transition-colors disabled:opacity-50"
             >
               {saving ? savingLabel : submitLabel}
             </button>

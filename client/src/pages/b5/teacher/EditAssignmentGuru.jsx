@@ -361,7 +361,7 @@ const EditAssignmentGuru = ({ assignmentId, onKembali, onSaveSuccess, onKeProfil
       />
 
       {/* MAIN CONTENT */}
-      <main className="flex-1 p-7 overflow-y-auto w-full bg-white rounded-tl-[32px] rounded-bl-[32px] shadow-[0_0_30px_rgba(0,0,128,0.12)] border-l border-[#E6E6FA]">
+      <main className="flex-1 p-7 overflow-y-auto w-full bg-white rounded-tl-[32px] rounded-bl-[32px] shadow-[0_0_30px_rgba(0,0,128,0.12)] border-l border-b8-light">
         
         {/* TOPBAR GURU */}
         <TopbarGuru 
@@ -432,7 +432,7 @@ const EditAssignmentGuru = ({ assignmentId, onKembali, onSaveSuccess, onKeProfil
               value={judul}
               onChange={(e) => setJudul(e.target.value)}
               placeholder="Masukkan judul tugas..."
-              className="w-full px-4 py-3 bg-[#E6E6FA]/40 rounded-xl text-[15px] font-bold text-[#17242E] border border-[#000080]/15 focus:outline-none focus:ring-1 focus:ring-[#000080] placeholder-[#71808D]"
+              className="w-full px-4 py-3 bg-b8-light/40 rounded-xl text-[15px] font-bold text-[#17242E] border border-[#000080]/15 focus:outline-none focus:ring-1 focus:ring-[#000080] placeholder-[#71808D]"
             />
           </div>
 
@@ -445,7 +445,7 @@ const EditAssignmentGuru = ({ assignmentId, onKembali, onSaveSuccess, onKeProfil
                   type="button" 
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => document.execCommand('bold', false, null)} 
-                  className="p-2 hover:bg-[#E6E6FA] hover:text-[#000080] rounded-lg cursor-pointer transition" 
+                  className="p-2 hover:bg-b8-light hover:text-[#000080] rounded-lg cursor-pointer transition" 
                   title="Tebal"
                 >
                   <Bold size={16} />
@@ -454,7 +454,7 @@ const EditAssignmentGuru = ({ assignmentId, onKembali, onSaveSuccess, onKeProfil
                   type="button" 
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => document.execCommand('italic', false, null)} 
-                  className="p-2 hover:bg-[#E6E6FA] hover:text-[#000080] rounded-lg cursor-pointer transition" 
+                  className="p-2 hover:bg-b8-light hover:text-[#000080] rounded-lg cursor-pointer transition" 
                   title="Miring"
                 >
                   <Italic size={16} />
@@ -463,7 +463,7 @@ const EditAssignmentGuru = ({ assignmentId, onKembali, onSaveSuccess, onKeProfil
                   type="button" 
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => document.execCommand('underline', false, null)} 
-                  className="p-2 hover:bg-[#E6E6FA] hover:text-[#000080] rounded-lg cursor-pointer transition" 
+                  className="p-2 hover:bg-b8-light hover:text-[#000080] rounded-lg cursor-pointer transition" 
                   title="Garis Bawah"
                 >
                   <Underline size={16} />
@@ -472,7 +472,7 @@ const EditAssignmentGuru = ({ assignmentId, onKembali, onSaveSuccess, onKeProfil
                   type="button"
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={handleInsertBullet}
-                  className="p-2 hover:bg-[#E6E6FA] hover:text-[#000080] rounded-lg cursor-pointer flex items-center gap-1 transition"
+                  className="p-2 hover:bg-b8-light hover:text-[#000080] rounded-lg cursor-pointer flex items-center gap-1 transition"
                   title="Tambah Bullet Point"
                 >
                   <List size={16} /> <span className="text-[15px] font-bold"></span>
@@ -484,7 +484,7 @@ const EditAssignmentGuru = ({ assignmentId, onKembali, onSaveSuccess, onKeProfil
                 contentEditable="true"
                 onPaste={(e) => handleCleanRichPaste(e, editorRef.current, setInstruksi)}
                 onInput={(e) => setInstruksi(e.currentTarget.innerHTML || '')}
-                className="w-full p-4 text-[15px] font-bold text-[#17242E] focus:outline-none min-h-[120px] bg-[#E6E6FA]/20"
+                className="w-full p-4 text-[15px] font-bold text-[#17242E] focus:outline-none min-h-[120px] bg-b8-light/20"
                 style={{ whiteSpace: 'pre-wrap' }}
               ></div>
 
@@ -505,7 +505,7 @@ const EditAssignmentGuru = ({ assignmentId, onKembali, onSaveSuccess, onKeProfil
                   type="date"
                   value={startDate}
                   onChange={(e) => setStartDate(e.target.value)}
-                  className="w-full px-3 py-2.5 bg-[#E6E6FA]/40 rounded-xl text-[15px] font-bold text-[#17242E] border border-[#000080]/15 focus:outline-none focus:ring-1 focus:ring-[#000080]"
+                  className="w-full px-3 py-2.5 bg-b8-light/40 rounded-xl text-[15px] font-bold text-[#17242E] border border-[#000080]/15 focus:outline-none focus:ring-1 focus:ring-[#000080]"
                 />
               </div>
             </div>
@@ -518,7 +518,7 @@ const EditAssignmentGuru = ({ assignmentId, onKembali, onSaveSuccess, onKeProfil
                   type="time"
                   value={startTime}
                   onChange={(e) => setStartTime(e.target.value)}
-                  className="w-full px-3 py-2.5 bg-[#E6E6FA]/40 rounded-xl text-[15px] font-bold text-[#17242E] border border-[#000080]/15 focus:outline-none focus:ring-1 focus:ring-[#000080]"
+                  className="w-full px-3 py-2.5 bg-b8-light/40 rounded-xl text-[15px] font-bold text-[#17242E] border border-[#000080]/15 focus:outline-none focus:ring-1 focus:ring-[#000080]"
                 />
               </div>
             </div>
@@ -531,7 +531,7 @@ const EditAssignmentGuru = ({ assignmentId, onKembali, onSaveSuccess, onKeProfil
                   type="date"
                   value={deadlineDate}
                   onChange={(e) => setDeadlineDate(e.target.value)}
-                  className="w-full px-3 py-2.5 bg-[#E6E6FA]/40 rounded-xl text-[15px] font-bold text-[#17242E] border border-[#000080]/15 focus:outline-none focus:ring-1 focus:ring-[#000080]"
+                  className="w-full px-3 py-2.5 bg-b8-light/40 rounded-xl text-[15px] font-bold text-[#17242E] border border-[#000080]/15 focus:outline-none focus:ring-1 focus:ring-[#000080]"
                 />
               </div>
             </div>
@@ -544,7 +544,7 @@ const EditAssignmentGuru = ({ assignmentId, onKembali, onSaveSuccess, onKeProfil
                   type="time"
                   value={deadlineTime}
                   onChange={(e) => setDeadlineTime(e.target.value)}
-                  className="w-full px-3 py-2.5 bg-[#E6E6FA]/40 rounded-xl text-[15px] font-bold text-[#17242E] border border-[#000080]/15 focus:outline-none focus:ring-1 focus:ring-[#000080]"
+                  className="w-full px-3 py-2.5 bg-b8-light/40 rounded-xl text-[15px] font-bold text-[#17242E] border border-[#000080]/15 focus:outline-none focus:ring-1 focus:ring-[#000080]"
                 />
               </div>
             </div>
@@ -583,7 +583,7 @@ const EditAssignmentGuru = ({ assignmentId, onKembali, onSaveSuccess, onKeProfil
                 {existingFiles.map((file) => (
                   <div
                     key={file.id}
-                    className="bg-[#E6E6FA]/50 border border-[#000080]/15 p-3.5 rounded-xl flex items-center justify-between"
+                    className="bg-b8-light/50 border border-[#000080]/15 p-3.5 rounded-xl flex items-center justify-between"
                   >
                     <div className="flex items-center gap-3 min-w-0 pr-4">
                       <FileIcon size={18} className="text-[#000080] shrink-0" />
@@ -605,7 +605,7 @@ const EditAssignmentGuru = ({ assignmentId, onKembali, onSaveSuccess, onKeProfil
                           href={file.signed_url || file.file_url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="p-2 text-[#000080] hover:bg-[#E6E6FA] rounded-lg transition"
+                          className="p-2 text-[#000080] hover:bg-b8-light rounded-lg transition"
                           title="Lihat / Unduh File"
                         >
                           <ExternalLink size={16} />
@@ -645,8 +645,8 @@ const EditAssignmentGuru = ({ assignmentId, onKembali, onSaveSuccess, onKeProfil
               onClick={() => fileInputRef.current?.click()}
               className={`border-2 border-dashed p-6 rounded-2xl text-center cursor-pointer transition ${
                 isDragging
-                  ? 'border-[#000080] bg-[#E6E6FA]/60'
-                  : 'border-[#000080]/25 bg-[#E6E6FA]/30 hover:bg-[#E6E6FA]/50'
+                  ? 'border-[#000080] bg-b8-light/60'
+                  : 'border-[#000080]/25 bg-b8-light/30 hover:bg-b8-light/50'
               }`}
             >
               <input
@@ -674,7 +674,7 @@ const EditAssignmentGuru = ({ assignmentId, onKembali, onSaveSuccess, onKeProfil
                 {newFiles.map((file, idx) => (
                   <div
                     key={idx}
-                    className="bg-[#E6E6FA]/50 border border-[#000080]/15 p-3 rounded-xl flex items-center justify-between"
+                    className="bg-b8-light/50 border border-[#000080]/15 p-3 rounded-xl flex items-center justify-between"
                   >
                     <div className="flex items-center gap-2.5 min-w-0 pr-4">
                       <FileIcon size={16} className="text-[#000080] shrink-0" />

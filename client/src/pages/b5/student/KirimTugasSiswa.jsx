@@ -213,7 +213,7 @@ const KirimTugasSiswa = ({
                 }}
             />
 
-            <main className="flex-1 p-7 overflow-y-auto w-full bg-white rounded-tl-[32px] rounded-bl-[32px] shadow-[0_0_30px_rgba(0,136,168,0.12)] border-l border-[#E6E6FA]">
+            <main className="flex-1 p-7 overflow-y-auto w-full bg-white rounded-tl-[32px] rounded-bl-[32px] shadow-[0_0_30px_rgba(0,136,168,0.12)] border-l border-b8-light">
                 <TopbarSiswa
                     searchTerm={searchTerm}
                     onSearchChange={(val) => setSearchTerm(val)}
@@ -280,7 +280,7 @@ const KirimTugasSiswa = ({
                     </div>
 
                     <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-full bg-[#E6E6FA] text-[#000080] flex items-center justify-center font-bold text-[16px] shadow-2xs shrink-0">
+                        <div className="w-10 h-10 rounded-full bg-b8-light text-[#000080] flex items-center justify-center font-bold text-[16px] shadow-2xs shrink-0">
                             {tugas?.guru_nama ? tugas.guru_nama.charAt(0).toUpperCase() : 'G'}
                         </div>
                         <div>
@@ -326,7 +326,7 @@ const KirimTugasSiswa = ({
 
                     <div className="space-y-3">
                         <h2 className="text-[18px] font-bold text-[#17242E]">Instruksi</h2>
-                        <div className="p-5 rounded-2xl bg-[#E6E6FA]/40 border border-[#000080]/15 space-y-3 text-[15px] font-medium text-[#17242E] leading-relaxed">
+                        <div className="p-5 rounded-2xl bg-b8-light/40 border border-[#000080]/15 space-y-3 text-[15px] font-medium text-[#17242E] leading-relaxed">
                             <div
                                 className="[&_i]:italic [&_em]:italic [&_b]:font-semibold [&_strong]:font-semibold [&_u]:underline [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:mb-1.5"
                                 dangerouslySetInnerHTML={{
@@ -342,7 +342,7 @@ const KirimTugasSiswa = ({
                             {tugas.assignment_files.map((file, idx) => (
                                 <div key={file.id || idx} className="flex flex-wrap items-center justify-between gap-3 p-4 bg-gray-50 border border-[#000080]/15 rounded-2xl">
                                     <div className="flex items-center gap-3 min-w-0">
-                                        <div className="p-2.5 bg-[#E6E6FA] text-[#000080] rounded-xl shrink-0">
+                                        <div className="p-2.5 bg-b8-light text-[#000080] rounded-xl shrink-0">
                                             <FileText size={20} />
                                         </div>
                                         <div className="min-w-0">
@@ -374,7 +374,7 @@ const KirimTugasSiswa = ({
                             {allowedFormats.map((fmt) => (
                                 <span
                                     key={fmt}
-                                    className="px-4 py-2 rounded-xl bg-[#E6E6FA] border border-[#000080]/20 text-[#000080] font-semibold text-[15px] inline-flex items-center gap-2"
+                                    className="px-4 py-2 rounded-xl bg-b8-light border border-[#000080]/20 text-[#000080] font-semibold text-[15px] inline-flex items-center gap-2"
                                 >
                                     <CheckCircle size={16} className="text-[#000080]" /> {fmt}
                                 </span>
@@ -391,7 +391,7 @@ const KirimTugasSiswa = ({
                             <button
                                 type="button"
                                 onClick={() => setIsEditingMode(true)}
-                                className="px-4 py-2 bg-[#E6E6FA] text-[#000080] hover:bg-[#000080] hover:text-white rounded-xl text-[15px] font-semibold transition cursor-pointer"
+                                className="px-4 py-2 bg-b8-light text-[#000080] hover:bg-[#000080] hover:text-white rounded-xl text-[15px] font-semibold transition cursor-pointer"
                             >
                                 Edit / Unggah Ulang Tugas
                             </button>
@@ -440,10 +440,10 @@ const KirimTugasSiswa = ({
                                 <label className="text-[15px] font-semibold text-[#17242E] block">Catatan Tambahan (Opsional):</label>
                                 <div className="border border-[#000080]/20 rounded-2xl overflow-hidden bg-white">
                                     <div className="bg-[#F8FAFC] border-b border-gray-200 px-3 py-2 flex flex-wrap items-center gap-2 text-[#17242E] text-[15px]">
-                                        <button type="button" onClick={() => document.execCommand('bold', false, null)} className="p-1.5 hover:bg-[#E6E6FA] rounded"><Bold size={15} /></button>
-                                        <button type="button" onClick={() => document.execCommand('italic', false, null)} className="p-1.5 hover:bg-[#E6E6FA] rounded"><Italic size={15} /></button>
-                                        <button type="button" onClick={() => document.execCommand('underline', false, null)} className="p-1.5 hover:bg-[#E6E6FA] rounded"><Underline size={15} /></button>
-                                        <button type="button" onClick={() => document.execCommand('insertUnorderedList', false, null)} className="p-1.5 hover:bg-[#E6E6FA] rounded"><List size={15} /></button>
+                                        <button type="button" onClick={() => document.execCommand('bold', false, null)} className="p-1.5 hover:bg-b8-light rounded"><Bold size={15} /></button>
+                                        <button type="button" onClick={() => document.execCommand('italic', false, null)} className="p-1.5 hover:bg-b8-light rounded"><Italic size={15} /></button>
+                                        <button type="button" onClick={() => document.execCommand('underline', false, null)} className="p-1.5 hover:bg-b8-light rounded"><Underline size={15} /></button>
+                                        <button type="button" onClick={() => document.execCommand('insertUnorderedList', false, null)} className="p-1.5 hover:bg-b8-light rounded"><List size={15} /></button>
                                     </div>
 
                                     <div
@@ -469,8 +469,8 @@ const KirimTugasSiswa = ({
                                     onDrop={handleDrop}
                                     className={`border-2 border-dashed rounded-2xl p-8 text-center transition ${
                                         isDragging
-                                            ? 'border-[#000080] bg-[#E6E6FA]/60'
-                                            : 'border-[#000080]/25 bg-[#E6E6FA]/20 hover:bg-[#E6E6FA]/35'
+                                            ? 'border-[#000080] bg-b8-light/60'
+                                            : 'border-[#000080]/25 bg-b8-light/20 hover:bg-b8-light/35'
                                     }`}
                                 >
                                     <input
@@ -495,7 +495,7 @@ const KirimTugasSiswa = ({
 
                                 {selectedFile ? (
                                     <div className="space-y-2 pt-2">
-                                        <div className="flex items-center justify-between p-3.5 bg-[#E6E6FA]/40 border border-[#000080]/15 rounded-2xl">
+                                        <div className="flex items-center justify-between p-3.5 bg-b8-light/40 border border-[#000080]/15 rounded-2xl">
                                             <div className="flex items-center gap-3 min-w-0">
                                                 <div className="p-2 bg-white text-[#000080] rounded-xl shadow-2xs shrink-0">
                                                     <FileText size={18} />

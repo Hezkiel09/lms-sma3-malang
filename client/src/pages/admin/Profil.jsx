@@ -162,7 +162,7 @@ export default function ProfilPage() {
           <div className="rounded-2xl border border-slate-100 bg-white p-6 shadow-xs">
             <div className="flex flex-col items-center text-center">
               {/* Avatar Icon */}
-              <div className="flex h-24 w-24 items-center justify-center rounded-full bg-cyan-50 border-4 border-white shadow-md text-[#008994]">
+              <div className="flex h-24 w-24 items-center justify-center rounded-full bg-b8-light border-4 border-white shadow-md text-b8-navy">
                 <User size={44} strokeWidth={2.2} />
               </div>
 
@@ -170,7 +170,7 @@ export default function ProfilPage() {
               <h2 className="mt-4 text-lg font-bold text-slate-800">
                 {user?.name || 'Administrator'}
               </h2>
-              <span className="mt-1.5 inline-flex items-center gap-1.5 rounded-full bg-[#008994]/10 px-3 py-1 text-xs font-semibold text-[#008994]">
+              <span className="mt-1.5 inline-flex items-center gap-1.5 rounded-full bg-b8-navy/10 px-3 py-1 text-xs font-semibold text-b8-navy">
                 <Shield size={12} />
                 Administrator Sistem
               </span>
@@ -191,7 +191,7 @@ export default function ProfilPage() {
               <button
                 type="button"
                 onClick={handleOpenEditProfile}
-                className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl border border-[#008994] px-5 py-2.5 text-sm font-semibold text-[#008994] transition hover:bg-[#008994]/5"
+                className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl border border-b8-navy px-5 py-2.5 text-sm font-semibold text-b8-navy transition hover:bg-b8-navy/5"
               >
                 <Edit2 size={15} />
                 Edit Nama Profil
@@ -205,7 +205,7 @@ export default function ProfilPage() {
           {/* Card 1 — Informasi Akun */}
           <div className="rounded-2xl border border-slate-100 bg-white p-6 shadow-xs">
             <h3 className="flex items-center gap-2 text-base font-bold text-slate-800">
-              <User size={18} className="text-[#008994]" />
+              <User size={18} className="text-b8-navy" />
               Informasi Akun Administrator
             </h3>
 
@@ -220,7 +220,7 @@ export default function ProfilPage() {
               <button
                 type="button"
                 onClick={handleOpenEditProfile}
-                className="rounded-xl bg-[#008994] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#007682]"
+                className="rounded-xl bg-b8-navy px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-b8-blue"
               >
                 Ubah Nama Profil
               </button>
@@ -230,7 +230,7 @@ export default function ProfilPage() {
           {/* Card 2 — Keamanan Akun */}
           <div className="rounded-2xl border border-slate-100 bg-white p-6 shadow-xs">
             <h3 className="flex items-center gap-2 text-base font-bold text-slate-800">
-              <Shield size={18} className="text-[#008994]" />
+              <Shield size={18} className="text-b8-navy" />
               Keamanan Akun & Kata Sandi
             </h3>
 
@@ -243,7 +243,7 @@ export default function ProfilPage() {
               <button
                 type="button"
                 onClick={handleOpenEditPassword}
-                className="flex items-center gap-2 rounded-xl border border-[#008994] px-5 py-2.5 text-sm font-semibold text-[#008994] transition hover:bg-[#008994]/5"
+                className="flex items-center gap-2 rounded-xl border border-b8-navy px-5 py-2.5 text-sm font-semibold text-b8-navy transition hover:bg-b8-navy/5"
               >
                 <KeyRound size={15} />
                 Ubah Kata Sandi
@@ -279,7 +279,7 @@ export default function ProfilPage() {
                   value={nameForm}
                   onChange={(e) => setNameForm(e.target.value)}
                   placeholder="Administrator SMANTI"
-                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-800 placeholder-slate-400 focus:border-[#008994] focus:outline-none focus:ring-2 focus:ring-[#008994]/20"
+                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-800 placeholder-slate-400 focus:border-b8-navy focus:outline-none focus:ring-2 focus:ring-b8-navy/20"
                 />
               </div>
 
@@ -309,7 +309,7 @@ export default function ProfilPage() {
                 <button
                   type="submit"
                   disabled={savingProfile}
-                  className="flex items-center gap-1.5 rounded-xl bg-[#008994] px-4 py-2 text-xs font-semibold text-white hover:bg-[#00707a] disabled:opacity-60"
+                  className="flex items-center gap-1.5 rounded-xl bg-b8-navy px-4 py-2 text-xs font-semibold text-white hover:bg-b8-blue disabled:opacity-60"
                 >
                   {savingProfile && <Loader2 size={14} className="animate-spin" />}
                   <span>Simpan Perubahan</span>
@@ -349,7 +349,7 @@ export default function ProfilPage() {
                     setPasswordForm((prev) => ({ ...prev, newPassword: e.target.value }))
                   }
                   placeholder="Minimal 6 karakter"
-                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-800 placeholder-slate-400 focus:border-[#008994] focus:outline-none focus:ring-2 focus:ring-[#008994]/20"
+                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-800 placeholder-slate-400 focus:border-b8-navy focus:outline-none focus:ring-2 focus:ring-b8-navy/20"
                 />
               </div>
 
@@ -366,7 +366,7 @@ export default function ProfilPage() {
                     setPasswordForm((prev) => ({ ...prev, confirmPassword: e.target.value }))
                   }
                   placeholder="Ulangi kata sandi baru"
-                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-800 placeholder-slate-400 focus:border-[#008994] focus:outline-none focus:ring-2 focus:ring-[#008994]/20"
+                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-800 placeholder-slate-400 focus:border-b8-navy focus:outline-none focus:ring-2 focus:ring-b8-navy/20"
                 />
               </div>
 
@@ -381,7 +381,7 @@ export default function ProfilPage() {
                 <button
                   type="submit"
                   disabled={savingPassword}
-                  className="flex items-center gap-1.5 rounded-xl bg-[#008994] px-4 py-2 text-xs font-semibold text-white hover:bg-[#00707a] disabled:opacity-60"
+                  className="flex items-center gap-1.5 rounded-xl bg-b8-navy px-4 py-2 text-xs font-semibold text-white hover:bg-b8-blue disabled:opacity-60"
                 >
                   {savingPassword && <Loader2 size={14} className="animate-spin" />}
                   <span>Perbarui Kata Sandi</span>

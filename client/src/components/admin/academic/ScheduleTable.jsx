@@ -40,7 +40,7 @@ export default function ScheduleTable({
                 {/* Hari & Waktu */}
                 <td className="py-4 px-4">
                   <div className="flex flex-col gap-0.5">
-                    <span className="font-bold text-[#008994]">{item.day}</span>
+                    <span className="font-bold text-b8-navy">{item.day}</span>
                     <span className="text-[11px] text-slate-400 font-semibold flex items-center gap-1">
                       <Clock className="h-3 w-3" />
                       {item.start_time?.slice(0, 5)} - {item.end_time?.slice(0, 5)}
@@ -51,7 +51,7 @@ export default function ScheduleTable({
                 {/* Mata Pelajaran */}
                 <td className="py-4 px-4">
                   <div className="flex items-center gap-2">
-                    <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-cyan-50 text-cyan-700">
+                    <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-b8-light text-b8-navy">
                       <BookOpen className="h-3.5 w-3.5" />
                     </div>
                     <div className="font-bold text-slate-800">
@@ -85,7 +85,7 @@ export default function ScheduleTable({
                     <button
                       type="button"
                       onClick={() => onEdit(item)}
-                      className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-[#008994] transition-colors"
+                      className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-b8-navy transition-colors"
                       title="Edit Jadwal"
                     >
                       <Edit2 className="h-4 w-4" />

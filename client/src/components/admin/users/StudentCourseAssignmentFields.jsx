@@ -20,7 +20,7 @@ export default function StudentCourseAssignmentFields({ classId, courses = [], c
                   if (event.target.checked) next.add(course.id);
                   else next.delete(course.id);
                   onChange([...next]);
-                }} className="mt-0.5 h-4 w-4 rounded border-slate-300 accent-[#008994]" />
+                }} className="mt-0.5 h-4 w-4 rounded border-slate-300 accent-b8-navy" />
                 <span>{label}</span>
               </label>;
             })}

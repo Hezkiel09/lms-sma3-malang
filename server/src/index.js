@@ -2,6 +2,9 @@
 import cors from 'cors';
 import dotenv from 'dotenv';
 import express from 'express';
+import { supabase } from './config/supabase.js';
+import b8Routes from './modules/b8/b8.routes.js';
+import { dispatchScheduledOpenings } from './modules/b8/attendance.guru.service.js';
 import { createServer } from 'node:http';
 import { Server } from 'socket.io';
 
@@ -35,7 +38,7 @@ const io = new Server(httpServer, {
 });
 
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: '8mb' }));
 
 app.get('/api/health', async (req, res) => {
   try {
@@ -66,6 +69,7 @@ app.get('/', (req, res) => {
 
 app.use('/api/v1/auth', authRouter);
 app.use('/api/v1/master', masterRouter);
+app.use('/api/v1/b8', b8Routes);
 app.use('/api/v1/b5', b5Routes);
 
 app.use('/api/v1/banks', bankRouter);
@@ -84,3 +88,11 @@ registerChatSockets(io);
 httpServer.listen(port, () => {
   console.log(`Server is running on port http://localhost:${port}`);
 });
+
+setInterval(async () => {
+  try {
+    await dispatchScheduledOpenings();
+  } catch (e) {
+    console.error('[scheduler]', e.message);
+  }
+}, 60 * 1000);
