@@ -127,8 +127,8 @@ const DetailFileGuru = ({ materialId, courseId, onKembali, onDelete, onKeProfil,
         throw new Error(errData.message || 'Gagal menghapus materi.');
       }
       setIsDeleteModalOpen(false);
-      if (onDelete) onDelete();
-      else if (onKembali) onKembali();
+      if (onDelete) onDelete(material);
+      else if (onKembali) onKembali(material);
     } catch (err) {
       setErrorToast('Gagal menghapus materi: ' + err.message);
     } finally {
@@ -164,7 +164,7 @@ const DetailFileGuru = ({ materialId, courseId, onKembali, onDelete, onKeProfil,
           }} 
         />
         <main className="flex-1 p-7 overflow-y-auto w-full bg-white rounded-tl-[32px] rounded-bl-[32px] shadow-[0_0_30px_rgba(0,0,128,0.12)] border-l border-[#E6E6FA]">
-          <button onClick={onKembali} className="p-2.5 hover:bg-[#E6E6FA] hover:text-[#000080] rounded-xl transition text-[#71808D] mb-4 flex items-center gap-2 cursor-pointer font-bold">
+          <button onClick={() => onKembali?.(material)} className="p-2.5 hover:bg-[#E6E6FA] hover:text-[#000080] rounded-xl transition text-[#71808D] mb-4 flex items-center gap-2 cursor-pointer font-bold">
             <ArrowLeft size={18} /> Kembali
           </button>
           <div className="p-4 bg-red-50 border border-red-200 text-red-600 rounded-2xl text-[15px] font-bold">
@@ -230,7 +230,7 @@ const DetailFileGuru = ({ materialId, courseId, onKembali, onDelete, onKeProfil,
           return (
             <BreadcrumbB5
               backTo={materiTabUrl}
-              onBack={onKembali}
+              onBack={() => onKembali?.(material)}
               items={[
                 { label: 'Beranda', to: '/dashboard' },
                 { label: `Kelas ${tingkat}`, to: kelasListUrl },

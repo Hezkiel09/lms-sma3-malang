@@ -1,4 +1,4 @@
-import { supabase, supabaseAdmin } from '../../../config/supabase.js';
+import { supabaseAdmin } from '../../../config/supabase.js';
 import { isValidUUID } from '../../../utils/validation.js';
 
 /**
@@ -8,7 +8,7 @@ import { isValidUUID } from '../../../utils/validation.js';
  */
 export const getSectionsByCourseIdService = async (courseId) => {
   // 1. Periksa keberadaan Course melalui view master.course_details
-  const { data: course, error: courseError } = await supabase
+  const { data: course, error: courseError } = await supabaseAdmin
     .schema('master')
     .from('course_details')
     .select('id')
@@ -26,7 +26,7 @@ export const getSectionsByCourseIdService = async (courseId) => {
   }
 
   // 2. Ambil Section dari master.course_sections berdasarkan course_id
-  const { data: sections, error: sectionsError } = await supabase
+  const { data: sections, error: sectionsError } = await supabaseAdmin
     .schema('master')
     .from('course_sections')
     .select('id, course_id, title, description, position, created_at')

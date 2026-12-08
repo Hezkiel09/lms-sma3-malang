@@ -166,7 +166,7 @@ const DetailMateriSiswa = ({ materialId, onKembali, onKeDashboard, onKeProfil, o
             >
                 <p className="text-red-500 font-semibold">{error}</p>
                 <button
-                    onClick={onKembali}
+                    onClick={() => onKembali?.(material)}
                     className="px-4 py-2 bg-[#000080] hover:bg-[#000060] text-white rounded-xl text-[15px] font-semibold transition cursor-pointer"
                 >
                     Kembali
@@ -228,7 +228,7 @@ const DetailMateriSiswa = ({ materialId, onKembali, onKeDashboard, onKeProfil, o
                     return (
                         <BreadcrumbB5
                             backTo={materiTabUrl}
-                            onBack={onKembali}
+                            onBack={() => onKembali?.(material)}
                             items={[
                                 { label: 'Beranda', to: '/dashboard-siswa' },
                                 { label: 'Kelas Saya', to: '/kelas-saya' },

@@ -357,7 +357,14 @@ function RoleBasedFileDetail() {
     return (
       <DetailMateriSiswa
         materialId={materialId}
-        onKembali={() => navigate(cId ? `/kelas/detail/${cId}?tab=materi` : '/kelas-saya')}
+        onKembali={(material) => {
+          const materialCourseId = material?.course_id || material?.section?.course_id;
+          const activeCourseId = materialCourseId || cId;
+          if (activeCourseId) {
+            localStorage.setItem('student_active_course_id', activeCourseId);
+          }
+          navigate(activeCourseId ? `/kelas/detail/${activeCourseId}?tab=materi` : '/kelas-saya');
+        }}
         onKeDashboard={() => navigate('/dashboard-siswa')}
         onKeProfil={() => navigate('/profil-siswa')}
       />
@@ -365,8 +372,12 @@ function RoleBasedFileDetail() {
   }
   return (
     <DetailFileGuruWrapper
-      onKembali={() => {
-        const cId = getActiveTeacherCourseId();
+      onKembali={(material) => {
+        const materialCourseId = material?.course_id || material?.section?.course_id;
+        const cId = materialCourseId || getActiveTeacherCourseId();
+        if (cId) {
+          localStorage.setItem('teacher_active_course_id', cId);
+        }
         navigate(cId ? `/kelas/detail/${cId}?tab=materi` : '/kelas');
       }}
     />

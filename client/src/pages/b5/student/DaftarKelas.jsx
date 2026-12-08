@@ -14,15 +14,18 @@ const DaftarKelas = ({ onKembali, onPilihKelas, onKeProfil }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [daftarKelas, setDaftarKelas] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
   useEffect(() => {
     const loadCourses = async () => {
       try {
         setLoading(true);
+        setError('');
         const data = await getStudentCourses();
         setDaftarKelas(data || []);
       } catch (err) {
         console.warn('Gagal memuat kelas siswa:', err);
+        setError(err.message || 'Gagal memuat daftar kelas. Silakan coba lagi.');
       } finally {
         setLoading(false);
       }
@@ -31,11 +34,10 @@ const DaftarKelas = ({ onKembali, onPilihKelas, onKeProfil }) => {
   }, []);
 
   // Logika Pencarian
+  const normalizedSearch = searchTerm.toLowerCase();
   const filteredKelas = daftarKelas.filter(k =>
-    k.nama.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    k.desc.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    k.mapel.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    k.guru.toLowerCase().includes(searchTerm.toLowerCase())
+    [k.nama, k.desc, k.mapel, k.guru]
+      .some((value) => String(value || '').toLowerCase().includes(normalizedSearch))
   );
 
   return (
@@ -82,7 +84,15 @@ const DaftarKelas = ({ onKembali, onPilihKelas, onKeProfil }) => {
 
         {/* GRID KELAS SISWA */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 w-full">
-          {filteredKelas.length > 0 ? (
+          {loading ? (
+            <div className="col-span-full py-12 text-center text-[#71808D] font-medium text-[15px]">
+              Memuat daftar kelas...
+            </div>
+          ) : error ? (
+            <div className="col-span-full py-12 text-center text-red-600 font-medium text-[15px]" role="alert">
+              {error}
+            </div>
+          ) : filteredKelas.length > 0 ? (
             filteredKelas.map((kelas) => (
               <div key={kelas.id} className="bg-white rounded-3xl overflow-hidden shadow-[0_8px_20px_rgba(0,0,128,0.12)] border border-[#000080]/20 flex flex-col justify-between p-2 w-full hover:shadow-lg transition-all duration-300">
                 <div>
@@ -144,7 +154,7 @@ const DaftarKelas = ({ onKembali, onPilihKelas, onKeProfil }) => {
             ))
           ) : (
             <div className="col-span-full py-12 text-center text-[#71808D] font-medium text-[15px]">
-              {loading ? 'Memuat daftar kelas...' : 'Kelas tidak ditemukan.'}
+              {daftarKelas.length === 0 ? 'Belum ada kelas yang terhubung dengan akun ini.' : 'Kelas tidak ditemukan.'}
             </div>
           )}
         </div>
