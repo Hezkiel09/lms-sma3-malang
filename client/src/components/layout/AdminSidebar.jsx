@@ -6,6 +6,8 @@ import {
   Activity,
   FileText,
   User,
+  MessageCircle,
+  MessageSquare,
   X,
 } from 'lucide-react';
 import logosmanti from '../../assets/logo smanti.png';
@@ -16,6 +18,8 @@ const menuItems = [
   { name: 'Data Pengguna', path: '/admin/pengguna', icon: Users },
   { name: 'Akademik', path: '/admin/akademik', icon: GraduationCap },
   { name: 'Monitoring', path: '/admin/monitoring', icon: Activity },
+  { name: 'Forum Diskusi', path: '/b7/forum', icon: MessageSquare },
+  { name: 'Pesan', path: '/b7/chat', icon: MessageCircle },
   { name: 'Laporan', path: '/admin/laporan', icon: FileText },
   { name: 'Profil', path: '/admin/profil', icon: User },
 ];

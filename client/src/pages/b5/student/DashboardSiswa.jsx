@@ -275,6 +275,8 @@ const DashboardSiswa = () => {
                 menuAktif="beranda"
                 onPilihMenu={(menu) => {
                     if (menu === 'beranda') ubahHalaman('beranda', '/dashboard-siswa');
+                    if (menu === 'forum') ubahHalaman('forum', '/b7/forum');
+                    if (menu === 'pesan') ubahHalaman('pesan', '/b7/chat');
                 }}
             />
 

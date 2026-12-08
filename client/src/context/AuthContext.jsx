@@ -86,8 +86,10 @@ export function AuthProvider({ children }) {
         } else {
           throw new Error('Sesi tidak valid');
         }
-      } catch {
-        if (mounted) clearTokens();
+      } catch (err) {
+        if (mounted && (err?.status === 401 || err?.status === 403 || err?.message === 'Sesi tidak valid')) {
+          clearTokens();
+        }
       } finally {
         if (mounted) setLoading(false);
       }

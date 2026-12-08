@@ -1,6 +1,6 @@
 import { useAuth } from '../../context/AuthContext';
-import { useNavigate } from 'react-router-dom';
-import { School, User, HeartHandshake, Phone, LogOut } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { School, User, HeartHandshake, Phone, LogOut, MessageCircle } from 'lucide-react';
 
 export default function OrtuDashboard() {
   const { user, logout } = useAuth();
@@ -27,13 +27,22 @@ export default function OrtuDashboard() {
           </div>
         </div>
 
-        <button
-          onClick={handleLogout}
-          className="flex items-center gap-2 rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-600 hover:bg-red-50 hover:text-red-600 hover:border-red-200 transition-colors cursor-pointer"
-        >
-          <LogOut className="h-4 w-4" />
-          <span>Keluar</span>
-        </button>
+        <div className="flex items-center gap-2">
+          <Link
+            to="/b7/chat"
+            className="flex items-center gap-2 rounded-xl border border-teal-200 px-3.5 py-2 text-xs font-semibold text-teal-800 hover:bg-teal-50"
+          >
+            <MessageCircle className="h-4 w-4" />
+            <span>Pesan Guru</span>
+          </Link>
+          <button
+            onClick={handleLogout}
+            className="flex items-center gap-2 rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-600 hover:bg-red-50 hover:text-red-600 hover:border-red-200 transition-colors cursor-pointer"
+          >
+            <LogOut className="h-4 w-4" />
+            <span>Keluar</span>
+          </button>
+        </div>
       </header>
 
       {/* Main Content */}

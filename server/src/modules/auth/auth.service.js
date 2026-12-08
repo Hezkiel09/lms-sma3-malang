@@ -19,7 +19,7 @@ const resolveStudentLoginEmail = async (nis) => {
   const cleanNis = (nis || '').trim();
   if (!cleanNis) throw new Error('NIS siswa wajib diisi');
 
-  const { data: student, error: studentError } = await supabase
+  const { data: student, error: studentError } = await supabaseAdmin
     .schema('master')
     .from('students')
     .select('user_id')
@@ -29,7 +29,7 @@ const resolveStudentLoginEmail = async (nis) => {
   if (studentError) throw new Error('Data NIS siswa tidak dapat diverifikasi');
   if (!student?.user_id) throw new Error('NIS siswa atau kata sandi tidak valid');
 
-  const { data: user, error: userError } = await supabase
+  const { data: user, error: userError } = await supabaseAdmin
     .schema('master')
     .from('users')
     .select('email, role')
@@ -129,7 +129,7 @@ export const loginService = async ({ identifier, email, password, expectedRole }
   const userId = authData.user.id;
 
   // 2. Ambil profil pengguna dari master.users
-  const { data: userData, error: userError } = await supabase
+  const { data: userData, error: userError } = await supabaseAdmin
     .schema('master')
     .from('users')
     .select('id, name, email, role, created_at')

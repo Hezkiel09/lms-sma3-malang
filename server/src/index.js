@@ -1,6 +1,8 @@
 import cors from 'cors';
 import dotenv from 'dotenv';
 import express from 'express';
+import { createServer } from 'node:http';
+import { Server } from 'socket.io';
 import { supabase } from './config/supabase.js';
 import authRouter from './modules/auth/auth.routes.js';
 import b5Routes from './modules/b5/b5.routes.js';
@@ -12,11 +14,17 @@ import attemptRouter from './modules/b6/routes/quiz-attempt-routes.js';
 import masterRouter from './modules/master/master.routes.js';
 import quizQuestionRouter from './modules/b6/routes/quiz-question-routes.js';
 import studentAnswerRouter from './modules/b6/routes/student-answer-routes.js';
+import { createForumRouter } from './modules/b7/forum/forum-routes.js';
+import { registerForumSockets } from './modules/b7/forum/forum-sockets.js';
+import { createChatRouter } from './modules/b7/chat/chat-routes.js';
+import { registerChatSockets } from './modules/b7/chat/chat-sockets.js';
 
 dotenv.config();
 
 const app = express();
+const httpServer = createServer(app);
 const port = process.env.PORT || 5000;
+const io = new Server(httpServer, { cors: { origin: '*', methods: ['GET', 'POST'] } });
 
 app.use(cors());
 app.use(express.json());
@@ -45,7 +53,12 @@ app.use('/api/v1/options', optionRouter);
 app.use('/api/v1/attempts', attemptRouter);
 app.use('/api/v1/academic', quizQuestionRouter);
 app.use('/api/v1/academic', studentAnswerRouter);
+app.use('/api/v1/b7/forum', createForumRouter(io));
+app.use('/api/v1/b7/chat', createChatRouter(io));
 
-app.listen(port, () => {
+registerForumSockets(io);
+registerChatSockets(io);
+
+httpServer.listen(port, () => {
   console.log(`Server is running on port http://localhost:${port}`);
 });

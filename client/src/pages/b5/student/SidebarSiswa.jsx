@@ -4,6 +4,7 @@ import { useAuth } from '../../../context/AuthContext';
 import { 
   Home, 
   Calendar as CalendarIcon, 
+  MessageCircle,
   MessageSquare, 
   LogOut, 
   Menu,
@@ -116,6 +117,18 @@ const SidebarSiswa = ({ menuAktif = 'beranda', onPilihMenu }) => {
             </button>
 
             <button
+              onClick={() => pilihMenu('forum')}
+              className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm w-full text-left transition cursor-pointer ${
+                menuAktif === 'forum'
+                  ? 'bg-[#E0F7FA] text-[#007A99] font-bold'
+                  : 'text-[#71808D] hover:bg-gray-50 font-normal'
+              }`}
+            >
+              <MessageSquare size={22} className={menuAktif === 'forum' ? 'text-[#0088A8]' : 'text-[#71808D]'} />
+              <span>Forum Diskusi</span>
+            </button>
+
+            <button
               onClick={() => pilihMenu('pesan')}
               className={`flex items-center gap-3 px-4 py-3 rounded-xl text-[15px] w-full text-left transition cursor-pointer ${
                 menuAktif === 'pesan'
@@ -123,7 +136,7 @@ const SidebarSiswa = ({ menuAktif = 'beranda', onPilihMenu }) => {
                   : 'text-[#71808D] hover:bg-gray-50 font-medium'
               }`}
             >
-              <MessageSquare size={20} className={menuAktif === 'pesan' ? 'text-[#000080]' : 'text-[#71808D]'} />
+              <MessageCircle size={22} className={menuAktif === 'pesan' ? 'text-[#000080]' : 'text-[#71808D]'} />
               <span>Pesan</span>
             </button>
           </nav>
