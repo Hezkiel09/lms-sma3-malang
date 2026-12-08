@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { supabase, supabaseAdmin } from '../../config/supabase.js';
+import { supabaseAdmin as supabase, supabaseAdmin } from '../../config/supabase.js';
 
 const inferParentNis = (email) => email?.match(/^ortu\.(\d{5,10})@sman3malang\.sch\.id$/i)?.[1] || null;
 

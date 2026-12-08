@@ -1,5 +1,20 @@
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api/v1';
 
+export async function b5Fetch(input, options = {}) {
+  const token = localStorage.getItem('token') || localStorage.getItem('admin_token');
+  const inputUrl = input instanceof Request ? input.url : input;
+  const requestUrl = new URL(inputUrl, window.location.origin);
+  const headers = new Headers(input instanceof Request ? input.headers : undefined);
+
+  new Headers(options.headers).forEach((value, key) => headers.set(key, value));
+
+  if (requestUrl.pathname.includes('/api/v1/b5/') && token && !headers.has('Authorization')) {
+    headers.set('Authorization', `Bearer ${token}`);
+  }
+
+  return fetch(input, { ...options, headers });
+}
+
 export async function apiFetch(path, options = {}) {
   const token =
     localStorage.getItem('token') ||

@@ -14,7 +14,7 @@ import { isValidUUID } from '../../../utils/validation.js';
 export const submitAssignment = async (req, res) => {
   try {
     const assignmentId = req.params.assignmentId || req.body.assignmentId;
-    const studentId = req.body.studentId || req.headers['x-student-id'];
+    const studentId = req.student?.id;
     const files = req.files || [];
 
     if (!assignmentId) {
@@ -34,7 +34,7 @@ export const submitAssignment = async (req, res) => {
     if (!studentId) {
       return res.status(400).json({
         success: false,
-        message: 'studentId wajib disertakan pada body atau header "x-student-id".',
+        message: 'Profil Siswa yang terautentikasi tidak ditemukan.',
       });
     }
 

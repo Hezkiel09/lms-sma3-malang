@@ -1,4 +1,4 @@
-import { supabase, supabaseAdmin } from '../config/supabase.js';
+import { supabaseAdmin } from '../config/supabase.js';
 
 /**
  * Middleware verifikasi Token JWT Supabase Auth untuk SEMUA role
@@ -19,7 +19,7 @@ export const authenticateUser = async (req, res, next) => {
     const token = authHeader.split(' ')[1];
 
     // Verifikasi token JWT ke Supabase Auth
-    const { data: { user }, error } = await supabase.auth.getUser(token);
+    const { data: { user }, error } = await supabaseAdmin.auth.getUser(token);
 
     if (error || !user) {
       const authErrorText = `${error?.message || ''} ${error?.cause?.message || ''}`.toLowerCase();

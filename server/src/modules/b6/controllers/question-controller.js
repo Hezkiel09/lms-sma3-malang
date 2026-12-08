@@ -1,4 +1,4 @@
-import { supabase } from '../../../config/supabase.js';
+import { supabaseAdmin as supabase } from '../../../config/supabase.js';
 
 // Mengambil semua soal beserta opsinya berdasarkan Bank Soal ID (GET by ID)
 const getQuestionsByBankId = async (req, res) => {

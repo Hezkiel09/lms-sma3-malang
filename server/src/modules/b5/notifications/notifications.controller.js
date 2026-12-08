@@ -5,7 +5,7 @@ import { getNotificationsService } from './notifications.service.js';
  */
 export const getNotifications = async (req, res) => {
   try {
-    const data = await getNotificationsService();
+    const data = await getNotificationsService(req.teacher.id);
 
     return res.status(200).json({
       success: true,
@@ -13,10 +13,10 @@ export const getNotifications = async (req, res) => {
       data,
     });
   } catch (error) {
-    console.error('[getNotifications] Error:', error);
+    console.error('[getNotifications] Query gagal:', error.code || error.message);
     return res.status(error.statusCode || 500).json({
       success: false,
-      message: error.message || 'Terjadi kesalahan pada server.',
+      message: 'Gagal mengambil notifikasi pengumpulan tugas.',
     });
   }
 };

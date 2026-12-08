@@ -14,23 +14,7 @@ export const requireTeacher = async (req, res, next) => {
       });
     }
 
-    const { data: userProfile, error: userError } = await supabaseAdmin
-      .schema('master')
-      .from('users')
-      .select('id, role')
-      .eq('id', req.user.id)
-      .maybeSingle();
-
-    if (userError) throw userError;
-
-    if (!userProfile) {
-      return res.status(404).json({
-        success: false,
-        message: 'Data profil pengguna tidak ditemukan.',
-      });
-    }
-
-    if (userProfile.role !== 'teacher') {
+    if (req.user.role !== 'teacher') {
       return res.status(403).json({
         success: false,
         message: 'Akses ditolak. Fitur ini khusus untuk Guru.',
@@ -55,6 +39,7 @@ export const requireTeacher = async (req, res, next) => {
 
     // ID pada master.teachers inilah yang direferensikan oleh b5.materials.teacher_id.
     req.teacher = teacher;
+  req.user.teacherId = teacher.id;
     next();
   } catch (error) {
     console.error('Error verifying teacher access:', error);

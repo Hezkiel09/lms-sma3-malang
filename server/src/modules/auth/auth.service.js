@@ -1,4 +1,4 @@
-import { supabase, supabaseAdmin, createAuthClient } from '../../config/supabase.js';
+import { supabaseAdmin as supabase, supabaseAdmin, createAuthClient } from '../../config/supabase.js';
 import { recordActivityEvent } from '../master/activity-aggregator.service.js';
 
 /**

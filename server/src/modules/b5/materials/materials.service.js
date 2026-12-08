@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
-import { supabase, supabaseAdmin } from '../../../config/supabase.js';
+import { supabaseAdmin as supabase, supabaseAdmin } from '../../../config/supabase.js';
 
 const MATERIALS_BUCKET = process.env.SUPABASE_STORAGE_BUCKET_MATERIALS;
 const SIGNED_URL_TTL_SECONDS = Number(process.env.SUPABASE_SIGNED_URL_TTL_SECONDS || 3600);

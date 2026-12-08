@@ -1,4 +1,4 @@
-import { supabase } from '../../../config/supabase.js';
+import { supabaseAdmin as supabase } from '../../../config/supabase.js';
 
 // Mengambil semua bank soal (Get All)
 const getAllQuestionBanks = async (req, res) => {

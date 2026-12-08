@@ -1,9 +1,6 @@
 import { supabaseAdmin } from '../../../config/supabase.js';
 import { isValidUUID } from '../../../utils/validation.js';
 
-// ID Guru default jika user belum login via session auth
-const DEFAULT_TEACHER_ID = 'd6ccb24b-e097-469d-bd8c-b0dedc66794d'; // Siti Rahmawati, S.Pd. / NIP 198807202012012003
-
 /**
  * Service: ambil profil guru beserta akun user institusinya.
  * GET /api/v1/b5/teacher/profile
@@ -153,25 +150,18 @@ const resolveTingkatKelas = (level, className = '') => {
  * Service: ambil daftar Course dari master.course_details beserta jumlah materi & tugas per course.
  * GET /api/v1/b5/teacher/courses
  */
-export const getTeacherCoursesService = async (teacherId = null) => {
-  const incomingId =
-    teacherId && isValidUUID(teacherId) ? teacherId : DEFAULT_TEACHER_ID;
-
-  // Resolusi teacher.id dari id atau user_id
-  const { data: teacher } = await supabaseAdmin
-    .schema('master')
-    .from('teachers')
-    .select('id')
-    .or(`id.eq.${incomingId},user_id.eq.${incomingId}`)
-    .maybeSingle();
-
-  const activeTeacherId = teacher?.id || incomingId;
+export const getTeacherCoursesService = async (teacherId) => {
+  if (!isValidUUID(teacherId)) {
+    const error = new Error('ID Guru tidak valid.');
+    error.statusCode = 401;
+    throw error;
+  }
 
   const { data: courses, error: coursesError } = await supabaseAdmin
     .schema('master')
     .from('course_details')
     .select('id, name, class_id, class_name, subject_id, subject_name, teacher_id, teacher_name, academic_year, semester, created_at')
-    .eq('teacher_id', activeTeacherId)
+    .eq('teacher_id', teacherId)
     .order('created_at', { ascending: true });
 
   if (coursesError) throw coursesError;
@@ -267,29 +257,28 @@ export const getTeacherCoursesService = async (teacherId = null) => {
  * berdasarkan teacher_id aktif.
  * GET /api/v1/b5/teacher/dashboard
  */
-export const getTeacherDashboardService = async (teacherId = DEFAULT_TEACHER_ID) => {
-  const incomingId =
-    teacherId && isValidUUID(teacherId) ? teacherId : DEFAULT_TEACHER_ID;
+export const getTeacherDashboardService = async (teacherId) => {
+  if (!isValidUUID(teacherId)) {
+    const error = new Error('ID Guru tidak valid.');
+    error.statusCode = 401;
+    throw error;
+  }
 
-  // 1. Resolusi profil guru berdasarkan id atau user_id
-  let { data: teacher } = await supabaseAdmin
+  const { data: teacher, error: teacherError } = await supabaseAdmin
     .schema('master')
     .from('teachers')
     .select('id, user_id, name')
-    .or(`id.eq.${incomingId},user_id.eq.${incomingId}`)
+    .eq('id', teacherId)
     .maybeSingle();
 
-  if (!teacher && incomingId !== DEFAULT_TEACHER_ID) {
-    const { data: fallbackTeacher } = await supabaseAdmin
-      .schema('master')
-      .from('teachers')
-      .select('id, user_id, name')
-      .eq('id', DEFAULT_TEACHER_ID)
-      .maybeSingle();
-    teacher = fallbackTeacher;
+  if (teacherError) throw teacherError;
+  if (!teacher) {
+    const error = new Error('Data Guru tidak ditemukan.');
+    error.statusCode = 404;
+    throw error;
   }
 
-  const effectiveTeacherId = teacher?.id || DEFAULT_TEACHER_ID;
+  const effectiveTeacherId = teacher.id;
 
   // 2. Ambil course yang diampu guru secara ketat berdasarkan effectiveTeacherId
   const courseList = await getTeacherCoursesService(effectiveTeacherId);
