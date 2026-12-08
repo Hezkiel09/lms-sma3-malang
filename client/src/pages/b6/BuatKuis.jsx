@@ -99,7 +99,7 @@ export default function BuatKuisPage() {
   };
 
   return (
-    <div className="space-y-6 max-w-6xl mx-auto">
+    <div className="b6-page space-y-6 max-w-6xl mx-auto">
       {/* 1. Header Title (Persis di Foto: Langsung "Buat Kuis" Tanpa Breadcrumb di Atasnya) */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <h1 className="text-2xl font-bold tracking-tight text-slate-800 sm:text-3xl">
@@ -109,7 +109,7 @@ export default function BuatKuisPage() {
         <div className="flex items-center gap-3">
           {/* Badge Gambar 4 jika ada soal dari bank */}
           {hasAddedFromBank && (
-            <span className="rounded-full bg-[#e6f7f8] px-3.5 py-1 text-xs font-semibold text-[#005b64]">
+            <span className="rounded-full bg-b8-light px-3.5 py-1 text-xs font-semibold text-b8-navy">
               Soal dari Bank Ditambahkan
             </span>
           )}
@@ -141,7 +141,7 @@ export default function BuatKuisPage() {
               type="button"
               onClick={handleSaveQuiz}
               disabled={submitting}
-              className="rounded-xl bg-[#004d57] px-6 py-2.5 text-xs sm:text-sm font-semibold text-white hover:bg-[#003c44] transition-colors"
+              className="rounded-xl bg-b8-navy px-6 py-2.5 text-xs sm:text-sm font-semibold text-white hover:bg-b8-blue transition-colors"
             >
               {submitting ? 'Menyimpan...' : 'Simpan Draft'}
             </button>
@@ -159,7 +159,7 @@ export default function BuatKuisPage() {
               placeholder="Contoh: Ulangan Harian Matematika XI"
               value={formData.judul}
               onChange={(e) => setFormData({ ...formData, judul: e.target.value })}
-              className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:border-[#004d57] focus:outline-none"
+              className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:border-b8-navy focus:outline-none"
             />
           </div>
 
@@ -173,7 +173,7 @@ export default function BuatKuisPage() {
                 type="number"
                 value={formData.kkm}
                 onChange={(e) => setFormData({ ...formData, kkm: Number(e.target.value) })}
-                className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-xs sm:text-sm text-slate-800 focus:border-[#004d57] focus:outline-none"
+                className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-xs sm:text-sm text-slate-800 focus:border-b8-navy focus:outline-none"
               />
             </div>
 
@@ -198,7 +198,7 @@ export default function BuatKuisPage() {
                   type="text"
                   value={formData.durasi}
                   onChange={(e) => setFormData({ ...formData, durasi: e.target.value })}
-                  className="w-full rounded-xl border border-slate-200 px-4 py-2.5 pr-10 text-xs sm:text-sm text-slate-800 focus:border-[#004d57] focus:outline-none"
+                  className="w-full rounded-xl border border-slate-200 px-4 py-2.5 pr-10 text-xs sm:text-sm text-slate-800 focus:border-b8-navy focus:outline-none"
                 />
                 <Clock className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
               </div>
@@ -215,7 +215,7 @@ export default function BuatKuisPage() {
               placeholder="Tuliskan instruksi singkat untuk siswa sebelum memulai kuis."
               value={formData.deskripsi}
               onChange={(e) => setFormData({ ...formData, deskripsi: e.target.value })}
-              className="w-full rounded-xl border border-slate-200 p-4 text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:border-[#004d57] focus:outline-none"
+              className="w-full rounded-xl border border-slate-200 p-4 text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:border-b8-navy focus:outline-none"
             />
           </div>
         </div>
@@ -235,7 +235,7 @@ export default function BuatKuisPage() {
           <div className="flex flex-wrap items-center gap-2.5">
             <button
               onClick={() => navigate('/b6/buat-kuis/import', { state: { selectedQuestions, formData } })}
-              className="flex items-center gap-2 rounded-xl bg-[#e6f7f8] px-4 py-2 text-xs sm:text-sm font-semibold text-[#005b64] hover:bg-[#d5f0f2] transition-colors"
+              className="flex items-center gap-2 rounded-xl bg-b8-light px-4 py-2 text-xs sm:text-sm font-semibold text-b8-navy hover:bg-b8-border transition-colors"
             >
               <Upload className="h-4 w-4 stroke-[2.2]" />
               <span>Impor</span>
@@ -243,14 +243,14 @@ export default function BuatKuisPage() {
 
             <button
               onClick={() => navigate('/b6/buat-kuis/ambil-bank-soal', { state: { selectedQuestions, formData } })}
-              className="rounded-xl bg-[#004d57] px-4 py-2 text-xs sm:text-sm font-semibold text-white hover:bg-[#003c44] transition-colors"
+              className="rounded-xl bg-b8-navy px-4 py-2 text-xs sm:text-sm font-semibold text-white hover:bg-b8-blue transition-colors"
             >
               Ambil dari Bank Soal
             </button>
 
             <button
               onClick={() => navigate('/b6/buat-kuis/tambah-soal', { state: { from: 'buat-kuis', selectedQuestions, formData } })}
-              className="rounded-xl bg-[#004d57] px-4 py-2 text-xs sm:text-sm font-semibold text-white hover:bg-[#003c44] transition-colors"
+              className="rounded-xl bg-b8-navy px-4 py-2 text-xs sm:text-sm font-semibold text-white hover:bg-b8-blue transition-colors"
             >
               Tambah Soal
             </button>
@@ -266,8 +266,8 @@ export default function BuatKuisPage() {
                 key={num}
                 className={`h-7 w-7 sm:h-8 sm:w-8 rounded-lg flex items-center justify-center text-xs font-semibold transition-all ${
                   isNewlyAdded
-                    ? 'bg-[#004d57] text-white ring-2 ring-cyan-400 hover:brightness-110'
-                    : 'bg-[#008994] text-white hover:brightness-110'
+                    ? 'bg-b8-navy text-white ring-2 ring-b8-navy hover:brightness-110'
+                    : 'bg-b8-navy text-white hover:brightness-110'
                 }`}
                 title={`Soal nomor ${num}`}
               >
@@ -287,7 +287,7 @@ export default function BuatKuisPage() {
           </div>
 
           {hasAddedFromBank && (
-            <span className="rounded-full bg-[#e0f7fa] px-2.5 py-0.5 text-xs font-semibold text-[#006064]">
+            <span className="rounded-full bg-b8-light px-2.5 py-0.5 text-xs font-semibold text-b8-navy">
               {selectedQuestions.length} soal dipilih
             </span>
           )}
@@ -297,9 +297,9 @@ export default function BuatKuisPage() {
           <div className="space-y-3 border-t border-slate-100 pt-4">
             {selectedQuestions.map((question, index) => (
               <div key={question.id} className="flex items-start gap-3 rounded-2xl border border-slate-100 bg-white p-4">
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#004d57] text-xs font-bold text-white">{index + 1}</span>
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-b8-navy text-xs font-bold text-white">{index + 1}</span>
                 <div className="min-w-0 flex-1">
-                  <span className="rounded-md bg-[#e0f7fa] px-2 py-0.5 text-[11px] font-semibold text-[#006064]">{question.question_type || 'Soal'}</span>
+                  <span className="rounded-md bg-b8-light px-2 py-0.5 text-[11px] font-semibold text-b8-navy">{question.question_type || 'Soal'}</span>
                   <p className="mt-1.5 text-xs font-semibold text-slate-800 sm:text-sm">{question.question_text}</p>
                   <p className="mt-1 text-[11px] text-slate-400">Dari Bank Soal · {question.points ?? question.default_points ?? 1} poin</p>
                 </div>

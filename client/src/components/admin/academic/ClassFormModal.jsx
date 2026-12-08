@@ -37,7 +37,7 @@ export default function ClassFormModal({
             setForm((prev) => ({ ...prev, name: e.target.value }))
           }
           placeholder="Contoh: XII MIPA 1"
-          className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-800 placeholder-slate-400 transition-all focus:border-[#008994] focus:outline-none focus:ring-2 focus:ring-[#008994]/20"
+          className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-800 placeholder-slate-400 transition-all focus:border-b8-navy focus:outline-none focus:ring-2 focus:ring-b8-navy/20"
         />
         <p className="mt-1 text-[11px] text-slate-400">
           Format umum: [Tingkat] [Jurusan] [Nomor], misal: X MIPA 2.
@@ -54,7 +54,7 @@ export default function ClassFormModal({
             onChange={(e) =>
               setForm((prev) => ({ ...prev, level: e.target.value }))
             }
-            className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-800 transition-all focus:border-[#008994] focus:outline-none focus:ring-2 focus:ring-[#008994]/20"
+            className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-800 transition-all focus:border-b8-navy focus:outline-none focus:ring-2 focus:ring-b8-navy/20"
           >
             <option value="">Pilih Tingkat</option>
             <option value="X">Kelas X (10)</option>
@@ -72,7 +72,7 @@ export default function ClassFormModal({
             onChange={(e) =>
               setForm((prev) => ({ ...prev, major: e.target.value }))
             }
-            className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-800 transition-all focus:border-[#008994] focus:outline-none focus:ring-2 focus:ring-[#008994]/20"
+            className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-800 transition-all focus:border-b8-navy focus:outline-none focus:ring-2 focus:ring-b8-navy/20"
           >
             <option value="">Pilih Jurusan</option>
             <option value="MIPA">MIPA / IPA</option>
@@ -95,7 +95,7 @@ export default function ClassFormModal({
               homeroom_teacher_id: e.target.value || null,
             }))
           }
-          className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-800 transition-all focus:border-[#008994] focus:outline-none focus:ring-2 focus:ring-[#008994]/20"
+          className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-800 transition-all focus:border-b8-navy focus:outline-none focus:ring-2 focus:ring-b8-navy/20"
         >
           <option value="">-- Belum Ditentukan --</option>
           {teachers.map((t) => (

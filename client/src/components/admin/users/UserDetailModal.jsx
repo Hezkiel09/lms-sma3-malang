@@ -37,7 +37,7 @@ export default function UserDetailModal({
         <div className="space-y-4 px-6 py-6 max-h-[75vh] overflow-y-auto">
           {/* Top user badge */}
           <div className="flex items-center gap-4 rounded-xl bg-slate-50 p-4">
-            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-cyan-100 text-lg font-bold text-cyan-800">
+            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-b8-light text-lg font-bold text-b8-navy">
               {user.name?.charAt(0)?.toUpperCase() || '?'}
             </div>
 
@@ -64,7 +64,7 @@ export default function UserDetailModal({
                     {f.value || 'Aktif'}
                   </span>
                 ) : (
-                  <p className="mt-1 text-sm font-semibold text-slate-700">
+                  <p className={`mt-1 text-sm font-semibold text-slate-700 ${f.multiline ? 'whitespace-pre-line' : ''}`}>
                     {f.value || '-'}
                   </p>
                 )}
@@ -103,7 +103,7 @@ export default function UserDetailModal({
                 type="button"
                 onClick={() => onEdit(user)}
                 disabled={deleting}
-                className="rounded-xl bg-[#008994] px-5 py-2 text-xs font-semibold text-white hover:bg-[#007682] transition-colors disabled:opacity-50"
+                className="rounded-xl bg-b8-navy px-5 py-2 text-xs font-semibold text-white hover:bg-b8-blue transition-colors disabled:opacity-50"
               >
                 {editLabel}
               </button>

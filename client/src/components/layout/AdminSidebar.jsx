@@ -4,7 +4,6 @@ import {
   Users,
   GraduationCap,
   Activity,
-  Megaphone,
   FileText,
   User,
   X,
@@ -16,8 +15,7 @@ const menuItems = [
   { name: 'Dashboard', path: '/admin/dashboard', icon: LayoutDashboard },
   { name: 'Data Pengguna', path: '/admin/pengguna', icon: Users },
   { name: 'Akademik', path: '/admin/akademik', icon: GraduationCap },
-  { name: 'Monitoring', path: '/admin/monitoring', icon: Activity, badge: '4' },
-  { name: 'Pengumuman', path: '/admin/pengumuman', icon: Megaphone },
+  { name: 'Monitoring', path: '/admin/monitoring', icon: Activity },
   { name: 'Laporan', path: '/admin/laporan', icon: FileText },
   { name: 'Profil', path: '/admin/profil', icon: User },
 ];
@@ -35,33 +33,34 @@ export default function AdminSidebar({ isOpen, onClose }) {
 
       {/* Sidebar container */}
       <aside
-        className={`fixed top-0 bottom-0 left-0 z-50 flex w-64 flex-col border-r border-slate-100 bg-white transition-transform duration-300 ease-in-out lg:translate-x-0 ${
+        className={`fixed top-0 bottom-0 left-0 z-50 flex w-[255px] flex-col border-r border-[#DFE5F1] bg-white transition-transform duration-300 ease-in-out lg:translate-x-0 ${
           isOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
+        style={{ fontFamily: "'Roboto', Arial, sans-serif" }}
       >
         {/* Logo / Brand SMANTI Connect */}
-        <div className="flex h-20 items-center justify-between px-6">
+        <div className="flex min-h-[105px] items-center justify-between px-5 py-[22px]">
           <div className="flex items-center">
             <img
               src={logosmanti}
               alt="SMANTI Connect"
-              className="h-10 w-auto object-contain"
+              className="h-auto w-[155px] max-w-full object-contain"
             />
           </div>
           <button
             onClick={onClose}
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 lg:hidden"
+            className="rounded-lg p-1.5 text-[#172554] hover:bg-[#EAF1FF] lg:hidden"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
         {/* Menu Navigation */}
-        <div className="flex-1 overflow-y-auto px-4 py-4">
-          <div className="mb-3 px-3 text-[11px] font-bold tracking-wider text-slate-400 uppercase">
+        <div className="flex-1 overflow-y-auto px-[15px] py-[10px]">
+          <div className="mb-2 px-[15px] text-[11px] font-bold tracking-wider text-[#52627A] uppercase">
             Menu Admin
           </div>
-          <nav className="space-y-1.5">
+          <nav className="flex flex-col gap-[9px]">
             {menuItems.map((item) => {
               const Icon = item.icon;
               return (
@@ -70,28 +69,23 @@ export default function AdminSidebar({ isOpen, onClose }) {
                   to={item.path}
                   onClick={() => onClose?.()}
                   className={({ isActive }) =>
-                    `flex items-center justify-between rounded-xl px-4 py-3 text-sm font-medium transition-all ${
+                    `group flex min-h-[53px] w-full items-center rounded-[12px] px-[15px] py-3 text-[18px] transition-all ${
                       isActive
-                        ? 'bg-[#008994] text-white shadow-sm shadow-[#008994]/20'
-                        : 'text-slate-500 hover:bg-slate-50 hover:text-slate-800'
+                        ? 'bg-[#10058F] font-bold text-white'
+                        : 'font-medium text-[#172554] hover:bg-[#EAF1FF] hover:text-[#10058F]'
                     }`
                   }
                 >
                   {({ isActive }) => (
                     <>
-                      <div className="flex items-center gap-3.5">
+                      <div className="flex items-center gap-[14px]">
                         <Icon
-                          className={`h-5 w-5 ${
-                            isActive ? 'text-white' : 'text-slate-400'
+                          className={`h-[22px] w-[22px] ${
+                            isActive ? 'text-white' : 'text-[#172554] group-hover:text-[#10058F]'
                           }`}
                         />
                         <span>{item.name}</span>
                       </div>
-                      {item.badge && (
-                        <span className="flex h-5 w-5 items-center justify-center rounded-full bg-amber-100 text-xs font-bold text-amber-700">
-                          {item.badge}
-                        </span>
-                      )}
                     </>
                   )}
                 </NavLink>

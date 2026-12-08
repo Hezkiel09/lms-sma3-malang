@@ -122,13 +122,13 @@ export default function RekapHasilPage() {
   };
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6 pb-12">
+    <div className="b6-page mx-auto max-w-7xl space-y-6 pb-12">
       <nav className="flex items-center gap-2 text-xs font-medium text-slate-400">
         <Link to="/b6/beranda" className="transition-colors hover:text-slate-600">Beranda</Link>
         <ChevronRight className="h-3.5 w-3.5 text-slate-300" />
         <Link to="/b6/buat-kuis" className="transition-colors hover:text-slate-600">Asesmen</Link>
         <ChevronRight className="h-3.5 w-3.5 text-slate-300" />
-        <span className="font-semibold text-[#005b64]">Rekap Hasil</span>
+        <span className="font-semibold text-b8-navy">Rekap Hasil</span>
       </nav>
 
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -136,7 +136,7 @@ export default function RekapHasilPage() {
           <h1 className="text-2xl font-bold tracking-tight text-slate-800 sm:text-3xl">Rekap Hasil</h1>
           <p className="mt-1 text-sm text-slate-500">Hasil attempt dan jawaban siswa dari data tersimpan.</p>
         </div>
-        <button type="button" onClick={exportCsv} disabled={!filteredAttempts.length} className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#004d57] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#003c44] disabled:cursor-not-allowed disabled:opacity-50">
+        <button type="button" onClick={exportCsv} disabled={!filteredAttempts.length} className="inline-flex items-center justify-center gap-2 rounded-xl bg-b8-navy px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-b8-blue disabled:cursor-not-allowed disabled:opacity-50">
           <Download className="h-4 w-4" /> Ekspor CSV
         </button>
       </div>
@@ -144,7 +144,7 @@ export default function RekapHasilPage() {
       <section className="rounded-2xl border border-slate-100 bg-white p-5 shadow-xs sm:p-6">
         <label htmlFor="quiz-select" className="mb-2 block text-xs font-semibold text-slate-700">Pilih kuis</label>
         <div className="relative max-w-xl">
-          <select id="quiz-select" value={selectedQuizId} onChange={(event) => { setAttempts([]); setPageError(''); setIsLoadingAttempts(true); setSelectedQuizId(event.target.value); }} disabled={isLoadingQuizzes || !quizzes.length} className="w-full appearance-none rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 pr-9 text-sm font-semibold text-slate-800 focus:border-[#004d57] focus:outline-none disabled:bg-slate-50">
+          <select id="quiz-select" value={selectedQuizId} onChange={(event) => { setAttempts([]); setPageError(''); setIsLoadingAttempts(true); setSelectedQuizId(event.target.value); }} disabled={isLoadingQuizzes || !quizzes.length} className="w-full appearance-none rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 pr-9 text-sm font-semibold text-slate-800 focus:border-b8-navy focus:outline-none disabled:bg-slate-50">
             {isLoadingQuizzes && <option value="">Memuat kuis…</option>}
             {!isLoadingQuizzes && !quizzes.length && <option value="">Belum ada kuis milik Anda</option>}
             {quizzes.map((quiz) => <option key={quiz.id} value={quiz.id}>{quiz.title}</option>)}
@@ -175,11 +175,11 @@ export default function RekapHasilPage() {
         <div className="space-y-4 border-b border-slate-100 p-5 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div><h2 className="text-base font-bold text-slate-800">Hasil per siswa</h2><p className="mt-0.5 text-xs text-slate-500">Klik detail untuk melihat jawaban tersimpan dan kunci jawaban.</p></div>
-            <span className="rounded-md bg-cyan-50 px-3 py-1 text-xs font-semibold text-cyan-800">{filteredAttempts.length} attempt</span>
+            <span className="rounded-md bg-b8-light px-3 py-1 text-xs font-semibold text-b8-navy">{filteredAttempts.length} attempt</span>
           </div>
           <div className="flex flex-col gap-3 sm:flex-row">
-            <div className="relative flex-1"><Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Cari nama atau NIS siswa…" className="w-full rounded-xl border border-slate-200 py-2 pl-9 pr-4 text-sm focus:border-[#004d57] focus:outline-none" /></div>
-            <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 focus:border-[#004d57] focus:outline-none">
+            <div className="relative flex-1"><Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Cari nama atau NIS siswa…" className="w-full rounded-xl border border-slate-200 py-2 pl-9 pr-4 text-sm focus:border-b8-navy focus:outline-none" /></div>
+            <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 focus:border-b8-navy focus:outline-none">
               <option value="SEMUA">Semua status</option><option value="BERLANGSUNG">Berlangsung</option><option value="SELESAI">Selesai</option>
             </select>
           </div>
@@ -193,7 +193,7 @@ export default function RekapHasilPage() {
             <tbody className="divide-y divide-slate-100 text-slate-700">
               {isLoadingAttempts ? <tr><td colSpan={11} className="py-12 text-center text-slate-500"><LoaderCircle className="mr-2 inline h-4 w-4 animate-spin" />Memuat rekap…</td></tr>
                 : filteredAttempts.length === 0 ? <tr><td colSpan={11} className="py-12 text-center text-sm text-slate-400">{selectedQuizId ? 'Belum ada attempt untuk kuis ini.' : 'Pilih kuis untuk melihat rekap.'}</td></tr>
-                  : filteredAttempts.map((attempt, index) => <tr key={attempt.id} className="hover:bg-cyan-50/30">
+                  : filteredAttempts.map((attempt, index) => <tr key={attempt.id} className="hover:bg-b8-light/30">
                     <td className="px-4 py-3.5 text-center text-slate-400">{index + 1}</td>
                     <td className="px-4 py-3.5"><div className="font-semibold text-slate-800">{attempt.student?.name || 'Profil siswa tidak ditemukan'}</div><div className="text-xs text-slate-400">NIS {attempt.student?.nis || '—'}</div></td>
                     <td className="px-3 py-3.5">{selectedQuiz?.title || '—'}</td>
@@ -204,7 +204,7 @@ export default function RekapHasilPage() {
                     <td className="px-3 py-3.5 text-xs">{formatDate(attempt.started_at)}</td>
                     <td className="px-3 py-3.5 text-xs">{formatDate(attempt.submitted_at)}</td>
                     <td className="px-3 py-3.5"><StatusPill value={attempt.grading_status} grading /></td>
-                    <td className="px-4 py-3.5 text-center"><button type="button" onClick={() => { setAttemptDetail(null); setDetailError(''); setIsLoadingDetail(true); setSelectedAttemptId(attempt.id); }} className="font-semibold text-[#005b64] hover:underline">Lihat</button></td>
+                    <td className="px-4 py-3.5 text-center"><button type="button" onClick={() => { setAttemptDetail(null); setDetailError(''); setIsLoadingDetail(true); setSelectedAttemptId(attempt.id); }} className="font-semibold text-b8-navy hover:underline">Lihat</button></td>
                   </tr>)}
             </tbody>
           </table>

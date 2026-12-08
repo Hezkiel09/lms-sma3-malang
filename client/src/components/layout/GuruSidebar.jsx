@@ -82,13 +82,13 @@ export default function GuruSidebar({ isOpen, onClose }) {
                   onClick={() => onClose?.()}
                   className={`flex items-center gap-3.5 rounded-2xl px-4 py-3 text-sm font-semibold transition-all ${
                     isItemActive
-                      ? 'bg-[#e6f4f5] text-[#005b64]'
+                      ? 'bg-b8-light text-b8-navy'
                       : 'text-slate-500 hover:bg-slate-50 hover:text-slate-800'
                   }`}
                 >
                   <Icon
                     className={`h-5 w-5 ${
-                      isItemActive ? 'text-[#005b64]' : 'text-slate-400'
+                      isItemActive ? 'text-b8-navy' : 'text-slate-400'
                     }`}
                   />
                   <span>{item.name}</span>

@@ -7,9 +7,9 @@
   display: flex;
   min-height: 100vh;
   width: 100%;
-  background: #f7f9f9;
-  font-family: Inter, "Segoe UI", Arial, sans-serif;
-  color: #20252a;
+  background: #F4F5FC;
+  font-family: Roboto, Arial, sans-serif;
+  color: #17243A;
 }
 
 .buatsoal-page {
@@ -46,13 +46,13 @@
 }
 
 .buatsoal-breadcrumb b {
-  color: #00647a;
+  color: #10058F;
   font-size: 21px;
   font-weight: 500;
 }
 
 .buatsoal-breadcrumb strong {
-  color: #005b70;
+  color: #10058F;
   font-weight: 500;
 }
 
@@ -73,9 +73,9 @@
 .btn-kembali-mapel {
   flex-shrink: 0;
   padding: 14px 23px;
-  border: 1px solid #a9e3ed;
-  background: #e7f6f9;
-  color: #00596c;
+  border: 1px solid #DFE5F1;
+  background: #EAF1FF;
+  color: #10058F;
   border-radius: 12px;
   font-size: 14px;
   font-weight: 600;
@@ -84,7 +84,7 @@
 }
 
 .btn-kembali-mapel:hover {
-  background: #d4f0f5;
+  background: #EAF1FF;
 }
 
 /* ==================================
@@ -97,8 +97,8 @@
   gap: 25px;
   padding: 22px 20px;
   background: #ffffff;
-  border: 1px solid #e7e7e7;
-  border-radius: 17px;
+  border: 1px solid #DFE5F1;
+  border-radius: 20px;
   margin-bottom: 25px;
 }
 
@@ -125,8 +125,8 @@
 
 .buatsoal-main-card {
   background: #ffffff;
-  border: 1px solid #e7e7e7;
-  border-radius: 17px;
+  border: 1px solid #DFE5F1;
+  border-radius: 20px;
   padding: 26px 23px;
 }
 
@@ -164,18 +164,18 @@
 }
 
 .buatsoal-steps b {
-  color: #005d70;
+  color: #10058F;
   font-size: 23px;
   font-weight: 500;
 }
 
 .step-done {
-  color: #005b70;
-  background: #e5f5f8;
+  color: #10058F;
+  background: #EAF1FF;
 }
 
 .step-active {
-  background: #00596a;
+  background: #10058F;
   color: #ffffff;
   font-weight: 600;
 }
@@ -194,11 +194,11 @@
   display: flex;
   flex-direction: column;
   padding: 23px;
-  border: 1px solid #a7e3ee;
-  border-radius: 17px;
+  border: 1px solid #DFE5F1;
+  border-radius: 20px;
   min-width: 0;
   min-height: 415px;
-  box-shadow: 0 3px 8px rgba(0, 80, 100, 0.03);
+  box-shadow: 0 5px 18px rgba(16, 5, 143, 0.045);
 }
 
 /* ==================================
@@ -211,9 +211,9 @@
   align-items: center;
   width: 57px;
   height: 57px;
-  background: #e5f5f8;
+  background: #EAF1FF;
   border-radius: 16px;
-  color: #00657b;
+  color: #10058F;
   margin-bottom: 23px;
 }
 
@@ -246,9 +246,9 @@
   width: 100%;
   min-height: 49px;
   padding: 12px 15px;
-  background: #e6f6f9;
-  color: #00596d;
-  border: 1px solid #a6e3ee;
+  background: #EAF1FF;
+  color: #10058F;
+  border: 1px solid #DFE5F1;
   border-radius: 13px;
   font-size: 15px;
   font-weight: 600;
@@ -257,8 +257,8 @@
 }
 
 .manual-buttons button:hover {
-  background: #cceef4;
-  border-color: #5cc7dc;
+  background: #EAF1FF;
+  border-color: #DFE5F1;
   transform: translateY(-1px);
 }
 
@@ -267,7 +267,7 @@
 ================================== */
 
 .excel-instructions {
-  background: #f6f8f8;
+  background: #F4F5FC;
   border-radius: 13px;
   padding: 12px 16px;
   margin-bottom: 20px;
@@ -288,7 +288,7 @@
   width: 100%;
   min-height: 49px;
   padding: 12px 15px;
-  background: #005767;
+  background: #10058F;
   border: none;
   border-radius: 13px;
   color: #ffffff;
@@ -300,7 +300,7 @@
 }
 
 .btn-import-excel:hover {
-  background: #004553;
+  background: #172554;
 }
 
 /* ==================================
@@ -318,7 +318,7 @@
 
 .info-icon {
   font-size: 20px;
-  color: #00657b;
+  color: #10058F;
 }
 
 .buatsoal-bottom-info p {

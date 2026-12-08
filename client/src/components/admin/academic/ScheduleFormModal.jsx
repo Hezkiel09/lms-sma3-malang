@@ -40,7 +40,7 @@ export default function ScheduleFormModal({
             onChange={(e) =>
               setForm((prev) => ({ ...prev, class_id: e.target.value }))
             }
-            className="w-full appearance-none rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 pr-9 text-xs sm:text-sm font-medium text-slate-700 transition-all focus:border-[#008994] focus:outline-none focus:ring-2 focus:ring-[#008994]/20"
+            className="w-full appearance-none rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 pr-9 text-xs sm:text-sm font-medium text-slate-700 transition-all focus:border-b8-navy focus:outline-none focus:ring-2 focus:ring-b8-navy/20"
           >
             <option value="">-- Pilih Kelas --</option>
             {classes.map((cls) => (
@@ -65,7 +65,7 @@ export default function ScheduleFormModal({
             onChange={(e) =>
               setForm((prev) => ({ ...prev, subject_id: e.target.value }))
             }
-            className="w-full appearance-none rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 pr-9 text-xs sm:text-sm font-medium text-slate-700 transition-all focus:border-[#008994] focus:outline-none focus:ring-2 focus:ring-[#008994]/20"
+            className="w-full appearance-none rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 pr-9 text-xs sm:text-sm font-medium text-slate-700 transition-all focus:border-b8-navy focus:outline-none focus:ring-2 focus:ring-b8-navy/20"
           >
             <option value="">-- Pilih Mata Pelajaran --</option>
             {subjects.map((s) => (
@@ -90,7 +90,7 @@ export default function ScheduleFormModal({
             onChange={(e) =>
               setForm((prev) => ({ ...prev, teacher_id: e.target.value }))
             }
-            className="w-full appearance-none rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 pr-9 text-xs sm:text-sm font-medium text-slate-700 transition-all focus:border-[#008994] focus:outline-none focus:ring-2 focus:ring-[#008994]/20"
+            className="w-full appearance-none rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 pr-9 text-xs sm:text-sm font-medium text-slate-700 transition-all focus:border-b8-navy focus:outline-none focus:ring-2 focus:ring-b8-navy/20"
           >
             <option value="">-- Pilih Guru Pengajar --</option>
             {teachers.map((t) => (
@@ -116,7 +116,7 @@ export default function ScheduleFormModal({
               onChange={(e) =>
                 setForm((prev) => ({ ...prev, day: e.target.value }))
               }
-              className="w-full appearance-none rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 pr-9 text-xs sm:text-sm font-medium text-slate-700 transition-all focus:border-[#008994] focus:outline-none focus:ring-2 focus:ring-[#008994]/20"
+              className="w-full appearance-none rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 pr-9 text-xs sm:text-sm font-medium text-slate-700 transition-all focus:border-b8-navy focus:outline-none focus:ring-2 focus:ring-b8-navy/20"
             >
               {daysList.map((d) => (
                 <option key={d} value={d}>
@@ -139,7 +139,7 @@ export default function ScheduleFormModal({
             onChange={(e) =>
               setForm((prev) => ({ ...prev, start_time: e.target.value }))
             }
-            className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-800 transition-all focus:border-[#008994] focus:outline-none focus:ring-2 focus:ring-[#008994]/20"
+            className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-800 transition-all focus:border-b8-navy focus:outline-none focus:ring-2 focus:ring-b8-navy/20"
           />
         </div>
 
@@ -154,7 +154,7 @@ export default function ScheduleFormModal({
             onChange={(e) =>
               setForm((prev) => ({ ...prev, end_time: e.target.value }))
             }
-            className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-800 transition-all focus:border-[#008994] focus:outline-none focus:ring-2 focus:ring-[#008994]/20"
+            className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-800 transition-all focus:border-b8-navy focus:outline-none focus:ring-2 focus:ring-b8-navy/20"
           />
         </div>
       </div>

@@ -7,17 +7,17 @@ export default function AdminLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   return (
-    <div className="min-h-screen bg-slate-50 flex">
+    <div className="min-h-screen bg-[#F4F5FC] flex">
       {/* Sidebar */}
       <AdminSidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 
       {/* Main Content Area */}
-      <div className="flex flex-1 flex-col lg:pl-64">
+      <div className="flex flex-1 flex-col lg:pl-[255px]">
         {/* Sticky Header */}
         <AdminHeader onToggleSidebar={() => setSidebarOpen(!sidebarOpen)} />
 
         {/* Dynamic Page Content rendered by react-router-dom Outlet */}
-        <main className="flex-1 p-4 sm:p-6 lg:p-8">
+        <main className="admin-shell flex-1 px-4 py-6 sm:px-6 lg:px-[30px] lg:py-[26px]">
           <Outlet />
         </main>
       </div>

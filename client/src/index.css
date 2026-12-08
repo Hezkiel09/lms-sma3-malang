@@ -2754,3 +2754,71 @@ textarea {
   text-align: center;
   box-sizing: border-box;
 }
+
+/* ===== B8 DESIGN TOKENS ===== */
+/* Sumber nilai: components/{GuruLayout,SiswaLayout,OrtuLayout}.jsx,
+   pages/b8/ortu/Beranda.jsx, pages/b8/siswa/*. Jangan ubah nilai acuan B8. */
+
+@theme {
+  --color-b8-navy: #10058F;
+  --color-b8-navy-dark: #172554;
+  --color-b8-blue: #1E3A8A;
+  --color-b8-light: #EAF1FF;
+  --color-b8-bg: #F4F5FC;
+  --color-b8-text: #17243A;
+  --color-b8-muted: #52627A;
+  --color-b8-border: #DFE5F1;
+  --color-b8-danger: #CE3333;
+  --color-b8-success: #16845B;
+
+  --radius-b8-card: 20px;
+  --radius-b8-nav: 12px;
+  --shadow-b8-card: 0 5px 18px rgba(16, 5, 143, 0.045);
+  --shadow-b8-menu: 0 14px 40px rgba(23, 43, 77, 0.14);
+  --text-b8-base: 18px;
+  --font-b8: 'Roboto', Arial, sans-serif;
+}
+
+:root {
+  --b8-navy: #10058F;
+  --b8-navy-dark: #172554;
+  --b8-blue: #1E3A8A;
+  --b8-light: #EAF1FF;
+  --b8-bg: #F4F5FC;
+  --b8-text: #17243A;
+  --b8-muted: #52627A;
+  --b8-border: #DFE5F1;
+  --b8-danger: #CE3333;
+  --b8-success: #16845B;
+  --b8-radius-card: 20px;
+  --b8-radius-nav: 12px;
+  --b8-shadow-card: 0 5px 18px rgba(16, 5, 143, 0.045);
+  --b8-shadow-menu: 0 14px 40px rgba(23, 43, 77, 0.14);
+  --b8-font: 'Roboto', Arial, sans-serif;
+}
+
+/* ===== B8 TYPOGRAPHY & CARD RADIUS (halaman non-B8) ===== */
+/* Wrapper ini hanya dipasang di halaman admin dan B6, bukan di pages/b8. */
+.admin-shell,
+.b6-page {
+  font-family: var(--b8-font);
+  font-size: 18px;
+  line-height: 1.5;
+  color: var(--b8-text);
+}
+
+.admin-shell :is(p, span, a, button, small, label, li, td, th),
+.b6-page :is(p, span, a, button, small, label, li, td, th) {
+  font-size: max(18px, 1em);
+}
+
+.admin-shell :is(input, select, textarea),
+.b6-page :is(input, select, textarea) {
+  font-size: 18px;
+  font-family: var(--b8-font);
+}
+
+.admin-shell :is(.rounded-2xl),
+.b6-page :is(.rounded-2xl) {
+  border-radius: 20px;
+}

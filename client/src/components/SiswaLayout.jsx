@@ -31,8 +31,7 @@ const nav = [
   {
     to: '/siswa/beranda',
     label: 'Beranda',
-    icon: LayoutDashboard,
-    soon: true
+    icon: LayoutDashboard
   },
   {
     to: '/siswa/presensi',

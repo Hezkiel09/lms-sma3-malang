@@ -7,9 +7,9 @@
   display: flex;
   min-height: 100vh;
   width: 100%;
-  background: #f7f9f9;
-  color: #20252a;
-  font-family: Inter, "Segoe UI", Arial, sans-serif;
+  background: #F4F5FC;
+  color: #17243A;
+  font-family: Roboto, Arial, sans-serif;
 }
 
 .editsoal-page {
@@ -41,11 +41,11 @@
 .editsoal-breadcrumb b {
   font-size: 19px;
   font-weight: 500;
-  color: #00647a;
+  color: #10058F;
 }
 
 .editsoal-breadcrumb strong {
-  color: #005b70;
+  color: #1E3A8A;
   font-weight: 500;
 }
 
@@ -68,7 +68,7 @@
   width: 100%;
   background: #ffffff;
   border: 1px solid #e8e8e8;
-  border-radius: 14px;
+  border-radius: 20px;
   padding: 20px 18px 18px;
   box-shadow: 0 3px 9px rgba(0, 0, 0, 0.035);
 }
@@ -139,7 +139,7 @@
 }
 
 .editsoal-field select:focus {
-  border-color: #00a4c4;
+  border-color: #10058F;
 }
 
 /* SECTION */
@@ -175,13 +175,13 @@
 }
 
 .jenis-option:hover {
-  border-color: #8bd9e8;
+  border-color: #DFE5F1;
 }
 
 .jenis-option.active {
-  border: 1px solid #00a4c4;
-  background: #e6f6f9;
-  color: #005b70;
+  border: 1px solid #10058F;
+  background: #EAF1FF;
+  color: #1E3A8A;
 }
 
 .jenis-check {
@@ -218,7 +218,7 @@
 
 .pertanyaan-input:focus,
 .pembahasan-input:focus {
-  border-color: #00a4c4;
+  border-color: #10058F;
 }
 
 .field-hint {
@@ -250,8 +250,8 @@
   display: flex;
   justify-content: center;
   align-items: center;
-  background: #e6f6f9;
-  color: #00647a;
+  background: #EAF1FF;
+  color: #10058F;
   border-radius: 50%;
 }
 
@@ -275,7 +275,7 @@
   padding: 8px 17px;
   margin-top: 2px;
   border-radius: 12px;
-  background: #00596b;
+  background: #10058F;
   color: #ffffff;
   font-size: 12px;
   font-weight: 600;
@@ -284,7 +284,7 @@
 }
 
 .btn-pilih-gambar:hover {
-  background: #004452;
+  background: #172554;
 }
 
 .uploaded-image {
@@ -303,8 +303,8 @@
 
 .remove-image {
   background: #fff0f0;
-  border: 1px solid #ffcccc;
-  color: #d62828;
+  border: 1px solid #FFE4E4;
+  color: #CE3333;
   padding: 6px 12px;
   border-radius: 8px;
   cursor: pointer;
@@ -336,15 +336,15 @@
 }
 
 .edit-answer-item.answer-selected {
-  background: #e6f6f9;
-  border-color: #00a4c4;
+  background: #EAF1FF;
+  border-color: #10058F;
 }
 
 .edit-answer-item input[type="radio"] {
   width: 16px;
   height: 16px;
   margin: 0;
-  accent-color: #009cb6;
+  accent-color: #1E3A8A;
   cursor: pointer;
   flex-shrink: 0;
 }
@@ -368,7 +368,7 @@
 }
 
 .answer-key-label {
-  color: #00596b;
+  color: #10058F;
   font-size: 10px;
   font-weight: 600;
   white-space: nowrap;
@@ -377,10 +377,10 @@
 .btn-add-option {
   margin-top: 10px;
   padding: 8px 13px;
-  border: 1px solid #a6e3ee;
+  border: 1px solid #DFE5F1;
   border-radius: 9px;
-  background: #e6f6f9;
-  color: #00596b;
+  background: #EAF1FF;
+  color: #10058F;
   font-size: 11px;
   font-weight: 600;
   cursor: pointer;
@@ -459,27 +459,27 @@
 }
 
 .btn-edit-cancel {
-  background: #e7f6f9;
-  border: 1px solid #a6e3ee;
-  color: #00596b;
+  background: #EAF1FF;
+  border: 1px solid #DFE5F1;
+  color: #10058F;
 }
 
 .btn-edit-cancel:hover {
-  background: #d5f0f5;
+  background: #EAF1FF;
 }
 
 .btn-edit-save {
-  background: #00596b;
-  border: 1px solid #00596b;
+  background: #10058F;
+  border: 1px solid #10058F;
   color: #ffffff;
 }
 
 .btn-edit-save:hover {
-  background: #004452;
+  background: #172554;
 }
 
 .edit-success-message {
-  color: #07834c;
+  color: #16845B;
   font-size: 12px;
   margin: 12px 0 0;
 }

@@ -28,7 +28,7 @@ export default function UserPagination({
             <select
               value={itemsPerPage}
               onChange={(e) => onItemsPerPageChange(Number(e.target.value))}
-              className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-medium text-slate-600 focus:outline-none focus:border-[#008994]"
+              className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-medium text-slate-600 focus:outline-none focus:border-b8-navy"
             >
               {itemsPerPageOptions.map((opt) => (
                 <option key={opt} value={opt}>
@@ -65,7 +65,7 @@ export default function UserPagination({
             onClick={() => onPageChange(page)}
             className={`h-8 w-8 rounded-xl font-bold transition-all ${
               currentPage === page
-                ? 'bg-[#008994] text-white shadow-xs'
+                ? 'bg-b8-navy text-white shadow-xs'
                 : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
             }`}
           >
