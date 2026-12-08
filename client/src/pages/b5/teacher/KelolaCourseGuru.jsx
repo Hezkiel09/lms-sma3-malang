@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { b5Fetch as fetch } from '../../../lib/api.js';
 import { useParams } from 'react-router-dom';
 import {
   MessageSquare,

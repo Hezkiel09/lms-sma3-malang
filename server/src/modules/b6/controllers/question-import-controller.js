@@ -1,4 +1,4 @@
-import { supabase } from '../../../config/supabase.js';
+import { supabaseAdmin as supabase } from '../../../config/supabase.js';
 
 export const getAllImports = async (req, res) => {
     try {

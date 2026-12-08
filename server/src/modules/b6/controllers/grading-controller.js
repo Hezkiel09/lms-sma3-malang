@@ -1,4 +1,4 @@
-import { supabase } from '../../../config/supabase.js';
+import { supabaseAdmin as supabase } from '../../../config/supabase.js';
 import { gradeAttempt, GradingError } from '../services/grading-service.js';
 
 export const gradeAttemptController = async (req, res) => {

@@ -1,14 +1,18 @@
+
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../../context/AuthContext';
+
 import {
   LayoutDashboard,
   CalendarDays,
+  MessageCircle,
   MessageSquare,
   LogOut,
   Menu,
   X,
 } from 'lucide-react';
+
 import logoSmanti from '../../../assets/Logo.png';
 
 const SidebarSiswa = ({ menuAktif = 'beranda', onPilihMenu }) => {
@@ -33,17 +37,20 @@ const SidebarSiswa = ({ menuAktif = 'beranda', onPilihMenu }) => {
   }, [isMobileOpen]);
 
   const pilihMenu = (menu) => {
-    if (onPilihMenu) {
-      onPilihMenu(menu);
-    } else if (menu === 'beranda') {
-      navigate('/dashboard-siswa');
+    if (menu === 'beranda') {
+      if (onPilihMenu) {
+        onPilihMenu(menu);
+      } else {
+        navigate('/dashboard-siswa');
+      }
+    } else if (menu === 'presensi') {
+      navigate('/siswa/presensi');
+    } else if (menu === 'forum') {
+      navigate('/b7/forum');
+    } else if (menu === 'pesan') {
+      navigate('/b7/chat');
     }
 
-    if (menu === 'presensi') {
-      navigate('/siswa/presensi');
-      setIsMobileOpen(false);
-      return;
-    }
     setIsMobileOpen(false);
   };
 
@@ -74,7 +81,11 @@ const SidebarSiswa = ({ menuAktif = 'beranda', onPilihMenu }) => {
       <aside
         id="sidebar-siswa"
         aria-label="Navigasi Siswa"
-        style={{ fontFamily: "'Roboto', Arial, sans-serif", fontSize: 18, color: '#172554' }}
+        style={{
+          fontFamily: "'Roboto', Arial, sans-serif",
+          fontSize: 18,
+          color: '#172554',
+        }}
         className={`fixed inset-y-0 left-0 z-50 flex h-screen w-[min(285px,85vw)] flex-col overflow-y-auto border-r border-[#DFE5F1] bg-white shadow-[4px_0_26px_rgba(23,43,77,0.15)] transition-transform duration-300 lg:sticky lg:top-0 lg:z-auto lg:min-h-screen lg:w-[255px] lg:shrink-0 lg:translate-x-0 lg:rounded-none lg:shadow-none ${
           isMobileOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
@@ -101,6 +112,8 @@ const SidebarSiswa = ({ menuAktif = 'beranda', onPilihMenu }) => {
 
         {/* Navigasi */}
         <nav className="flex flex-1 flex-col gap-[9px] px-[15px] py-2">
+
+          {/* Beranda */}
           <button
             type="button"
             onClick={() => pilihMenu('beranda')}
@@ -118,6 +131,7 @@ const SidebarSiswa = ({ menuAktif = 'beranda', onPilihMenu }) => {
             <span>Beranda</span>
           </button>
 
+          {/* Presensi */}
           <button
             type="button"
             onClick={() => pilihMenu('presensi')}
@@ -135,14 +149,42 @@ const SidebarSiswa = ({ menuAktif = 'beranda', onPilihMenu }) => {
             <span>Presensi</span>
           </button>
 
-          <span
-            title="Fitur belum tersedia"
-            aria-disabled="true"
-            className="flex min-h-[53px] w-full cursor-default items-center gap-[14px] rounded-[12px] px-[15px] py-3 text-[18px] font-medium text-[#172554] opacity-[0.65]"
+          {/* Forum Diskusi */}
+          <button
+            type="button"
+            onClick={() => pilihMenu('forum')}
+            aria-current={menuAktif === 'forum' ? 'page' : undefined}
+            className={`group flex min-h-[53px] w-full items-center gap-[14px] rounded-[12px] px-[15px] py-3 text-left text-[18px] transition cursor-pointer ${
+              menuAktif === 'forum'
+                ? 'bg-[#10058F] font-bold text-white'
+                : 'font-medium text-[#172554] hover:bg-[#EAF1FF] hover:text-[#10058F]'
+            }`}
           >
-            <MessageSquare size={22} className="text-[#172554]" />
+            <MessageSquare
+              size={22}
+              className={menuAktif === 'forum' ? 'text-white' : 'text-[#172554] group-hover:text-[#10058F]'}
+            />
+            <span>Forum Diskusi</span>
+          </button>
+
+          {/* Pesan */}
+          <button
+            type="button"
+            onClick={() => pilihMenu('pesan')}
+            aria-current={menuAktif === 'pesan' ? 'page' : undefined}
+            className={`group flex min-h-[53px] w-full items-center gap-[14px] rounded-[12px] px-[15px] py-3 text-left text-[18px] transition cursor-pointer ${
+              menuAktif === 'pesan'
+                ? 'bg-[#10058F] font-bold text-white'
+                : 'font-medium text-[#172554] hover:bg-[#EAF1FF] hover:text-[#10058F]'
+            }`}
+          >
+            <MessageCircle
+              size={22}
+              className={menuAktif === 'pesan' ? 'text-white' : 'text-[#172554] group-hover:text-[#10058F]'}
+            />
             <span>Pesan</span>
-          </span>
+          </button>
+
         </nav>
 
         {/* Logout */}

@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Bell, Search, ChevronDown } from 'lucide-react';
 import { useAuth } from '../../../context/AuthContext';
+import { b5Fetch } from '../../../lib/api.js';
 
 const rawApiUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
 const API_BASE_URL = rawApiUrl.replace(/\/api\/v1\/?$/, '');
@@ -15,7 +16,7 @@ const TopbarGuru = ({ searchTerm, onSearchChange, placeholder = "Cari informasi.
   const navigate = useNavigate();
   const { user, token } = useAuth();
   const [isOpenNotif, setIsOpenNotif] = useState(false);
-  const [teacherName, setTeacherName] = useState(() => formatTopbarName(user?.name, 'Guru'));
+  const [profileTeacherName, setProfileTeacherName] = useState('');
   const seenStorageKey = `b5_seen_notifs_teacher_${user?.id || 'default'}`;
   const [seenNotifIds, setSeenNotifIds] = useState(() => {
     try {
@@ -26,61 +27,52 @@ const TopbarGuru = ({ searchTerm, onSearchChange, placeholder = "Cari informasi.
     }
   });
 
-  useEffect(() => {
-    if (user?.name) {
-      setTeacherName(formatTopbarName(user.name, 'Guru'));
-    }
-  }, [user?.name]);
-
-  // Data notifikasi pengumpulan tugas siswa
-  const [notifikasiList, setNotifikasiList] = useState([
-    { id: 1, text: "Dedi Kurniawan mengumpulkan tugas Grafik Parabola", time: "10 menit lalu", assignmentId: "5b889cf4-a272-4095-b5b9-053b76e4d7e9" },
-    { id: 2, text: "Siti Nurhaliza mengumpulkan tugas Trigonometri", time: "1 jam lalu", assignmentId: "01d765c1-eea2-44c9-95f2-64e703a63a39" },
-  ]);
+  const [notifikasiList, setNotifikasiList] = useState([]);
+  const [notificationError, setNotificationError] = useState('');
 
   useEffect(() => {
-    // 1. Ambil notifikasi terbaru dari API
-    const fetchNotif = async () => {
+    const controller = new AbortController();
+    const fetchNotifications = async () => {
       try {
-        const res = await fetch(`${API_BASE_URL}/api/v1/b5/notifications`);
-        if (res.ok) {
-          const json = await res.json();
-          if (json.data && json.data.length > 0) {
-            setNotifikasiList(json.data);
-          }
+        const response = await b5Fetch(`${API_BASE_URL}/api/v1/b5/notifications`, {
+          signal: controller.signal,
+        });
+        const json = await response.json();
+        if (!response.ok || json.success === false) {
+          throw new Error(json.message || `Gagal mengambil notifikasi (HTTP ${response.status}).`);
         }
+        if (!Array.isArray(json.data)) throw new Error('Format respons notifikasi tidak valid.');
+        setNotifikasiList(json.data);
+        setNotificationError('');
       } catch (err) {
-        console.warn('Gagal memuat notifikasi dari API:', err);
+        if (controller.signal.aborted) return;
+        setNotifikasiList([]);
+        setNotificationError(err.message || 'Notifikasi gagal dimuat.');
+        console.warn('Gagal memuat notifikasi:', err.message);
       }
     };
 
-    // 2. Ambil profil guru dari API (hanya jika belum ada user.name atau untuk sinkronisasi)
-    const fetchProfile = async () => {
-      const tId = user?.teacher_id || user?.id;
-      if (!tId) return;
-      try {
-        const headers = {
-          'x-teacher-id': tId,
-          'x-user-id': user?.id || tId,
-        };
-        if (token) headers.Authorization = `Bearer ${token}`;
-        const res = await fetch(`${API_BASE_URL}/api/v1/b5/teacher/profile`, { headers });
-        if (res.ok) {
-          const json = await res.json();
-          const resolvedName = user?.name || json.data?.name;
-          if (resolvedName) {
-            setTeacherName(formatTopbarName(resolvedName, 'Guru'));
-          }
+    fetchNotifications();
+    return () => controller.abort();
+  }, [user?.id, token]);
+
+  useEffect(() => {
+    if (user?.name) return undefined;
+    const controller = new AbortController();
+    b5Fetch(`${API_BASE_URL}/api/v1/b5/teacher/profile`, { signal: controller.signal })
+      .then(async (response) => {
+        const json = await response.json();
+        if (response.ok && json.data?.name) {
+          setProfileTeacherName(formatTopbarName(json.data.name, 'Guru'));
         }
-      } catch (err) {
-        console.warn('Gagal memuat profil guru dari API:', err);
-      }
-    };
+      })
+      .catch((error) => {
+        if (!controller.signal.aborted) console.warn('Gagal memuat profil guru:', error.message);
+      });
+    return () => controller.abort();
+  }, [user?.id, user?.name, token]);
 
-    fetchNotif();
-    fetchProfile();
-  }, [user?.id, user?.teacher_id, user?.name, token]);
-
+  const teacherName = formatTopbarName(user?.name || profileTeacherName, 'Guru');
   const fotoProfil = null; 
   const inisial = teacherName.charAt(0).toUpperCase();
   const unreadCount = notifikasiList.filter((n) => !seenNotifIds.includes(String(n.id))).length;
@@ -150,7 +142,11 @@ const TopbarGuru = ({ searchTerm, onSearchChange, placeholder = "Cari informasi.
                 </span>
               </div>
               <div className="space-y-1.5 max-h-72 overflow-y-auto">
-                {notifikasiList.map((notif) => (
+                {notificationError ? (
+                  <p className="px-2 py-4 text-sm font-medium text-red-600">{notificationError}</p>
+                ) : notifikasiList.length === 0 ? (
+                  <p className="px-2 py-4 text-sm font-medium text-[#71808D]">Belum ada notifikasi.</p>
+                ) : notifikasiList.map((notif) => (
                   <div 
                     key={notif.id} 
                     onClick={() => {

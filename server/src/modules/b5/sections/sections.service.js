@@ -1,4 +1,4 @@
-import { supabase, supabaseAdmin } from '../../../config/supabase.js';
+import { supabaseAdmin as supabase, supabaseAdmin } from '../../../config/supabase.js';
 import { isValidUUID } from '../../../utils/validation.js';
 
 /**

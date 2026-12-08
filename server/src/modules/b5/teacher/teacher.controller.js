@@ -10,12 +10,7 @@ import {
  */
 export const getTeacherProfile = async (req, res) => {
   try {
-    const teacherId =
-      req.query.teacherId ||
-      req.headers['x-teacher-id'] ||
-      req.headers['x-user-id'] ||
-      req.user?.id;
-    const data = await getTeacherProfileService(teacherId);
+    const data = await getTeacherProfileService(req.teacher.id);
 
     return res.status(200).json({
       success: true,
@@ -36,14 +31,9 @@ export const getTeacherProfile = async (req, res) => {
  */
 export const updateTeacherProfile = async (req, res) => {
   try {
-    const teacherId =
-      req.query.teacherId ||
-      req.headers['x-teacher-id'] ||
-      req.headers['x-user-id'] ||
-      req.user?.id;
     const { phone, name } = req.body;
 
-    const data = await updateTeacherProfileService(teacherId, { phone, name });
+    const data = await updateTeacherProfileService(req.teacher.id, { phone, name });
 
     return res.status(200).json({
       success: true,
@@ -64,8 +54,7 @@ export const updateTeacherProfile = async (req, res) => {
  */
 export const getTeacherCourses = async (req, res) => {
   try {
-    const teacherId = req.query.teacherId || req.headers['x-teacher-id'] || null;
-    const data = await getTeacherCoursesService(teacherId);
+    const data = await getTeacherCoursesService(req.teacher.id);
 
     return res.status(200).json({
       success: true,
@@ -87,8 +76,7 @@ export const getTeacherCourses = async (req, res) => {
  */
 export const getTeacherDashboard = async (req, res) => {
   try {
-    const teacherId = req.query.teacherId || req.headers['x-teacher-id'] || null;
-    const data = await getTeacherDashboardService(teacherId);
+    const data = await getTeacherDashboardService(req.teacher.id);
 
     return res.status(200).json({
       success: true,

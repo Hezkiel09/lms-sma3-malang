@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { b5Fetch as fetch } from '../../../lib/api.js';
 import { useNavigate } from 'react-router-dom';
 import { User, Mail, Phone, MapPin, Building, Shield, ArrowLeft, LogOut, Camera } from 'lucide-react';
 import { useAuth } from '../../../context/AuthContext';
@@ -9,7 +10,7 @@ const API_BASE_URL = rawApiUrl.replace(/\/api\/v1\/?$/, '');
 
 const ProfilGuru = ({ onKembali, onLogout }) => {
   const navigate = useNavigate();
-  const { user, token, logout, updateLocalUser } = useAuth();
+  const { user, logout, updateLocalUser } = useAuth();
   // State foto profil (jika kosong/null, akan otomatis pakai inisial)
   const [fotoProfil, setFotoProfil] = useState(null);
   const [profile, setProfile] = useState(() => ({
@@ -28,19 +29,13 @@ const ProfilGuru = ({ onKembali, onLogout }) => {
 
   useEffect(() => {
     const fetchProfile = async () => {
-      const tId = user?.teacher_id || user?.id;
-      if (!tId) {
+      if (!user?.id) {
         setLoading(false);
         return;
       }
       try {
         setLoading(true);
-        const headers = {
-          'x-teacher-id': tId,
-          'x-user-id': user?.id || tId,
-        };
-        if (token) headers.Authorization = `Bearer ${token}`;
-        const res = await fetch(`${API_BASE_URL}/api/v1/b5/teacher/profile`, { headers });
+        const res = await fetch(`${API_BASE_URL}/api/v1/b5/teacher/profile`);
         if (res.ok) {
           const json = await res.json();
           if (json.data) {
@@ -61,7 +56,7 @@ const ProfilGuru = ({ onKembali, onLogout }) => {
     };
 
     fetchProfile();
-  }, [user?.id, user?.teacher_id, token]);
+  }, [user?.id]);
 
   const namaGuru = profile.name || user?.name || "";
   const inisialNama = namaGuru ? namaGuru.charAt(0).toUpperCase() : "G";
@@ -87,13 +82,7 @@ const ProfilGuru = ({ onKembali, onLogout }) => {
   const handleSimpanProfil = async () => {
     try {
       setSaving(true);
-      const tId = user?.teacher_id || user?.id;
       const headers = { 'Content-Type': 'application/json' };
-      if (tId) {
-        headers['x-teacher-id'] = tId;
-        headers['x-user-id'] = user?.id || tId;
-      }
-      if (token) headers.Authorization = `Bearer ${token}`;
       const res = await fetch(`${API_BASE_URL}/api/v1/b5/teacher/profile`, {
         method: 'PUT',
         headers,

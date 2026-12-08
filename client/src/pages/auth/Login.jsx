@@ -21,6 +21,8 @@ const roleHome = (role) => {
 const isPathAllowedForRole = (pathname, role) => {
   if (!pathname || pathname === '/login') return false;
   if (pathname.startsWith('/admin')) return role === 'admin';
+  if (pathname.startsWith('/b7/chat')) return ['admin', 'teacher', 'student', 'parent'].includes(role);
+  if (pathname.startsWith('/b7')) return ['admin', 'teacher', 'student'].includes(role);
 
   if (
     pathname.startsWith('/b6') ||
@@ -43,43 +45,7 @@ const isPathAllowedForRole = (pathname, role) => {
   if (pathname.startsWith('/ortu')) {
     return role === 'parent' || role === 'admin';
   }
-
   return false;
-};
-
-const roleDetails = {
-  admin: {
-    role: 'admin',
-    name: 'Admin',
-    identifier: 'Email',
-    placeholder: 'Masukkan email admin',
-    forgotPath: '/lupa-kata-sandi/admin',
-    image: schoolImage,
-  },
-  siswa: {
-    role: 'student',
-    name: 'Siswa',
-    identifier: 'NIS / Email',
-    placeholder: 'Masukkan NIS atau email akun siswa',
-    forgotPath: '/lupa-kata-sandi/siswa',
-    image: schoolImage,
-  },
-  ortu: {
-    role: 'parent',
-    name: 'Orang Tua',
-    identifier: 'Email / NIS',
-    placeholder: 'Masukkan email atau NIS siswa terdaftar',
-    forgotPath: '/lupa-kata-sandi/ortu',
-    image: schoolImage,
-  },
-  guru: {
-    role: 'teacher',
-    name: 'Guru',
-    identifier: 'Email',
-    placeholder: 'Masukkan email akun guru',
-    forgotPath: '/lupa-kata-sandi/guru',
-    image: schoolImage,
-  },
 };
 
 const logo = '/icon/smantilogo.png';
@@ -96,19 +62,19 @@ function Brand() {
 
 function SplitLayout({ image, children }) {
   return (
-    <main className="min-h-screen bg-white font-sans lg:grid lg:grid-cols-[46%_54%]">
-      <aside className="relative hidden min-h-screen overflow-hidden bg-[#EAEAF3] lg:block">
+    <main className="min-h-screen bg-white font-sans lg:grid lg:grid-cols-2">
+      <aside className="relative h-[24vh] min-h-44 overflow-hidden bg-[#EAEAF3] lg:h-auto lg:min-h-screen">
         <img
           src={image}
-          alt=""
-          className="absolute inset-0 h-full w-full object-cover"
+          alt="Siswa SMAN 3 Malang di lingkungan sekolah"
+          className="absolute inset-0 h-full w-full object-cover object-center"
         />
 
-        <div className="absolute inset-0 bg-gradient-to-t from-[#00004D]/60 via-transparent to-[#000080]/10" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#00004D]/45 via-transparent to-[#000080]/10" />
       </aside>
 
-      <section className="flex min-h-screen items-center justify-center px-6 py-12 sm:px-12 lg:px-16">
-        <div className="w-full max-w-xl">
+      <section className="flex min-h-[76vh] items-center justify-center px-6 py-10 sm:px-12 lg:min-h-screen lg:px-16">
+        <div className="w-full max-w-lg">
           {children}
         </div>
       </section>
@@ -128,82 +94,13 @@ function HelpText() {
   );
 }
 
-function LandingPage() {
-  const [activeRole, setActiveRole] = useState('siswa');
-
-  const roleButtonClass = (role) =>
-    `flex min-h-16 w-full cursor-pointer items-center justify-center rounded-xl border-2 px-5 py-4 text-center text-[18px] font-semibold transition duration-200 focus:outline-none focus:ring-4 focus:ring-[#8080C0]/30 ${
-      activeRole === role
-        ? 'border-[#000080] bg-[#000080] text-white hover:bg-[#000066]'
-        : 'border-[#8080C0] bg-[#EAEAF3] text-[#000066] hover:border-[#000080] hover:bg-[#DCDCEC]'
-    }`;
-
-  return (
-    <SplitLayout image={schoolImage}>
-      <div className="mx-auto max-w-lg">
-        <Brand />
-
-        <h1 className="mt-7 text-4xl font-bold leading-tight tracking-tight text-[#00004D] sm:text-5xl">
-          Selamat Datang di SMANTI Connect!
-        </h1>
-
-        <p className="mt-4 text-[18px] leading-8 text-[#000066]/75">
-          Platform digital terintegrasi untuk mendukung kegiatan belajar
-          mengajar dan administrasi SMAN 3 Malang.
-        </p>
-
-        <div className="mt-8 space-y-4">
-          <Link
-            to="/login/siswa"
-            onMouseEnter={() => setActiveRole('siswa')}
-            onFocus={() => setActiveRole('siswa')}
-            className={roleButtonClass('siswa')}
-          >
-            Masuk sebagai Siswa
-          </Link>
-
-          <Link
-            to="/login/ortu"
-            onMouseEnter={() => setActiveRole('ortu')}
-            onFocus={() => setActiveRole('ortu')}
-            className={roleButtonClass('ortu')}
-          >
-            Masuk sebagai Orang Tua
-          </Link>
-
-          <Link
-            to="/login/guru"
-            onMouseEnter={() => setActiveRole('guru')}
-            onFocus={() => setActiveRole('guru')}
-            className={roleButtonClass('guru')}
-          >
-            Masuk sebagai Guru
-          </Link>
-
-          <Link
-            to="/login/admin"
-            onMouseEnter={() => setActiveRole('admin')}
-            onFocus={() => setActiveRole('admin')}
-            className={roleButtonClass('admin')}
-          >
-            Masuk sebagai Admin
-          </Link>
-        </div>
-
-        <HelpText />
-      </div>
-    </SplitLayout>
-  );
-}
-
-function LoginForm({ audience }) {
-  const config = roleDetails[audience];
-
+function LoginForm() {
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const [rememberMe, setRememberMe] = useState(false);
 
   const { login, isAuthenticated, user } = useAuth();
   const navigate = useNavigate();
@@ -232,7 +129,7 @@ function LoginForm({ audience }) {
       const loggedUser = await login({
         identifier: identifier.trim(),
         password,
-        expectedRole: config.role,
+        rememberMe,
       });
 
       const fromPath = location.state?.from?.pathname;
@@ -254,36 +151,35 @@ function LoginForm({ audience }) {
   };
 
   return (
-    <SplitLayout image={config.image}>
-      <div className="mx-auto max-w-xl">
+    <SplitLayout image={schoolImage}>
+      <div className="mx-auto max-w-lg">
         <Brand />
 
-        <h1 className="mt-7 text-4xl font-bold leading-tight tracking-tight text-[#00004D] sm:text-5xl">
+        <h1 className="mt-7 text-3xl font-bold leading-tight tracking-tight text-[#00004D] sm:text-4xl">
           Masuk ke Akun Anda
         </h1>
 
-        <p className="mt-4 text-[18px] leading-8 text-[#000066]/75">
-          Selamat datang! Masukkan kredensial akun{' '}
-          {config.name.toLowerCase()} Anda untuk melanjutkan.
+        <p className="mt-3 text-base leading-7 text-[#000066]/75 sm:text-lg">
+          Selamat datang! Masukkan kredensial Anda untuk melanjutkan.
         </p>
 
         {error && (
           <div
             role="alert"
-            className="mt-6 flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-[18px] leading-7 text-red-700"
+            className="mt-5 flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-3 text-sm leading-6 text-red-700"
           >
             <AlertCircle className="mt-1 h-5 w-5 shrink-0" />
             <span>{error}</span>
           </div>
         )}
 
-        <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
+        <form className="mt-7 space-y-5" onSubmit={handleSubmit}>
           <div>
             <label
               htmlFor="identifier"
-              className="mb-3 block text-[18px] font-semibold tracking-wide text-[#000066]"
+              className="mb-2 block text-sm font-semibold tracking-wide text-[#000066]"
             >
-              {config.identifier.toUpperCase()}
+              EMAIL / NIS / NIP
             </label>
 
             <input
@@ -293,15 +189,15 @@ function LoginForm({ audience }) {
               autoComplete="username"
               value={identifier}
               onChange={(event) => setIdentifier(event.target.value)}
-              placeholder={config.placeholder}
-              className="w-full rounded-xl border-2 border-[#8080C0]/50 bg-[#EAEAF3]/50 px-5 py-4 text-[18px] text-[#000066] placeholder:text-[#000066]/50 transition focus:border-[#000080] focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#8080C0]/20"
+              placeholder="Masukkan Email, NIS, atau NIP"
+              className="w-full rounded-lg border border-[#8080C0]/50 bg-[#EAEAF3]/50 px-4 py-3 text-base text-[#000066] placeholder:text-[#000066]/50 transition focus:border-[#000080] focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#8080C0]/20"
             />
           </div>
 
           <div>
             <label
               htmlFor="password"
-              className="mb-3 block text-[18px] font-semibold tracking-wide text-[#000066]"
+              className="mb-2 block text-sm font-semibold tracking-wide text-[#000066]"
             >
               KATA SANDI
             </label>
@@ -315,7 +211,7 @@ function LoginForm({ audience }) {
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
                 placeholder="Masukkan kata sandi"
-                className="w-full rounded-xl border-2 border-[#8080C0]/50 bg-[#EAEAF3]/50 px-5 py-4 pr-14 text-[18px] text-[#000066] placeholder:text-[#000066]/50 transition focus:border-[#000080] focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#8080C0]/20"
+                className="w-full rounded-lg border border-[#8080C0]/50 bg-[#EAEAF3]/50 px-4 py-3 pr-12 text-base text-[#000066] placeholder:text-[#000066]/50 transition focus:border-[#000080] focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#8080C0]/20"
               />
 
               <button
@@ -326,7 +222,7 @@ function LoginForm({ audience }) {
                     ? 'Sembunyikan kata sandi'
                     : 'Tampilkan kata sandi'
                 }
-                className="absolute inset-y-0 right-0 flex items-center px-4 text-[#000066] transition hover:text-[#000080]"
+                className="absolute inset-y-0 right-0 flex items-center px-3 text-[#000066] transition hover:text-[#000080]"
               >
                 {showPassword
                   ? <EyeOff size={22} />
@@ -336,19 +232,28 @@ function LoginForm({ audience }) {
             </div>
           </div>
 
-          <div className="flex justify-end text-[18px]">
+          <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
+            <label className="flex cursor-pointer items-center gap-2 text-[#000066]">
+              <input
+                type="checkbox"
+                checked={rememberMe}
+                onChange={(event) => setRememberMe(event.target.checked)}
+                className="h-4 w-4 rounded border-[#8080C0] accent-[#000080]"
+              />
+              Ingat saya
+            </label>
             <Link
-              to={config.forgotPath}
+              to="/lupa-kata-sandi"
               className="font-semibold text-[#000066] underline underline-offset-4 transition hover:text-[#000080]"
             >
-              LUPA KATA SANDI?
+              Lupa kata sandi?
             </Link>
           </div>
 
           <button
             type="submit"
             disabled={submitting}
-            className="flex min-h-16 w-full cursor-pointer items-center justify-center gap-3 rounded-xl bg-[#000080] px-5 py-4 text-[20px] font-bold text-white transition duration-200 hover:bg-[#000066] focus:outline-none focus:ring-4 focus:ring-[#8080C0]/30 disabled:cursor-not-allowed disabled:opacity-60"
+            className="flex min-h-12 w-full cursor-pointer items-center justify-center gap-3 rounded-lg bg-[#000080] px-5 py-3 text-base font-bold text-white transition duration-200 hover:bg-[#000066] focus:outline-none focus:ring-4 focus:ring-[#8080C0]/30 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {submitting ? (
               <Loader2 className="h-6 w-6 animate-spin" />
@@ -364,11 +269,9 @@ function LoginForm({ audience }) {
   );
 }
 
-function ForgotPasswordForm({ audience }) {
-  const config = roleDetails[audience];
-
+function ForgotPasswordForm() {
   return (
-    <SplitLayout image={config.image}>
+    <SplitLayout image={schoolImage}>
       <div className="mx-auto max-w-xl">
         <Brand />
 
@@ -384,7 +287,7 @@ function ForgotPasswordForm({ audience }) {
         <p className="mt-7 text-center text-[18px] leading-7 text-[#000066]/75">
           Sudah ingat kata sandi Anda?{' '}
           <Link
-            to={`/login/${audience}`}
+            to="/login"
             className="font-bold text-[#000080] underline underline-offset-4 hover:text-[#000066]"
           >
             Masuk
@@ -398,27 +301,6 @@ function ForgotPasswordForm({ audience }) {
 export default function LoginPage() {
   const { pathname } = useLocation();
 
-  if (pathname === '/login') return <LandingPage />;
-  if (pathname === '/login/admin') return <LoginForm audience="admin" />;
-  if (pathname === '/login/siswa') return <LoginForm audience="siswa" />;
-  if (pathname === '/login/guru') return <LoginForm audience="guru" />;
-  if (pathname === '/login/ortu') return <LoginForm audience="ortu" />;
-
-  if (pathname === '/lupa-kata-sandi/admin') {
-    return <ForgotPasswordForm audience="admin" />;
-  }
-
-  if (pathname === '/lupa-kata-sandi/siswa') {
-    return <ForgotPasswordForm audience="siswa" />;
-  }
-
-  if (pathname === '/lupa-kata-sandi/guru') {
-    return <ForgotPasswordForm audience="guru" />;
-  }
-
-  if (pathname === '/lupa-kata-sandi/ortu') {
-    return <ForgotPasswordForm audience="ortu" />;
-  }
-
-  return <LandingPage />;
+  if (pathname.startsWith('/lupa-kata-sandi')) return <ForgotPasswordForm />;
+  return <LoginForm />;
 }

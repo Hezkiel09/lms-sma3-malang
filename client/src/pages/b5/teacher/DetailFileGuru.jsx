@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { b5Fetch as fetch } from '../../../lib/api.js';
 import { 
   ArrowLeft, Trash2, FileText, Download, 
   Calendar, BookOpen, CheckCircle, Layers, ExternalLink, Paperclip 

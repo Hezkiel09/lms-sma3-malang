@@ -1,6 +1,8 @@
+
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../../context/AuthContext';
+
 import {
   LayoutDashboard,
   BookOpen,
@@ -9,9 +11,11 @@ import {
   CalendarDays,
   MessageSquare,
   LogOut,
+  MessageCircle,
   Menu,
   X,
 } from 'lucide-react';
+
 import logoSmanti from '../../../assets/Logo.png';
 
 const menuGuru = [
@@ -20,7 +24,8 @@ const menuGuru = [
   { key: 'buat-kuis', label: 'Buat Kuis', icon: ClipboardList, to: '/b6/buat-kuis' },
   { key: 'rekap-nilai', label: 'Rekap Nilai', icon: GraduationCap, to: '/b6/rekap-nilai' },
   { key: 'presensi', label: 'Presensi Siswa', icon: CalendarDays, to: '/guru/presensi' },
-  { key: 'pesan', label: 'Pesan', icon: MessageSquare, to: '/b6/pesan' },
+  { key: 'forum', label: 'Forum Diskusi', icon: MessageSquare, to: '/b7/forum' },
+  { key: 'chat', label: 'Chat', icon: MessageCircle, to: '/b7/chat' },
 ];
 
 const SidebarGuru = ({ menuAktif = 'beranda', onPilihMenu }) => {
@@ -44,23 +49,14 @@ const SidebarGuru = ({ menuAktif = 'beranda', onPilihMenu }) => {
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [isMobileOpen]);
 
-  const pilihMenu = (menu) => {
-    if (onPilihMenu) {
-      onPilihMenu(menu);
-    } else if (menu === 'beranda') {
-      navigate('/dashboard');
-    }
-    setIsMobileOpen(false);
-  };
-
   const bukaMenu = (item) => {
-    if (item.key === 'beranda') {
-      pilihMenu('beranda');
-      return;
+    if (item.key === 'beranda' && onPilihMenu) {
+      onPilihMenu('beranda');
+    } else {
+      navigate(item.to);
     }
 
     setIsMobileOpen(false);
-    navigate(item.to);
   };
 
   return (
@@ -90,7 +86,11 @@ const SidebarGuru = ({ menuAktif = 'beranda', onPilihMenu }) => {
       <aside
         id="sidebar-guru"
         aria-label="Navigasi Guru"
-        style={{ fontFamily: "'Roboto', Arial, sans-serif", fontSize: 18, color: '#172554' }}
+        style={{
+          fontFamily: "'Roboto', Arial, sans-serif",
+          fontSize: 18,
+          color: '#172554',
+        }}
         className={`fixed inset-y-0 left-0 z-50 flex h-screen w-[min(285px,85vw)] flex-col overflow-y-auto border-r border-[#DFE5F1] bg-white shadow-[4px_0_26px_rgba(23,43,77,0.15)] transition-transform duration-300 lg:sticky lg:top-0 lg:z-auto lg:min-h-screen lg:w-[255px] lg:shrink-0 lg:translate-x-0 lg:rounded-none lg:shadow-none ${
           isMobileOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
@@ -115,7 +115,7 @@ const SidebarGuru = ({ menuAktif = 'beranda', onPilihMenu }) => {
           )}
         </div>
 
-        {/* Navigasi */}
+        {/* Navigasi B5 dan B7 */}
         <nav className="flex flex-1 flex-col gap-[9px] px-[15px] py-[10px]">
           {menuGuru.map((item) => {
             const Icon = item.icon;
@@ -138,7 +138,11 @@ const SidebarGuru = ({ menuAktif = 'beranda', onPilihMenu }) => {
               >
                 <Icon
                   size={22}
-                  className={aktif ? 'text-white' : 'text-[#172554] group-hover:text-[#10058F]'}
+                  className={
+                    aktif
+                      ? 'text-white'
+                      : 'text-[#172554] group-hover:text-[#10058F]'
+                  }
                 />
                 <span>{item.label}</span>
               </a>

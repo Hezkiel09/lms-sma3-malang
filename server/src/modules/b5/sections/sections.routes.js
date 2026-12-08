@@ -1,7 +1,10 @@
 import { Router } from 'express';
 import * as sectionsController from './sections.controller.js';
+import { requireRole } from '../../../middleware/authMiddleware.js';
 
 const router = Router({ mergeParams: true });
+
+router.use(requireRole(['admin', 'teacher']));
 
 /**
  * Rute Section Modul B5

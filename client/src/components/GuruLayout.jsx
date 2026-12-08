@@ -15,6 +15,7 @@ import {
   ClipboardList,
   CalendarDays,
   MessageSquare,
+  MessageCircle,
   LogOut,
   Search,
   Bell,
@@ -78,9 +79,14 @@ const nav = [
     icon: CalendarDays,
   },
   {
-    to: "/b6/pesan",
-    label: "Pesan",
+    to: "/b7/forum",
+    label: "Forum Diskusi",
     icon: MessageSquare,
+  },
+  {
+    to: "/b7/chat",
+    label: "Chat",
+    icon: MessageCircle,
   },
 ];
 

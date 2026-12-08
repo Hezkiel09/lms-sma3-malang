@@ -12,6 +12,7 @@ import ProfilPage from './pages/admin/Profil';
 import LoginPage from './pages/auth/Login';
 
 import GuruLayout from './layouts/GuruLayout';
+import B7ForumLayout from './layouts/B7ForumLayout';
 import BankSoalPage from './pages/b6/BankSoal';
 import BuatKuisPage from './pages/b6/BuatKuis';
 import ImportSoalExcelPage from './pages/b6/ImportSoalExcel';
@@ -23,6 +24,10 @@ import LihatSoalPage from './pages/b6/LihatSoal';
 import BuatSoal from './pages/b6/BuatSoal';
 
 import SiswaDashboard from './pages/b8/siswa/SiswaDashboard';
+import Forum from './pages/b7/Forum';
+import ForumDetail from './pages/b7/ForumDetail';
+import ChatPage from './pages/b7/Chat';
+
 
 import DashboardGuru from './pages/b5/teacher/DashboardGuru';
 import ProfilGuru from './pages/b5/teacher/ProfilGuru';
@@ -110,7 +115,24 @@ function AppRoutes() {
     <Routes>
       <Route path="/login" element={<LoginPage />} />
       <Route path="/login/:audience" element={<LoginPage />} />
+      <Route path="/lupa-kata-sandi" element={<LoginPage />} />
       <Route path="/lupa-kata-sandi/:audience" element={<LoginPage />} />
+
+      <Route path="/b7" element={<ProtectedRoute allowedRoles={['admin', 'teacher', 'student']}><B7ForumLayout /></ProtectedRoute>}>
+        <Route index element={<Navigate to="/b7/forum" replace />} />
+        <Route path="forum" element={<Forum />} />
+        <Route path="forum/:topicId" element={<ForumDetail />} />
+      </Route>
+
+     <Route path="/b7" element={<ProtectedRoute allowedRoles={['admin', 'teacher', 'student']}><B7ForumLayout /></ProtectedRoute>}>
+  <Route index element={<Navigate to="/b7/forum" replace />} />
+  <Route path="forum" element={<Forum />} />
+  <Route path="forum/:topicId" element={<ForumDetail />} />
+</Route>
+
+<Route path="/b7/chat" element={<ProtectedRoute allowedRoles={['admin', 'teacher', 'student', 'parent']}><B7ForumLayout /></ProtectedRoute>}>
+  <Route index element={<ChatPage />} />
+</Route>
 
       {/* Rute B5: Guru & Siswa */}
       <Route
@@ -306,7 +328,7 @@ function AppRoutes() {
         <Route path="rekap-nilai" element={<RekapHasilPage />} />
         <Route path="asesmen/rekap-hasil" element={<RekapHasilPage />} />
         <Route path="presensi" element={<Navigate to="/guru/presensi" replace />} />
-        <Route path="pesan" element={<Navigate to="/dashboard" replace />} />
+        
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Route>
 

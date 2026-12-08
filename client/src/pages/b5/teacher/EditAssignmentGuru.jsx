@@ -1,4 +1,5 @@
 import React, { useRef, useState, useEffect } from 'react';
+import { b5Fetch as fetch } from '../../../lib/api.js';
 import { handleCleanRichPaste } from '../../../utils/sanitizeHtml';
 import {
   ArrowLeft,

@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { b5Fetch as fetch } from '../../../lib/api.js';
 import { handleCleanRichPaste } from '../../../utils/sanitizeHtml';
 import { 
   UploadCloud, File as FileIcon, X, 

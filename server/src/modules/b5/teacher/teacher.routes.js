@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { requireRole } from '../../../middleware/authMiddleware.js';
 import {
   getTeacherProfile,
   updateTeacherProfile,
@@ -7,6 +8,8 @@ import {
 } from './teacher.controller.js';
 
 const router = Router();
+
+router.use(requireRole(['teacher']));
 
 /**
  * Router Profil Guru
