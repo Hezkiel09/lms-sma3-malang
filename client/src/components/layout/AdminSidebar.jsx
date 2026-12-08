@@ -4,7 +4,6 @@ import {
   Users,
   GraduationCap,
   Activity,
-  Megaphone,
   FileText,
   User,
   MessageCircle,
@@ -18,8 +17,7 @@ const menuItems = [
   { name: 'Dashboard', path: '/admin/dashboard', icon: LayoutDashboard },
   { name: 'Data Pengguna', path: '/admin/pengguna', icon: Users },
   { name: 'Akademik', path: '/admin/akademik', icon: GraduationCap },
-  { name: 'Monitoring', path: '/admin/monitoring', icon: Activity, badge: '4' },
-  { name: 'Pengumuman', path: '/admin/pengumuman', icon: Megaphone },
+  { name: 'Monitoring', path: '/admin/monitoring', icon: Activity },
   { name: 'Forum Diskusi', path: '/b7/forum', icon: MessageSquare },
   { name: 'Pesan', path: '/b7/chat', icon: MessageCircle },
   { name: 'Laporan', path: '/admin/laporan', icon: FileText },
@@ -91,11 +89,6 @@ export default function AdminSidebar({ isOpen, onClose }) {
                         />
                         <span>{item.name}</span>
                       </div>
-                      {item.badge && (
-                        <span className="flex h-5 w-5 items-center justify-center rounded-full bg-amber-100 text-xs font-bold text-amber-700">
-                          {item.badge}
-                        </span>
-                      )}
                     </>
                   )}
                 </NavLink>

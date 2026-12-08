@@ -5,6 +5,7 @@ import { createServer } from 'node:http';
 import { Server } from 'socket.io';
 import { supabase } from './config/supabase.js';
 import authRouter from './modules/auth/auth.routes.js';
+import b5Routes from './modules/b5/b5.routes.js';
 import bankRouter from './modules/b6/routes/question-bank-routes.js';
 import quizRouter from './modules/b6/routes/quiz-routes.js';
 import importRouter from './modules/b6/routes/question-import-routes.js';
@@ -17,7 +18,6 @@ import { createForumRouter } from './modules/b7/forum/forum-routes.js';
 import { registerForumSockets } from './modules/b7/forum/forum-sockets.js';
 import { createChatRouter } from './modules/b7/chat/chat-routes.js';
 import { registerChatSockets } from './modules/b7/chat/chat-sockets.js';
-import { seedAdmin } from './scripts/seedAdmin.js';
 
 dotenv.config();
 
@@ -33,16 +33,18 @@ app.get('/api/health', async (req, res) => {
   try {
     const { error } = await supabase.schema('master').from('users').select('id').limit(1);
     if (error) throw error;
-    return res.status(200).json({ message: 'Server is healthy' });
+    return res.status(200).json({ success: true, message: 'Server is healthy' });
   } catch (error) {
-    return res.status(500).json({ message: 'Server is unhealthy', error: error.message });
+    return res.status(500).json({ success: false, message: 'Server is unhealthy', error: error.message });
   }
 });
 
 app.get('/', (req, res) => res.json({ message: 'Server is healthy', data: [] }));
 
+// Router Auth, Master, B5, & B6
 app.use('/api/v1/auth', authRouter);
 app.use('/api/v1/master', masterRouter);
+app.use('/api/v1/b5', b5Routes);
 
 app.use('/api/v1/banks', bankRouter);
 app.use('/api/v1/quizzes', quizRouter);
@@ -57,11 +59,6 @@ app.use('/api/v1/b7/chat', createChatRouter(io));
 registerForumSockets(io);
 registerChatSockets(io);
 
-httpServer.listen(port, async () => {
+httpServer.listen(port, () => {
   console.log(`Server is running on port http://localhost:${port}`);
-  try {
-    await seedAdmin();
-  } catch (error) {
-    console.error('Seed admin gagal:', error.message);
-  }
 });
