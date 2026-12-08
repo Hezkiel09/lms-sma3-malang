@@ -4,6 +4,7 @@ import { useAuth } from '../../../context/AuthContext';
 import { 
   Home, 
   Calendar as CalendarIcon, 
+  MessageCircle,
   MessageSquare, 
   LogOut, 
   Menu,
@@ -123,7 +124,7 @@ const SidebarSiswa = ({ menuAktif = 'beranda', onPilihMenu }) => {
                   : 'text-[#71808D] hover:bg-gray-50 font-normal'
               }`}
             >
-              <MessageSquare size={24} className={menuAktif === 'forum' ? 'text-[#0088A8]' : 'text-[#71808D]'} />
+              <MessageSquare size={22} className={menuAktif === 'forum' ? 'text-[#0088A8]' : 'text-[#71808D]'} />
               <span>Forum Diskusi</span>
             </button>
 
@@ -135,7 +136,7 @@ const SidebarSiswa = ({ menuAktif = 'beranda', onPilihMenu }) => {
                   : 'text-[#71808D] hover:bg-gray-50 font-medium'
               }`}
             >
-              <MessageSquare size={20} className={menuAktif === 'pesan' ? 'text-[#000080]' : 'text-[#71808D]'} />
+              <MessageCircle size={22} className={menuAktif === 'pesan' ? 'text-[#000080]' : 'text-[#71808D]'} />
               <span>Pesan</span>
             </button>
           </nav>

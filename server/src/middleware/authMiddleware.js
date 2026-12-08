@@ -1,4 +1,4 @@
-import { supabase } from '../config/supabase.js';
+import { supabase, supabaseAdmin } from '../config/supabase.js';
 
 /**
  * Middleware verifikasi Token JWT Supabase Auth untuk SEMUA role
@@ -40,7 +40,7 @@ export const authenticateUser = async (req, res, next) => {
     }
 
     // Ambil data profil dari master.users untuk menyertakan role
-    const { data: profile, error: profileError } = await supabase
+    const { data: profile, error: profileError } = await supabaseAdmin
       .schema('master')
       .from('users')
       .select('id, name, email, role')

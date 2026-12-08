@@ -1,90 +1,105 @@
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { LogOut, MessageCircle, MessageSquare, School } from 'lucide-react';
+import { useState } from 'react';
+import { Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Menu } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import AdminLayout from './AdminLayout';
-import GuruLayout from './GuruLayout';
+import SidebarSiswa from '../pages/b5/student/SidebarSiswa';
+import SidebarGuru from '../pages/b5/teacher/SidebarGuru';
+import AdminSidebar from '../components/layout/AdminSidebar';
 
 export default function B7ForumLayout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const [adminSidebarOpen, setAdminSidebarOpen] = useState(false);
 
-  if (user?.role === 'teacher') return <GuruLayout />;
-  if (user?.role === 'admin') return <AdminLayout />;
+  const isChatPage = location.pathname.startsWith('/b7/chat');
+  const activeMenu = isChatPage ? 'pesan' : 'forum';
 
-  const dashboardPath = user?.role === 'parent' ? '/ortu' : '/siswa';
-  const roleSubtitle = user?.role === 'parent'
-    ? 'Portal Orang Tua & Wali Siswa'
-    : 'Portal Akademik Siswa';
-
-  const handleLogout = () => {
-    logout();
-    navigate('/login');
-  };
-
-  return (
-    <div className="min-h-screen bg-slate-50 flex flex-col">
-      <header className="sticky top-0 z-30 flex h-16 w-full items-center justify-between border-b border-slate-200 bg-white px-4 sm:px-6">
-        <div className="flex items-center gap-3">
-          <Link
-            to={dashboardPath}
-            className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#1D4ED8] text-white"
-          >
-            <School className="h-5 w-5" />
-          </Link>
-          <div>
-            <p className="text-sm font-bold text-slate-800 leading-tight">SMANTI CONNECT</p>
-            <p className="text-[11px] text-slate-400">{roleSubtitle}</p>
-          </div>
-        </div>
-
-        <nav className="flex items-center gap-2">
-          <Link
-            to={dashboardPath}
-            className="hidden sm:inline-flex rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
-          >
-            Dashboard
-          </Link>
-
-          {user?.role === 'student' && (
-            <NavLink
-              to="/b7/forum"
-              className={({ isActive }) => `inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition-colors ${
-                isActive
-                  ? 'bg-[#1D4ED8] text-white'
-                  : 'border border-indigo-200 text-indigo-800 hover:bg-indigo-50'
-              }`}
-            >
-              <MessageSquare className="h-3.5 w-3.5" />
-              <span>Forum</span>
-            </NavLink>
-          )}
-
-          <NavLink
-            to="/b7/chat"
-            className={({ isActive }) => `inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition-colors ${
-              isActive
-                ? 'bg-[#1D4ED8] text-white'
-                : 'border border-indigo-200 text-indigo-800 hover:bg-indigo-50'
-            }`}
-          >
-            <MessageCircle className="h-3.5 w-3.5" />
-            <span>Pesan</span>
-          </NavLink>
-
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:border-red-200 hover:bg-red-50 hover:text-red-600 cursor-pointer"
-          >
-            <LogOut className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Keluar</span>
-          </button>
-        </nav>
-      </header>
-
-      <div className="flex-1">
-        <Outlet />
+  if (user?.role === 'student') {
+    return (
+      <div className="flex min-h-screen w-full bg-white font-sans text-[#17242E]">
+        <SidebarSiswa
+          menuAktif={activeMenu}
+          onPilihMenu={(menu) => {
+            if (menu === 'beranda') navigate('/dashboard-siswa');
+            if (menu === 'forum') navigate('/b7/forum');
+            if (menu === 'pesan') navigate('/b7/chat');
+          }}
+        />
+        <main className="flex-1 w-full overflow-y-auto bg-white lg:rounded-tl-[32px] lg:rounded-bl-[32px] lg:border-l lg:border-[#DDF6F9] lg:shadow-[0_0_30px_rgba(0,136,168,0.12)]">
+          <Outlet />
+        </main>
       </div>
+    );
+  }
+
+  if (user?.role === 'teacher') {
+    return (
+      <div className="flex min-h-screen w-full bg-white font-sans text-[#17242E]">
+        <SidebarGuru
+          menuAktif={activeMenu}
+          onPilihMenu={(menu) => {
+            if (menu === 'beranda') navigate('/dashboard');
+            if (menu === 'forum') navigate('/b7/forum');
+            if (menu === 'pesan') navigate('/b7/chat');
+          }}
+        />
+        <main className="flex-1 w-full overflow-y-auto bg-white lg:rounded-tl-[32px] lg:rounded-bl-[32px] lg:border-l lg:border-indigo-50 lg:shadow-[0_0_30px_rgba(19,27,156,0.08)]">
+          <Outlet />
+        </main>
+      </div>
+    );
+  }
+
+  if (user?.role === 'admin') {
+    return (
+      <div className="flex min-h-screen w-full bg-[#F8FAFC] font-sans text-[#17242E]">
+        <AdminSidebar isOpen={adminSidebarOpen} onClose={() => setAdminSidebarOpen(false)} />
+        <div className="flex flex-1 flex-col lg:pl-64 min-w-0">
+          <div className="flex items-center gap-3 border-b border-slate-200 bg-white px-4 py-3 lg:hidden">
+            <button
+              type="button"
+              onClick={() => setAdminSidebarOpen(true)}
+              className="rounded-xl border border-slate-200 p-2 text-slate-700 hover:bg-slate-50"
+              aria-label="Buka menu"
+            >
+              <Menu className="h-5 w-5" />
+            </button>
+            <span className="text-sm font-bold text-slate-800">
+              {isChatPage ? 'Pesan' : 'Forum Diskusi'}
+            </span>
+          </div>
+          <main className="flex-1 overflow-y-auto">
+            <Outlet />
+          </main>
+        </div>
+      </div>
+    );
+  }
+
+  // Parent fallback (hanya memiliki akses /b7/chat dan /ortu)
+  return (
+    <div className="min-h-screen bg-[#F8FAFC]">
+      <div className="mx-auto flex max-w-7xl items-center justify-between border-b border-slate-200 bg-white px-4 py-3 sm:px-6">
+        <button
+          type="button"
+          onClick={() => navigate('/ortu')}
+          className="rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+        >
+          ← Kembali ke Dashboard Orang Tua
+        </button>
+        <button
+          type="button"
+          onClick={async () => {
+            await logout();
+            navigate('/login', { replace: true });
+          }}
+          className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100"
+        >
+          Keluar
+        </button>
+      </div>
+      <Outlet />
     </div>
   );
 }
