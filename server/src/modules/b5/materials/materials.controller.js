@@ -7,8 +7,11 @@ import { isValidUUID } from '../../../utils/validation.js';
  */
 export const getAllMaterials = async (req, res) => {
   try {
-    const { subject_id, teacher_id } = req.query;
-    const materials = await materialsService.getAllMaterialsService({ subject_id, teacher_id });
+    const { subject_id } = req.query;
+    const filters = { subject_id };
+    if (req.user?.role === 'teacher') filters.teacher_id = req.teacher.id;
+    else if (req.user?.role === 'admin' && req.query.teacher_id) filters.teacher_id = req.query.teacher_id;
+    const materials = await materialsService.getAllMaterialsService(filters);
 
     return res.status(200).json({
       success: true,

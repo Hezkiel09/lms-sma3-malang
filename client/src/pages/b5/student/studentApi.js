@@ -1,52 +1,16 @@
+import { b5Fetch } from '../../../lib/api.js';
+
 const BASE_URL = import.meta.env.VITE_API_BASE_URL
   ? `${import.meta.env.VITE_API_BASE_URL}/b5/student`
   : 'http://localhost:5000/api/v1/b5/student';
-
-/**
- * Mengambil ID siswa yang aktif untuk header x-student-id.
- * Membaca dari localStorage jika ada, atau fallback ke default student (Rafi Aditya Pratama).
- */
-export const getActiveStudentId = () => {
-  const stored = localStorage.getItem('student_id');
-  if (stored && stored !== 'null' && stored !== 'undefined' && stored.trim() !== '') {
-    return stored.trim();
-  }
-  try {
-    const rawUser = localStorage.getItem('user') || sessionStorage.getItem('user');
-    if (rawUser) {
-      const parsed = JSON.parse(rawUser);
-      const userId = parsed?.student_id || parsed?.id;
-      if (userId) return String(userId).trim();
-    }
-  } catch {
-    // abaikan jika JSON tidak valid
-  }
-  return 'bf975a8d-8230-483c-aa88-01ee4c46c918';
-};
-
-export const setStudentId = (id) => {
-  if (id) {
-    localStorage.setItem('student_id', id);
-  } else {
-    localStorage.removeItem('student_id');
-  }
-};
 
 /**
  * Helper dasar untuk request ke API siswa
  */
 const studentFetch = async (endpoint, options = {}) => {
   const url = `${BASE_URL}${endpoint}`;
-  const studentId = getActiveStudentId();
-
-  const headers = {
-    'x-student-id': studentId,
-    ...(options.headers || {}),
-  };
-
-  const response = await fetch(url, {
+  const response = await b5Fetch(url, {
     ...options,
-    headers,
   });
 
   if (!response.ok) {
@@ -54,7 +18,7 @@ const studentFetch = async (endpoint, options = {}) => {
     try {
       const errJson = await response.json();
       errorMsg = errJson.message || errorMsg;
-    } catch (_) {
+    } catch {
       // ignore json parse error
     }
     const error = new Error(errorMsg);

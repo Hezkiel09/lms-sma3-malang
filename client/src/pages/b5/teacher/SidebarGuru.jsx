@@ -5,7 +5,6 @@ import {
   Home, 
   Calendar as CalendarIcon, 
   MessageCircle,
-  MessageSquare, 
   LogOut, 
   BookOpen, 
   FileText,
@@ -120,15 +119,6 @@ const SidebarGuru = ({ menuAktif = 'beranda', onPilihMenu }) => {
               <CalendarIcon size={22} />
               <span>Presensi</span>
             </a>
-
-            <button
-              type="button"
-              onClick={() => { setIsMobileOpen(false); navigate('/b7/forum'); }}
-              className="flex items-center gap-3 px-4 py-3 rounded-xl text-[#71808D] hover:bg-gray-50 transition text-[16px] font-bold w-full text-left cursor-pointer"
-            >
-              <MessageSquare size={22} />
-              <span>Forum Diskusi</span>
-            </button>
 
             <button
               type="button"

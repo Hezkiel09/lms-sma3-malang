@@ -5,7 +5,6 @@ import {
   FileText,
   Calendar,
   MessageCircle,
-  MessageSquare,
   X,
 } from 'lucide-react';
 import logosmanti from '../../assets/logo smanti.png';
@@ -26,7 +25,6 @@ const menuItems = [
     relatedPaths: ['/b6/rekap-nilai', '/b6/asesmen/rekap-hasil'],
   },
   { name: 'Presensi', path: '/b6/presensi', icon: Calendar },
-  { name: 'Forum Diskusi', path: '/b7/forum', icon: MessageSquare },
   { name: 'Pesan', path: '/b7/chat', icon: MessageCircle },
 ];
 

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { b5Fetch as fetch } from '../../../lib/api.js';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../../context/AuthContext';
 import {
@@ -53,10 +54,7 @@ const DashboardGuru = () => {
   useEffect(() => {
     const fetchDashboard = async () => {
       try {
-        const headers = {};
-        const tId = user?.teacher_id || user?.id;
-        if (tId) headers['x-teacher-id'] = tId;
-        const res = await fetch(`${API_BASE_URL}/api/v1/b5/teacher/dashboard`, { headers });
+        const res = await fetch(`${API_BASE_URL}/api/v1/b5/teacher/dashboard`);
         if (!res.ok) return;
         const json = await res.json();
         const data = json?.data;

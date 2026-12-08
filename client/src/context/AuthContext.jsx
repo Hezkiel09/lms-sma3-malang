@@ -18,7 +18,10 @@ export function AuthProvider({ children }) {
   });
 
   const [user, setUser] = useState(() => {
-    const saved = localStorage.getItem('user') || localStorage.getItem('admin_user');
+    const saved = localStorage.getItem('user')
+      || localStorage.getItem('admin_user')
+      || sessionStorage.getItem('user')
+      || sessionStorage.getItem('admin_user');
     try {
       return saved ? JSON.parse(saved) : null;
     } catch {
@@ -30,24 +33,28 @@ export function AuthProvider({ children }) {
   const logoutRequestRef = useRef(null);
 
   // Helper untuk sinkronisasi token dan user di berbagai storage (kompatibel lintas modul)
-  const syncTokens = (newToken, newUser) => {
+  const syncTokens = (newToken, newUser, rememberMe) => {
     setToken(newToken);
     setUser(newUser);
 
-    if (newToken) {
-      localStorage.setItem('token', newToken);
-      localStorage.setItem('admin_token', newToken);
-      sessionStorage.setItem('b8-token', newToken);
-      sessionStorage.setItem('b8-teacher-token', newToken);
-    }
+    const persistSession = rememberMe ?? localStorage.getItem('token') === newToken;
+    const persistentStorage = persistSession ? localStorage : sessionStorage;
+    const transientStorage = persistSession ? sessionStorage : localStorage;
+    const tokenKeys = ['token', 'admin_token', 'b8-token', 'b8-teacher-token'];
+    const userKeys = ['user', 'admin_user'];
 
-    if (newUser) {
-      localStorage.setItem('user', JSON.stringify(newUser));
-      localStorage.setItem('admin_user', JSON.stringify(newUser));
-      sessionStorage.setItem(
-        'b8-auth-v1',
-        JSON.stringify({ access_token: newToken, user: newUser })
-      );
+    tokenKeys.forEach((key) => {
+      transientStorage.removeItem(key);
+      if (newToken) persistentStorage.setItem(key, newToken);
+    });
+    userKeys.forEach((key) => {
+      transientStorage.removeItem(key);
+      if (newUser) persistentStorage.setItem(key, JSON.stringify(newUser));
+    });
+
+    transientStorage.removeItem('b8-auth-v1');
+    if (newUser && newToken) {
+      persistentStorage.setItem('b8-auth-v1', JSON.stringify({ access_token: newToken, user: newUser }));
     }
   };
 
@@ -58,6 +65,10 @@ export function AuthProvider({ children }) {
     localStorage.removeItem('user');
     localStorage.removeItem('admin_token');
     localStorage.removeItem('admin_user');
+    sessionStorage.removeItem('token');
+    sessionStorage.removeItem('user');
+    sessionStorage.removeItem('admin_token');
+    sessionStorage.removeItem('admin_user');
     sessionStorage.removeItem('b8-token');
     sessionStorage.removeItem('b8-teacher-token');
     sessionStorage.removeItem('b8-auth-v1');
@@ -82,7 +93,9 @@ export function AuthProvider({ children }) {
         const validRoles = ['admin', 'teacher', 'student', 'parent'];
 
         if (freshUser && validRoles.includes(freshUser.role)) {
-          if (mounted) syncTokens(activeToken, freshUser);
+          const persistSession = localStorage.getItem('token') === activeToken
+            || localStorage.getItem('admin_token') === activeToken;
+          if (mounted) syncTokens(activeToken, freshUser, persistSession);
         } else {
           throw new Error('Sesi tidak valid');
         }
@@ -106,7 +119,7 @@ export function AuthProvider({ children }) {
    * - student
    * - parent (menggunakan NIS)
    */
-  const login = async ({ identifier, email, password, expectedRole }) => {
+  const login = async ({ identifier, email, password, rememberMe = true }) => {
     const loginIdentifier = identifier || email;
 
     const data = await apiFetch('/auth/login', {
@@ -115,7 +128,6 @@ export function AuthProvider({ children }) {
         identifier: loginIdentifier,
         email,
         password,
-        expectedRole,
       }),
     });
 
@@ -123,12 +135,7 @@ export function AuthProvider({ children }) {
       throw new Error('Respons login tidak valid dari server.');
     }
 
-    if (expectedRole && data.user.role !== expectedRole) {
-      const roleNames = { admin: 'Admin', teacher: 'Guru', student: 'Siswa', parent: 'Orang Tua' };
-      throw new Error(`Akun ini bukan akun ${roleNames[expectedRole] || 'yang dipilih'}.`);
-    }
-
-    syncTokens(data.token, data.user);
+    syncTokens(data.token, data.user, rememberMe);
     return data.user;
   };
 

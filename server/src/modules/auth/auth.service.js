@@ -1,45 +1,73 @@
-import { supabase, supabaseAdmin, createAuthClient } from '../../config/supabase.js';
+import { supabaseAdmin as supabase, supabaseAdmin, createAuthClient } from '../../config/supabase.js';
 import { recordActivityEvent } from '../master/activity-aggregator.service.js';
 
-/**
- * Resolve a non-email student identifier through the canonical student profile,
- * then authenticate the resulting email with the existing Supabase Auth flow.
- */
-export const resolveLoginEmail = (identifier) => {
-  const clean = (identifier || '').trim();
-  if (!clean) return '';
-  if (clean.includes('@')) {
-    return clean.toLowerCase();
-  }
-  // Format NIS untuk orang tua
-  return `ortu.${clean}@sman3malang.sch.id`.toLowerCase();
+const invalidCredentials = () => {
+  const error = new Error('Identitas atau kata sandi tidak valid.');
+  error.statusCode = 401;
+  return error;
 };
 
-const resolveStudentLoginEmail = async (nis) => {
-  const cleanNis = (nis || '').trim();
-  if (!cleanNis) throw new Error('NIS siswa wajib diisi');
+const unavailableAuth = () => {
+  const error = new Error('Layanan login sementara tidak tersedia. Coba lagi nanti.');
+  error.statusCode = 503;
+  return error;
+};
 
-  const { data: student, error: studentError } = await supabaseAdmin
-    .schema('master')
-    .from('students')
-    .select('user_id')
-    .eq('nis', cleanNis)
-    .maybeSingle();
+const isAuthServiceUnavailable = (error) => {
+  const message = `${error?.message || ''} ${error?.cause?.message || ''}`.toLowerCase();
+  return message.includes('fetch failed') || message.includes('enotfound')
+    || message.includes('econnrefused') || message.includes('etimedout')
+    || message.includes('network');
+};
 
-  if (studentError) throw new Error('Data NIS siswa tidak dapat diverifikasi');
-  if (!student?.user_id) throw new Error('NIS siswa atau kata sandi tidak valid');
+const resolveIdentityCandidates = async (identifier) => {
+  if (identifier.includes('@')) {
+    return [{ email: identifier.toLowerCase(), userId: null, role: null }];
+  }
 
-  const { data: user, error: userError } = await supabaseAdmin
+  const [{ data: students, error: studentError }, { data: teachers, error: teacherError }] = await Promise.all([
+    supabaseAdmin.schema('master').from('students').select('user_id, parent_id').eq('nis', identifier),
+    supabaseAdmin.schema('master').from('teachers').select('user_id').eq('nip', identifier),
+  ]);
+
+  if (studentError || teacherError) throw unavailableAuth();
+
+  const profiles = [
+    ...(students || []).filter((student) => student.user_id).map((student) => ({ userId: student.user_id, role: 'student' })),
+    ...(teachers || []).filter((teacher) => teacher.user_id).map((teacher) => ({ userId: teacher.user_id, role: 'teacher' })),
+  ];
+  const parentIds = [...new Set((students || []).map((student) => student.parent_id).filter(Boolean))];
+
+  if (parentIds.length > 0) {
+    const { data: parents, error: parentError } = await supabaseAdmin
+      .schema('master')
+      .from('parents')
+      .select('user_id')
+      .in('id', parentIds);
+
+    if (parentError) throw unavailableAuth();
+    profiles.push(...(parents || []).filter((parent) => parent.user_id)
+      .map((parent) => ({ userId: parent.user_id, role: 'parent' })));
+  }
+
+  const uniqueProfiles = [...new Map(profiles.map((profile) => [`${profile.role}:${profile.userId}`, profile])).values()];
+  if (uniqueProfiles.length === 0) return [];
+
+  const { data: users, error: usersError } = await supabaseAdmin
     .schema('master')
     .from('users')
-    .select('email, role')
-    .eq('id', student.user_id)
-    .maybeSingle();
+    .select('id, email, role')
+    .in('id', [...new Set(uniqueProfiles.map((profile) => profile.userId))]);
 
-  if (userError || !user?.email || user.role !== 'student') {
-    throw new Error('Akun siswa untuk NIS tersebut tidak dapat diverifikasi');
-  }
-  return user.email.toLowerCase();
+  if (usersError) throw unavailableAuth();
+  const userById = new Map((users || []).map((user) => [user.id, user]));
+
+  return uniqueProfiles.flatMap((profile) => {
+    const user = userById.get(profile.userId);
+    return user?.role === profile.role && user.email
+      ? [{ email: user.email.toLowerCase(), userId: user.id, role: user.role }]
+      : [];
+  });
 };
 
 /**
@@ -103,52 +131,55 @@ export const getRoleProfile = async (role, userId, userEmail = '') => {
  * - student
  * - parent (via NIS / virtual email)
  */
-export const loginService = async ({ identifier, email, password, expectedRole }) => {
-  const rawIdentifier = identifier || email;
-
-  if (!rawIdentifier || !password) {
-    throw new Error('Email atau NIS dan kata sandi wajib diisi');
+export const loginService = async ({ identifier, email, password }) => {
+  const cleanIdentifier = String(identifier || email || '').trim();
+  if (!cleanIdentifier || typeof password !== 'string' || password.length === 0) {
+    const error = new Error('Masukkan identitas dan kata sandi.');
+    error.statusCode = 400;
+    throw error;
   }
 
-  const isEmail = rawIdentifier.trim().includes('@');
-  const resolvedEmail = expectedRole === 'student' && !isEmail
-    ? await resolveStudentLoginEmail(rawIdentifier)
-    : resolveLoginEmail(rawIdentifier);
+  let candidates;
+  try {
+    candidates = await resolveIdentityCandidates(cleanIdentifier);
+  } catch (error) {
+    if (error.statusCode === 503) throw error;
+    throw unavailableAuth();
+  }
+  if (candidates.length === 0) throw invalidCredentials();
 
-  // 1. Autentikasi menggunakan client ephemeral Supabase Auth
   const authClient = createAuthClient();
-  const { data: authData, error: authError } = await authClient.auth.signInWithPassword({
-    email: resolvedEmail,
-    password,
-  });
+  let authData = null;
+  let matchedCandidate = null;
 
-  if (authError || !authData.user || !authData.session) {
-    throw new Error('Email/NIS atau kata sandi tidak valid');
+  for (const candidate of candidates) {
+    const result = await authClient.auth.signInWithPassword({ email: candidate.email, password });
+    if (result.error) {
+      if (isAuthServiceUnavailable(result.error)) throw unavailableAuth();
+      continue;
+    }
+    if (!result.data?.user || !result.data?.session) continue;
+    if (candidate.userId && result.data.user.id !== candidate.userId) continue;
+    authData = result.data;
+    matchedCandidate = candidate;
+    break;
   }
 
-  const userId = authData.user.id;
+  if (!authData || !matchedCandidate) throw invalidCredentials();
 
-  // 2. Ambil profil pengguna dari master.users
   const { data: userData, error: userError } = await supabaseAdmin
     .schema('master')
     .from('users')
     .select('id, name, email, role, created_at')
-    .eq('id', userId)
-    .single();
+    .eq('id', authData.user.id)
+    .maybeSingle();
 
-  if (userError || !userData) {
-    throw new Error('Data profil pengguna tidak ditemukan di sistem');
-  }
-
+  if (userError) throw unavailableAuth();
   const validRoles = ['admin', 'teacher', 'student', 'parent'];
-  if (!validRoles.includes(userData.role)) {
-    throw new Error(`Akses ditolak. Peran "${userData.role}" tidak valid.`);
-  }
-  if (expectedRole && validRoles.includes(expectedRole) && userData.role !== expectedRole) {
-    const error = new Error('Akun ini tidak memiliki peran yang dipilih.');
-    error.status = 403;
-    throw error;
-  }
+  if (!userData || !validRoles.includes(userData.role)) throw invalidCredentials();
+  if (matchedCandidate.role && userData.role !== matchedCandidate.role) throw invalidCredentials();
+
+  const userId = authData.user.id;
 
   // 3. Ambil data profil spesifik sesuai role
   const roleProfile = await getRoleProfile(userData.role, userId, userData.email);

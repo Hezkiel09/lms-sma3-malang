@@ -1,4 +1,4 @@
-import { supabase } from '../../../config/supabase.js';
+import { supabaseAdmin as supabase } from '../../../config/supabase.js';
 
 // 1. Ambil semua kuis
 const getAllQuizzes = async (req, res) => {

@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   Edit3,
-  Lock,
   MessageCircle,
   School,
   Search,
@@ -256,11 +255,6 @@ export default function ChatPage() {
             Komunikasi real-time sesuai relasi kelas, guru, siswa, dan orang tua yang sah di SMANTI Connect.
           </p>
         </div>
-
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 text-xs font-semibold text-[#131B9C]">
-          <Lock className="h-3.5 w-3.5" />
-          <span>Tervalidasi Relasi Kelas</span>
-        </span>
       </header>
 
       {error && (

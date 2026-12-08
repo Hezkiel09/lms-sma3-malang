@@ -1,12 +1,16 @@
 import { Router } from 'express';
-import { studentAuthMiddleware } from '../../../middleware/devAuthMiddleware.js';
+import { requireRole } from '../../../middleware/authMiddleware.js';
 import { studentSubmissionUploadMiddleware } from '../../../middleware/submissionUploadMiddleware.js';
 import * as studentController from './student.controller.js';
+import { requireAssignmentAccess, requireCourseAccess, requireStudentMaterialAccess, requireSubmissionAccess } from '../b5-resource-access.middleware.js';
 
 const router = Router();
 
-// Terapkan middleware auth siswa ke seluruh endpoint di bawah /student
-router.use(studentAuthMiddleware);
+router.use(requireRole(['student']));
+router.use('/courses/:courseId', requireCourseAccess);
+router.use('/materials/:materialId', requireStudentMaterialAccess);
+router.use('/assignments/:assignmentId', requireAssignmentAccess('assignmentId'));
+router.use('/submissions/:submissionId', requireSubmissionAccess('submissionId'));
 
 // Profil & Notifikasi Siswa
 router.get('/profile', studentController.getStudentProfile);

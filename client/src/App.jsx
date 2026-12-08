@@ -23,7 +23,6 @@ import EditSoalPage from './pages/b6/EditSoal';
 import LihatSoalPage from './pages/b6/LihatSoal';
 import BuatSoal from './pages/b6/BuatSoal';
 
-import SiswaDashboard from './pages/siswa/SiswaDashboard';
 import Forum from './pages/b7/Forum';
 import ForumDetail from './pages/b7/ForumDetail';
 import ChatPage from './pages/b7/Chat';
@@ -91,6 +90,7 @@ function AppRoutes() {
     <Routes>
       <Route path="/login" element={<LoginPage />} />
       <Route path="/login/:audience" element={<LoginPage />} />
+      <Route path="/lupa-kata-sandi" element={<LoginPage />} />
       <Route path="/lupa-kata-sandi/:audience" element={<LoginPage />} />
 
       <Route path="/b7" element={<ProtectedRoute allowedRoles={['admin', 'teacher', 'student']}><B7ForumLayout /></ProtectedRoute>}>

@@ -9,8 +9,19 @@ import studentRoutes from './student/student.routes.js';
 import * as materialsController from './materials/materials.controller.js';
 import * as assignmentsController from './assignments/assignments.controller.js';
 import * as gradesController from './grades/grades.controller.js';
+import { authenticateUser, requireRole } from '../../middleware/authMiddleware.js';
+import { resolveB5Identity } from './b5-identity.middleware.js';
+import { requireCourseAccess } from './b5-resource-access.middleware.js';
 
 const router = Router();
+
+router.use(
+  authenticateUser,
+  requireRole(['admin', 'teacher', 'student']),
+  resolveB5Identity
+);
+
+router.use('/courses/:courseId', requireRole(['admin', 'teacher']), requireCourseAccess);
 
 /**
  * Router Utama Modul B5

@@ -13,6 +13,7 @@ import SidebarSiswa from './SidebarSiswa';
 import TopbarSiswa from './TopbarSiswa';
 import TabTugasSiswa from './TabTugasSiswa';
 import TabNilaiSiswa from './TabNilaiSiswa';
+import Forum from '../../b7/Forum';
 import ToastB5 from '../../../components/B5/ToastB5';
 import { sanitizeRichHtml } from '../../../utils/sanitizeHtml';
 import {
@@ -55,14 +56,14 @@ const DetailCourseSiswa = ({ kelasData, onKembali, onKeDashboard, onKeDaftarKela
     const [toast, setToast] = useState({ message: '', type: 'error' });
 
     const [searchParams, setSearchParams] = useSearchParams();
-    const initialTab = ['materi', 'tugas', 'nilai'].includes(searchParams.get('tab'))
+    const initialTab = ['materi', 'tugas', 'nilai', 'forum'].includes(searchParams.get('tab'))
         ? searchParams.get('tab')
         : 'materi';
     const [tabAktif, setTabAktif] = useState(initialTab);
 
     useEffect(() => {
         const urlTab = searchParams.get('tab');
-        if (urlTab && ['materi', 'tugas', 'nilai'].includes(urlTab) && urlTab !== tabAktif) {
+        if (urlTab && ['materi', 'tugas', 'nilai', 'forum'].includes(urlTab) && urlTab !== tabAktif) {
             setTabAktif(urlTab);
         }
     }, [searchParams]);
@@ -110,6 +111,11 @@ const DetailCourseSiswa = ({ kelasData, onKembali, onKeDashboard, onKeDaftarKela
             breadcrumb: "Nilai",
             judul: courseTitle,
             deskripsi: "Daftar nilai dan hasil pengumpulan tugas yang telah dinilai oleh guru."
+        },
+        forum: {
+            breadcrumb: "Forum Diskusi",
+            judul: courseTitle,
+            deskripsi: "Diskusi bersama guru dan siswa di kelas ini."
         }
     };
 
@@ -219,12 +225,13 @@ const DetailCourseSiswa = ({ kelasData, onKembali, onKeDashboard, onKeDaftarKela
                     <p className="text-[15px] font-medium text-[#71808D] mt-1">{kontenAktif.deskripsi}</p>
                 </div>
 
-                {/* TAB NAVIGASI (MATERI / TUGAS / NILAI — siap disisipi Forum & Kuis) */}
+                {/* TAB NAVIGASI MATERI */}
                 <div className="flex gap-8 border-b border-gray-200 mb-6 text-[15px] font-semibold">
                     {[
                         { id: 'materi', label: 'Materi' },
                         { id: 'tugas', label: 'Tugas' },
                         { id: 'nilai', label: 'Nilai' },
+                        { id: 'forum', label: 'Forum Diskusi' },
                     ].map((tab) => (
                         <button
                             key={tab.id}
@@ -238,6 +245,14 @@ const DetailCourseSiswa = ({ kelasData, onKembali, onKeDashboard, onKeDaftarKela
                         </button>
                     ))}
                 </div>
+
+                {tabAktif === 'forum' && (
+                    <Forum
+                        classId={activeCourseInfo?.class_id || activeCourseInfo?.classId}
+                        courseId={courseId}
+                        subjectId={activeCourseInfo?.subject_id || activeCourseInfo?.subjectId}
+                    />
+                )}
 
                 {/* ISI TAB: MATERI */}
                 {tabAktif === 'materi' && (

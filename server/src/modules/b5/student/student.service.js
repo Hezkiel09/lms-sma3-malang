@@ -94,6 +94,28 @@ function formatDateTimeIndo(dateStr) {
 // In-memory store untuk nomor HP siswa jika tabel DB belum memiliki kolom phone
 const studentPhoneMemory = new Map();
 
+const getAccessibleStudentCourses = async (user) => {
+  const { data: courses, error: coursesError } = await supabaseAdmin
+    .schema('master')
+    .from('course_details')
+    .select('*');
+
+  if (coursesError) throw coursesError;
+
+  const { data: enrollments, error: enrollmentError } = await supabaseAdmin
+    .schema('master')
+    .from('student_courses')
+    .select('course_id')
+    .eq('student_id', user.studentId);
+
+  if (enrollmentError) throw enrollmentError;
+  const enrolledCourseIds = new Set((enrollments || []).map((enrollment) => enrollment.course_id));
+
+  return (courses || []).filter(
+    (course) => course.class_id === user.classId || enrolledCourseIds.has(course.id)
+  );
+};
+
 /**
  * 1. Profil Siswa
  * GET /api/v1/b5/student/profile
@@ -166,14 +188,21 @@ export const updateStudentProfileService = async (user, { phone }) => {
  */
 export const getStudentNotificationsService = async (user) => {
   const notifications = [];
+  const studentCourses = await getAccessibleStudentCourses(user);
+  const courseIds = studentCourses.map((course) => course.id);
 
   // A. Notifikasi tugas baru yang dibuat guru (3 terbaru)
-  const { data: recentAssignments } = await supabaseAdmin
-    .schema('b5')
-    .from('assignments')
-    .select('id, title, created_at, teacher_id')
-    .order('created_at', { ascending: false })
-    .limit(3);
+  const { data: recentAssignments, error: assignmentError } = courseIds.length
+    ? await supabaseAdmin
+      .schema('b5')
+      .from('assignments')
+      .select('id, title, created_at, teacher_id')
+      .in('course_id', courseIds)
+      .order('created_at', { ascending: false })
+      .limit(3)
+    : { data: [], error: null };
+
+  if (assignmentError) throw assignmentError;
 
   if (recentAssignments && recentAssignments.length > 0) {
     for (const asg of recentAssignments) {
@@ -247,22 +276,7 @@ export const getStudentNotificationsService = async (user) => {
  * GET /api/v1/b5/student/courses
  */
 export const getStudentCoursesService = async (user) => {
-  // Ambil data course dari view master.course_details
-  const { data: allCourses, error: courseError } = await supabaseAdmin
-    .schema('master')
-    .from('course_details')
-    .select('*');
-
-  if (courseError) throw courseError;
-
-  // Saring course yang relevan untuk siswa (cocok class_id atau default active course)
-  let studentCourses = (allCourses || []).filter(
-    (c) => c.class_id === user.classId || c.id === 'bf720e90-1886-4c01-9868-249181f900dc'
-  );
-
-  if (studentCourses.length === 0) {
-    studentCourses = allCourses || [];
-  }
+  const studentCourses = await getAccessibleStudentCourses(user);
 
 // Helper modular progres Kuis (siap diisi saat integrasi modul Kuis)
 async function getQuizProgress(_courseId, _studentId) {
@@ -1017,20 +1031,19 @@ export const getStudentAssignmentDetailService = async (assignmentId, user) => {
  * GET /api/v1/b5/student/timeline-assignments
  */
 export const getStudentTimelineAssignmentsService = async (user) => {
-  // Ambil data course details untuk lookup
-  const { data: allCourses } = await supabaseAdmin
-    .schema('master')
-    .from('course_details')
-    .select('id, name, class_name, subject_name');
+  const studentCourses = await getAccessibleStudentCourses(user);
+  const courseIds = studentCourses.map((course) => course.id);
+  if (courseIds.length === 0) return [];
 
   const courseMap = new Map();
-  (allCourses || []).forEach((c) => courseMap.set(c.id, c));
+  studentCourses.forEach((course) => courseMap.set(course.id, course));
 
-  // Ambil semua tugas
+  // Only list assignments attached to courses this student can access.
   const { data: assignments, error } = await supabaseAdmin
     .schema('b5')
     .from('assignments')
     .select('id, title, deadline, course_id')
+    .in('course_id', courseIds)
     .not('deadline', 'is', null)
     .order('deadline', { ascending: true });
 

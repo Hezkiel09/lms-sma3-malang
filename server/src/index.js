@@ -1,9 +1,11 @@
+
 import cors from 'cors';
 import dotenv from 'dotenv';
 import express from 'express';
 import { createServer } from 'node:http';
 import { Server } from 'socket.io';
-import { supabase } from './config/supabase.js';
+
+import { supabaseAdmin } from './config/supabase.js';
 import authRouter from './modules/auth/auth.routes.js';
 import b5Routes from './modules/b5/b5.routes.js';
 import bankRouter from './modules/b6/routes/question-bank-routes.js';
@@ -24,24 +26,44 @@ dotenv.config();
 const app = express();
 const httpServer = createServer(app);
 const port = process.env.PORT || 5000;
-const io = new Server(httpServer, { cors: { origin: '*', methods: ['GET', 'POST'] } });
+
+const io = new Server(httpServer, {
+  cors: {
+    origin: '*',
+    methods: ['GET', 'POST'],
+  },
+});
 
 app.use(cors());
 app.use(express.json());
 
 app.get('/api/health', async (req, res) => {
   try {
-    const { error } = await supabase.schema('master').from('users').select('id').limit(1);
+    const { error } = await supabaseAdmin
+      .schema('master')
+      .from('users')
+      .select('id')
+      .limit(1);
+
     if (error) throw error;
-    return res.status(200).json({ success: true, message: 'Server is healthy' });
+
+    return res.status(200).json({
+      success: true,
+      message: 'Server is healthy',
+    });
   } catch (error) {
-    return res.status(500).json({ success: false, message: 'Server is unhealthy', error: error.message });
+    return res.status(500).json({
+      success: false,
+      message: 'Server is unhealthy',
+      error: error.message,
+    });
   }
 });
 
-app.get('/', (req, res) => res.json({ message: 'Server is healthy', data: [] }));
+app.get('/', (req, res) => {
+  res.json({ message: 'Server is healthy', data: [] });
+});
 
-// Router Auth, Master, B5, & B6
 app.use('/api/v1/auth', authRouter);
 app.use('/api/v1/master', masterRouter);
 app.use('/api/v1/b5', b5Routes);
