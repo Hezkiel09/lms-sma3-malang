@@ -1,0 +1,119 @@
+-- WARNING: This schema is for context only and is not meant to be run.
+-- Table order and constraints may not be valid for execution.
+
+CREATE TABLE b5.materials (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  teacher_id uuid NOT NULL,
+  title character varying NOT NULL,
+  description text,
+  created_at timestamp with time zone DEFAULT now(),
+  subject_id uuid NOT NULL,
+  updated_at timestamp with time zone NOT NULL DEFAULT now(),
+  section_id uuid,
+  status character varying NOT NULL DEFAULT 'draft'::character varying CHECK (status::text = ANY (ARRAY['draft'::character varying, 'published'::character varying]::text[])),
+  CONSTRAINT materials_pkey PRIMARY KEY (id),
+  CONSTRAINT materials_teacher_id_fkey FOREIGN KEY (teacher_id) REFERENCES master.teachers(id),
+  CONSTRAINT materials_subject_id_fkey FOREIGN KEY (subject_id) REFERENCES master.subjects(id),
+  CONSTRAINT materials_section_id_fkey FOREIGN KEY (section_id) REFERENCES master.course_sections(id)
+);
+CREATE TABLE b5.assignments (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  class_id uuid NOT NULL,
+  teacher_id uuid NOT NULL,
+  title character varying NOT NULL,
+  description text,
+  deadline timestamp with time zone,
+  created_at timestamp with time zone DEFAULT now(),
+  subject_id uuid NOT NULL,
+  instructions text,
+  updated_at timestamp with time zone NOT NULL DEFAULT now(),
+  course_id uuid,
+  start_at timestamp with time zone,
+  submission_type character varying NOT NULL DEFAULT 'file'::character varying,
+  allow_late_submission boolean NOT NULL DEFAULT false,
+  notify_students boolean NOT NULL DEFAULT false,
+  section_id uuid,
+  CONSTRAINT assignments_pkey PRIMARY KEY (id),
+  CONSTRAINT assignments_class_id_fkey FOREIGN KEY (class_id) REFERENCES master.classes(id),
+  CONSTRAINT assignments_teacher_id_fkey FOREIGN KEY (teacher_id) REFERENCES master.teachers(id),
+  CONSTRAINT assignments_subject_id_fkey FOREIGN KEY (subject_id) REFERENCES master.subjects(id),
+  CONSTRAINT assignments_course_id_fkey FOREIGN KEY (course_id) REFERENCES master.courses(id),
+  CONSTRAINT assignments_section_id_fkey FOREIGN KEY (section_id) REFERENCES master.course_sections(id)
+);
+CREATE TABLE b5.submissions (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  assignment_id uuid NOT NULL,
+  student_id uuid NOT NULL,
+  status character varying,
+  score numeric CHECK (score IS NULL OR score >= 0::numeric AND score <= 100::numeric),
+  feedback text,
+  submitted_at timestamp with time zone NOT NULL DEFAULT now(),
+  updated_at timestamp with time zone NOT NULL DEFAULT now(),
+  submission_attempt integer NOT NULL DEFAULT 1,
+  is_late boolean NOT NULL DEFAULT false,
+  graded_at timestamp with time zone,
+  CONSTRAINT submissions_pkey PRIMARY KEY (id),
+  CONSTRAINT submissions_student_id_fkey FOREIGN KEY (student_id) REFERENCES master.students(id),
+  CONSTRAINT submissions_assignment_id_fkey FOREIGN KEY (assignment_id) REFERENCES b5.assignments(id)
+);
+CREATE TABLE b5.material_classes (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  material_id uuid NOT NULL,
+  class_id uuid NOT NULL,
+  CONSTRAINT material_classes_pkey PRIMARY KEY (id),
+  CONSTRAINT material_classes_material_id_fkey FOREIGN KEY (material_id) REFERENCES b5.materials(id),
+  CONSTRAINT material_classes_class_id_fkey FOREIGN KEY (class_id) REFERENCES master.classes(id)
+);
+CREATE TABLE b5.material_files (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  material_id uuid NOT NULL,
+  file_name character varying NOT NULL,
+  file_url text NOT NULL,
+  file_type character varying,
+  file_size bigint CHECK (file_size IS NULL OR file_size >= 0),
+  uploaded_at timestamp with time zone NOT NULL DEFAULT now(),
+  CONSTRAINT material_files_pkey PRIMARY KEY (id),
+  CONSTRAINT material_files_material_id_fkey FOREIGN KEY (material_id) REFERENCES b5.materials(id)
+);
+CREATE TABLE b5.assignment_files (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  assignment_id uuid NOT NULL,
+  file_name character varying NOT NULL,
+  file_url text NOT NULL,
+  file_type character varying,
+  file_size bigint CHECK (file_size IS NULL OR file_size >= 0),
+  uploaded_at timestamp with time zone NOT NULL DEFAULT now(),
+  CONSTRAINT assignment_files_pkey PRIMARY KEY (id),
+  CONSTRAINT assignment_files_assignment_id_fkey FOREIGN KEY (assignment_id) REFERENCES b5.assignments(id)
+);
+CREATE TABLE b5.submission_files (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  submission_id uuid NOT NULL,
+  file_name character varying NOT NULL,
+  file_url text NOT NULL,
+  file_type character varying,
+  file_size bigint CHECK (file_size IS NULL OR file_size >= 0 AND file_size <= 5242880),
+  uploaded_at timestamp with time zone NOT NULL DEFAULT now(),
+  CONSTRAINT submission_files_pkey PRIMARY KEY (id),
+  CONSTRAINT submission_files_submission_id_fkey FOREIGN KEY (submission_id) REFERENCES b5.submissions(id)
+);
+CREATE TABLE b5.correction_files (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  submission_id uuid NOT NULL UNIQUE,
+  file_name character varying NOT NULL,
+  file_url text NOT NULL,
+  file_type character varying,
+  file_size bigint CHECK (file_size IS NULL OR file_size >= 0),
+  uploaded_at timestamp with time zone NOT NULL DEFAULT now(),
+  CONSTRAINT correction_files_pkey PRIMARY KEY (id),
+  CONSTRAINT correction_files_submission_id_fkey FOREIGN KEY (submission_id) REFERENCES b5.submissions(id)
+);
+CREATE TABLE b5.material_progress (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  student_id uuid NOT NULL,
+  material_id uuid NOT NULL,
+  completed_at timestamp with time zone NOT NULL DEFAULT now(),
+  CONSTRAINT material_progress_pkey PRIMARY KEY (id),
+  CONSTRAINT material_progress_material_id_fkey FOREIGN KEY (material_id) REFERENCES b5.materials(id),
+  CONSTRAINT material_progress_student_id_fkey FOREIGN KEY (student_id) REFERENCES master.students(id)
+);

@@ -1,0 +1,132 @@
+-- WARNING: This schema is for context only and is not meant to be run.
+-- Table order and constraints may not be valid for execution.
+
+CREATE TABLE b6.question_banks (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  name character varying NOT NULL,
+  description text,
+  subject_id uuid,
+  teacher_id uuid,
+  created_at timestamp with time zone DEFAULT now(),
+  class_level character varying,
+  subject_name character varying,
+  topic_name character varying,
+  CONSTRAINT question_banks_pkey PRIMARY KEY (id),
+  CONSTRAINT question_banks_subject_id_fkey FOREIGN KEY (subject_id) REFERENCES master.subjects(id),
+  CONSTRAINT question_banks_teacher_id_fkey FOREIGN KEY (teacher_id) REFERENCES master.teachers(id)
+);
+CREATE TABLE b6.questions (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  question_bank_id uuid,
+  question_text text NOT NULL,
+  type character varying,
+  default_points numeric,
+  scoring_method character varying,
+  question_type character varying DEFAULT 'PILIHAN_GANDA'::character varying,
+  reference_answer text,
+  grading_rubric jsonb,
+  image_url text,
+  explanation text,
+  source_type character varying DEFAULT 'MANUAL'::character varying,
+  created_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT questions_pkey PRIMARY KEY (id),
+  CONSTRAINT questions_question_bank_id_fkey FOREIGN KEY (question_bank_id) REFERENCES b6.question_banks(id)
+);
+CREATE TABLE b6.question_options (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  question_id uuid,
+  option_label character varying,
+  option_text text NOT NULL,
+  is_correct boolean DEFAULT false,
+  CONSTRAINT question_options_pkey PRIMARY KEY (id),
+  CONSTRAINT question_options_question_id_fkey FOREIGN KEY (question_id) REFERENCES b6.questions(id)
+);
+CREATE TABLE b6.question_imports (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  question_bank_id uuid,
+  teacher_id uuid,
+  file_name character varying,
+  status character varying,
+  success_rows integer,
+  created_at timestamp with time zone DEFAULT now(),
+  error_details jsonb,
+  total_processed integer DEFAULT 0,
+  total_valid integer DEFAULT 0,
+  total_invalid integer DEFAULT 0,
+  CONSTRAINT question_imports_pkey PRIMARY KEY (id),
+  CONSTRAINT question_imports_question_bank_id_fkey FOREIGN KEY (question_bank_id) REFERENCES b6.question_banks(id),
+  CONSTRAINT question_imports_teacher_id_fkey FOREIGN KEY (teacher_id) REFERENCES master.teachers(id)
+);
+CREATE TABLE b6.quizzes (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  title character varying NOT NULL,
+  description text,
+  subject_id uuid,
+  class_id uuid,
+  teacher_id uuid,
+  duration_minutes integer,
+  start_at timestamp with time zone,
+  end_at timestamp with time zone,
+  status character varying,
+  created_at timestamp with time zone DEFAULT now(),
+  passing_grade integer DEFAULT 75,
+  assessment_type character varying,
+  academic_term character varying,
+  results_published_at timestamp with time zone,
+  CONSTRAINT quizzes_pkey PRIMARY KEY (id),
+  CONSTRAINT quizzes_subject_id_fkey FOREIGN KEY (subject_id) REFERENCES master.subjects(id),
+  CONSTRAINT quizzes_class_id_fkey FOREIGN KEY (class_id) REFERENCES master.classes(id),
+  CONSTRAINT quizzes_teacher_id_fkey FOREIGN KEY (teacher_id) REFERENCES master.teachers(id)
+);
+CREATE TABLE b6.quiz_questions (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  quiz_id uuid,
+  question_id uuid,
+  points numeric,
+  question_order integer,
+  CONSTRAINT quiz_questions_pkey PRIMARY KEY (id),
+  CONSTRAINT quiz_questions_quiz_id_fkey FOREIGN KEY (quiz_id) REFERENCES b6.quizzes(id),
+  CONSTRAINT quiz_questions_question_id_fkey FOREIGN KEY (question_id) REFERENCES b6.questions(id)
+);
+CREATE TABLE b6.quiz_attempts (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  quiz_id uuid,
+  student_id uuid,
+  status character varying,
+  total_score numeric,
+  started_at timestamp with time zone DEFAULT now(),
+  submitted_at timestamp with time zone,
+  correct_count integer DEFAULT 0,
+  incorrect_count integer DEFAULT 0,
+  grading_status character varying DEFAULT 'BELUM_MULAI'::character varying,
+  CONSTRAINT quiz_attempts_pkey PRIMARY KEY (id),
+  CONSTRAINT quiz_attempts_quiz_id_fkey FOREIGN KEY (quiz_id) REFERENCES b6.quizzes(id),
+  CONSTRAINT quiz_attempts_student_id_fkey FOREIGN KEY (student_id) REFERENCES master.students(id)
+);
+CREATE TABLE b6.student_answers (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  attempt_id uuid,
+  question_id uuid,
+  score numeric,
+  is_correct boolean,
+  text_answer text,
+  CONSTRAINT student_answers_pkey PRIMARY KEY (id),
+  CONSTRAINT student_answers_attempt_id_fkey FOREIGN KEY (attempt_id) REFERENCES b6.quiz_attempts(id),
+  CONSTRAINT student_answers_question_id_fkey FOREIGN KEY (question_id) REFERENCES b6.questions(id)
+);
+CREATE TABLE b6.student_answer_options (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  student_answer_id uuid,
+  option_id uuid,
+  CONSTRAINT student_answer_options_pkey PRIMARY KEY (id),
+  CONSTRAINT student_answer_options_student_answer_id_fkey FOREIGN KEY (student_answer_id) REFERENCES b6.student_answers(id),
+  CONSTRAINT student_answer_options_option_id_fkey FOREIGN KEY (option_id) REFERENCES b6.question_options(id)
+);
+CREATE TABLE b6.question_bank_courses (
+  question_bank_id uuid NOT NULL,
+  course_id uuid NOT NULL,
+  created_at timestamp with time zone NOT NULL DEFAULT now(),
+  CONSTRAINT question_bank_courses_pkey PRIMARY KEY (question_bank_id, course_id),
+  CONSTRAINT question_bank_courses_question_bank_id_fkey FOREIGN KEY (question_bank_id) REFERENCES b6.question_banks(id),
+  CONSTRAINT question_bank_courses_course_id_fkey FOREIGN KEY (course_id) REFERENCES master.courses(id)
+);
