@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   Edit3,
-  Lock,
   MessageCircle,
   School,
   Search,
@@ -27,6 +26,15 @@ import { connectB7Socket } from '../../services/b7/b7-socket';
 const formatTime = (value) => (value
   ? new Date(value).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
   : '');
+
+const formatConversationTime = (value) => {
+  if (!value) return '';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  const now = new Date();
+  if (date.toDateString() === now.toDateString()) return formatTime(date);
+  return date.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
+};
 
 const roleLabel = (role) => ({
   admin: 'Admin',
@@ -90,6 +98,43 @@ export default function ChatPage() {
     return () => { active = false; };
   }, []);
 
+  useEffect(() => {
+    let active = true;
+    const refresh = () => {
+      getChatOverview()
+        .then((data) => {
+          if (!active) return;
+          setOverview({
+            classRooms: data?.classRooms || [],
+            directConversations: data?.directConversations || [],
+            directContacts: data?.directContacts || [],
+          });
+        })
+        .catch((err) => {
+          if (active) setError(err.message || 'Gagal memuat daftar chat.');
+        })
+        .finally(() => {
+          if (active) setLoadingOverview(false);
+        });
+    };
+
+    refresh();
+    const intervalId = window.setInterval(refresh, 15000);
+    const onWindowFocus = () => refresh();
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') refresh();
+    };
+    window.addEventListener('focus', onWindowFocus);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
+    return () => {
+      active = false;
+      window.clearInterval(intervalId);
+      window.removeEventListener('focus', onWindowFocus);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
+  }, []);
+
   const loadConversationMessages = useCallback(async (conversationId) => {
     setLoadingMessages(true);
     setError('');
@@ -149,9 +194,13 @@ export default function ChatPage() {
       if (String(msg.conversationId) === String(activeConvId)) {
         setMessages((current) => current.map((m) => (m.id === msg.id ? msg : m)));
       }
+      loadOverview();
     };
-    const onDeleted = ({ id }) => {
-      setMessages((current) => current.filter((m) => m.id !== id));
+    const onDeleted = ({ id, conversationId }) => {
+      if (!conversationId || String(conversationId) === String(activeConvId)) {
+        setMessages((current) => current.filter((m) => m.id !== id));
+      }
+      loadOverview();
     };
     const onReacted = ({ messageId, reactions }) => {
       setMessages((current) => current.map((m) => {
@@ -256,11 +305,6 @@ export default function ChatPage() {
             Komunikasi real-time sesuai relasi kelas, guru, siswa, dan orang tua yang sah di SMANTI Connect.
           </p>
         </div>
-
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 text-xs font-semibold text-[#131B9C]">
-          <Lock className="h-3.5 w-3.5" />
-          <span>Tervalidasi Relasi Kelas</span>
-        </span>
       </header>
 
       {error && (
@@ -336,11 +380,16 @@ export default function ChatPage() {
                               </p>
                             </div>
                           </div>
-                          {room.unreadCount > 0 && (
-                            <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#1D4ED8] px-1.5 text-[11px] font-bold text-white">
-                              {room.unreadCount}
+                          <div className="flex shrink-0 flex-col items-end gap-1">
+                            <span className="text-[11px] text-slate-400">
+                              {formatConversationTime(room.lastMessage?.createdAt || room.updatedAt)}
                             </span>
-                          )}
+                            {room.unreadCount > 0 && (
+                              <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#1D4ED8] px-1.5 text-[11px] font-bold text-white">
+                                {room.unreadCount}
+                              </span>
+                            )}
+                          </div>
                         </button>
                       );
                     })
@@ -356,7 +405,7 @@ export default function ChatPage() {
                   <button
                     type="button"
                     onClick={() => setActiveTab('kontak')}
-                    className="text-[11px] font-semibold text-[#1D4ED8] hover:underline"
+                    className="text-[8px] leading-tight font-semibold text-[#1D4ED8] hover:underline"
                   >
                     + Mulai Baru
                   </button>
@@ -389,11 +438,16 @@ export default function ChatPage() {
                             </p>
                           </div>
                         </div>
-                        {conv.unreadCount > 0 && (
-                          <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#1D4ED8] px-1.5 text-[11px] font-bold text-white">
-                            {conv.unreadCount}
+                        <div className="flex shrink-0 flex-col items-end gap-1">
+                          <span className="text-[11px] text-slate-400">
+                            {formatConversationTime(conv.lastMessage?.createdAt || conv.updatedAt)}
                           </span>
-                        )}
+                          {conv.unreadCount > 0 && (
+                            <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#1D4ED8] px-1.5 text-[11px] font-bold text-white">
+                              {conv.unreadCount}
+                            </span>
+                          )}
+                        </div>
                       </button>
                     );
                   })

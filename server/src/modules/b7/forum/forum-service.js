@@ -108,7 +108,7 @@ export const getAccessibleSubjects = async (user) => {
 
 export const listForums = async (user, filters = {}) => {
   requireAllowedRole(user, ['admin', 'teacher', 'student']);
-  const { classId, subjectId, category, status, search } = filters;
+  const { classId, courseId, subjectId, category, status, search } = filters;
 
   const accessibleClassIds = await getAccessibleClassIds(user);
   if (classId) {
@@ -131,6 +131,9 @@ export const listForums = async (user, filters = {}) => {
     query = query.in('class_id', accessibleClassIds);
   }
 
+  if (courseId) {
+    query = query.eq('course_id', courseId);
+  }
   if (subjectId) {
     query = query.eq('subject_id', subjectId);
   }

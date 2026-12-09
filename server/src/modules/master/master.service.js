@@ -95,10 +95,10 @@ export const deleteClassService = async (id) => {
     .delete()
     .eq('id', id)
     .select()
-    .maybeSingle(); 
+    .maybeSingle();
   if (error) throw error;
-  
-  
+
+
   if (!data) {
     throw new Error('Kelas tidak ditemukan atau gagal dihapus');
   }
@@ -629,11 +629,11 @@ export const createTeacherService = async ({ email, password, name, nip, phone }
       .schema('master')
       .from('users')
       .insert([
-        { 
-          id: userId, 
+        {
+          id: userId,
           email: cleanEmail,
           name: cleanName,
-          role: 'teacher' 
+          role: 'teacher'
         }
       ]);
 
@@ -1191,7 +1191,7 @@ export const updateParentService = async (id, payload) => {
     });
     if (authSyncError) {
       console.error('Profil Wali tersimpan tetapi metadata Auth gagal disinkronkan:', authSyncError);
-      const syncError = new Error('Data profil tersimpan, tetapi metadata akun belum tersinkron. Silakan hubungi administrator.');
+      const syncError = new Error('Data profil tersimpan, tetapi metadata akun belum tersinkron. Silakan simpan ulang atau hubungi administrator.');
       syncError.code = 'PARENT_PROFILE_SYNC_FAILED';
       throw syncError;
     }
@@ -1889,6 +1889,7 @@ export const deleteCourseService = async (id) => {
 
   // 2. Cek apakah course masih memiliki sections
   const { count: sectionCount, error: secErr } = await supabase
+
     .schema('master')
     .from('course_sections')
     .select('*', { count: 'exact', head: true })
@@ -2130,4 +2131,158 @@ export const deleteAdminService = async (id, actorId) => {
     throw failure;
   }
   return admin;
+};
+
+// --- AKTIVITAS PEMBELAJARAN ---
+export const getLearningMonitoringService = async ({ dateFrom = '', dateTo = '', teacherId = '', classId = '', subjectId = '', activityType = '', page = 1, pageSize = 50 } = {}) => {
+  const safePage = Math.max(1, Number.parseInt(page, 10) || 1);
+  const safePageSize = Math.min(100, Math.max(1, Number.parseInt(pageSize, 10) || 50));
+
+  const [teachersRes, classesRes, subjectsRes, schedulesRes, materialsRes, assignmentsRes, submissionsRes, forumsRes, postsRes, sessionsRes, attendancesRes] = await Promise.all([
+    supabase.schema('master').from('teachers').select('id, user_id, name'),
+    supabase.schema('master').from('classes').select('id, name, level, major'),
+    supabase.schema('master').from('subjects').select('id, name'),
+    supabase.schema('master').from('schedules').select('id, class_id, subject_id, teacher_id'),
+    supabase.schema('b5').from('materials').select('id, teacher_id, title, subject_id, status, created_at, material_classes(class_id)').order('created_at', { ascending: false }).limit(1000),
+    supabase.schema('b5').from('assignments').select('id, teacher_id, subject_id, class_id, course_id, title, deadline, created_at, start_at').order('created_at', { ascending: false }).limit(1000),
+    supabase.schema('b5').from('submissions').select('assignment_id'),
+    supabase.schema('public').from('forums').select('id, creator_id, subject_id, class_id, course_id, title, created_at').order('created_at', { ascending: false }).limit(1000),
+    supabase.schema('public').from('forum_posts').select('forum_id'),
+    supabase.schema('b8').from('attendance_sessions').select('id, schedule_id, opened_by, date, opened_at, closed_at, status, method, topic').order('date', { ascending: false }).limit(1000),
+    supabase.schema('b8').from('attendances').select('id, session_id, student_id, status, recorded_at, recorded_by, source').limit(1000),
+  ]);
+
+  const sources = [teachersRes, classesRes, subjectsRes, schedulesRes, materialsRes, assignmentsRes, submissionsRes, forumsRes, postsRes, sessionsRes, attendancesRes];
+  const failed = sources.find((result) => result.error);
+  if (failed?.error) throw failed.error;
+
+  const teachers = teachersRes.data || [];
+  const classes = classesRes.data || [];
+  const subjects = subjectsRes.data || [];
+  const schedules = schedulesRes.data || [];
+  const teacherById = new Map(teachers.map((item) => [String(item.id), item]));
+  const classById = new Map(classes.map((item) => [String(item.id), item]));
+  const subjectById = new Map(subjects.map((item) => [String(item.id), item]));
+  const scheduleById = new Map(schedules.map((item) => [String(item.id), item]));
+
+  const submissionCounts = new Map();
+  (submissionsRes.data || []).forEach((row) => {
+    const key = String(row.assignment_id);
+    submissionCounts.set(key, (submissionCounts.get(key) || 0) + 1);
+  });
+  const postCounts = new Map();
+  (postsRes.data || []).forEach((row) => {
+    const key = String(row.forum_id);
+    postCounts.set(key, (postCounts.get(key) || 0) + 1);
+  });
+
+  const dateMatches = (value) => {
+    if (!value) return true;
+    const date = String(value).slice(0, 10);
+    return (!dateFrom || date >= dateFrom) && (!dateTo || date <= dateTo);
+  };
+  const typeAllowed = (type) => !activityType || activityType === type;
+  const activities = [];
+
+  (materialsRes.data || []).forEach((row) => {
+    if (!typeAllowed('material') || !dateMatches(row.created_at)) return;
+    if (teacherId && String(row.teacher_id) !== String(teacherId)) return;
+    if (subjectId && String(row.subject_id) !== String(subjectId)) return;
+    const linkedClassIds = (row.material_classes || []).map((item) => String(item.class_id)).filter(Boolean);
+    if (classId && !linkedClassIds.includes(String(classId))) return;
+    const teacher = teacherById.get(String(row.teacher_id));
+    const classNames = linkedClassIds.map((id) => classById.get(id)?.name).filter(Boolean);
+    activities.push({
+      id: `material:${row.id}`, type: 'material', typeLabel: 'Unggah materi',
+      teacherId: row.teacher_id, teacherName: teacher?.name || 'Guru tidak tersedia',
+      title: row.title, detail: row.title,
+      subjectName: subjectById.get(String(row.subject_id))?.name || 'Mata pelajaran tidak tersedia',
+      className: classNames.join(', ') || 'Kelas tidak tersedia', timestamp: row.created_at,
+      status: row.status || 'Tersimpan',
+    });
+  });
+
+  (assignmentsRes.data || []).forEach((row) => {
+    if (!typeAllowed('assignment') || !dateMatches(row.created_at)) return;
+    if (teacherId && String(row.teacher_id) !== String(teacherId)) return;
+    if (subjectId && String(row.subject_id) !== String(subjectId)) return;
+    if (classId && String(row.class_id) !== String(classId)) return;
+    const teacher = teacherById.get(String(row.teacher_id));
+    activities.push({
+      id: `assignment:${row.id}`, type: 'assignment', typeLabel: 'Buat tugas',
+      teacherId: row.teacher_id, teacherName: teacher?.name || 'Guru tidak tersedia',
+      title: row.title, detail: row.title,
+      subjectName: subjectById.get(String(row.subject_id))?.name || 'Mata pelajaran tidak tersedia',
+      className: classById.get(String(row.class_id))?.name || 'Kelas tidak tersedia', timestamp: row.created_at,
+      deadline: row.deadline, submissionCount: submissionCounts.get(String(row.id)) || 0, status: 'Tersimpan',
+    });
+  });
+
+  (forumsRes.data || []).forEach((row) => {
+    if (!typeAllowed('forum') || !dateMatches(row.created_at)) return;
+    if (teacherId && String(row.creator_id) !== String(teacherId)) return;
+    if (subjectId && String(row.subject_id) !== String(subjectId)) return;
+    if (classId && String(row.class_id) !== String(classId)) return;
+    const teacher = teacherById.get(String(row.creator_id));
+    activities.push({
+      id: `forum:${row.id}`, type: 'forum', typeLabel: 'Buat forum',
+      teacherId: row.creator_id, teacherName: teacher?.name || 'Guru tidak tersedia',
+      title: row.title, detail: row.title,
+      subjectName: subjectById.get(String(row.subject_id))?.name || 'Umum Kelas',
+      className: classById.get(String(row.class_id))?.name || 'Kelas tidak tersedia', timestamp: row.created_at,
+      postCount: postCounts.get(String(row.id)) || 0, status: 'Aktif',
+    });
+  });
+
+  const attendanceSessions = (sessionsRes.data || []).filter((row) => {
+    if (!dateMatches(row.date)) return false;
+    const schedule = scheduleById.get(String(row.schedule_id));
+    if (teacherId && String(row.opened_by) !== String(teacherId) && String(schedule?.teacher_id) !== String(teacherId)) return false;
+    if (classId && String(schedule?.class_id) !== String(classId)) return false;
+    if (subjectId && String(schedule?.subject_id) !== String(subjectId)) return false;
+    return true;
+  });
+
+  const attendanceRecords = [];
+  (attendancesRes.data || []).forEach((row) => {
+    const session = attendanceSessions.find((item) => String(item.id) === String(row.session_id));
+    if (!session) return;
+    const schedule = scheduleById.get(String(session.schedule_id));
+    attendanceRecords.push({
+      id: row.id, sessionId: row.session_id, date: session.date,
+      teacherId: session.opened_by, teacherName: teacherById.get(String(session.opened_by))?.name || 'Guru tidak tersedia',
+      className: classById.get(String(schedule?.class_id))?.name || 'Kelas tidak tersedia',
+      subjectName: subjectById.get(String(schedule?.subject_id))?.name || 'Mata pelajaran tidak tersedia',
+      studentId: row.student_id, status: row.status, source: row.source, recordedAt: row.recorded_at,
+    });
+  });
+
+  activities.sort((a, b) => new Date(b.timestamp || 0).getTime() - new Date(a.timestamp || 0).getTime());
+  const from = (safePage - 1) * safePageSize;
+  const pagedActivities = activities.slice(from, from + safePageSize);
+
+  return {
+    summary: {
+      totalMaterials: (materialsRes.data || []).length,
+      totalAssignments: (assignmentsRes.data || []).length,
+      totalForums: (forumsRes.data || []).length,
+      totalAttendanceSessions: attendanceSessions.length,
+      totalAttendanceRecords: attendanceRecords.length,
+    },
+    activities: pagedActivities,
+    attendance: {
+      sessions: attendanceSessions.map((row) => {
+        const schedule = scheduleById.get(String(row.schedule_id));
+        return {
+          id: row.id, date: row.date, openedAt: row.opened_at, closedAt: row.closed_at, status: row.status,
+          method: row.method, topic: row.topic, teacherId: row.opened_by,
+          teacherName: teacherById.get(String(row.opened_by))?.name || 'Guru tidak tersedia',
+          className: classById.get(String(schedule?.class_id))?.name || 'Kelas tidak tersedia',
+          subjectName: subjectById.get(String(schedule?.subject_id))?.name || 'Mata pelajaran tidak tersedia',
+        };
+      }),
+      records: attendanceRecords,
+    },
+    pagination: { page: safePage, pageSize: safePageSize, total: activities.length, totalPages: Math.ceil(activities.length / safePageSize) },
+  };
 };
