@@ -1,50 +1,8 @@
 
-import { useEffect, useState } from 'react';
-import {
-  NavLink,
-  Outlet,
-  useLocation,
-  useNavigate
-} from 'react-router-dom';
+import { Outlet } from 'react-router-dom';
 
-import {
-  LayoutDashboard,
-  CalendarDays,
-  MessageSquare,
-  LogOut,
-  Search,
-  Menu,
-  X
-} from 'lucide-react';
-
-import ProfileMenu from './ProfileMenu';
-import NotifMenu from './NotifMenu';
-
-import { getUser, logout } from '../services/auth';
-import { todayMock } from '../mocks/todayMock';
-
-// ==========================================
-// NAVIGASI SISWA
-// ==========================================
-
-const nav = [
-  {
-    to: '/siswa/beranda',
-    label: 'Beranda',
-    icon: LayoutDashboard
-  },
-  {
-    to: '/siswa/presensi',
-    label: 'Presensi',
-    icon: CalendarDays
-  },
-  {
-    to: '/siswa/pesan',
-    label: 'Pesan',
-    icon: MessageSquare,
-    soon: true
-  }
-];
+import SidebarSiswa from '../pages/b5/student/SidebarSiswa';
+import TopbarSiswa from '../pages/b5/student/TopbarSiswa';
 
 // ==========================================
 // CSS SISWA
@@ -61,8 +19,8 @@ const css = `
   --muted: #52627A;
   --border: #DFE5F1;
 
-  display: grid;
-  grid-template-columns: 255px minmax(0, 1fr);
+  flex: 1;
+  min-width: 0;
   width: 100%;
   min-height: 100vh;
   min-height: 100dvh;
@@ -368,7 +326,7 @@ const css = `
    TABLET
 ========================================== */
 
-@media (max-width: 960px) {
+@media (max-width: 1023px) {
   .sl-app {
     display: block;
   }
@@ -412,6 +370,7 @@ const css = `
     display: flex;
     align-items: center;
     gap: 12px;
+    padding-left: 52px;
     grid-column: 1;
     grid-row: 1;
     min-width: 0;
@@ -575,215 +534,21 @@ const css = `
 // ==========================================
 
 export default function SiswaLayout() {
-  const navigate = useNavigate();
-  const location = useLocation();
-
-  const [menuOpen, setMenuOpen] = useState(false);
-
-  // Identitas siswa dari akun login.
-  // Mode mock tetap didukung.
-
-  const user = getUser();
-
-  const student = user
-    ? {
-        name: user.name ?? user.email,
-        class_name: user.class_name,
-        nis: user.nis
-      }
-    : todayMock.student;
-
-  // Tutup sidebar ketika berpindah halaman.
-
-  useEffect(() => {
-    setMenuOpen(false);
-  }, [location.pathname]);
-
-  // Tutup sidebar dengan Escape.
-
-  useEffect(() => {
-    function handleEscape(event) {
-      if (event.key === 'Escape') {
-        setMenuOpen(false);
-      }
-    }
-
-    document.addEventListener('keydown', handleEscape);
-
-    return () => {
-      document.removeEventListener('keydown', handleEscape);
-    };
-  }, []);
-
-  // Logout.
-
-  const handleLogout = async () => {
-    try {
-      await logout();
-      navigate('/login', { replace: true });
-    } catch (error) {
-      console.error('Gagal logout:', error);
-    }
-  };
-
   return (
-    <div className="sl-app">
+    <div
+      className="flex min-h-screen w-full bg-[#F4F5FC] text-[18px] font-medium text-[#172554]"
+      style={{ fontFamily: "'Roboto', 'Inter', system-ui, sans-serif" }}
+    >
 
       <style>{css}</style>
 
-      {/* OVERLAY MOBILE */}
-
-      {menuOpen && (
-        <button
-          type="button"
-          className="sl-overlay"
-          aria-label="Tutup navigasi"
-          onClick={() => setMenuOpen(false)}
-        />
-      )}
-
-      {/* SIDEBAR */}
-
-      <aside
-        className={`sl-sidebar ${menuOpen ? 'open' : ''}`}
-        aria-label="Navigasi Siswa"
-      >
-
-        <div className="sl-sidebar-head">
-
-          <img
-            className="sl-logo"
-            src="/logo.svg"
-            alt="SMANTI Connect"
-          />
-
-          <button
-            type="button"
-            className="sl-sidebar-close"
-            aria-label="Tutup sidebar"
-            onClick={() => setMenuOpen(false)}
-          >
-            <X size={23} />
-          </button>
-
-        </div>
-
-        {/* NAVIGASI */}
-
-        <nav className="sl-nav">
-
-          {nav.map((item) => {
-            const Icon = item.icon;
-
-            if (item.soon) {
-              return (
-                <span
-                  key={item.to}
-                  className="sl-nav-link disabled"
-                  title="Fitur belum tersedia"
-                  aria-disabled="true"
-                >
-                  <Icon size={22} />
-                  {item.label}
-                </span>
-              );
-            }
-
-            return (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                onClick={() => setMenuOpen(false)}
-                className={({ isActive }) =>
-                  `sl-nav-link ${isActive ? 'active' : ''}`
-                }
-              >
-                <Icon size={22} />
-                {item.label}
-              </NavLink>
-            );
-          })}
-
-        </nav>
-
-        {/* LOGOUT */}
-
-        <div className="sl-sidebar-bottom">
-
-          <button
-            type="button"
-            className="sl-logout"
-            onClick={handleLogout}
-          >
-            <span>Keluar</span>
-            <LogOut size={21} />
-          </button>
-
-        </div>
-
-      </aside>
+      <SidebarSiswa menuAktif="presensi" />
 
       {/* MAIN */}
 
-      <div className="sl-main">
+      <div className="sl-app sl-main">
 
-        {/* TOPBAR */}
-
-        <header className="sl-topbar">
-
-          {/* HEADER MOBILE */}
-
-          <div className="sl-mobile-head">
-
-            <button
-              type="button"
-              className="sl-menu-button"
-              aria-label="Buka menu navigasi"
-              aria-expanded={menuOpen}
-              onClick={() => setMenuOpen(true)}
-            >
-              <Menu size={24} />
-            </button>
-
-            <span className="sl-mobile-brand">
-              SMANTI Connect
-            </span>
-
-          </div>
-
-          {/* SEARCH */}
-
-          <label className="sl-search">
-
-            <Search size={22} />
-
-            <input
-              type="search"
-              placeholder="Cari informasi"
-              aria-label="Cari informasi"
-            />
-
-          </label>
-
-          {/* TOPBAR KANAN */}
-
-          <div className="sl-topbar-right">
-
-            {/* NOTIFIKASI */}
-
-            <div className="sl-notification">
-              <NotifMenu />
-            </div>
-
-            {/* PROFIL SISWA */}
-
-            <div className="sl-profile">
-              <ProfileMenu student={student} />
-            </div>
-
-          </div>
-
-        </header>
+        <TopbarSiswa standalone showSearch={false} />
 
         {/* HALAMAN SISWA */}
 

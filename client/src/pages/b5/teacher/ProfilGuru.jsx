@@ -1,15 +1,17 @@
 import React, { useState, useEffect } from 'react';
 import { b5Fetch as fetch } from '../../../lib/api.js';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { User, Mail, Phone, MapPin, Building, Shield, ArrowLeft, LogOut, Camera } from 'lucide-react';
 import { useAuth } from '../../../context/AuthContext';
 import ToastB5 from '../../../components/B5/ToastB5';
+import { returnFromProfile } from '../../../lib/profileNavigation';
 
 const rawApiUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
 const API_BASE_URL = rawApiUrl.replace(/\/api\/v1\/?$/, '');
 
 const ProfilGuru = ({ onKembali, onLogout }) => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { user, logout, updateLocalUser } = useAuth();
   // State foto profil (jika kosong/null, akan otomatis pakai inisial)
   const [fotoProfil, setFotoProfil] = useState(null);
@@ -131,10 +133,10 @@ const ProfilGuru = ({ onKembali, onLogout }) => {
             <h2 className="text-[28px] font-bold text-[#17242E]">Profil &amp; Pengaturan Akun</h2>
           </div>
           <button 
-            onClick={() => (onKembali ? onKembali() : navigate('/dashboard'))}
+            onClick={() => returnFromProfile(navigate, location.state, onKembali || '/dashboard')}
             className="flex items-center gap-2 px-4 py-2.5 bg-b8-light text-[#000080] rounded-xl text-[15px] font-bold hover:bg-b8-border transition cursor-pointer shrink-0"
           >
-            <ArrowLeft size={18} /> Kembali ke Beranda
+            <ArrowLeft size={18} /> Kembali
           </button>
         </div>
 

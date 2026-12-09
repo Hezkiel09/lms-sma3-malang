@@ -919,11 +919,9 @@ export default function PresensiGuru() {
     <div className="pg-page">
       <style>{`
 
-        @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700;800&display=swap');
-
         .pg-page {
           color: ${C.navy};
-          font-family: 'Roboto', sans-serif;
+          font-family: var(--font-sans, 'Roboto', Arial, sans-serif);
           font-size: 18px;
           padding-bottom: 40px;
           width: 100%;
@@ -937,7 +935,7 @@ export default function PresensiGuru() {
         .pg-page input,
         .pg-page textarea,
         .pg-page select {
-          font-family: 'Roboto', sans-serif;
+          font-family: var(--font-sans, 'Roboto', Arial, sans-serif);
         }
 
         .pg-page button:focus-visible,

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { b5Fetch as fetch } from '../../../lib/api.js';
-import { useParams, useSearchParams, useLocation } from 'react-router-dom';
+import { useParams, useSearchParams, useLocation, useNavigate } from 'react-router-dom';
 import BreadcrumbB5, { getTeacherGradeLevel } from '../../../components/B5/BreadcrumbB5';
 import {
   ChevronDown,
@@ -16,9 +16,11 @@ import {
 } from 'lucide-react';
 import TambahAssignmentGuru from './TambahAssignmentGuru';
 import TabTugasGuru from './TabTugasGuru';
+import TabKuisGuru from './TabKuisGuru';
 import TabNilaiGuru from './TabNilaiGuru';
 import TinjauNilaiGuru from './TinjauNilaiGuru';
 import DetailNilaiGuru from './DetailNilaiGuru';
+import DetailNilaiKuisGuru from './DetailNilaiKuisGuru';
 import EditNilaiGuru from './EditNilaiGuru';
 import DetailTugasGuru from './DetailTugasGuru';
 import SidebarGuru from './SidebarGuru';
@@ -57,21 +59,27 @@ const DetailCourseGuru = ({ courseId: propCourseId, kelasData, tingkatKelas = '1
   const [errorAPI, setErrorAPI] = useState('');
 
   const [searchParams, setSearchParams] = useSearchParams();
-  const initialTab = ['materi', 'tugas', 'nilai'].includes(searchParams.get('tab'))
+  const location = useLocation();
+  const navigate = useNavigate();
+  const initialTab = ['materi', 'tugas', 'kuis', 'nilai'].includes(searchParams.get('tab'))
     ? searchParams.get('tab')
     : 'materi';
   const [tabAktif, setTabAktif] = useState(initialTab);
 
   useEffect(() => {
     const urlTab = searchParams.get('tab');
-    if (urlTab && ['materi', 'tugas', 'nilai'].includes(urlTab) && urlTab !== tabAktif) {
+    if (urlTab && ['materi', 'tugas', 'kuis', 'nilai'].includes(urlTab) && urlTab !== tabAktif) {
       setTabAktif(urlTab);
     }
   }, [searchParams]);
 
   const handleSelectTab = (tabId) => {
     setTabAktif(tabId);
-    setSearchParams({ tab: tabId });
+    setSearchParams((current) => {
+      const next = new URLSearchParams(current);
+      next.set('tab', tabId);
+      return next;
+    }, { state: location.state });
   };
   const [keywordPencarian, setKeywordPencarian] = useState('');
 
@@ -96,7 +104,6 @@ const DetailCourseGuru = ({ courseId: propCourseId, kelasData, tingkatKelas = '1
   const [subHalamanTugas, setSubHalamanTugas] = useState('daftar');
   const [idTugasTerpilih, setIdTugasTerpilih] = useState(null);
   const [toastMessage, setToastMessage] = useState('');
-  const location = useLocation();
 
   useEffect(() => {
     const incomingToast = location.state?.toastMessage || sessionStorage.getItem('b5_teacher_toast');
@@ -104,10 +111,15 @@ const DetailCourseGuru = ({ courseId: propCourseId, kelasData, tingkatKelas = '1
       sessionStorage.removeItem('b5_teacher_toast');
       setToastMessage(incomingToast);
       if (location.state?.toastMessage) {
-        window.history.replaceState({}, '');
+        const remainingState = { ...location.state };
+        delete remainingState.toastMessage;
+        navigate({ pathname: location.pathname, search: location.search, hash: location.hash }, {
+          replace: true,
+          state: remainingState,
+        });
       }
     }
-  }, [location.state]);
+  }, [location.state, location.pathname, location.search, location.hash, navigate]);
 
   useEffect(() => {
     if (!toastMessage) return;
@@ -141,6 +153,11 @@ const DetailCourseGuru = ({ courseId: propCourseId, kelasData, tingkatKelas = '1
       breadcrumb: "Tugas",
       judul: courseTitle,
       deskripsi: "Kelola dan pantau tugas siswa untuk mata pelajaran ini."
+    },
+    kuis: {
+      breadcrumb: "Kuis",
+      judul: courseTitle,
+      deskripsi: "Lihat kuis yang telah dipublikasikan untuk kelas dan mata pelajaran ini."
     },
     nilai: {
       breadcrumb: "Nilai",
@@ -247,7 +264,7 @@ const DetailCourseGuru = ({ courseId: propCourseId, kelasData, tingkatKelas = '1
       )}
 
       {/* --- SIDEBAR TERPISAH --- */}
-      {(subHalamanNilai === 'utama' || subHalamanNilai === 'detailNilai' || subHalamanNilai === 'tinjauNilai' || subHalamanNilai === 'editNilai') && (
+      {(subHalamanNilai === 'utama' || subHalamanNilai === 'detailNilai' || subHalamanNilai === 'detailNilaiKuis' || subHalamanNilai === 'tinjauNilai' || subHalamanNilai === 'editNilai') && (
         <SidebarGuru
           menuAktif="beranda"
           onPilihMenu={(menu) => {
@@ -313,6 +330,7 @@ const DetailCourseGuru = ({ courseId: propCourseId, kelasData, tingkatKelas = '1
               {tabAktif === 'materi' && (
                 <button
                   onClick={onKeModeEdit}
+                  style={{ fontSize: 15 }}
                   className="px-5 py-2.5 bg-[#000080] hover:bg-[#000060] text-white rounded-xl text-[15px] font-bold flex items-center gap-2 shadow-xs transition cursor-pointer shrink-0"
                 >
                   <Edit3 size={16} />
@@ -332,10 +350,10 @@ const DetailCourseGuru = ({ courseId: propCourseId, kelasData, tingkatKelas = '1
               )}
             </div>
 
-            {/* TAB NAVIGASI (MATERI / TUGAS / NILAI) */}
+            {/* TAB NAVIGASI */}
             <div className="flex flex-wrap gap-8 border-b border-gray-200 mb-6 text-[16px] font-bold">
               <button
-                onClick={() => setTabAktif('materi')}
+                onClick={() => handleSelectTab('materi')}
                 className={`pb-3 transition cursor-pointer font-bold ${tabAktif === 'materi'
                   ? 'text-[#000080] border-b-2 border-[#000080]'
                   : 'text-[#71808D] hover:text-[#17242E]'
@@ -344,7 +362,7 @@ const DetailCourseGuru = ({ courseId: propCourseId, kelasData, tingkatKelas = '1
                 Materi
               </button>
               <button
-                onClick={() => setTabAktif('tugas')}
+                onClick={() => handleSelectTab('tugas')}
                 className={`pb-3 transition cursor-pointer font-bold ${tabAktif === 'tugas'
                   ? 'text-[#000080] border-b-2 border-[#000080]'
                   : 'text-[#71808D] hover:text-[#17242E]'
@@ -353,8 +371,18 @@ const DetailCourseGuru = ({ courseId: propCourseId, kelasData, tingkatKelas = '1
                 Tugas
               </button>
               <button
+                type="button"
+                onClick={() => handleSelectTab('kuis')}
+                className={`pb-3 transition cursor-pointer font-bold ${tabAktif === 'kuis'
+                  ? 'text-[#000080] border-b-2 border-[#000080]'
+                  : 'text-[#71808D] hover:text-[#17242E]'
+                  }`}
+              >
+                Kuis
+              </button>
+              <button
                 onClick={() => {
-                  setTabAktif('nilai');
+                  handleSelectTab('nilai');
                   setSubHalamanTugas('daftar');
                 }}
                 className={`pb-3 transition cursor-pointer font-bold ${tabAktif === 'nilai'
@@ -461,7 +489,8 @@ const DetailCourseGuru = ({ courseId: propCourseId, kelasData, tingkatKelas = '1
                                   e.stopPropagation();
                                   setToastMessage(`Mengunduh file: ${materi.title || 'Dokumen Materi'}`);
                                 }}
-                                className="px-4 py-2 rounded-xl text-[15px] font-bold flex items-center gap-1.5 transition cursor-pointer shrink-0 self-start bg-[#000080] text-white hover:bg-[#000060]"
+                                style={{ fontSize: 15 }}
+                                className="px-4 py-2 rounded-xl text-[15px] font-bold flex items-center gap-1.5 transition cursor-pointer shrink-0 self-center bg-[#000080] text-white hover:bg-[#000060]"
                               >
                                 <Download size={16} /> Unduh
                               </button>
@@ -529,7 +558,8 @@ const DetailCourseGuru = ({ courseId: propCourseId, kelasData, tingkatKelas = '1
                                       e.stopPropagation();
                                       window.open(linkUrl, '_blank', 'noopener,noreferrer');
                                     }}
-                                    className="px-4 py-2 rounded-xl text-[15px] font-bold flex items-center gap-1.5 transition cursor-pointer shrink-0 self-start bg-[#000080] text-white hover:bg-[#000060]"
+                                    style={{ fontSize: 15 }}
+                                    className="px-4 py-2 rounded-xl text-[15px] font-bold flex items-center gap-1.5 transition cursor-pointer shrink-0 self-start sm:self-center bg-[#000080] text-white hover:bg-[#000060]"
                                   >
                                     <ExternalLink size={16} /> Buka
                                   </button>
@@ -547,6 +577,11 @@ const DetailCourseGuru = ({ courseId: propCourseId, kelasData, tingkatKelas = '1
             )}
 
           </div>
+        )}
+
+        {/* ISI TAB: KUIS */}
+        {tabAktif === 'kuis' && subHalamanNilai === 'utama' && (
+          <TabKuisGuru key={activeCourseId} courseId={activeCourseId} searchTerm={keywordPencarian} />
         )}
 
         {/* ISI TAB: TUGAS */}
@@ -617,9 +652,14 @@ const DetailCourseGuru = ({ courseId: propCourseId, kelasData, tingkatKelas = '1
             courseId={activeCourseId}
             refreshKey={nilaiRefreshKey}
             searchTerm={keywordPencarian}
+            onNotify={(message) => setToastMessage(message)}
             onKeDetailNilai={(dataSiswa) => {
               setSiswaTerpilih(dataSiswa);
               setSubHalamanNilai('detailNilai');
+            }}
+            onKeDetailNilaiKuis={(dataSiswa) => {
+              setSiswaTerpilih(dataSiswa);
+              setSubHalamanNilai('detailNilaiKuis');
             }}
             onKeEditNilai={(dataSiswa) => {
               setSiswaTerpilih(dataSiswa);
@@ -662,6 +702,17 @@ const DetailCourseGuru = ({ courseId: propCourseId, kelasData, tingkatKelas = '1
             tingkatKelas={resolvedTingkat}
             onKembali={() => setSubHalamanNilai('utama')}
             onEditNilai={() => setSubHalamanNilai('editNilai')}
+          />
+        )}
+
+        {subHalamanNilai === 'detailNilaiKuis' && (
+          <DetailNilaiKuisGuru
+            row={siswaTerpilih}
+            courseId={activeCourseId}
+            courseName={courseTitle}
+            className={activeCourseInfo?.class_name}
+            tingkatKelas={resolvedTingkat}
+            onKembali={() => setSubHalamanNilai('utama')}
           />
         )}
 

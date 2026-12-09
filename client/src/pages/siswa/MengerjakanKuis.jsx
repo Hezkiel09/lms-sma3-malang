@@ -1,10 +1,11 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, Flag, Clock, Loader2, AlertCircle } from 'lucide-react';
 import { apiFetch } from '../../lib/api';
 import { useAuth } from '../../context/AuthContext';
 import { isQuizAvailableNow } from '../../lib/quizAvailability';
 import { getNextSelectedOptionIds, normalizeSelectedOptionIds } from './quiz-answer-selection';
+import { navigateToReturn } from '../../lib/returnNavigation';
 
 // ── Helper: format detik → HH:MM:SS ────────────────────────────────────────
 function formatTime(totalSeconds) {
@@ -31,8 +32,11 @@ function isImageUrl(value) {
 // ═════════════════════════════════════════════════════════════════════════════
 export default function MengerjakanKuis() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams] = useSearchParams();
   const { user } = useAuth();
+  const quizCourseId = location.state?.quizCourseId;
+  const quizReturnTo = location.state?.returnTo;
 
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
@@ -166,6 +170,7 @@ export default function MengerjakanKuis() {
             if (active) {
               navigate(`/siswa/hasil-akhir?attemptId=${encodeURIComponent(finishedAttempt.id)}`, {
                 replace: true,
+                state: { quizCourseId, returnTo: quizReturnTo },
               });
             }
             return;
@@ -242,7 +247,7 @@ export default function MengerjakanKuis() {
     return () => {
       active = false;
     };
-  }, [navigate, searchParams, user?.profile?.class_id]);
+  }, [navigate, quizCourseId, quizReturnTo, searchParams, user?.profile?.class_id]);
 
   // ── 2. Countdown Timer ───────────────────────────────────────────────────
   useEffect(() => {
@@ -424,6 +429,8 @@ export default function MengerjakanKuis() {
           attemptId,
           quizId: quizInfo.id,
           quizTitle: quizInfo.title,
+          quizCourseId,
+          returnTo: quizReturnTo,
           answers,
           totalQuestions,
           durationUsed,
@@ -435,7 +442,7 @@ export default function MengerjakanKuis() {
       submittingRef.current = false;
       setIsSubmitting(false);
     }
-  }, [answers, attemptId, navigate, questions, quizInfo.durationMinutes, quizInfo.id, quizInfo.title, saveEssayAnswer, saveObjectiveAnswer, timeLeft, totalQuestions]);
+  }, [answers, attemptId, navigate, questions, quizCourseId, quizReturnTo, quizInfo.durationMinutes, quizInfo.id, quizInfo.title, saveEssayAnswer, saveObjectiveAnswer, timeLeft, totalQuestions]);
 
   // Selesai otomatis saat waktu habis
   useEffect(() => {
@@ -481,10 +488,10 @@ export default function MengerjakanKuis() {
         </div>
         <button
           type="button"
-          onClick={() => navigate('/siswa/beranda')}
+          onClick={() => navigateToReturn(navigate, location.state, quizCourseId ? `/kelas/detail/${encodeURIComponent(quizCourseId)}?tab=kuis` : '/dashboard-siswa', ['/siswa/mengerjakan-kuis', '/siswa/hasil-akhir'])}
           className="rounded-xl bg-[#004d57] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#003c44] transition-colors"
         >
-          Kembali ke Beranda
+          Kembali
         </button>
       </div>
     );

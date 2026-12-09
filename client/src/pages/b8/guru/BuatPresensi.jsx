@@ -611,11 +611,9 @@ export default function BuatPresensi() {
 
       <style>{`
 
-        @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700;800&display=swap');
-
         .bp-page {
           color: ${C.navy};
-          font-family: 'Roboto', sans-serif;
+          font-family: var(--font-sans, 'Roboto', Arial, sans-serif);
           font-size: 18px;
           padding-bottom: 45px;
           width: 100%;
@@ -629,7 +627,7 @@ export default function BuatPresensi() {
         .bp-page input,
         .bp-page select,
         .bp-page textarea {
-          font-family: 'Roboto', sans-serif;
+          font-family: var(--font-sans, 'Roboto', Arial, sans-serif);
         }
 
         .bp-page button:focus-visible,

@@ -398,7 +398,7 @@ export default function PresensiManual() {
       <div className="pm-page">
         <style>{`
           .pm-page {
-            font-family: 'Roboto', sans-serif;
+            font-family: var(--font-sans, 'Roboto', Arial, sans-serif);
             color: #172338;
             padding: 30px;
           }
@@ -443,7 +443,7 @@ export default function PresensiManual() {
       <div className="pm-page">
         <style>{`
           .pm-page {
-            font-family: 'Roboto', sans-serif;
+            font-family: var(--font-sans, 'Roboto', Arial, sans-serif);
             color: #172338;
           }
           .pm-error-page {
@@ -493,11 +493,9 @@ export default function PresensiManual() {
 
       <style>{`
 
-        @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700;800&display=swap');
-
         .pm-page {
           color: ${C.navy};
-          font-family: 'Roboto', sans-serif;
+          font-family: var(--font-sans, 'Roboto', Arial, sans-serif);
           font-size: 18px;
           padding-bottom: 45px;
           width: 100%;
@@ -509,7 +507,7 @@ export default function PresensiManual() {
 
         .pm-page button,
         .pm-page textarea {
-          font-family: 'Roboto', sans-serif;
+          font-family: var(--font-sans, 'Roboto', Arial, sans-serif);
         }
 
         .pm-page button:focus-visible,

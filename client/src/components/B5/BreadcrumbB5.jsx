@@ -70,6 +70,7 @@ const BreadcrumbB5 = ({ items = [], backTo, onBack }) => {
                 <button
                   type="button"
                   onClick={item.onClick}
+                  style={{ fontSize: 'inherit' }}
                   className="hover:text-[#000080] hover:underline cursor-pointer font-semibold uppercase transition-colors"
                 >
                   {item.label}

@@ -75,7 +75,7 @@ export default function SiswaSidebar({ isOpen, onClose }) {
                   key={item.name}
                   to={item.path}
                   onClick={() => onClose?.()}
-                  className={`flex items-center gap-3.5 rounded-2xl px-4 py-3 text-sm font-semibold transition-all ${
+                  className={`flex items-center gap-3.5 rounded-2xl px-4 py-3 text-[18px] font-semibold transition-all ${
                     isItemActive
                       ? 'bg-[#e6f4f5] text-[#005b64]'
                       : 'text-slate-500 hover:bg-slate-50 hover:text-slate-800'
@@ -98,6 +98,7 @@ export default function SiswaSidebar({ isOpen, onClose }) {
           <button
             type="button"
             onClick={handleLogout}
+            style={{ fontSize: 18 }}
             className="flex items-center justify-between rounded-xl bg-[#fee2e2]/50 px-4 py-2.5 text-sm font-semibold text-[#ef4444] hover:bg-[#fee2e2] transition-colors"
           >
             <span>Keluar</span>

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import GuruSidebar from '../components/layout/GuruSidebar';
 import { Menu } from 'lucide-react';
+import TopbarGuru from '../pages/b5/teacher/TopbarGuru';
 
 export default function GuruLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -23,24 +24,23 @@ export default function GuruLayout() {
 
       {/* Main Content Area */}
       <div className="flex min-w-0 flex-1 flex-col lg:pl-[255px]">
-        {/* Mobile top bar with hamburger */}
-        <div
-          className={`flex h-16 items-center px-4 border-b border-slate-100 bg-white lg:hidden ${
-            hasBankSoalTheme ? 'bank-soal-mobile-header' : ''
-          }`}
-        >
-          <button
-            onClick={() => setSidebarOpen(true)}
-            type="button"
-            className="flex h-11 w-11 items-center justify-center rounded-xl border border-[#DFE5F1] bg-white text-[#10058F] shadow-md hover:bg-[#EAF1FF]"
-            aria-label="Buka menu"
-            aria-controls="b6-sidebar-guru"
-            aria-expanded={sidebarOpen}
-          >
-            <Menu className="h-6 w-6" />
-          </button>
-          <span className="ml-3 font-bold text-slate-800 text-sm">SMANTI Connect - Guru</span>
-        </div>
+        <TopbarGuru
+          standalone
+          showSearch={false}
+          showNotifications={false}
+          leadingContent={(
+            <button
+              onClick={() => setSidebarOpen(true)}
+              type="button"
+              className="flex h-11 w-11 items-center justify-center rounded-xl border border-[#DFE5F1] bg-white text-[#10058F] shadow-md hover:bg-[#EAF1FF] lg:hidden"
+              aria-label="Buka menu"
+              aria-controls="b6-sidebar-guru"
+              aria-expanded={sidebarOpen}
+            >
+              <Menu className="h-6 w-6" />
+            </button>
+          )}
+        />
 
         {/* Dynamic Content */}
         <main className="flex-1 p-5 sm:p-8 lg:p-10">

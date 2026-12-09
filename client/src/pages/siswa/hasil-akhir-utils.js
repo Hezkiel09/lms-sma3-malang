@@ -9,6 +9,22 @@ export function formatDuration(totalSeconds) {
   return `${minutes} menit`;
 }
 
+export function getSubjectAttempts(attempts, targetAttemptId) {
+  const completed = (Array.isArray(attempts) ? attempts : [])
+    .filter((attempt) => attempt.status === 'SELESAI');
+  const selected = completed.find((attempt) => String(attempt.id) === String(targetAttemptId));
+  if (!selected) return [];
+
+  const subjectId = selected.quiz?.subject_id;
+  const classId = selected.quiz?.class_id;
+  if (!subjectId) return [selected];
+
+  return completed.filter((attempt) => (
+    String(attempt.quiz?.subject_id || '') === String(subjectId)
+    && (!classId || String(attempt.quiz?.class_id || '') === String(classId))
+  ));
+}
+
 export function isQuestionAnswered(question) {
   return String(question.answer?.text_answer || '').trim().length > 0
     || (Array.isArray(question.answer?.options) && question.answer.options.length > 0);

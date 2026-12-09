@@ -10,6 +10,7 @@ import {
 import './BankSoal.css';
 import { b6ApiFetch } from './b6-api';
 import { getClassLabel, getClassLevel } from './b6-utils';
+import { getReturnTarget, navigateToReturn } from '../../lib/returnNavigation';
 
 const statusTabs = [
   { id: 'all', label: 'Semua' },
@@ -176,6 +177,10 @@ export default function LihatKuisPage() {
   };
 
   const handleBack = () => {
+    if (getReturnTarget(location.state, [location.pathname])) {
+      navigateToReturn(navigate, location.state, '/b6/bank-soal', [location.pathname]);
+      return;
+    }
     if (!quizContext?.classId) {
       navigate('/b6/bank-soal');
       return;

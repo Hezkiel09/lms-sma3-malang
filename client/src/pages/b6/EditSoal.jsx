@@ -1,6 +1,7 @@
 
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { getReturnTarget, navigateToReturn } from '../../lib/returnNavigation';
 import "./EditSoal.css";
 import "./BankSoal.css";
 import { b6ApiFetch } from "./b6-api";
@@ -103,6 +104,16 @@ export default function EditSoal() {
           }
         : undefined,
     });
+  };
+
+  const handleCancel = () => {
+    if (getReturnTarget(location.state, [location.pathname])) {
+      navigateToReturn(navigate, location.state, '/b6/bank-soal', [location.pathname]);
+    } else if (fromQuiz && quizId) {
+      navigate('/b6/buat-kuis', { state: { ...quizContext, quizId, bankId }, replace: true });
+    } else {
+      navigateToBankStep(3);
+    }
   };
 
   useEffect(() => {
@@ -782,7 +793,7 @@ export default function EditSoal() {
             <button
               type="button"
               className="btn-edit-cancel"
-              onClick={() => navigate(-1)}
+              onClick={handleCancel}
             >
               Batal
             </button>

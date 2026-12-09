@@ -2,7 +2,8 @@ import { useState, useEffect } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { CheckCircle2, ChevronDown, Clock, Loader2, XCircle } from 'lucide-react';
 import { apiFetch } from '../../lib/api';
-import { countUnansweredQuestions, formatDuration, isQuestionAnswered } from './hasil-akhir-utils';
+import { countUnansweredQuestions, formatDuration, getSubjectAttempts, isQuestionAnswered } from './hasil-akhir-utils';
+import { navigateToReturn } from '../../lib/returnNavigation';
 
 // ── Donut Chart (SVG) ───────────────────────────────────────────────────────
 function ScoreDonut({ percentage }) {
@@ -49,9 +50,9 @@ function ScoreDonut({ percentage }) {
 }
 
 // ═════════════════════════════════════════════════════════════════════════════
-//  KOMPONEN UTAMA: HasilAkhir (Terintegrasi API B6)
+//  KOMPONEN UTAMA: HasilKuis (Terintegrasi API B6)
 // ═════════════════════════════════════════════════════════════════════════════
-export default function HasilAkhir() {
+export default function HasilKuis() {
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -91,9 +92,8 @@ export default function HasilAkhir() {
         const allAttemptsRaw = await apiFetch('/attempts');
         const allAttempts = Array.isArray(allAttemptsRaw) ? allAttemptsRaw : [];
         const completedAttempts = allAttempts.filter((item) => item.status === 'SELESAI');
-        if (active) setFinishedAttempts(completedAttempts);
-
         const targetAttemptId = requestedAttemptId || completedAttempts[0]?.id || '';
+        if (active) setFinishedAttempts(getSubjectAttempts(completedAttempts, targetAttemptId));
         if (!targetAttemptId) {
           if (active) {
             setActiveAttemptId('');
@@ -176,7 +176,17 @@ export default function HasilAkhir() {
 
   const handleSelectAttempt = (nextAttemptId) => {
     if (!nextAttemptId) return;
-    setSearchParams({ attemptId: nextAttemptId });
+    setSearchParams({ attemptId: nextAttemptId }, {
+      state: location.state,
+    });
+  };
+
+  const handleBack = () => {
+    const courseId = location.state?.quizCourseId;
+    const returnTab = location.state?.quizReturnTab === 'nilai' ? 'nilai' : 'kuis';
+    const fallback = typeof courseId === 'string' && /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(courseId)
+      ? `/kelas/detail/${courseId}?tab=${returnTab}` : '/dashboard-siswa';
+    navigateToReturn(navigate, location.state, fallback, ['/siswa/hasil-akhir', '/siswa/mengerjakan-kuis']);
   };
 
   const noteText = (() => {
@@ -197,7 +207,7 @@ export default function HasilAkhir() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-800 sm:text-3xl">
-            Hasil Akhir
+            Hasil Kuis
           </h1>
           <p className="mt-1 text-sm text-slate-400">
             Lihat ringkasan hasil kuis dan tinjau kembali jawabanmu.
@@ -469,16 +479,13 @@ export default function HasilAkhir() {
         )}
 
         {/* Footer & Kembali */}
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between pt-4 border-t border-slate-100">
-          <p className="text-xs text-slate-400">
-            Hasil ini dapat dilihat kembali dari halaman Beranda.
-          </p>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-end pt-4 border-t border-slate-100">
           <button
             type="button"
-            onClick={() => navigate('/siswa/beranda')}
+            onClick={handleBack}
             className="rounded-xl bg-[#004d57] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#003c44] transition-colors"
           >
-            Kembali ke Beranda
+            Kembali
           </button>
         </div>
       </div>

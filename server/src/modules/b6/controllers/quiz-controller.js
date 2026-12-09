@@ -1,5 +1,6 @@
 import { supabase } from '../../../config/supabase.js';
 import { isQuizWithinAvailabilityWindow } from '../quiz-availability.js';
+import { getStudentCourseQuizzes } from '../services/student-course-quizzes.js';
 
 const quizError = (statusCode, message) => Object.assign(new Error(message), { statusCode });
 
@@ -138,6 +139,16 @@ const getAllQuizzes = async (req, res) => {
     } catch (error) {
         console.error('Error fetching quizzes:', error);
         return respondQuizError(res, error, 'Gagal mengambil daftar kuis');
+    }
+};
+
+const getCourseQuizzesForStudent = async (req, res) => {
+    try {
+        const data = await getStudentCourseQuizzes(supabase, req.user.id, req.params.courseId);
+        return res.status(200).json({ success: true, data });
+    } catch (error) {
+        console.error('Error fetching student course quizzes:', error);
+        return respondQuizError(res, error, 'Gagal mengambil kuis course');
     }
 };
 
@@ -597,6 +608,7 @@ const removeQuestionFromQuiz = async (req, res) => {
 
 export {
     getAllQuizzes,
+    getCourseQuizzesForStudent,
     getQuizById,
     createQuiz,
     updateQuiz,

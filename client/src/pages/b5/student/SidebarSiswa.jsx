@@ -117,6 +117,7 @@ const SidebarSiswa = ({ menuAktif = 'beranda', onPilihMenu }) => {
           <button
             type="button"
             onClick={() => pilihMenu('beranda')}
+            style={{ fontSize: 18 }}
             aria-current={menuAktif === 'beranda' ? 'page' : undefined}
             className={`group flex min-h-[53px] w-full items-center gap-[14px] rounded-[12px] px-[15px] py-3 text-left text-[18px] transition cursor-pointer ${
               menuAktif === 'beranda'
@@ -135,6 +136,7 @@ const SidebarSiswa = ({ menuAktif = 'beranda', onPilihMenu }) => {
           <button
             type="button"
             onClick={() => pilihMenu('presensi')}
+            style={{ fontSize: 18 }}
             aria-current={menuAktif === 'presensi' ? 'page' : undefined}
             className={`group flex min-h-[53px] w-full items-center gap-[14px] rounded-[12px] px-[15px] py-3 text-left text-[18px] transition cursor-pointer ${
               menuAktif === 'presensi'
@@ -153,6 +155,7 @@ const SidebarSiswa = ({ menuAktif = 'beranda', onPilihMenu }) => {
           <button
             type="button"
             onClick={() => pilihMenu('forum')}
+            style={{ fontSize: 18 }}
             aria-current={menuAktif === 'forum' ? 'page' : undefined}
             className={`group flex min-h-[53px] w-full items-center gap-[14px] rounded-[12px] px-[15px] py-3 text-left text-[18px] transition cursor-pointer ${
               menuAktif === 'forum'
@@ -171,6 +174,7 @@ const SidebarSiswa = ({ menuAktif = 'beranda', onPilihMenu }) => {
           <button
             type="button"
             onClick={() => pilihMenu('pesan')}
+            style={{ fontSize: 18 }}
             aria-current={menuAktif === 'pesan' ? 'page' : undefined}
             className={`group flex min-h-[53px] w-full items-center gap-[14px] rounded-[12px] px-[15px] py-3 text-left text-[18px] transition cursor-pointer ${
               menuAktif === 'pesan'
@@ -192,6 +196,7 @@ const SidebarSiswa = ({ menuAktif = 'beranda', onPilihMenu }) => {
           <button
             type="button"
             onClick={handleLogout}
+            style={{ fontSize: 18 }}
             className="flex min-h-[53px] w-full items-center justify-between rounded-[12px] bg-[#FFF0F0] px-[17px] py-3 text-[18px] font-bold text-[#CE3333] transition hover:bg-[#FFE4E4] cursor-pointer"
           >
             <span>Keluar</span>

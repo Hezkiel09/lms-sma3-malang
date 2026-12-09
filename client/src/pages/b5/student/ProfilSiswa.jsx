@@ -1,12 +1,14 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { User, Mail, Phone, MapPin, Building, Shield, ArrowLeft, LogOut, Camera, BookOpen } from 'lucide-react';
 import { useAuth } from '../../../context/AuthContext';
 import { getStudentProfile, updateStudentProfile } from './studentApi';
 import ToastB5 from '../../../components/B5/ToastB5';
+import { returnFromProfile } from '../../../lib/profileNavigation';
 
 const ProfilSiswa = ({ onKembali, onLogout }) => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { user, logout } = useAuth();
   // State foto profil (jika kosong/null, otomatis pakai inisial)
   const [fotoProfil, setFotoProfil] = useState(null);
@@ -99,10 +101,10 @@ const ProfilSiswa = ({ onKembali, onLogout }) => {
             <h2 className="text-[28px] font-bold text-[#17242E]">Profil &amp; Pengaturan Akun</h2>
           </div>
           <button 
-            onClick={() => (onKembali ? onKembali() : navigate('/dashboard-siswa'))}
+            onClick={() => returnFromProfile(navigate, location.state, onKembali || '/dashboard-siswa')}
             className="flex items-center gap-2 px-4 py-2.5 bg-b8-light text-[#000080] rounded-xl text-[15px] font-semibold hover:bg-b8-border transition cursor-pointer shrink-0"
           >
-            <ArrowLeft size={18} /> Kembali ke Beranda
+            <ArrowLeft size={18} /> Kembali
           </button>
         </div>
 

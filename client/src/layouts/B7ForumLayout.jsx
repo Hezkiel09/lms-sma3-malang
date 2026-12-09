@@ -4,6 +4,8 @@ import { Menu } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import SidebarSiswa from '../pages/b5/student/SidebarSiswa';
 import SidebarGuru from '../pages/b5/teacher/SidebarGuru';
+import TopbarGuru from '../pages/b5/teacher/TopbarGuru';
+import TopbarSiswa from '../pages/b5/student/TopbarSiswa';
 import AdminSidebar from '../components/layout/AdminSidebar';
 
 export default function B7ForumLayout() {
@@ -26,9 +28,12 @@ export default function B7ForumLayout() {
             if (menu === 'pesan') navigate('/b7/chat');
           }}
         />
-        <main className="flex-1 w-full overflow-y-auto bg-white lg:rounded-tl-[32px] lg:rounded-bl-[32px] lg:border-l lg:border-[#DDF6F9] lg:shadow-[0_0_30px_rgba(0,136,168,0.12)]">
-          <Outlet />
-        </main>
+        <div className="flex min-w-0 flex-1 flex-col bg-white">
+          <TopbarSiswa standalone showSearch={false} />
+          <main className="min-w-0 flex-1 overflow-y-auto bg-white lg:rounded-bl-[32px] lg:border-l lg:border-[#DDF6F9] lg:shadow-[0_0_30px_rgba(0,136,168,0.12)]">
+            <Outlet />
+          </main>
+        </div>
       </div>
     );
   }
@@ -44,9 +49,12 @@ export default function B7ForumLayout() {
             if (menu === 'pesan') navigate('/b7/chat');
           }}
         />
-        <main className="flex-1 w-full overflow-y-auto bg-white lg:rounded-tl-[32px] lg:rounded-bl-[32px] lg:border-l lg:border-indigo-50 lg:shadow-[0_0_30px_rgba(19,27,156,0.08)]">
-          <Outlet />
-        </main>
+        <div className="flex min-w-0 flex-1 flex-col bg-white">
+          <TopbarGuru standalone showSearch={false} showNotifications={false} />
+          <main className="min-w-0 flex-1 overflow-y-auto bg-white lg:rounded-bl-[32px] lg:border-l lg:border-indigo-50 lg:shadow-[0_0_30px_rgba(19,27,156,0.08)]">
+            <Outlet />
+          </main>
+        </div>
       </div>
     );
   }

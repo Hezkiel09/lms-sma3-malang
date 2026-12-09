@@ -153,6 +153,7 @@ const SidebarGuru = ({ menuAktif = 'beranda', onPilihMenu }) => {
           <button
             type="button"
             onClick={handleLogout}
+            style={{ fontSize: 18 }}
             className="flex min-h-[53px] w-full items-center justify-between rounded-[12px] bg-[#FFF0F0] px-[17px] py-3 text-[18px] font-bold text-[#CE3333] transition hover:bg-[#FFE4E4] cursor-pointer"
           >
             <span>Keluar</span>

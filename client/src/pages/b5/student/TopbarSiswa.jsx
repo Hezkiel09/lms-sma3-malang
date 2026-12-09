@@ -1,19 +1,21 @@
-import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Bell, Search, ChevronDown } from 'lucide-react';
 import { useAuth } from '../../../context/AuthContext';
 import { getStudentNotifications, getStudentProfile } from './studentApi';
+import { profileReturnState } from '../../../lib/profileNavigation';
 
 const formatTopbarName = (fullName = '', fallback = 'Siswa') => {
   const words = String(fullName || '').split(',')[0].trim().split(/\s+/).filter(Boolean).slice(0, 2).join(' ');
   return words || fallback;
 };
 
-const TopbarSiswa = ({ searchTerm, onSearchChange, placeholder = "Cari informasi...", onKeProfil, onPilihNotif }) => {
+const TopbarSiswa = ({ searchTerm, onSearchChange, placeholder = "Cari informasi...", onPilihNotif, showSearch = true, showNotifications = false, standalone = false, leadingContent }) => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { user } = useAuth();
   const [isOpenNotif, setIsOpenNotif] = useState(false);
-  const [studentName, setStudentName] = useState(() => formatTopbarName(user?.name, 'Siswa'));
+  const [profileName, setProfileName] = useState('');
   const seenStorageKey = `b5_seen_notifs_student_${user?.id || 'default'}`;
   const [seenNotifIds, setSeenNotifIds] = useState(() => {
     try {
@@ -23,12 +25,6 @@ const TopbarSiswa = ({ searchTerm, onSearchChange, placeholder = "Cari informasi
       return [];
     }
   });
-
-  useEffect(() => {
-    if (user?.name) {
-      setStudentName(formatTopbarName(user.name, 'Siswa'));
-    }
-  }, [user?.name]);
 
   // Notifikasi siswa
   const [notifikasiList, setNotifikasiList] = useState([]);
@@ -46,23 +42,27 @@ const TopbarSiswa = ({ searchTerm, onSearchChange, placeholder = "Cari informasi
       }
     };
 
-    // 2. Ambil profil siswa dari API
+    if (showNotifications) fetchNotif();
+  }, [showNotifications, user?.id]);
+
+  useEffect(() => {
+    if (user?.name) return undefined;
+    let active = true;
     const fetchProfile = async () => {
       try {
         const profile = await getStudentProfile();
-        const resolvedName = user?.name || profile?.name;
-        if (resolvedName) {
-          setStudentName(formatTopbarName(resolvedName, 'Siswa'));
+        if (active && profile?.name) {
+          setProfileName(profile.name);
         }
       } catch (err) {
-        console.warn('Gagal memuat profil siswa dari API:', err);
+        if (active) console.warn('Gagal memuat profil siswa dari API:', err);
       }
     };
-
-    fetchNotif();
     fetchProfile();
-  }, []);
+    return () => { active = false; };
+  }, [user?.id, user?.name]);
 
+  const studentName = formatTopbarName(user?.name || profileName, 'Siswa');
   const fotoProfil = null; 
   const inisial = studentName.charAt(0).toUpperCase();
   const unreadCount = notifikasiList.filter((n) => !seenNotifIds.includes(String(n.id))).length;
@@ -90,26 +90,28 @@ const TopbarSiswa = ({ searchTerm, onSearchChange, placeholder = "Cari informasi
 
   return (
     <header
-      className="relative -mx-4 -mt-4 mb-[24px] flex flex-wrap items-center gap-3 border-b border-[#DFE5F1] bg-white py-4 pl-14 pr-4 text-[18px] font-medium text-[#172554] sm:-mx-6 sm:-mt-6 sm:pr-6 lg:-mx-[28px] lg:-mt-[26px] lg:min-h-[105px] lg:flex-nowrap lg:gap-[25px] lg:px-[34px] lg:py-[20px]"
+      className={`relative flex min-h-[79px] flex-wrap items-center gap-3 border-b border-[#DFE5F1] bg-white py-4 pr-4 text-[18px] font-medium text-[#172554] sm:pr-6 lg:min-h-[105px] lg:flex-nowrap lg:gap-[25px] lg:px-[34px] lg:py-[20px] ${standalone ? `${leadingContent ? 'pl-4' : 'pl-14'} lg:pl-[34px]` : '-mx-4 -mt-4 mb-[24px] pl-14 sm:-mx-6 sm:-mt-6 lg:-mx-[28px] lg:-mt-[26px]'}`}
       style={{ fontFamily: "'Roboto', Arial, sans-serif" }}
     >
       {/* SEARCH BAR */}
-      <div className="flex h-[53px] w-full min-w-0 flex-1 items-center gap-3 rounded-[14px] border border-[#CBD5E1] bg-white px-[18px] focus-within:border-[#10058F] focus-within:ring-2 focus-within:ring-[#10058F]/15">
+      {leadingContent}
+      {showSearch && <div className="flex h-[53px] w-full min-w-0 flex-1 items-center gap-3 rounded-[14px] border border-[#CBD5E1] bg-white px-[18px] focus-within:border-[#10058F] focus-within:ring-2 focus-within:ring-[#10058F]/15">
         <Search className="shrink-0 text-[#10058F]" size={22} />
         <input
           type="text"
           value={searchTerm}
           onChange={(e) => onSearchChange && onSearchChange(e.target.value)}
           placeholder={placeholder}
+          style={{ fontSize: 18 }}
           className="h-full w-full min-w-0 border-none bg-transparent text-[18px] font-medium text-[#172554] outline-none placeholder-[#52627A]"
         />
-      </div>
+      </div>}
 
       {/* RIGHT SECTION: NOTIFIKASI & PROFIL */}
-      <div className="flex shrink-0 items-center gap-4">
+      <div className="ml-auto flex shrink-0 items-center gap-4">
         
         {/* DROPDOWN NOTIFIKASI */}
-        <div className="relative">
+        {showNotifications && <div className="relative">
           <button 
             onClick={handleToggleNotif}
             className="relative grid h-[48px] w-[48px] place-items-center rounded-full border-[1.5px] border-[#DFE5F1] bg-[#EAF1FF] text-[#10058F] cursor-pointer transition hover:border-[#10058F]"
@@ -150,18 +152,13 @@ const TopbarSiswa = ({ searchTerm, onSearchChange, placeholder = "Cari informasi
               </div>
             </div>
           )}
-        </div>
+        </div>}
 
         {/* PROFIL */}
-        <div 
-          onClick={() => {
-            if (onKeProfil) {
-              onKeProfil();
-            } else {
-              navigate('/profil-siswa');
-            }
-          }}
-          className="flex cursor-pointer select-none items-center gap-3 rounded-full py-[5px] pl-[5px] pr-4 transition"
+        <button
+          type="button"
+          onClick={() => navigate('/profil-siswa', { state: profileReturnState(location) })}
+          className="flex cursor-pointer select-none items-center gap-3 rounded-full border-0 bg-transparent py-[5px] pl-[5px] pr-4 text-left transition hover:bg-[#EAF1FF] focus-visible:outline-2 focus-visible:outline-[#10058F]"
           title="Buka profil siswa"
         >
           {fotoProfil ? (
@@ -175,12 +172,12 @@ const TopbarSiswa = ({ searchTerm, onSearchChange, placeholder = "Cari informasi
               {inisial}
             </div>
           )}
-          <div className="pointer-events-none flex min-w-0 flex-col items-start">
-            <p className="max-w-[190px] truncate text-[24px] font-bold leading-tight text-[#172554]">{studentName}</p>
-            <p className="text-[24px] font-medium text-[#64748B]">Siswa</p>
+          <div className="pointer-events-none hidden min-w-0 flex-col items-start sm:flex">
+            <p className="max-w-[190px] truncate text-[18px] font-bold leading-tight text-[#172554]">{studentName}</p>
+            <p className="text-[18px] font-medium text-[#64748B]">Siswa</p>
           </div>
           <ChevronDown size={18} className="text-[#10058F] pointer-events-none" />
-        </div>
+        </button>
 
       </div>
     </header>

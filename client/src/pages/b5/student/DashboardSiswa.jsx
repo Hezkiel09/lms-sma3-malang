@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import {
     BookOpen,
     FileText,
+    ClipboardList,
     Calendar as CalendarIcon,
     Clock,
     ChevronLeft,
@@ -20,17 +21,20 @@ import DetailTugasSiswa from './DetailTugasSiswa';
 import KirimTugasSiswa from './KirimTugasSiswa';
 import StatusTugasSiswa from './StatusTugasSiswa';
 import DetailNilaiSiswa from './DetailNilaiSiswa';
+import { mergeTimelineDeadlines } from './timelineDeadlines';
+import { getQuizNotificationDestination } from '../quizNotificationNavigation';
+import { returnNavigationState } from '../../../lib/returnNavigation';
 import {
     getStudentProfile,
     getStudentCourses,
     getStudentTimelineAssignments,
+    getStudentTimelineQuizzes,
 } from './studentApi';
 
 const DashboardSiswa = () => {
     const navigate = useNavigate();
     const location = useLocation();
     const [halamanAktif, setHalamanAktif] = useState('beranda');
-    const [keywordPencarian, setKeywordPencarian] = useState('');
 
     // --- STATE KALENDER & FILTER TIMELINE ---
     const [currentDate, setCurrentDate] = useState(new Date());
@@ -39,6 +43,8 @@ const DashboardSiswa = () => {
     // Data Kelas Saya & Timeline Tugas dari Backend
     const [kelasSaya, setKelasSaya] = useState([]);
     const [timelineTugas, setTimelineTugas] = useState([]);
+    const [timelineKuis, setTimelineKuis] = useState([]);
+    const [timelineKuisError, setTimelineKuisError] = useState(false);
     const [studentName, setStudentName] = useState('Siswa');
     const [loadingDashboard, setLoadingDashboard] = useState(true);
 
@@ -52,10 +58,11 @@ const DashboardSiswa = () => {
         const loadDashboard = async () => {
             try {
                 setLoadingDashboard(true);
-                const [profileRes, coursesRes, timelineRes] = await Promise.allSettled([
+                const [profileRes, coursesRes, timelineRes, quizTimelineRes] = await Promise.allSettled([
                     getStudentProfile(),
                     getStudentCourses(),
                     getStudentTimelineAssignments(),
+                    getStudentTimelineQuizzes(),
                 ]);
 
                 if (profileRes.status === 'fulfilled' && profileRes.value?.name) {
@@ -70,6 +77,11 @@ const DashboardSiswa = () => {
                 if (timelineRes.status === 'fulfilled' && Array.isArray(timelineRes.value)) {
                     setTimelineTugas(timelineRes.value);
                 }
+                if (quizTimelineRes.status === 'fulfilled' && Array.isArray(quizTimelineRes.value)) {
+                    setTimelineKuis(quizTimelineRes.value);
+                } else {
+                    setTimelineKuisError(true);
+                }
             } catch (err) {
                 console.warn('Gagal memuat data dashboard siswa:', err);
             } finally {
@@ -80,8 +92,8 @@ const DashboardSiswa = () => {
         loadDashboard();
     }, []);
 
-    // Filter hanya tugas yang belum selesai
-    const activeTasksOnly = timelineTugas.filter(tugas => tugas.status !== 'SELESAI');
+    // Tugas dan kuis yang sudah selesai tidak lagi menjadi deadline aktif.
+    const activeTasksOnly = mergeTimelineDeadlines(timelineTugas, timelineKuis);
 
     // Navigasi Bulan Kalender
     const handlePrevMonth = () => {
@@ -108,12 +120,8 @@ const DashboardSiswa = () => {
         .filter(t => t.month === currentDate.getMonth() && t.year === currentYear)
         .map(t => t.day);
 
-    // Filter Timeline Tugas berdasarkan pencarian & tanggal DL yang diklik
+    // Filter Timeline Tugas berdasarkan tanggal DL yang diklik
     const filteredTimelineTugas = activeTasksOnly.filter(tugas => {
-        const matchKeyword = tugas.judul.toLowerCase().includes(keywordPencarian.toLowerCase()) ||
-            tugas.kelas.toLowerCase().includes(keywordPencarian.toLowerCase());
-        if (!matchKeyword) return false;
-
         if (selectedDate !== null) {
             return tugas.day === selectedDate && tugas.month === currentDate.getMonth() && tugas.year === currentYear;
         }
@@ -127,9 +135,9 @@ const DashboardSiswa = () => {
     );
 
     // Sinkronisasi URL browser menggunakan React Router agar Link/Breadcrumb selalu re-render
-    const ubahHalaman = (halaman, urlPath) => {
+    const ubahHalaman = (halaman, urlPath, options) => {
         setHalamanAktif(halaman);
-        navigate(urlPath);
+        navigate(urlPath, options);
     };
 
     // Fungsi Terpusat untuk Profil Siswa
@@ -283,11 +291,15 @@ const DashboardSiswa = () => {
             <main className="flex-1 w-full overflow-y-auto bg-[#F4F5FC] p-4 sm:p-6 lg:px-[30px] lg:pb-[45px] lg:pt-[26px]">
 
                 <TopbarSiswa
-                    searchTerm={keywordPencarian}
-                    onSearchChange={(val) => setKeywordPencarian(val)}
-                    placeholder="Cari informasi..."
+                    showSearch={false}
+                    showNotifications
                     onKeProfil={handleKeProfil}
                     onPilihNotif={(notif) => {
+                        const quizDestination = getQuizNotificationDestination(notif);
+                        if (quizDestination) {
+                            navigate(quizDestination.pathname, { state: { ...quizDestination.state, ...returnNavigationState(location) } });
+                            return;
+                        }
                         const targetCourseId =
                             notif?.course_id ||
                             notif?.courseId ||
@@ -334,7 +346,8 @@ const DashboardSiswa = () => {
                             setIdNilaiTerpilih(nilaiId);
                             ubahHalaman(
                                 'detailNilaiSiswa',
-                                nilaiId ? `/kelas/detail/nilai/${nilaiId}` : '/kelas/detail/nilai'
+                                nilaiId ? `/kelas/detail/nilai/${nilaiId}` : '/kelas/detail/nilai',
+                                { state: returnNavigationState(location) }
                             );
                         } else {
                             // Jika notifikasi tugas baru, ambil ID tugas dan arahkan langsung ke Detail Tugas
@@ -356,7 +369,8 @@ const DashboardSiswa = () => {
                             setIdTugasTerpilih(tugasId);
                             ubahHalaman(
                                 'detailTugasSiswa',
-                                tugasId ? `/kelas/detail/tugas/${tugasId}` : '/kelas/detail/tugas'
+                                tugasId ? `/kelas/detail/tugas/${tugasId}` : '/kelas/detail/tugas',
+                                { state: returnNavigationState(location) }
                             );
                         }
                     }}
@@ -437,6 +451,9 @@ const DashboardSiswa = () => {
                                                 <span className="flex items-center gap-1.5 bg-b8-light px-2.5 py-1 rounded-lg">
                                                     <FileText size={18} /> {kelas.tugas ?? kelas.tugasCount ?? 0} Tugas
                                                 </span>
+                                                <span className="flex items-center gap-1.5 bg-b8-light px-2.5 py-1 rounded-lg">
+                                                    <ClipboardList size={18} /> {kelas.kuis ?? '—'} Kuis
+                                                </span>
                                             </div>
 
                                             <div className="border-t border-[#DFE5F1] pt-3 text-[18px] font-medium text-[#52627A] space-y-1">
@@ -448,7 +465,7 @@ const DashboardSiswa = () => {
                                         <div className="mt-5">
                                             <div className="flex justify-between text-[18px] font-medium text-[#52627A] mb-1">
                                                 <span>Progress</span>
-                                                <span>{kelas.progress || 0}%</span>
+                                                <span>{kelas.progress == null ? '—' : `${kelas.progress}%`}</span>
                                             </div>
                                             <div className="w-full bg-[#E8EDF7] h-2 rounded-full overflow-hidden mb-4">
                                                 <div
@@ -463,7 +480,7 @@ const DashboardSiswa = () => {
                                                     if (kelas?.id) {
                                                         localStorage.setItem('student_active_course_id', kelas.id);
                                                     }
-                                                    ubahHalaman('detailCourseSiswa', kelas?.id ? `/kelas/detail/${kelas.id}` : '/kelas/detail');
+                                                    ubahHalaman('detailCourseSiswa', kelas?.id ? `/kelas/detail/${kelas.id}` : '/kelas/detail', { state: returnNavigationState(location) });
                                                 }}
                                                 className="w-full py-2.5 bg-[#10058F] hover:bg-[#172554] text-white text-[18px] font-bold rounded-[11px] transition cursor-pointer shadow-xs"
                                             >
@@ -486,7 +503,7 @@ const DashboardSiswa = () => {
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-5 gap-3">
                             <div>
                                 <p className="text-[18px] font-extrabold text-[#10058F] uppercase tracking-[0.5px]">
-                                    TIMELINE DEADLINE TUGAS
+                                    TIMELINE DEADLINE
                                 </p>
                                 {selectedDate !== null && (
                                     <p className="text-[18px] text-[#10058F] font-medium mt-0.5 flex flex-wrap items-center gap-2">
@@ -503,15 +520,20 @@ const DashboardSiswa = () => {
                             </div>
                         </div>
 
+                        {timelineKuisError && <p role="alert" className="mb-4 text-[15px] text-red-700">Deadline kuis belum dapat dimuat. Coba muat ulang halaman.</p>}
+
                         <div className="space-y-4 max-h-[420px] overflow-y-auto pr-1">
                             {filteredTimelineTugas.length > 0 ? (
                                 filteredTimelineTugas.map((tugas) => (
                                     <div
-                                        key={tugas.id}
+                                        key={`${tugas.jenis || 'TUGAS'}-${tugas.id}`}
                                         onClick={() => {
-                                            // Simpan ID tugas dan arahkan ke halaman detail tugas
-                                            setIdTugasTerpilih(tugas.id);
-                                            ubahHalaman('detailTugasSiswa', `/kelas/detail/tugas/${tugas.id}`);
+                                            if (tugas.jenis === 'KUIS') {
+                                                navigate(`/kelas/detail/${encodeURIComponent(tugas.course_id)}?tab=kuis`, { state: returnNavigationState(location) });
+                                            } else {
+                                                setIdTugasTerpilih(tugas.id);
+                                                ubahHalaman('detailTugasSiswa', `/kelas/detail/tugas/${tugas.id}`, { state: returnNavigationState(location) });
+                                            }
                                         }}
                                         className="p-4 rounded-[17px] border border-[#DFE5F1] hover:border-[#10058F] bg-[#F8FAFF] flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition cursor-pointer hover:shadow-xs"
                                     >
@@ -521,6 +543,7 @@ const DashboardSiswa = () => {
                                             </div>
                                             <div>
                                                 <h4 className="font-bold text-[18px] text-[#172554] hover:text-[#10058F] transition">{tugas.judul}</h4>
+                                                {tugas.jenis === 'KUIS' && <span className="text-[15px] font-semibold text-[#10058F]">Kuis</span>}
                                                 <p className="text-[18px] font-medium text-[#52627A] mt-0.5">Kelas: {tugas.kelas}</p>
                                                 <div className="flex flex-wrap items-center gap-3 text-[18px] font-medium text-[#52627A] mt-2">
                                                     <span>📅 Deadline: {tugas.deadlineStr}</span>
@@ -537,8 +560,8 @@ const DashboardSiswa = () => {
                             ) : (
                                 <div className="py-12 text-center text-[#52627A] font-medium text-[18px]">
                                     {selectedDate !== null
-                                        ? `Tidak ada deadline tugas pada tanggal ${selectedDate} ${currentMonthName} ${currentYear}.`
-                                        : 'Hore! Tidak ada deadline tugas aktif saat ini.'}
+                                        ? `Tidak ada deadline pada tanggal ${selectedDate} ${currentMonthName} ${currentYear}.`
+                                        : 'Hore! Tidak ada deadline aktif saat ini.'}
                                 </div>
                             )}
                         </div>
@@ -623,20 +646,21 @@ const DashboardSiswa = () => {
                             </p>
                             {deadlineCardTugas.length > 0 ? (
                                 deadlineCardTugas.map((tugas) => (
-                                    <div key={tugas.id} className="p-3.5 bg-b8-light/60 rounded-[17px] border border-[#DFE5F1] flex items-center gap-3 mb-2 last:mb-0">
+                                    <div key={`${tugas.jenis || 'TUGAS'}-${tugas.id}`} className="p-3.5 bg-b8-light/60 rounded-[17px] border border-[#DFE5F1] flex items-center gap-3 mb-2 last:mb-0">
                                         <div className="bg-white px-2.5 py-1.5 rounded-xl text-center shadow-xs shrink-0">
                                             <p className="text-[18px] font-medium text-[#52627A] uppercase">{currentMonthName.substring(0, 3)}</p>
                                             <p className="text-[18px] font-bold text-[#10058F]">{activeDeadlineDate}</p>
                                         </div>
                                         <div className="overflow-hidden">
                                             <h5 className="font-bold text-[18px] text-[#172554] truncate">{tugas.judul}</h5>
+                                            {tugas.jenis === 'KUIS' && <span className="text-[15px] font-semibold text-[#10058F]">Kuis</span>}
                                             <p className="text-[18px] font-medium text-[#52627A] mt-0.5">{tugas.deadlineStr} • {tugas.waktu}</p>
                                         </div>
                                     </div>
                                 ))
                             ) : (
                                 <div className="p-3 bg-[#F8FAFF] rounded-xl text-center text-[18px] font-medium text-[#52627A] border border-[#DFE5F1]">
-                                    Tidak ada deadline tugas di tanggal ini.
+                                    Tidak ada deadline di tanggal ini.
                                 </div>
                             )}
                         </div>

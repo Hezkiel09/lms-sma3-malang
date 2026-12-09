@@ -1,8 +1,12 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { returnNavigationState } from '../../../lib/returnNavigation';
 import { TrendingUp, Award, BookOpen, ChevronDown, AlertCircle } from 'lucide-react';
 import { getStudentCourseGrades } from './studentApi';
 
 const TabNilaiSiswa = ({ courseId, onPilihNilai }) => {
+    const navigate = useNavigate();
+    const location = useLocation();
     const [sortBy, setSortBy] = useState('terbaru');
     const [dropdownOpen, setDropdownOpen] = useState(false);
     const [gradesData, setGradesData] = useState(null);
@@ -121,8 +125,11 @@ const TabNilaiSiswa = ({ courseId, onPilihNilai }) => {
                     {/* TOMBOL & DROPDOWN SORT BY */}
                     <div className="relative">
                         <button
+                            type="button"
                             onClick={() => setDropdownOpen(!dropdownOpen)}
-                            className="px-4 py-2 bg-white border border-[#000080]/20 hover:bg-b8-light/50 hover:border-[#000080] rounded-xl text-[14px] font-semibold text-[#17242E] flex items-center gap-2 shadow-2xs cursor-pointer transition"
+                            aria-expanded={dropdownOpen}
+                            style={{ fontSize: 18 }}
+                            className="px-4 py-2 bg-white border border-[#000080]/20 hover:bg-b8-light/50 hover:border-[#000080] rounded-xl font-semibold text-[#17242E] flex items-center gap-2 shadow-2xs cursor-pointer transition"
                         >
                             Sort By: <span className="text-[#000080] capitalize">{sortBy}</span> <ChevronDown size={15} />
                         </button>
@@ -130,19 +137,25 @@ const TabNilaiSiswa = ({ courseId, onPilihNilai }) => {
                         {dropdownOpen && (
                             <div className="absolute right-0 mt-2 w-48 bg-white border border-[#000080]/20 rounded-2xl shadow-lg py-2 z-20 text-[14px] font-medium">
                                 <button
+                                    type="button"
                                     onClick={() => { setSortBy('terbaru'); setDropdownOpen(false); }}
+                                    style={{ fontSize: 18 }}
                                     className={`w-full text-left px-4 py-2 hover:bg-b8-light/60 hover:text-[#000080] transition cursor-pointer ${sortBy === 'terbaru' ? 'font-semibold text-[#000080] bg-b8-light/40' : 'text-[#17242E]'}`}
                                 >
                                     Terbaru
                                 </button>
                                 <button
+                                    type="button"
                                     onClick={() => { setSortBy('tertinggi'); setDropdownOpen(false); }}
+                                    style={{ fontSize: 18 }}
                                     className={`w-full text-left px-4 py-2 hover:bg-b8-light/60 hover:text-[#000080] transition cursor-pointer ${sortBy === 'tertinggi' ? 'font-semibold text-[#000080] bg-b8-light/40' : 'text-[#17242E]'}`}
                                 >
                                     Nilai Tertinggi
                                 </button>
                                 <button
+                                    type="button"
                                     onClick={() => { setSortBy('terendah'); setDropdownOpen(false); }}
+                                    style={{ fontSize: 18 }}
                                     className={`w-full text-left px-4 py-2 hover:bg-b8-light/60 hover:text-[#000080] transition cursor-pointer ${sortBy === 'terendah' ? 'font-semibold text-[#000080] bg-b8-light/40' : 'text-[#17242E]'}`}
                                 >
                                     Nilai Terendah
@@ -166,7 +179,7 @@ const TabNilaiSiswa = ({ courseId, onPilihNilai }) => {
                                     <th className="py-3 px-4">Dikumpulkan</th>
                                     <th className="py-3 px-4">Status</th>
                                     <th className="py-3 px-4">Nilai</th>
-                                    <th className="py-3 px-4 text-right">Aksi</th>
+                                    <th className="py-3 px-4 text-center">Detail</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-gray-100">
@@ -181,7 +194,7 @@ const TabNilaiSiswa = ({ courseId, onPilihNilai }) => {
                                         <td className="py-3 px-4">
                                             <span className={`px-2.5 py-1 rounded-lg font-semibold text-[13px] border inline-block ${
                                                 isKuis
-                                                    ? 'bg-b8-light text-b8-success border-b8-border'
+                                                    ? 'bg-b8-light text-[#000080] border-b8-border'
                                                     : 'bg-b8-light text-[#000080] border-[#000080]/15'
                                             }`}>
                                                 {labelAsesmen}
@@ -194,15 +207,34 @@ const TabNilaiSiswa = ({ courseId, onPilihNilai }) => {
                                             </span>
                                         </td>
                                         <td className="py-3 px-4 font-semibold text-[#17242E]">{item.nilai}</td>
-                                        <td className="py-3 px-4 text-right">
-                                            {item.submission_id ? (
+                                        <td className="py-3 px-4 text-center">
+                                            {isKuis ? (
+                                                item.action_status === 'view' && item.attempt_id ? (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => navigate(`/siswa/hasil-akhir?attemptId=${encodeURIComponent(item.attempt_id)}`, {
+                                                            state: { quizCourseId: courseId, quizReturnTab: 'nilai', ...returnNavigationState(location) },
+                                                        })}
+                                                        style={{ fontSize: 13 }}
+                                                        className="inline-flex items-center justify-center whitespace-nowrap px-3.5 py-1.5 bg-white border border-[#000080]/20 hover:bg-b8-light/50 hover:border-[#000080] text-[#17242E] font-semibold rounded-xl transition cursor-pointer shadow-2xs"
+                                                    >
+                                                        Lihat Penilaian
+                                                    </button>
+                                                ) : (
+                                                    <span className="text-[13px] font-medium text-[#71808D] italic">
+                                                        {item.action_status === 'ungraded' ? 'Belum Dinilai' : item.action_status === 'unpublished' ? 'Belum Dipublikasikan' : 'Belum Tuntas'}
+                                                    </span>
+                                                )
+                                            ) : item.submission_id ? (
                                                 <button
+                                                    type="button"
                                                     onClick={() => {
                                                         if (onPilihNilai) {
                                                             onPilihNilai(item.submission_id);
                                                         }
                                                     }}
-                                                    className="px-3.5 py-1.5 bg-white border border-[#000080]/20 hover:bg-b8-light/50 hover:border-[#000080] text-[#17242E] font-semibold text-[13px] rounded-xl transition cursor-pointer shadow-2xs"
+                                                    style={{ fontSize: 13 }}
+                                                    className="inline-flex items-center justify-center whitespace-nowrap px-3.5 py-1.5 bg-white border border-[#000080]/20 hover:bg-b8-light/50 hover:border-[#000080] text-[#17242E] font-semibold rounded-xl transition cursor-pointer shadow-2xs"
                                                 >
                                                     Lihat Penilaian
                                                 </button>

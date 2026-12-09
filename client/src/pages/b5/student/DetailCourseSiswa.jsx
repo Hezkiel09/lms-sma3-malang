@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, useSearchParams } from 'react-router-dom';
+import { useLocation, useParams, useSearchParams } from 'react-router-dom';
 import BreadcrumbB5 from '../../../components/B5/BreadcrumbB5';
 import {
     ChevronDown,
@@ -12,6 +12,7 @@ import {
 import SidebarSiswa from './SidebarSiswa';
 import TopbarSiswa from './TopbarSiswa';
 import TabTugasSiswa from './TabTugasSiswa';
+import TabKuisSiswa from './TabKuisSiswa';
 import TabNilaiSiswa from './TabNilaiSiswa';
 import ToastB5 from '../../../components/B5/ToastB5';
 import { sanitizeRichHtml } from '../../../utils/sanitizeHtml';
@@ -31,6 +32,7 @@ const isLinkMaterial = (materi) =>
 // Pastikan ada onPilihNilai di dalam kurung kurawal parameter ini:
 const DetailCourseSiswa = ({ kelasData, onKembali, onKeDashboard, onKeDaftarKelas, onKeProfil, onPilihMateri, onPilihTugas, onPilihNilai }) => {
     const { courseId: routeCourseId } = useParams();
+    const location = useLocation();
     const courseId = routeCourseId || kelasData?.id || kelasData?.course_id || localStorage.getItem('student_active_course_id') || DEFAULT_COURSE_ID;
 
     useEffect(() => {
@@ -55,21 +57,25 @@ const DetailCourseSiswa = ({ kelasData, onKembali, onKeDashboard, onKeDaftarKela
     const [toast, setToast] = useState({ message: '', type: 'error' });
 
     const [searchParams, setSearchParams] = useSearchParams();
-    const initialTab = ['materi', 'tugas', 'nilai'].includes(searchParams.get('tab'))
+    const initialTab = ['materi', 'tugas', 'kuis', 'nilai'].includes(searchParams.get('tab'))
         ? searchParams.get('tab')
         : 'materi';
     const [tabAktif, setTabAktif] = useState(initialTab);
 
     useEffect(() => {
         const urlTab = searchParams.get('tab');
-        if (urlTab && ['materi', 'tugas', 'nilai'].includes(urlTab) && urlTab !== tabAktif) {
+        if (urlTab && ['materi', 'tugas', 'kuis', 'nilai'].includes(urlTab) && urlTab !== tabAktif) {
             setTabAktif(urlTab);
         }
     }, [searchParams]);
 
     const handleSelectTab = (tabId) => {
         setTabAktif(tabId);
-        setSearchParams({ tab: tabId });
+        setSearchParams((current) => {
+            const next = new URLSearchParams(current);
+            next.set('tab', tabId);
+            return next;
+        }, { state: location.state });
     };
     const [keywordPencarian, setKeywordPencarian] = useState('');
     const [openBab, setOpenBab] = useState({});
@@ -105,6 +111,11 @@ const DetailCourseSiswa = ({ kelasData, onKembali, onKeDashboard, onKeDaftarKela
             breadcrumb: "Tugas",
             judul: courseTitle,
             deskripsi: "Daftar tugas dan evaluasi pembelajaran mata pelajaran ini."
+        },
+        kuis: {
+            breadcrumb: "Kuis",
+            judul: courseTitle,
+            deskripsi: "Daftar kuis yang telah dipublikasikan untuk mata pelajaran ini."
         },
         nilai: {
             breadcrumb: "Nilai",
@@ -219,11 +230,12 @@ const DetailCourseSiswa = ({ kelasData, onKembali, onKeDashboard, onKeDaftarKela
                     <p className="text-[15px] font-medium text-[#71808D] mt-1">{kontenAktif.deskripsi}</p>
                 </div>
 
-                {/* TAB NAVIGASI (MATERI / TUGAS / NILAI — siap disisipi Forum & Kuis) */}
-                <div className="flex gap-8 border-b border-gray-200 mb-6 text-[15px] font-semibold">
+                {/* TAB NAVIGASI */}
+                <div className="flex flex-wrap gap-8 border-b border-gray-200 mb-6 text-[15px] font-semibold">
                     {[
                         { id: 'materi', label: 'Materi' },
                         { id: 'tugas', label: 'Tugas' },
+                        { id: 'kuis', label: 'Kuis' },
                         { id: 'nilai', label: 'Nilai' },
                     ].map((tab) => (
                         <button
@@ -434,6 +446,10 @@ const DetailCourseSiswa = ({ kelasData, onKembali, onKeDashboard, onKeDaftarKela
                         courseName={courseTitle}
                         onPilihTugas={onPilihTugas}
                     />
+                )}
+
+                {tabAktif === 'kuis' && (
+                    <TabKuisSiswa key={courseId} courseId={courseId} searchTerm={keywordPencarian} />
                 )}
 
                 {tabAktif === 'nilai' && (

@@ -12,6 +12,7 @@ export default function SidebarFooter({
   onClose,
   logoutLabel = 'Keluar',
   logoutClassName = 'bg-[#FFF0F0] text-[#CE3333] hover:bg-[#FFE4E4]',
+  logoutFontSize,
   className = 'space-y-2 border-t border-[#DFE5F1] px-[15px] pb-[25px] pt-[15px]',
 }) {
   const { logout } = useAuth();
@@ -44,6 +45,7 @@ export default function SidebarFooter({
       <button
         type="button"
         onClick={handleLogout}
+        style={logoutFontSize ? { fontSize: logoutFontSize } : undefined}
         className={`flex min-h-[53px] w-full items-center justify-between rounded-[12px] px-[17px] py-3 text-[18px] font-bold transition-colors ${logoutClassName}`}
       >
         <span>{logoutLabel}</span>

@@ -1,8 +1,11 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Bell, Search, ChevronDown } from 'lucide-react';
 import { useAuth } from '../../../context/AuthContext';
 import { b5Fetch } from '../../../lib/api.js';
+import { profileReturnState } from '../../../lib/profileNavigation';
+import { getQuizNotificationDestination } from '../quizNotificationNavigation';
+import { returnNavigationState } from '../../../lib/returnNavigation';
 
 const rawApiUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
 const API_BASE_URL = rawApiUrl.replace(/\/api\/v1\/?$/, '');
@@ -12,8 +15,9 @@ const formatTopbarName = (fullName = '', fallback = 'Guru') => {
   return words || fallback;
 };
 
-const TopbarGuru = ({ searchTerm, onSearchChange, placeholder = "Cari informasi...", onKeProfil, onPilihNotif }) => {
+const TopbarGuru = ({ searchTerm, onSearchChange, placeholder = "Cari informasi...", showSearch = true, showNotifications = false, standalone = false, leadingContent, onPilihNotif }) => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { user, token } = useAuth();
   const [isOpenNotif, setIsOpenNotif] = useState(false);
   const [profileTeacherName, setProfileTeacherName] = useState('');
@@ -31,6 +35,7 @@ const TopbarGuru = ({ searchTerm, onSearchChange, placeholder = "Cari informasi.
   const [notificationError, setNotificationError] = useState('');
 
   useEffect(() => {
+    if (!showNotifications) return undefined;
     const controller = new AbortController();
     const fetchNotifications = async () => {
       try {
@@ -54,7 +59,7 @@ const TopbarGuru = ({ searchTerm, onSearchChange, placeholder = "Cari informasi.
 
     fetchNotifications();
     return () => controller.abort();
-  }, [user?.id, token]);
+  }, [user?.id, token, showNotifications]);
 
   useEffect(() => {
     if (user?.name) return undefined;
@@ -100,26 +105,29 @@ const TopbarGuru = ({ searchTerm, onSearchChange, placeholder = "Cari informasi.
 
   return (
     <header
-      className="relative -mx-4 -mt-4 mb-[26px] flex flex-wrap items-center gap-3 border-b border-[#DFE5F1] bg-white py-4 pl-14 pr-4 text-[18px] font-medium text-[#172554] sm:-mx-6 sm:-mt-6 sm:pr-6 lg:-mx-[28px] lg:-mt-[26px] lg:min-h-[95px] lg:flex-nowrap lg:gap-[22px] lg:px-[30px] lg:py-[18px]"
+      className={`relative flex min-h-[79px] flex-wrap items-center gap-3 border-b border-[#DFE5F1] bg-white py-4 pr-4 text-[18px] font-medium text-[#172554] sm:pr-6 lg:min-h-[95px] lg:flex-nowrap lg:gap-[22px] lg:px-[30px] lg:py-[18px] ${standalone ? `${leadingContent ? 'pl-4' : 'pl-14'} lg:pl-[30px]` : '-mx-4 -mt-4 mb-[26px] pl-14 sm:-mx-6 sm:-mt-6 lg:-mx-[28px] lg:-mt-[26px]'}`}
       style={{ fontFamily: "'Roboto', Arial, sans-serif" }}
     >
-      {/* SEARCH BAR */}
-      <div className="flex h-[53px] w-full min-w-0 flex-1 items-center gap-3 rounded-full border border-[#CDD9ED] bg-white px-[17px] focus-within:border-[#10058F] focus-within:ring-2 focus-within:ring-[#10058F]/15">
-        <Search className="shrink-0 text-[#10058F]" size={22} />
-        <input
-          type="text"
-          value={searchTerm}
-          onChange={(e) => onSearchChange && onSearchChange(e.target.value)}
-          placeholder={placeholder}
-          className="h-full w-full min-w-0 border-none bg-transparent text-[18px] font-medium text-[#172554] outline-none placeholder-[#52627A]"
-        />
-      </div>
+      {leadingContent}
+      {showSearch && (
+        <div className="flex h-[53px] w-full min-w-0 flex-1 items-center gap-3 rounded-full border border-[#CDD9ED] bg-white px-[17px] focus-within:border-[#10058F] focus-within:ring-2 focus-within:ring-[#10058F]/15">
+          <Search className="shrink-0 text-[#10058F]" size={22} />
+          <input
+            type="text"
+            value={searchTerm}
+            onChange={(e) => onSearchChange && onSearchChange(e.target.value)}
+            placeholder={placeholder}
+            style={{ fontSize: 18 }}
+            className="h-full w-full min-w-0 border-none bg-transparent text-[18px] font-medium text-[#172554] outline-none placeholder-[#52627A]"
+          />
+        </div>
+      )}
 
       {/* RIGHT SECTION: NOTIFIKASI & PROFIL */}
-      <div className="flex shrink-0 items-center gap-4 lg:gap-[14px]">
+      <div className="ml-auto flex shrink-0 items-center gap-4 lg:gap-[14px]">
         
         {/* DROPDOWN NOTIFIKASI */}
-        <div className="relative">
+        {showNotifications && <div className="relative">
           <button 
             onClick={handleToggleNotif}
             className="relative grid h-[47px] w-[47px] place-items-center rounded-full border border-[#DFE5F1] bg-[#EAF1FF] text-[#10058F] cursor-pointer transition hover:border-[#10058F]"
@@ -151,7 +159,10 @@ const TopbarGuru = ({ searchTerm, onSearchChange, placeholder = "Cari informasi.
                     key={notif.id} 
                     onClick={() => {
                       setIsOpenNotif(false);
-                      if (onPilihNotif && notif.assignmentId) {
+                      const quizDestination = getQuizNotificationDestination(notif);
+                      if (quizDestination) {
+                        navigate(quizDestination.pathname, { state: { ...quizDestination.state, ...returnNavigationState(location) } });
+                      } else if (onPilihNotif && notif.assignmentId) {
                         onPilihNotif(notif.assignmentId);
                       }
                     }}
@@ -164,18 +175,13 @@ const TopbarGuru = ({ searchTerm, onSearchChange, placeholder = "Cari informasi.
               </div>
             </div>
           )}
-        </div>
+        </div>}
 
         {/* PROFIL */}
-        <div 
-          onClick={() => {
-            if (onKeProfil) {
-              onKeProfil();
-            } else {
-              navigate('/profil');
-            }
-          }}
-          className="flex cursor-pointer select-none items-center gap-[11px] rounded-[12px] p-1.5 transition"
+        <button
+          type="button"
+          onClick={() => navigate('/profil', { state: profileReturnState(location) })}
+          className="flex cursor-pointer select-none items-center gap-[11px] rounded-[12px] border-0 bg-transparent p-1.5 text-left transition hover:bg-[#EAF1FF] focus-visible:outline-2 focus-visible:outline-[#10058F]"
           title="Buka profil guru"
         >
           {fotoProfil ? (
@@ -194,7 +200,7 @@ const TopbarGuru = ({ searchTerm, onSearchChange, placeholder = "Cari informasi.
             <p className="text-[18px] font-medium text-[#52627A]">Guru</p>
           </div>
           <ChevronDown size={19} className="text-[#10058F] pointer-events-none" />
-        </div>
+        </button>
 
       </div>
     </header>

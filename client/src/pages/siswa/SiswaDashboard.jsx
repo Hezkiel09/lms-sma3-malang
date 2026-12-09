@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { BookOpen, Calendar, Loader2, User } from 'lucide-react';
 import { apiFetch } from '../../lib/api';
 import { useAuth } from '../../context/AuthContext';
 import { isQuizAvailableNow } from '../../lib/quizAvailability';
+import { returnNavigationState } from '../../lib/returnNavigation';
 
 export default function SiswaDashboard() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [quizzes, setQuizzes] = useState([]);
   const [courses, setCourses] = useState([]);
   const [attempts, setAttempts] = useState([]);
@@ -80,7 +82,7 @@ export default function SiswaDashboard() {
           {latestFinishedAttempt && (
             <button
               type="button"
-              onClick={() => navigate(`/siswa/hasil-akhir?attemptId=${encodeURIComponent(latestFinishedAttempt.id)}`)}
+              onClick={() => navigate(`/siswa/hasil-akhir?attemptId=${encodeURIComponent(latestFinishedAttempt.id)}`, { state: returnNavigationState(location) })}
               className="self-start rounded-xl border border-[#008994]/30 bg-[#e6f7f8] px-4 py-2 text-xs font-semibold text-[#005b64] hover:bg-[#d5f0f2] transition-colors sm:self-auto"
             >
               Rekap Nilai Terakhir
@@ -99,7 +101,7 @@ export default function SiswaDashboard() {
                   <p className="mt-3 text-xs text-slate-500">Durasi: {quiz.duration_minutes || '—'} menit{isFinished && attempt?.total_score != null ? ` · Nilai: ${attempt.total_score}` : ''}</p>
                   <button type="button" onClick={() => navigate(isFinished
                     ? `/siswa/hasil-akhir?attemptId=${encodeURIComponent(attempt.id)}`
-                    : `/siswa/mengerjakan-kuis?quizId=${encodeURIComponent(quiz.id)}`)} className="mt-4 w-full rounded-xl bg-[#004d57] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#003c44]">
+                    : `/siswa/mengerjakan-kuis?quizId=${encodeURIComponent(quiz.id)}`, { state: returnNavigationState(location) })} className="mt-4 w-full rounded-xl bg-[#004d57] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#003c44]">
                     {isFinished ? 'Lihat Hasil' : attempt?.status === 'SEDANG_MENGERJAKAN' ? 'Lanjutkan Kuis' : 'Mulai Kuis'}
                   </button>
                 </article>;

@@ -28,7 +28,7 @@ import BuatSoal from './pages/b6/BuatSoal';
 import QuizSiswaDashboard from './pages/siswa/SiswaDashboard';
 import QuizSiswaLayout from './layouts/SiswaLayout';
 import MengerjakanKuisPage from './pages/siswa/MengerjakanKuis';
-import HasilAkhirPage from './pages/siswa/HasilAkhir';
+import HasilKuisPage from './pages/siswa/HasilKuis';
 import Forum from './pages/b7/Forum';
 import ForumDetail from './pages/b7/ForumDetail';
 import ChatPage from './pages/b7/Chat';
@@ -52,6 +52,7 @@ import DetailMateriSiswa from './pages/b5/student/DetailMateriSiswa';
 import DetailTugasSiswa from './pages/b5/student/DetailTugasSiswa';
 import KirimTugasSiswa from './pages/b5/student/KirimTugasSiswa';
 import StatusTugasSiswa from './pages/b5/student/StatusTugasSiswa';
+import DetailNilaiSiswa from './pages/b5/student/DetailNilaiSiswa';
 import ProfilSiswa from './pages/b5/student/ProfilSiswa';
 
 // B8: Siswa
@@ -77,6 +78,7 @@ import PesanGuru from './pages/b8/ortu/PesanGuru';
 import RekapNilai from './pages/b8/ortu/RekapNilai';
 import DetailNilai from './pages/b8/ortu/DetailNilai';
 import ProfilOrtu from './pages/b8/ortu/ProfilOrtu';
+import { getReturnTarget, navigateToReturn, returnNavigationState } from './lib/returnNavigation';
 
 const getActiveTeacherCourseId = () =>
   localStorage.getItem('teacher_active_course_id') || '';
@@ -100,6 +102,7 @@ function RootRedirect() {
 
 function AppRoutes() {
   const navigate = useNavigate();
+  const location = useLocation();
 
   return (
     <Routes>
@@ -162,7 +165,7 @@ function AppRoutes() {
                 if (kelas?.id) {
                   localStorage.setItem('student_active_course_id', kelas.id);
                   localStorage.setItem('student_active_course_data', JSON.stringify(kelas));
-                  navigate(`/kelas/detail/${kelas.id}`);
+                  navigate(`/kelas/detail/${kelas.id}`, { state: returnNavigationState(location) });
                 }
               }}
             />
@@ -186,7 +189,7 @@ function AppRoutes() {
                       localStorage.setItem('teacher_active_tingkat', String(kelas.tingkat || tingkatVal));
                       localStorage.setItem('teacher_active_course_id', kelas.id);
                       localStorage.setItem('teacher_active_course_data', JSON.stringify(kelas));
-                      navigate(`/kelas/detail/${kelas.id}`);
+                      navigate(`/kelas/detail/${kelas.id}`, { state: returnNavigationState(location) });
                     }
                   }}
                 />
@@ -228,6 +231,14 @@ function AppRoutes() {
         }
       />
       <Route
+        path="/kelas/detail/nilai/:nilaiId"
+        element={
+          <ProtectedRoute allowedRoles={['student']}>
+            <DetailNilaiSiswaWrapper />
+          </ProtectedRoute>
+        }
+      />
+      <Route
         path="/kelas/detail/tugas/:assignmentId/kirim"
         element={
           <ProtectedRoute allowedRoles={['student', 'admin']}>
@@ -255,7 +266,7 @@ function AppRoutes() {
         path="/kelas/detail/tugas/:assignmentId/tinjau"
         element={
           <ProtectedRoute allowedRoles={['teacher', 'admin']}>
-            <TinjauNilaiGuruWrapper onKembali={() => navigate(-1)} />
+            <TinjauNilaiGuruWrapper />
           </ProtectedRoute>
         }
       />
@@ -263,7 +274,7 @@ function AppRoutes() {
         path="/kelas/detail/tugas/:assignmentId/nilai"
         element={
           <ProtectedRoute allowedRoles={['teacher', 'admin']}>
-            <DetailNilaiGuruWrapper onKembali={() => navigate(-1)} />
+            <DetailNilaiGuruWrapper />
           </ProtectedRoute>
         }
       />
@@ -271,12 +282,7 @@ function AppRoutes() {
         path="/kelas/tugas/edit/:assignmentId"
         element={
           <ProtectedRoute allowedRoles={['teacher', 'admin']}>
-            <EditAssignmentGuruWrapper
-              onKembali={() => {
-                const cId = getActiveTeacherCourseId();
-                navigate(cId ? `/kelas/detail/${cId}` : '/kelas');
-              }}
-            />
+            <EditAssignmentGuruWrapper />
           </ProtectedRoute>
         }
       />
@@ -324,7 +330,7 @@ function AppRoutes() {
       <Route element={<ProtectedRoute allowedRoles={['student']}><QuizSiswaLayout /></ProtectedRoute>}>
         <Route path="/siswa/kuis" element={<QuizSiswaDashboard />} />
         <Route path="/siswa/mengerjakan-kuis" element={<MengerjakanKuisPage />} />
-        <Route path="/siswa/hasil-akhir" element={<HasilAkhirPage />} />
+        <Route path="/siswa/hasil-akhir" element={<HasilKuisPage />} />
       </Route>
       <Route
         element={<ProtectedRoute allowedRoles={['student']}><SiswaLayout /></ProtectedRoute>}
@@ -391,15 +397,17 @@ function AppRoutes() {
 function RoleBasedCourseDetail() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   if (user?.role === 'student') {
     return (
       <DetailCourseSiswa
-        onKembali={() => navigate('/kelas-saya')}
+        onKembali={() => navigateToReturn(navigate, location.state, '/kelas-saya', [location.pathname])}
         onKeDashboard={() => navigate('/dashboard-siswa')}
         onKeDaftarKelas={() => navigate('/kelas-saya')}
         onKeProfil={() => navigate('/profil-siswa')}
-        onPilihMateri={(idMateri) => navigate(`/kelas/detail/file/${idMateri}`)}
-        onPilihTugas={(idTugas) => navigate(`/kelas/detail/tugas/${idTugas}`)}
+        onPilihMateri={(idMateri) => navigate(`/kelas/detail/file/${idMateri}`, { state: returnNavigationState(location) })}
+        onPilihTugas={(idTugas) => navigate(`/kelas/detail/tugas/${idTugas}`, { state: returnNavigationState(location) })}
+        onPilihNilai={(idNilai) => navigate(`/kelas/detail/nilai/${idNilai}`, { state: returnNavigationState(location) })}
       />
     );
   }
@@ -410,12 +418,13 @@ function RoleBasedFileDetail() {
   const { user } = useAuth();
   const { materialId } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
   if (user?.role === 'student') {
     const cId = localStorage.getItem('student_active_course_id');
     return (
       <DetailMateriSiswa
         materialId={materialId}
-        onKembali={() => navigate(cId ? `/kelas/detail/${cId}?tab=materi` : '/kelas-saya')}
+        onKembali={() => navigateToReturn(navigate, location.state, cId ? `/kelas/detail/${cId}?tab=materi` : '/kelas-saya', [location.pathname])}
         onKeDashboard={() => navigate('/dashboard-siswa')}
         onKeProfil={() => navigate('/profil-siswa')}
       />
@@ -425,7 +434,7 @@ function RoleBasedFileDetail() {
     <DetailFileGuruWrapper
       onKembali={() => {
         const cId = getActiveTeacherCourseId();
-        navigate(cId ? `/kelas/detail/${cId}?tab=materi` : '/kelas');
+        navigateToReturn(navigate, location.state, cId ? `/kelas/detail/${cId}?tab=materi` : '/kelas', [location.pathname]);
       }}
     />
   );
@@ -435,16 +444,17 @@ function RoleBasedAssignmentDetail() {
   const { user } = useAuth();
   const { assignmentId } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
   if (user?.role === 'student') {
     const cId = localStorage.getItem('student_active_course_id');
     return (
       <DetailTugasSiswa
         tugasId={assignmentId}
-        onKembali={() => navigate(cId ? `/kelas/detail/${cId}?tab=tugas` : '/kelas-saya')}
+        onKembali={() => navigateToReturn(navigate, location.state, cId ? `/kelas/detail/${cId}?tab=tugas` : '/kelas-saya', [location.pathname])}
         onKeDashboard={() => navigate('/dashboard-siswa')}
         onKeProfil={() => navigate('/profil-siswa')}
-        onKeKirimTugas={() => navigate(`/kelas/detail/tugas/${assignmentId}/kirim`)}
-        onKeStatusTugas={() => navigate(`/kelas/detail/tugas/${assignmentId}/terkirim`)}
+        onKeKirimTugas={() => navigate(`/kelas/detail/tugas/${assignmentId}/kirim`, { state: { taskReturnTo: location.state?.returnTo } })}
+        onKeStatusTugas={() => navigate(`/kelas/detail/tugas/${assignmentId}/terkirim`, { state: { taskReturnTo: location.state?.returnTo } })}
       />
     );
   }
@@ -452,13 +462,13 @@ function RoleBasedAssignmentDetail() {
     <DetailTugasGuruWrapper
       onKembali={() => {
         const cId = getActiveTeacherCourseId();
-        navigate(cId ? `/kelas/detail/${cId}?tab=tugas` : '/kelas');
+        navigateToReturn(navigate, location.state, cId ? `/kelas/detail/${cId}?tab=tugas` : '/kelas', [location.pathname]);
       }}
       onGrade={(studentData, aId) => {
-        navigate(`/kelas/detail/tugas/${aId}/tinjau`, { state: { studentData } });
+        navigate(`/kelas/detail/tugas/${aId}/tinjau`, { state: { studentData, ...returnNavigationState(location) } });
       }}
       onViewSubmission={(studentData, aId) => {
-        navigate(`/kelas/detail/tugas/${aId}/nilai`, { state: { studentData } });
+        navigate(`/kelas/detail/tugas/${aId}/nilai`, { state: { studentData, ...returnNavigationState(location) } });
       }}
     />
   );
@@ -467,12 +477,14 @@ function RoleBasedAssignmentDetail() {
 function KirimTugasSiswaWrapper() {
   const { assignmentId } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
+  const taskReturnTo = location.state?.taskReturnTo;
   return (
     <KirimTugasSiswa
       tugasId={assignmentId}
-      onKembali={() => navigate(`/kelas/detail/tugas/${assignmentId}`)}
+      onKembali={() => navigate(`/kelas/detail/tugas/${assignmentId}`, { state: { returnTo: taskReturnTo }, replace: true })}
       onKeDashboard={() => navigate('/dashboard-siswa')}
-      onKirimSukses={() => navigate(`/kelas/detail/tugas/${assignmentId}/terkirim`)}
+      onKirimSukses={() => navigate(`/kelas/detail/tugas/${assignmentId}/terkirim`, { state: { taskReturnTo }, replace: true })}
       onKeProfil={() => navigate('/profil-siswa')}
     />
   );
@@ -481,6 +493,8 @@ function KirimTugasSiswaWrapper() {
 function StatusTugasSiswaWrapper() {
   const { assignmentId } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
+  const taskReturnTo = location.state?.taskReturnTo;
   const cId = localStorage.getItem('student_active_course_id');
   return (
     <StatusTugasSiswa
@@ -491,13 +505,29 @@ function StatusTugasSiswaWrapper() {
             ? `/kelas/detail/tugas/${assignmentId}`
             : cId
               ? `/kelas/detail/${cId}?tab=tugas`
-              : '/kelas-saya'
+              : '/kelas-saya',
+          { state: { returnTo: taskReturnTo }, replace: true }
         )
       }
       onKeDashboard={() => navigate('/dashboard-siswa')}
       onKeKirimUlang={() =>
-        navigate(assignmentId ? `/kelas/detail/tugas/${assignmentId}/kirim` : '/kelas-saya')
+        navigate(assignmentId ? `/kelas/detail/tugas/${assignmentId}/kirim` : '/kelas-saya', { state: { taskReturnTo } })
       }
+      onKeProfil={() => navigate('/profil-siswa')}
+    />
+  );
+}
+
+function DetailNilaiSiswaWrapper() {
+  const { nilaiId } = useParams();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const courseId = localStorage.getItem('student_active_course_id');
+  return (
+    <DetailNilaiSiswa
+      nilaiId={nilaiId}
+      onKembali={() => navigateToReturn(navigate, location.state, courseId ? `/kelas/detail/${courseId}?tab=nilai` : '/kelas-saya', [location.pathname])}
+      onKeDashboard={() => navigate('/dashboard-siswa')}
       onKeProfil={() => navigate('/profil-siswa')}
     />
   );
@@ -506,6 +536,7 @@ function StatusTugasSiswaWrapper() {
 function DetailCourseGuruWrapper() {
   const { courseId } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const activeId = courseId || getActiveTeacherCourseId();
   const activeTingkat = localStorage.getItem('teacher_active_tingkat') || '10';
 
@@ -513,16 +544,16 @@ function DetailCourseGuruWrapper() {
     <DetailCourseGuru
       courseId={activeId}
       tingkatKelas={activeTingkat}
-      onKembali={(tingkat) => navigate(`/kelas/${tingkat || activeTingkat}`)}
-      onKeModeEdit={() => navigate(activeId ? `/kelas/kelola/${activeId}` : '/kelas/kelola')}
+      onKembali={(tingkat) => navigateToReturn(navigate, location.state, `/kelas/${tingkat || activeTingkat}`, [location.pathname])}
+      onKeModeEdit={() => navigate(activeId ? `/kelas/kelola/${activeId}` : '/kelas/kelola', { state: returnNavigationState(location) })}
       onKeEditTugas={(assignmentId) => {
-        navigate(`/kelas/tugas/edit/${assignmentId}`);
+        navigate(`/kelas/tugas/edit/${assignmentId}`, { state: returnNavigationState(location) });
       }}
       onPilihMateri={(materialId) => {
-        navigate(`/kelas/detail/file/${materialId}`);
+        navigate(`/kelas/detail/file/${materialId}`, { state: returnNavigationState(location) });
       }}
       onPilihTugas={(assignmentId) => {
-        navigate(`/kelas/detail/tugas/${assignmentId}`);
+        navigate(`/kelas/detail/tugas/${assignmentId}`, { state: returnNavigationState(location) });
       }}
     />
   );
@@ -531,12 +562,13 @@ function DetailCourseGuruWrapper() {
 function KelolaCourseGuruWrapper() {
   const { courseId } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const activeId = courseId || getActiveTeacherCourseId();
 
   return (
     <KelolaCourseGuru
       courseId={activeId}
-      onKembali={() => navigate(activeId ? `/kelas/detail/${activeId}` : '/kelas/detail')}
+      onKembali={() => navigateToReturn(navigate, location.state, activeId ? `/kelas/detail/${activeId}?tab=materi` : '/kelas', [location.pathname])}
     />
   );
 }
@@ -576,57 +608,71 @@ function DetailTugasGuruWrapper({
   );
 }
 
-function EditAssignmentGuruWrapper({ onKembali }) {
+function EditAssignmentGuruWrapper() {
   const { assignmentId } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
 
   return (
     <EditAssignmentGuru
       assignmentId={assignmentId}
-      onKembali={onKembali}
+      onKembali={() => {
+        const courseId = getActiveTeacherCourseId();
+        navigateToReturn(navigate, location.state, courseId ? `/kelas/detail/${courseId}?tab=tugas` : '/kelas', [location.pathname]);
+      }}
       onSaveSuccess={() => {
         const cId = getActiveTeacherCourseId();
-        navigate(cId ? `/kelas/detail/${cId}?tab=tugas` : '/kelas', {
-          state: { toastMessage: 'Tugas berhasil diperbarui' },
-        });
+        const target = getReturnTarget(location.state, [location.pathname]);
+        if (target?.pathname.startsWith('/kelas/detail/')) {
+          navigate({ pathname: target.pathname, search: target.search || '', hash: target.hash || '' }, {
+            state: { ...target.state, toastMessage: 'Tugas berhasil diperbarui' },
+            replace: true,
+          });
+        } else {
+          navigate(cId ? `/kelas/detail/${cId}?tab=tugas` : '/kelas', {
+            state: { toastMessage: 'Tugas berhasil diperbarui' },
+          });
+        }
       }}
     />
   );
 }
 
-function TinjauNilaiGuruWrapper({ onKembali }) {
+function TinjauNilaiGuruWrapper() {
   const { assignmentId } = useParams();
-  const { state } = useLocation();
+  const location = useLocation();
+  const { state } = location;
   const navigate = useNavigate();
 
   return (
     <TinjauNilaiGuru
       studentData={state?.studentData}
-      onKembali={onKembali}
+      onKembali={() => navigateToReturn(navigate, state, `/kelas/detail/tugas/${assignmentId}`, [location.pathname])}
       onSimpanSukses={(studentData) => {
         sessionStorage.setItem('b5_teacher_toast', 'Nilai tugas berhasil disimpan');
-        navigate(
-          `/kelas/detail/tugas/${assignmentId}/nilai`,
-          { state: { studentData } }
-        );
+        const detailPath = `/kelas/detail/tugas/${assignmentId}/nilai`;
+        const returnTo = state?.returnTo?.pathname === detailPath
+          ? state.returnTo.state?.returnTo : state?.returnTo;
+        navigate(detailPath, { state: { studentData, returnTo }, replace: true });
       }}
     />
   );
 }
 
-function DetailNilaiGuruWrapper({ onKembali }) {
+function DetailNilaiGuruWrapper() {
   const { assignmentId } = useParams();
-  const { state } = useLocation();
+  const location = useLocation();
+  const { state } = location;
   const navigate = useNavigate();
 
   return (
     <DetailNilaiGuru
       studentData={state?.studentData}
-      onKembali={onKembali}
+      onKembali={() => navigateToReturn(navigate, state, `/kelas/detail/tugas/${assignmentId}`, [location.pathname])}
       onEditNilai={() => {
         navigate(
           `/kelas/detail/tugas/${assignmentId}/tinjau`,
-          { state: { studentData: state?.studentData } }
+          { state: { studentData: state?.studentData, ...returnNavigationState(location) } }
         );
       }}
     />

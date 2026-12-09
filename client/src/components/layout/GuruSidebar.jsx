@@ -117,7 +117,7 @@ export default function GuruSidebar({ isOpen, onClose }) {
           </nav>
         </div>
 
-        <SidebarFooter onClose={onClose} className="mt-auto px-[15px] pb-[25px] pt-[15px]" />
+        <SidebarFooter onClose={onClose} logoutFontSize={18} className="mt-auto px-[15px] pb-[25px] pt-[15px]" />
       </aside>
     </>
   );

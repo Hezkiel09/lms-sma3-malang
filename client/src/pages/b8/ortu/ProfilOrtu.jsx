@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
   Hash,
   Shield,
@@ -10,9 +11,11 @@ import {
   AlertCircle,
   X,
   Loader2,
+  ArrowLeft,
 } from 'lucide-react';
 import { useAuth } from '../../../context/AuthContext';
 import { presensiSiswaApi as api } from '../../../services/presensiSiswaApi';
+import { returnFromProfile } from '../../../lib/profileNavigation';
 
 // Warna utama ada di :root-nya .pfo (ubah di sini jika perlu)
 const css = `
@@ -159,6 +162,8 @@ function Row({ icon: Icon, label, value }) {
 }
 
 export default function ProfilOrtu() {
+  const navigate = useNavigate();
+  const location = useLocation();
   const { user, updateProfile, updatePassword } = useAuth();
   const [children, setChildren] = useState([]);
 
@@ -229,6 +234,15 @@ export default function ProfilOrtu() {
   return (
     <div className="pfo">
       <style>{css}</style>
+
+      <button
+        type="button"
+        className="pfo-btn ghost"
+        style={{ marginBottom: 18 }}
+        onClick={() => returnFromProfile(navigate, location.state, '/ortu')}
+      >
+        <ArrowLeft size={18} /> Kembali
+      </button>
 
       {feedback && (
         <div className={`pfo-alert ${feedback.type}`}>

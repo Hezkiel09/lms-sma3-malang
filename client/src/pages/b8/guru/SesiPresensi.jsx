@@ -1151,14 +1151,12 @@ export default function SesiPresensi() {
 // =====================================
 
 const styles = `
-  @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700;800&display=swap');
-
   .sp-page {
     width: 100%;
     min-width: 0;
     padding-bottom: 38px;
     color: #172338;
-    font-family: 'Roboto', sans-serif;
+    font-family: var(--font-sans, 'Roboto', Arial, sans-serif);
     font-size: 18px;
   }
 

@@ -6,6 +6,7 @@ const router = Router();
 
 // CRUD Kuis Utama
 router.get('/', authenticateUser, quizController.getAllQuizzes);
+router.get('/course/:courseId', authenticateUser, requireRole(['student']), quizController.getCourseQuizzesForStudent);
 router.get('/:id', authenticateUser, quizController.getQuizById);
 router.post('/', authenticateUser, requireRole(['teacher']), quizController.createQuiz);
 router.patch('/:id/publish', authenticateUser, requireRole(['teacher']), quizController.publishQuiz);

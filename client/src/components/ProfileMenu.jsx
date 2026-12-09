@@ -1,7 +1,8 @@
 
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { logout, getUser } from '../services/auth';
+import { profileReturnState } from '../lib/profileNavigation';
 
 import {
   ChevronDown,
@@ -131,6 +132,7 @@ function Avatar({ src, initial, large }) {
 
 export default function ProfileMenu({ student }) {
   const navigate = useNavigate();
+  const location = useLocation();
 
   const [open, setOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
@@ -277,7 +279,10 @@ export default function ProfileMenu({ student }) {
                 className="pf-item"
                 onClick={() => {
                   setOpen(false);
-                  if (roleInfo.type === 'parent' && key === 'profil') navigate('/ortu/akun');
+                  if (key === 'profil') {
+                    const path = { parent: '/ortu/akun', student: '/profil-siswa', teacher: '/profil' }[roleInfo.type];
+                    if (path) navigate(path, { state: profileReturnState(location) });
+                  }
                 }}
               >
                 <span className="pf-ico">

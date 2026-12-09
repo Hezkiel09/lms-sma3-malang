@@ -1305,6 +1305,18 @@ export default function BankSoalPage() {
                                 returnKelas: selectedKelas,
                                 returnMapel: selectedMapel,
                                 hasReachedStepFour: maxUnlockedStep >= 4,
+                                returnTo: {
+                                  pathname: location.pathname,
+                                  search: location.search,
+                                  hash: location.hash,
+                                  state: {
+                                    ...location.state,
+                                    restoreStep: 3,
+                                    restoreKelas: selectedKelas,
+                                    restoreMapel: selectedMapel,
+                                    hasReachedStepFour: maxUnlockedStep >= 4,
+                                  },
+                                },
                               },
                             });
                           }}

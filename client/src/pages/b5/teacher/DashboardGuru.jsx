@@ -15,6 +15,7 @@ import DetailTugasGuru from './DetailTugasGuru';
 import SidebarGuru from './SidebarGuru';
 import TopbarGuru from './TopbarGuru';
 import ProfilGuru from './ProfilGuru';
+import { returnNavigationState } from '../../../lib/returnNavigation';
 
 const rawApiUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
 const API_BASE_URL = rawApiUrl.replace(/\/api\/v1\/?$/, '');
@@ -36,19 +37,20 @@ const DashboardGuru = () => {
   });
   const activeCourseId = kelasTerpilih?.id || localStorage.getItem('teacher_active_course_id') || '';
 
-  // State untuk pencarian di Beranda
-  const [keywordPencarian, setKeywordPencarian] = useState('');
-
   const [teacherName, setTeacherName] = useState(user?.name || '');
   const [summary, setSummary] = useState({
     jumlah_mapel: 0,
     jumlah_tugas_aktif: 0,
     persen_tugas_aktif: 0,
+    jumlah_kuis_aktif: null,
+    persen_kuis_aktif: 0,
     perlu_dinilai: 0,
     persen_perlu_dinilai: 0,
     total_siswa: 0,
   });
   const [riwayatTugas, setRiwayatTugas] = useState([]);
+  const [riwayatKuis, setRiwayatKuis] = useState([]);
+  const [riwayatKuisError, setRiwayatKuisError] = useState(false);
   const [riwayatPengumpulan, setRiwayatPengumpulan] = useState([]);
 
   useEffect(() => {
@@ -65,12 +67,16 @@ const DashboardGuru = () => {
               jumlah_mapel: 0,
               jumlah_tugas_aktif: 0,
               persen_tugas_aktif: 0,
+              jumlah_kuis_aktif: null,
+              persen_kuis_aktif: 0,
               perlu_dinilai: 0,
               persen_perlu_dinilai: 0,
               total_siswa: 0,
             }
           );
           setRiwayatTugas(Array.isArray(data.riwayat_tugas) ? data.riwayat_tugas : []);
+          setRiwayatKuis(Array.isArray(data.riwayat_kuis) ? data.riwayat_kuis : []);
+          setRiwayatKuisError(Boolean(data.riwayat_kuis_error));
           setRiwayatPengumpulan(
             Array.isArray(data.riwayat_pengumpulan) ? data.riwayat_pengumpulan : []
           );
@@ -82,23 +88,10 @@ const DashboardGuru = () => {
     fetchDashboard();
   }, [user?.teacher_id, user?.id]);
 
-  // Logika Filter berdasarkan ketikan di search bar beranda
-  const filteredRiwayatTugas = riwayatTugas.filter(item =>
-    item.tugas.toLowerCase().includes(keywordPencarian.toLowerCase()) ||
-    item.mapel.toLowerCase().includes(keywordPencarian.toLowerCase()) ||
-    item.kelas.toLowerCase().includes(keywordPencarian.toLowerCase())
-  );
-
-  const filteredRiwayatPengumpulan = riwayatPengumpulan.filter(item =>
-    item.nama.toLowerCase().includes(keywordPencarian.toLowerCase()) ||
-    item.kelas.toLowerCase().includes(keywordPencarian.toLowerCase()) ||
-    item.tugas.toLowerCase().includes(keywordPencarian.toLowerCase())
-  );
-
   // Sinkronisasi URL browser menggunakan React Router agar Link/Breadcrumb selalu re-render
-  const ubahHalaman = (halaman, urlPath) => {
+  const ubahHalaman = (halaman, urlPath, options) => {
     setHalamanAktif(halaman);
-    navigate(urlPath);
+    navigate(urlPath, options);
   };
 
   // --- FUNGSI GLOBAL TERPUSAT UNTUK PROFIL & NOTIFIKASI ---
@@ -108,7 +101,7 @@ const DashboardGuru = () => {
 
   const handlePilihNotif = (idTugas) => {
     setSelectedAssignmentId(idTugas);
-    ubahHalaman('detailAssignment', `/kelas/detail/tugas/${idTugas}`);
+    ubahHalaman('detailAssignment', `/kelas/detail/tugas/${idTugas}`, { state: returnNavigationState(location) });
   };
 
   useEffect(() => {
@@ -326,9 +319,8 @@ const DashboardGuru = () => {
 
         {/* --- TOPBAR GURU (TERHUBUNG KE HALAMAN PROFIL) --- */}
         <TopbarGuru
-          searchTerm={keywordPencarian}
-          onSearchChange={(val) => setKeywordPencarian(val)}
-          placeholder="Cari informasi..."
+          showSearch={false}
+          showNotifications
           onKeProfil={handleKeProfil}
           onPilihNotif={handlePilihNotif}
         />
@@ -405,10 +397,10 @@ const DashboardGuru = () => {
           </div>
         </section>
 
-        {/* SECTION: RINGKASAN MENGAJAR (4 STATISTIK) */}
+        {/* SECTION: RINGKASAN MENGAJAR */}
         <section className="mb-8 w-full">
           <p className="text-[18px] font-extrabold text-[#10058F] uppercase tracking-[0.5px] mb-3">RINGKASAN MENGAJAR</p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 w-full">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-5 w-full">
 
             <div className="bg-white p-[22px] min-h-[180px] rounded-[19px] shadow-[0_5px_18px_rgba(16,5,143,0.045)] border border-[#DFE5F1]">
               <p className="text-[18px] font-medium text-[#52627A] uppercase tracking-[0.5px]">JUMLAH MATA PELAJARAN</p>
@@ -428,6 +420,17 @@ const DashboardGuru = () => {
                 <div
                   className="bg-gradient-to-r from-[#10058F] to-[#1765A2] h-full rounded-full transition-all"
                   style={{ width: `${summary.persen_tugas_aktif || 0}%` }}
+                ></div>
+              </div>
+            </div>
+
+            <div className="bg-white p-[22px] min-h-[180px] rounded-[19px] shadow-[0_5px_18px_rgba(16,5,143,0.045)] border border-[#DFE5F1]">
+              <p className="text-[18px] font-medium text-[#52627A] uppercase tracking-[0.5px]">JUMLAH KUIS AKTIF</p>
+              <p className="text-[31px] font-bold text-[#10058F] mt-2">{summary.jumlah_kuis_aktif ?? '--'}</p>
+              <div className="w-full bg-[#E8EDF7] h-2 rounded-full mt-3 overflow-hidden">
+                <div
+                  className="bg-gradient-to-r from-[#10058F] to-[#1765A2] h-full rounded-full transition-all"
+                  style={{ width: `${summary.persen_kuis_aktif || 0}%` }}
                 ></div>
               </div>
             </div>
@@ -471,16 +474,16 @@ const DashboardGuru = () => {
                   <th className="py-3 px-4">KELAS</th>
                   <th className="py-3 px-4">MATA PELAJARAN</th>
                   <th className="py-3 px-4">TENGGAT</th>
-                  <th className="py-3 px-4">STATUS</th>
+                  <th className="py-3 px-4 text-center">STATUS</th>
                 </tr>
               </thead>
 
               <tbody className="divide-y divide-[#DFE5F1] text-[18px] font-normal">
-                {filteredRiwayatTugas.length > 0 ? (
-                  filteredRiwayatTugas.map((item) => (
+                {riwayatTugas.length > 0 ? (
+                  riwayatTugas.map((item) => (
                     <tr
                       key={item.id}
-                      onClick={() => navigate(`/kelas/detail/tugas/${item.id}`)}
+                      onClick={() => navigate(`/kelas/detail/tugas/${item.id}`, { state: returnNavigationState(location) })}
                       className="hover:bg-b8-light/30 transition cursor-pointer"
                     >
                       <td className="py-3.5 px-4 font-bold text-[#172554]">
@@ -509,7 +512,7 @@ const DashboardGuru = () => {
                         {item.deadline}
                       </td>
 
-                      <td className="py-3.5 px-4">
+                      <td className="py-3.5 px-4 text-center">
                         <span
                           className={`px-3 py-1 rounded-md text-[18px] font-bold inline-block ${
                             item.status === 'Aktif' || item.status === 'ACTIVE'
@@ -534,24 +537,74 @@ const DashboardGuru = () => {
           </div>
         </section>
 
+        {/* SECTION: RIWAYAT KUIS */}
+        <section className="bg-white p-6 rounded-[21px] shadow-[0_5px_20px_rgba(16,5,143,0.045)] border border-[#DFE5F1] mb-6 w-full">
+          <p className="text-[18px] font-extrabold text-[#10058F] uppercase tracking-[0.5px] mb-4">RIWAYAT KUIS</p>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[760px] text-left border-collapse">
+              <thead>
+                <tr className="bg-b8-light/70 text-[18px] font-bold text-[#10058F] uppercase border-b border-[#DFE5F1]">
+                  <th className="py-3 px-4">KUIS</th>
+                  <th className="py-3 px-4">KELAS</th>
+                  <th className="py-3 px-4">MATA PELAJARAN</th>
+                  <th className="py-3 px-4">TENGGAT</th>
+                  <th className="py-3 px-4 text-center">STATUS</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#DFE5F1] text-[18px] font-normal">
+                {riwayatKuisError ? (
+                  <tr><td colSpan="5" className="py-6 text-center text-red-700">Riwayat kuis belum dapat dimuat. Coba muat ulang halaman.</td></tr>
+                ) : riwayatKuis.length > 0 ? riwayatKuis.map((item) => (
+                  <tr key={item.id} className="hover:bg-b8-light/30 transition">
+                    <td className="py-3.5 px-4 font-bold text-[#172554]">
+                      <button
+                        type="button"
+                        onClick={() => navigate(item.course_id ? `/kelas/detail/${item.course_id}?tab=nilai` : '/b6/lihat-kuis', { state: returnNavigationState(location) })}
+                        style={{ fontSize: 18 }}
+                        className="flex items-center gap-2.5 text-left hover:underline"
+                      >
+                        <span className="w-8 h-8 rounded-full bg-b8-light text-[#10058F] flex items-center justify-center font-bold text-[18px] shrink-0">
+                          {item.kuis.split(' ').slice(0, 2).map((kata) => kata.charAt(0)).join('').toUpperCase()}
+                        </span>
+                        <span>{item.kuis}</span>
+                      </button>
+                    </td>
+                    <td className="py-3.5 px-4 text-[#52627A]">{item.kelas}</td>
+                    <td className="py-3.5 px-4 text-[#52627A]">{item.mapel}</td>
+                    <td className="py-3.5 px-4 text-[#52627A]">{item.deadline}</td>
+                    <td className="py-3.5 px-4 text-center">
+                      <span className={`px-3 py-1 rounded-md text-[18px] font-bold inline-block ${item.status === 'Aktif' ? 'bg-b8-light text-[#10058F]' : 'bg-[#FFF3C4] text-[#8C6D00]'}`}>
+                        {item.status}
+                      </span>
+                    </td>
+                  </tr>
+                )) : (
+                  <tr><td colSpan="5" className="py-6 text-center text-[#52627A]">Belum ada kuis yang dibuat.</td></tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
         {/* SECTION: RIWAYAT PENGUMPULAN */}
         <section className="bg-white p-6 rounded-[21px] shadow-[0_5px_20px_rgba(16,5,143,0.045)] border border-[#DFE5F1] w-full">
           <p className="text-[18px] font-extrabold text-[#10058F] uppercase tracking-[0.5px] mb-4">RIWAYAT PENGUMPULAN</p>
+          {riwayatKuisError && <p role="alert" className="mb-3 text-[15px] text-red-700">Pengumpulan kuis belum dapat dimuat; riwayat tugas tetap ditampilkan.</p>}
           <div className="overflow-x-auto">
             <table className="w-full min-w-[760px] text-left border-collapse">
               <thead>
                 <tr className="bg-b8-light/70 text-[18px] font-bold text-[#10058F] uppercase border-b border-[#DFE5F1]">
                   <th className="py-3 px-4">NAMA SISWA</th>
                   <th className="py-3 px-4">KELAS</th>
-                  <th className="py-3 px-4">TUGAS</th>
+                  <th className="py-3 px-4">ASESMEN</th>
                   <th className="py-3 px-4">DIKUMPULKAN</th>
-                  <th className="py-3 px-4">STATUS</th>
+                  <th className="py-3 px-4 text-center">STATUS</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#DFE5F1] text-[18px] font-normal">
-                {filteredRiwayatPengumpulan.length > 0 ? (
-                  filteredRiwayatPengumpulan.map((item) => (
-                    <tr key={item.id}>
+                {riwayatPengumpulan.length > 0 ? (
+                  riwayatPengumpulan.map((item) => (
+                    <tr key={`${item.jenis || 'TUGAS'}-${item.id}`}>
                       <td className="py-3.5 px-4 font-bold text-[#172554]">
                         <div className="flex items-center gap-2.5">
                           <span className="w-8 h-8 rounded-full bg-b8-light text-[#10058F] flex items-center justify-center font-bold text-[18px] shrink-0">{item.inisial}</span>
@@ -559,9 +612,11 @@ const DashboardGuru = () => {
                         </div>
                       </td>
                       <td className="py-3.5 px-4 text-[#52627A]">{item.kelas}</td>
-                      <td className="py-3.5 px-4 text-[#52627A]">{item.tugas}</td>
+                      <td className="py-3.5 px-4 text-[#52627A]">
+                        {item.tugas}{item.jenis === 'KUIS' && <span className="ml-2 text-[#10058F] text-[15px]">(Kuis)</span>}
+                      </td>
                       <td className="py-3.5 px-4 text-[#52627A]">{item.submitted}</td>
-                      <td className="py-3.5 px-4">
+                      <td className="py-3.5 px-4 text-center">
                         <span className="px-3 py-1 rounded-md bg-b8-light text-[#10058F] text-[18px] font-bold inline-block">
                           {item.status}
                         </span>

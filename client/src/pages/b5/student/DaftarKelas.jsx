@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { 
   BookOpen, 
   FileText, 
+  ClipboardList,
   Image as ImageIcon,
   ArrowLeft
 } from 'lucide-react';
@@ -107,6 +108,9 @@ const DaftarKelas = ({ onKembali, onPilihKelas, onKeProfil }) => {
                       <span className="flex items-center gap-1.5 bg-b8-light px-2.5 py-1 rounded-lg">
                         <FileText size={18} /> {kelas.tugas} Tugas
                       </span>
+                      <span className="flex items-center gap-1.5 bg-b8-light px-2.5 py-1 rounded-lg">
+                        <ClipboardList size={18} /> {kelas.kuis ?? '—'} Kuis
+                      </span>
                     </div>
 
                     {/* Informasi Tahun & Pengajar */}
@@ -119,12 +123,12 @@ const DaftarKelas = ({ onKembali, onPilihKelas, onKeProfil }) => {
                     <div className="mt-4 mb-2">
                       <div className="flex justify-between text-[18px] font-semibold text-[#52627A] mb-1">
                         <span>Progress</span>
-                        <span>{kelas.progress}%</span>
+                        <span>{kelas.progress == null ? '—' : `${kelas.progress}%`}</span>
                       </div>
                       <div className="w-full bg-[#E8EDF7] h-2 rounded-full overflow-hidden">
                         <div
                           className="bg-[#10058F] h-full rounded-full transition-all duration-500"
-                          style={{ width: `${kelas.progress}%` }}
+                          style={{ width: `${kelas.progress ?? 0}%` }}
                         ></div>
                       </div>
                     </div>

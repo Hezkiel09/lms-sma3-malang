@@ -44,17 +44,12 @@ export default function RekapHasilPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [filterPengerjaan, setFilterPengerjaan] = useState('Semua status');
   const [filterStatusPenilaian, setFilterStatusPenilaian] = useState('Semua status');
-  const [isPublishingResults, setIsPublishingResults] = useState(false);
 
   // Selected student for detail modal
   const [selectedSiswa, setSelectedSiswa] = useState(null);
   const [studentQuestionDetails, setStudentQuestionDetails] = useState([]);
   const [isLoadingStudentDetails, setIsLoadingStudentDetails] = useState(false);
   const [studentDetailsError, setStudentDetailsError] = useState('');
-  const [isEssayGrading, setIsEssayGrading] = useState(false);
-  const [essayScores, setEssayScores] = useState({});
-  const [isSavingEssayGrades, setIsSavingEssayGrades] = useState(false);
-  const [essayGradeError, setEssayGradeError] = useState('');
   const studentDetailsRequestId = useRef(0);
   const requestedQuizId = useMemo(() => String(
     location.state?.quizId || new URLSearchParams(location.search).get('quizId') || '',
@@ -256,10 +251,8 @@ export default function RekapHasilPage() {
         nilai: validScore ?? '—',
         benar: isComplete && validScore !== null ? attempt?.correct_count ?? 0 : '—',
         salah: isComplete && validScore !== null ? attempt?.incorrect_count ?? 0 : '—',
-        submittedAt: attempt?.submitted_at || null,
         waktu: elapsedMinutes === null ? '—' : `${elapsedMinutes} mnt`,
         pengerjaan,
-        pendingEssayCount: attempt?.pending_essay_count || 0,
         pencapaianKkm,
         statusPenilaian,
       };
@@ -276,15 +269,12 @@ export default function RekapHasilPage() {
     return matchSearch && matchPengerjaan && matchStatusPenilaian;
   }), [studentRows, searchQuery, filterPengerjaan, filterStatusPenilaian]);
 
-  const handleOpenStudentDetails = async (student, gradeEssays = false) => {
+  const handleOpenStudentDetails = async (student) => {
     const requestId = studentDetailsRequestId.current + 1;
     studentDetailsRequestId.current = requestId;
     setSelectedSiswa(student);
     setStudentQuestionDetails([]);
     setStudentDetailsError('');
-    setEssayGradeError('');
-    setIsEssayGrading(gradeEssays);
-    setEssayScores({});
     setIsLoadingStudentDetails(Boolean(student.attemptId));
     if (!student.attemptId) return;
 
@@ -295,14 +285,6 @@ export default function RekapHasilPage() {
       if (studentDetailsRequestId.current !== requestId) return;
       const questions = Array.isArray(detail?.questions) ? detail.questions : [];
       setStudentQuestionDetails(questions);
-      setEssayScores(Object.fromEntries(
-        questions
-          .filter((question) => getQuestionTypeLabel(question.question_type) === 'Esai')
-          .map((question) => [
-            String(question.question_id),
-            question.answer?.score == null ? '' : String(question.answer.score),
-          ]),
-      ));
     } catch (error) {
       if (studentDetailsRequestId.current === requestId) {
         setStudentDetailsError(error.message);
@@ -318,82 +300,13 @@ export default function RekapHasilPage() {
     studentDetailsRequestId.current += 1;
     setSelectedSiswa(null);
     setIsLoadingStudentDetails(false);
-    setIsEssayGrading(false);
-    setEssayGradeError('');
   };
 
-  const essayQuestionsInDetails = studentQuestionDetails.filter(
-    (question) => getQuestionTypeLabel(question.question_type) === 'Esai',
-  );
-  const questionsShownInModal = isEssayGrading
-    ? essayQuestionsInDetails
-    : studentQuestionDetails;
-
-  const saveManualEssayGrades = async () => {
-    if (!selectedSiswa?.attemptId || isSavingEssayGrades) return;
-    const essayQuestions = studentQuestionDetails.filter(
-      (question) => getQuestionTypeLabel(question.question_type) === 'Esai',
-    );
-    const grades = essayQuestions.map((question) => ({
-      question_id: question.question_id,
-      score: essayScores[String(question.question_id)],
-    }));
-    const invalidQuestion = essayQuestions.find((question) => {
-      const rawScore = essayScores[String(question.question_id)];
-      const score = Number(rawScore);
-      return rawScore === '' || !Number.isFinite(score) || score < 0 || score > Number(question.points);
-    });
-    if (invalidQuestion) {
-      setEssayGradeError(
-        `Isi nilai soal esai ${invalidQuestion.question_order} antara 0 sampai ${invalidQuestion.points}.`,
-      );
-      return;
-    }
-
-    setIsSavingEssayGrades(true);
-    setEssayGradeError('');
-    try {
-      await b6ApiFetch(
-        `/attempts/${encodeURIComponent(selectedSiswa.attemptId)}/grade-manual`,
-        {
-          method: 'POST',
-          body: JSON.stringify({ grades }),
-        },
-      );
-      closeStudentDetails();
-      try {
-        const recap = await b6ApiFetch(
-          `/attempts/recap?quiz_id=${encodeURIComponent(selectedAsesmen)}`,
-        );
-        setAttempts(Array.isArray(recap?.attempts) ? recap.attempts : []);
-        setStudents(Array.isArray(recap?.students) ? recap.students : []);
-        setAttemptsQuizId(selectedAsesmen);
-        showFeedback('Nilai esai berhasil disimpan dan rekap siswa diperbarui.', 'success');
-      } catch (error) {
-        setErrorMessage(
-          `Nilai esai berhasil disimpan, tetapi rekap gagal diperbarui: ${error.message}`,
-        );
-      }
-    } catch (error) {
-      setEssayGradeError(error.message);
-    } finally {
-      setIsSavingEssayGrades(false);
-    }
-  };
+  const questionsShownInModal = studentQuestionDetails;
 
   const scoredStudents = studentRows.filter((student) => typeof student.nilai === 'number');
   const completedStudents = studentRows.filter((student) => student.pengerjaan === 'Selesai');
   const passingStudents = scoredStudents.filter((student) => student.pencapaianKkm === 'Mencapai KKM');
-  const canPublishResults = completedStudents.length > 0
-    && completedStudents.every((student) => typeof student.nilai === 'number');
-  const resultsPublishedAt = Date.parse(selectedQuiz?.results_published_at || '');
-  const resultsPublished = Number.isFinite(resultsPublishedAt)
-    && completedStudents.length > 0
-    && completedStudents.every((student) => (
-      typeof student.nilai === 'number'
-      && Number.isFinite(Date.parse(student.submittedAt || ''))
-      && Date.parse(student.submittedAt) <= resultsPublishedAt
-    ));
   const averageScore = scoredStudents.length
     ? (scoredStudents.reduce((total, student) => total + student.nilai, 0) / scoredStudents.length).toFixed(1)
     : '—';
@@ -464,39 +377,6 @@ export default function RekapHasilPage() {
     link.remove();
     URL.revokeObjectURL(downloadUrl);
     showFeedback('Rekap hasil berhasil diekspor dalam format CSV.', 'success');
-  };
-
-  const handlePublishResults = async () => {
-    if (!selectedQuiz || !canPublishResults || resultsPublished || isPublishingResults) return;
-    setIsPublishingResults(true);
-    setErrorMessage('');
-    try {
-      const publishedQuiz = await b6ApiFetch(
-        `/quizzes/${encodeURIComponent(selectedQuiz.id)}/publish-results`,
-        { method: 'PATCH' },
-      );
-      if (!publishedQuiz?.results_published_at) {
-        throw new Error('Server belum mengonfirmasi publikasi nilai.');
-      }
-      setQuizDetail((current) => {
-        const currentQuiz = current && String(current.id) === String(publishedQuiz.id)
-          ? current
-          : selectedQuiz;
-        return {
-          ...currentQuiz,
-          ...publishedQuiz,
-          quiz_questions: currentQuiz?.quiz_questions || [],
-        };
-      });
-      setQuizzes((current) => current.map((quiz) => (
-        String(quiz.id) === String(publishedQuiz.id) ? { ...quiz, ...publishedQuiz } : quiz
-      )));
-      showFeedback('Nilai kuis berhasil dipublikasikan untuk seluruh siswa.', 'success');
-    } catch (error) {
-      setErrorMessage(error.message);
-    } finally {
-      setIsPublishingResults(false);
-    }
   };
 
   return (
@@ -1078,18 +958,6 @@ export default function RekapHasilPage() {
                         >
                           Detail &gt;
                         </button>
-                        {siswa.attemptId
-                          && siswa.pendingEssayCount > 0
-                          && (
-                            <button
-                              type="button"
-                              onClick={() => handleOpenStudentDetails(siswa, true)}
-                              disabled={isSavingEssayGrades}
-                              className="inline-flex items-center text-[11px] font-semibold text-amber-700 hover:text-amber-900 hover:underline disabled:opacity-50"
-                            >
-                              Nilai Esai ({siswa.pendingEssayCount})
-                            </button>
-                          )}
                       </div>
                     </td>
                   </tr>
@@ -1102,20 +970,6 @@ export default function RekapHasilPage() {
         {/* Table Footer */}
         <div className="flex flex-col gap-2 p-4 border-t border-slate-100 sm:flex-row sm:items-center sm:justify-between text-xs text-slate-400">
           <span>Menampilkan {filteredStudents.length} dari {studentRows.length} siswa</span>
-          {selectedQuiz && !resultsPublished && (
-            <button
-              type="button"
-              onClick={handlePublishResults}
-              disabled={!canPublishResults || isPublishingResults}
-              title={!canPublishResults
-                ? 'Selesaikan penilaian semua siswa yang telah mengerjakan kuis sebelum memublikasikan nilai.'
-                : undefined}
-              className="inline-flex items-center justify-center gap-2 self-end rounded-xl bg-[#004d57] px-5 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#003c44] disabled:cursor-not-allowed disabled:opacity-50 sm:self-auto"
-            >
-              <Check className="h-4 w-4" />
-              <span>{isPublishingResults ? 'Memublikasikan...' : 'Publikasikan Nilai'}</span>
-            </button>
-          )}
         </div>
       </div>
 
@@ -1126,7 +980,7 @@ export default function RekapHasilPage() {
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
                 <h3 className="text-base font-bold text-slate-800">
-                  {isEssayGrading ? 'Penilaian Esai' : 'Rincian Hasil Siswa'}
+                  Rincian Hasil Siswa
                 </h3>
                 <p className="text-xs text-slate-400">{selectedSiswa.nama} ({selectedSiswa.kode})</p>
               </div>
@@ -1139,7 +993,6 @@ export default function RekapHasilPage() {
               </button>
             </div>
 
-            {!isEssayGrading && (
               <div className="grid grid-cols-2 gap-3 text-xs sm:text-sm">
                 <div className="rounded-xl bg-slate-50 p-3">
                   <span className="text-slate-400 block text-xs">Nilai Akhir</span>
@@ -1166,9 +1019,7 @@ export default function RekapHasilPage() {
                   </span>
                 </div>
               </div>
-            )}
 
-            {!isEssayGrading && (
               <div className="rounded-xl border border-slate-100 p-3.5 text-xs text-slate-600 space-y-1">
                 <div className="flex justify-between">
                   <span className="text-slate-400">Durasi Pengerjaan:</span>
@@ -1183,7 +1034,6 @@ export default function RekapHasilPage() {
                   <span className="font-semibold text-slate-700">{passingGrade} poin</span>
                 </div>
               </div>
-            )}
 
             <section className="space-y-3">
               <div className="flex items-center justify-between">
@@ -1209,9 +1059,7 @@ export default function RekapHasilPage() {
                 </p>
               ) : questionsShownInModal.length === 0 ? (
                 <p className="rounded-xl bg-slate-50 p-4 text-xs text-slate-500">
-                  {isEssayGrading
-                    ? 'Tidak ada soal esai yang perlu dinilai.'
-                    : 'Belum ada soal yang dapat ditampilkan untuk pengerjaan ini.'}
+                  Belum ada soal yang dapat ditampilkan untuk pengerjaan ini.
                 </p>
               ) : (
                 <div className="max-h-[42vh] space-y-3 overflow-y-auto pr-1">
@@ -1326,33 +1174,11 @@ export default function RekapHasilPage() {
                             </ul>
                           </div>
                         )}
-                        {isEssay && isEssayGrading ? (
-                          <label className="mt-3 flex items-center justify-between gap-3 rounded-lg border border-slate-200 p-3">
-                            <span className="text-xs font-semibold text-slate-700">
-                              Nilai esai <span className="font-normal text-slate-400">(maks. {question.points})</span>
-                            </span>
-                            <input
-                              type="number"
-                              min="0"
-                              max={question.points}
-                              step="0.01"
-                              value={essayScores[String(question.question_id)] ?? ''}
-                              onChange={(event) => {
-                                const { value } = event.target;
-                                setEssayScores((current) => ({
-                                  ...current,
-                                  [String(question.question_id)]: value,
-                                }));
-                              }}
-                              aria-label={`Nilai esai soal ${question.question_order}`}
-                              className="w-24 rounded-lg border border-slate-200 px-3 py-2 text-right text-sm font-semibold text-slate-800 focus:border-[#004d57] focus:outline-none"
-                            />
-                          </label>
-                        ) : isEssay && question.answer?.score != null ? (
+                        {isEssay && question.answer?.score != null && (
                           <p className="mt-2 text-right text-xs font-semibold text-slate-600">
                             Nilai esai: {question.answer.score} / {question.points}
                           </p>
-                        ) : null}
+                        )}
                       </article>
                     );
                   })}
@@ -1360,30 +1186,13 @@ export default function RekapHasilPage() {
               )}
             </section>
 
-            {essayGradeError && (
-              <p role="alert" className="rounded-lg bg-rose-50 p-3 text-xs text-rose-700">
-                {essayGradeError}
-              </p>
-            )}
-
             <div className="pt-2 flex justify-end gap-2">
-              {isEssayGrading && (
-                <button
-                  type="button"
-                  disabled={isSavingEssayGrades}
-                  onClick={closeStudentDetails}
-                  className="rounded-xl border border-slate-200 px-5 py-2 text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-60"
-                >
-                  Batal
-                </button>
-              )}
               <button
                 type="button"
-                disabled={isSavingEssayGrades}
-                onClick={isEssayGrading ? saveManualEssayGrades : closeStudentDetails}
-                className="rounded-xl bg-[#004d57] px-5 py-2 text-xs sm:text-sm font-semibold text-white hover:bg-[#003c44] transition-colors disabled:opacity-60"
+                onClick={closeStudentDetails}
+                className="rounded-xl bg-[#004d57] px-5 py-2 text-xs sm:text-sm font-semibold text-white hover:bg-[#003c44] transition-colors"
               >
-                {isSavingEssayGrades ? 'Menyimpan...' : isEssayGrading ? 'Simpan Nilai Esai' : 'Tutup'}
+                Tutup
               </button>
             </div>
           </div>

@@ -26,6 +26,7 @@ router.post('/materials/:materialId/toggle-complete', studentController.toggleMa
 
 // UC-09: Melihat Tugas Siswa
 router.get('/timeline-assignments', studentController.getStudentTimelineAssignments);
+router.get('/timeline-quizzes', studentController.getStudentTimelineQuizzes);
 router.get('/courses/:courseId/assignments', studentController.getStudentCourseAssignments);
 router.get('/assignments/:assignmentId', studentController.getStudentAssignmentDetail);
 

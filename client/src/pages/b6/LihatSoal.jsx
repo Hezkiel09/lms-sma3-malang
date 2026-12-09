@@ -7,6 +7,7 @@ import { BookOpen, Eye } from "lucide-react";
 import { b6ApiFetch } from "./b6-api";
 import { getQuestionTypeLabel } from "./b6-utils";
 import { useFeedback } from "../../components/ui/feedback";
+import { returnNavigationState } from '../../lib/returnNavigation';
 
 function toQuestionDetails(question, bank = {}, className) {
   const options = question.pilihan || question.question_options || question.options || [];
@@ -168,6 +169,7 @@ export default function LihatSoal() {
         fromQuiz,
         quizId,
         quizContext,
+        ...returnNavigationState(location),
       },
     });
   };
