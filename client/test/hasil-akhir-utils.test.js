@@ -6,7 +6,7 @@ import {
   getEssayAnswerSummary,
   getSubjectAttempts,
   isQuestionAnswered,
-} from '../src/pages/siswa/hasil-akhir-utils.js';
+} from '../src/pages/b6/siswa/hasil-akhir-utils.js';
 
 test('formats sub-minute attempts without rounding them down to zero minutes', () => {
   assert.equal(formatDuration(0), '0 detik');

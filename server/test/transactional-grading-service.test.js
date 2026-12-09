@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { supabase } from '../src/config/supabase.js';
-import { gradeAttempt, gradeManualEssayAnswers } from '../src/modules/b6/services/grading-service.js';
+import { gradeAttempt, gradeManualEssayAnswers } from '../src/modules/b6/penilaian/grading-service.js';
 
 test('automatic grading calls the transaction and returns its result', async (t) => {
   let request;

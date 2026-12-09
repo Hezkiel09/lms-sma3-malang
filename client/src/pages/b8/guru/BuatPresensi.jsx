@@ -628,6 +628,7 @@ export default function BuatPresensi() {
         .bp-page select,
         .bp-page textarea {
           font-family: var(--font-sans, 'Roboto', Arial, sans-serif);
+          font-size: 18px;
         }
 
         .bp-page button:focus-visible,
@@ -673,7 +674,7 @@ export default function BuatPresensi() {
         }
 
         .bp-heading h1 {
-          font-size: 30px;
+          font-size: 28px;
           font-weight: 800;
           margin: 0 0 9px;
           color: ${C.navy};
@@ -731,12 +732,12 @@ export default function BuatPresensi() {
           background: ${C.blueLight};
           color: ${C.blue};
           border-radius: 12px;
-          font-size: 20px;
+          font-size: 18px;
           font-weight: 800;
         }
 
         .bp-section-heading h2 {
-          font-size: 21px;
+          font-size: 18px;
           font-weight: 800;
           margin: 0;
           color: ${C.navy};
@@ -907,7 +908,7 @@ export default function BuatPresensi() {
         }
 
         .bp-method b {
-          font-size: 19px;
+          font-size: 18px;
           color: ${C.navy};
         }
 
@@ -1001,7 +1002,7 @@ export default function BuatPresensi() {
         }
 
         .bp-summary-heading h2 {
-          font-size: 21px;
+          font-size: 18px;
           font-weight: 800;
           margin: 0;
         }
@@ -1040,7 +1041,7 @@ export default function BuatPresensi() {
         }
 
         .bp-notification h3 {
-          font-size: 20px;
+          font-size: 18px;
           font-weight: 800;
           margin: 0 0 17px;
         }
@@ -1183,7 +1184,7 @@ export default function BuatPresensi() {
 
         .bp-empty h3 {
           color: ${C.navy};
-          font-size: 20px;
+          font-size: 18px;
         }
 
         .bp-empty p {
@@ -1227,7 +1228,7 @@ export default function BuatPresensi() {
 
         .bp-modal h2 {
           color: ${C.navy};
-          font-size: 25px;
+          font-size: 22px;
           font-weight: 800;
           text-align: center;
           margin: 0 0 12px;
@@ -1299,7 +1300,7 @@ export default function BuatPresensi() {
           }
 
           .bp-heading h1 {
-            font-size: 26px;
+            font-size: 24px;
           }
 
           .bp-section {

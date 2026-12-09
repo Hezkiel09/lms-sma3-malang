@@ -165,6 +165,8 @@ const css = `
 .siswa-presensi button,
 .siswa-presensi th,
 .siswa-presensi td,
+.siswa-presensi input,
+.siswa-presensi textarea,
 .siswa-presensi select {
   font-size: 18px;
 }
@@ -182,6 +184,10 @@ const css = `
   cursor: pointer;
 }
 
+.siswa-presensi .tabs .tab {
+  font-size: 18px;
+}
+
 .siswa-presensi a {
   text-decoration: none;
 }
@@ -191,7 +197,7 @@ const css = `
 .siswa-presensi .page-title {
   margin: 0 0 8px;
   color: var(--dark);
-  font-size: 32px;
+  font-size: 28px;
   line-height: 1.3;
 }
 
@@ -244,7 +250,7 @@ const css = `
   display: block;
   margin-bottom: 7px;
   color: var(--navy);
-  font-size: 30px;
+  font-size: 28px;
   line-height: 1.3;
 }
 
@@ -283,7 +289,7 @@ const css = `
 .siswa-presensi .panel-header h2 {
   margin: 0 0 7px;
   color: var(--dark);
-  font-size: 25px;
+  font-size: 22px;
 }
 
 .siswa-presensi .panel-header p {
@@ -532,7 +538,7 @@ const css = `
 
 .siswa-presensi .detail-heading h3 {
   margin: 0;
-  font-size: 21px;
+  font-size: 18px;
 }
 
 .siswa-presensi .detail-heading button {
@@ -698,7 +704,7 @@ const css = `
 
 .siswa-presensi .attendance-top strong {
   color: var(--navy);
-  font-size: 21px;
+  font-size: 18px;
 }
 
 .siswa-presensi .attendance-top span {
@@ -777,7 +783,7 @@ const css = `
 
 .siswa-presensi .state h2 {
   margin: 0;
-  font-size: 24px;
+  font-size: 22px;
 }
 
 .siswa-presensi .state p {
@@ -822,7 +828,7 @@ const css = `
   }
 
   .siswa-presensi .page-title {
-    font-size: 28px;
+    font-size: 26px;
   }
 
   .siswa-presensi .stats {
@@ -836,7 +842,7 @@ const css = `
   }
 
   .siswa-presensi .stat-value {
-    font-size: 26px;
+    font-size: 24px;
   }
 
   .siswa-presensi .panel {

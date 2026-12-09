@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { b5Fetch as fetch } from '../../../lib/api.js';
-import { b6ApiFetch } from '../../b6/b6-api';
+import { b6ApiFetch } from '../../b6/shared/b6-api';
 import NilaiEsaiKuis from './NilaiEsaiKuis';
 import {
   TrendingUp,

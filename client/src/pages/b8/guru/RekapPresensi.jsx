@@ -519,7 +519,7 @@ export default function RekapPresensi() {
         }
 
         .rp-heading {
-          font-size: 30px;
+          font-size: 28px;
           font-weight: 800;
           letter-spacing: -.6px;
           margin: 0 0 9px;
@@ -692,7 +692,7 @@ export default function RekapPresensi() {
         .rp-stat strong {
           display: block;
           color: #172338;
-          font-size: 30px;
+          font-size: 28px;
           font-weight: 800;
           margin-bottom: 8px;
         }
@@ -723,7 +723,7 @@ export default function RekapPresensi() {
 
         .rp-panel-heading h2 {
           margin: 0 0 8px;
-          font-size: 23px;
+          font-size: 20px;
           font-weight: 800;
         }
 
@@ -991,7 +991,7 @@ export default function RekapPresensi() {
         }
 
         .rp-modal h2 {
-          font-size: 24px;
+          font-size: 22px;
           margin: 19px 0 9px;
         }
 
@@ -1056,7 +1056,7 @@ export default function RekapPresensi() {
         }
 
         @media (max-width: 600px) {
-          .rp-heading { font-size: 25px; }
+          .rp-heading { font-size: 22px; }
 
           .rp-toolbar {
             grid-template-columns: 1fr;
@@ -1070,7 +1070,7 @@ export default function RekapPresensi() {
           }
 
           .rp-stat { padding: 14px; }
-          .rp-stat strong { font-size: 25px; }
+          .rp-stat strong { font-size: 22px; }
           .rp-stat p, .rp-stat small { font-size: 18px; }
 
           .rp-panel-heading { padding: 17px; }

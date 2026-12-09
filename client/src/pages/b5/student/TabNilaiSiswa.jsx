@@ -177,7 +177,7 @@ const TabNilaiSiswa = ({ courseId, onPilihNilai }) => {
                                     <th className="py-3 px-4">Asesmen</th>
                                     <th className="py-3 px-4">Jenis Asesmen</th>
                                     <th className="py-3 px-4">Dikumpulkan</th>
-                                    <th className="py-3 px-4">Status</th>
+                                    <th className="py-3 px-4 text-center">Status</th>
                                     <th className="py-3 px-4">Nilai</th>
                                     <th className="py-3 px-4 text-center">Detail</th>
                                 </tr>
@@ -201,8 +201,8 @@ const TabNilaiSiswa = ({ courseId, onPilihNilai }) => {
                                             </span>
                                         </td>
                                         <td className="py-3 px-4 font-medium text-[#71808D]">{item.dikumpulkan}</td>
-                                        <td className="py-3 px-4">
-                                            <span className={`px-2.5 py-1 rounded-lg font-semibold text-[13px] inline-block ${item.badgeColor}`}>
+                                        <td className="py-3 px-4 text-center">
+                                            <span className={`px-2.5 py-1 rounded-lg font-semibold text-[13px] inline-block text-center ${item.badgeColor}`}>
                                                 {item.status}
                                             </span>
                                         </td>

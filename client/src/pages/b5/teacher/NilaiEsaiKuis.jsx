@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
-import { b6ApiFetch } from '../../b6/b6-api';
-import { getQuestionTypeLabel } from '../../b6/b6-utils';
+import { b6ApiFetch } from '../../b6/shared/b6-api';
+import { getQuestionTypeLabel } from '../../b6/shared/b6-utils';
 import { prepareEssayGrades } from './essay-grading';
 
 export default function NilaiEsaiKuis({ row, onClose, onSaved }) {

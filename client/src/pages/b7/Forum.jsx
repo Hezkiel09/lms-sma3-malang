@@ -264,7 +264,7 @@ export default function Forum() {
       ) : (
         <>
           <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs space-y-3">
-            <div className="grid gap-3 md:grid-cols-[1fr_220px_220px_180px]">
+            <div className="b7-forum-filters grid gap-3 md:grid-cols-[1fr_220px_220px_180px]">
               <label className="relative block">
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                 <input
@@ -408,10 +408,10 @@ export default function Forum() {
 
       {showCreate && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4"
+          className="b7-modal fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4"
           onMouseDown={(event) => { if (event.target === event.currentTarget) setShowCreate(false); }}
         >
-          <form onSubmit={handleSubmitForum} className="w-full max-w-lg space-y-4 rounded-2xl bg-white p-6 shadow-xl">
+          <form onSubmit={handleSubmitForum} className="b7-create-forum-form w-full max-w-lg space-y-4 rounded-2xl bg-white p-6 shadow-xl">
             <div className="flex items-start justify-between border-b border-slate-100 pb-3">
               <div>
                 <h2 className="text-lg font-bold text-slate-900">Buat Forum Diskusi Kelas</h2>

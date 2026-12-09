@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { supabase } from '../src/config/supabase.js';
-import { rpcRow, throwAttemptRpcError } from '../src/modules/b6/services/attempt-error.js';
-import { finalizeAttempt, getAttemptDeadline, processExpiredQuizAttempts } from '../src/modules/b6/services/attempt-lifecycle.js';
-import { saveStudentAnswer } from '../src/modules/b6/services/student-answer-service.js';
-import { getAllAttempts, submitAttempt } from '../src/modules/b6/services/quiz-attempt-service.js';
+import { rpcRow, throwAttemptRpcError } from '../src/modules/b6/pengerjaan/attempt-error.js';
+import { finalizeAttempt, getAttemptDeadline, processExpiredQuizAttempts } from '../src/modules/b6/pengerjaan/attempt-lifecycle.js';
+import { saveStudentAnswer } from '../src/modules/b6/pengerjaan/student-answer-service.js';
+import { getAllAttempts, submitAttempt } from '../src/modules/b6/pengerjaan/quiz-attempt-service.js';
 
 const START = Date.parse('2026-12-09T10:00:00Z');
 

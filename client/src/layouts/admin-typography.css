@@ -1,0 +1,41 @@
+/* Ukuran teks admin mengikuti hierarki dashboard guru dan siswa. */
+.admin-header :is(button, input) {
+  font-size: 18px;
+}
+
+.admin-shell :is(p, span, a, button, small, label, li, td, th) {
+  font-size: inherit;
+}
+
+.admin-shell :is(.text-xs, .text-\[10px\], .text-\[11px\]) {
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.admin-shell :is(.text-sm, .text-base) {
+  font-size: 18px;
+  line-height: 1.45;
+}
+
+.admin-shell :is(input, select, textarea, button)[class] {
+  font-size: 18px;
+}
+
+.admin-shell :is(th, td) {
+  font-size: 16px;
+}
+
+.admin-shell td button[class] {
+  font-size: 16px;
+}
+
+.admin-shell h1 {
+  font-size: 28px;
+  line-height: 1.25;
+}
+
+@media (max-width: 640px) {
+  .admin-shell h1 {
+    font-size: 24px;
+  }
+}

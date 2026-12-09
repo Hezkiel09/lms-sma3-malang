@@ -1,0 +1,74 @@
+/* Selaras dengan ukuran konten B5/B6, khusus forum dan pesan guru/siswa. */
+.b7-academic-content {
+  font-size: 18px;
+  line-height: 1.5;
+}
+
+.b7-academic-content :is(button, input, textarea, select) {
+  font-size: 18px;
+}
+
+.b7-academic-content .text-xs,
+.b7-academic-content .text-\[11px\] {
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.b7-academic-content .text-sm {
+  font-size: 18px;
+  line-height: 1.45;
+}
+
+.b7-academic-content .text-base {
+  font-size: 18px;
+  line-height: 1.45;
+}
+
+.b7-academic-content :is(input, textarea, select) {
+  font-size: 18px;
+}
+
+.b7-academic-content button.text-xs,
+.b7-academic-content button.text-\[11px\] {
+  font-size: 16px;
+}
+
+.b7-academic-content button.text-lg {
+  font-size: 20px;
+}
+
+.b7-academic-content h1 {
+  font-size: 28px;
+  line-height: 1.25;
+}
+
+.b7-academic-content .b7-modal {
+  z-index: 70;
+}
+
+.b7-academic-content .b7-modal > :is(form, div) {
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+}
+
+.b7-academic-content .b7-create-forum-form {
+  max-width: 42rem;
+}
+
+@media (min-width: 768px) {
+  .b7-academic-content .b7-forum-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1280px) {
+  .b7-academic-content .b7-forum-filters {
+    grid-template-columns: minmax(0, 1fr) 190px 260px 200px;
+  }
+}
+
+@media (max-width: 640px) {
+  .b7-academic-content h1 {
+    font-size: 24px;
+  }
+}

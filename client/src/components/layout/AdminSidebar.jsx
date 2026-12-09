@@ -10,7 +10,7 @@ import {
   MessageSquare,
   X,
 } from 'lucide-react';
-import logosmanti from '../../assets/logo smanti.png';
+import logosmanti from '../../assets/Logo.png';
 import SidebarFooter from './SidebarFooter';
 
 const menuItems = [
@@ -61,7 +61,7 @@ export default function AdminSidebar({ isOpen, onClose }) {
 
         {/* Menu Navigation */}
         <div className="flex-1 overflow-y-auto px-[15px] py-[10px]">
-          <div className="mb-2 px-[15px] text-[11px] font-bold tracking-wider text-[#52627A] uppercase">
+          <div className="mb-2 px-[15px] text-[15px] font-bold tracking-wider text-[#52627A] uppercase">
             Menu Admin
           </div>
           <nav className="flex flex-col gap-[9px]">
@@ -98,7 +98,7 @@ export default function AdminSidebar({ isOpen, onClose }) {
           </nav>
         </div>
 
-        <SidebarFooter onClose={onClose} />
+        <SidebarFooter onClose={onClose} logoutFontSize={18} />
       </aside>
     </>
   );

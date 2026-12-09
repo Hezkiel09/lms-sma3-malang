@@ -7,7 +7,7 @@ export default function AdminHeader({ onToggleSidebar }) {
   const displayRole = user?.role === 'admin' ? 'Administrator' : user?.role || 'Admin';
 
   return (
-    <header className="sticky top-0 z-30 flex min-h-[95px] w-full items-center justify-between border-b border-[#DFE5F1] bg-white px-4 sm:px-[30px]" style={{ fontFamily: "'Roboto', Arial, sans-serif" }}>
+    <header className="admin-header sticky top-0 z-30 flex min-h-[95px] w-full items-center justify-between border-b border-[#DFE5F1] bg-white px-4 sm:px-[30px]" style={{ fontFamily: "'Roboto', Arial, sans-serif" }}>
       {/* Left: Mobile hamburger & Wide Pill Search Bar */}
       <div className="flex flex-1 items-center gap-4 max-w-2xl">
         <button

@@ -1938,7 +1938,7 @@ export default function PenggunaPage() {
         </div>
 
         <div>
-          <div className="flex items-center justify-between mb-1.5">
+          <div className="mb-1.5 flex flex-wrap items-center justify-between gap-x-2">
             <label className="text-[11px] font-bold uppercase tracking-wide text-slate-500 block">
               Password Akun <span className="text-red-500">*</span>
             </label>
@@ -2202,7 +2202,7 @@ export default function PenggunaPage() {
         </div>
 
         <div>
-          <div className="flex items-center justify-between mb-1.5">
+          <div className="mb-1.5 flex flex-wrap items-center justify-between gap-x-2">
             <label className="text-[11px] font-bold uppercase tracking-wide text-slate-500 block">
               Password Akun <span className="text-red-500">*</span>
             </label>
@@ -2501,7 +2501,7 @@ export default function PenggunaPage() {
         </div>
 
         <div>
-          <div className="flex items-center justify-between mb-1.5">
+          <div className="mb-1.5 flex flex-wrap items-center justify-between gap-x-2">
             <label className="text-[11px] font-bold uppercase tracking-wide text-slate-500 block">
               Password Akun <span className="text-red-500">*</span>
             </label>

@@ -820,7 +820,7 @@ export default function ForumDetail() {
 
       {showModerators && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
+          className="b7-modal fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
           onMouseDown={(event) => { if (event.target === event.currentTarget) setShowModerators(false); }}
         >
           <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl space-y-4">
@@ -899,7 +899,7 @@ export default function ForumDetail() {
 
       {showActivity && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
+          className="b7-modal fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
           onMouseDown={(event) => { if (event.target === event.currentTarget) setShowActivity(false); }}
         >
           <div className="w-full max-w-2xl rounded-2xl bg-white p-6 shadow-xl space-y-4">
@@ -1015,7 +1015,7 @@ export default function ForumDetail() {
 
       {showEditTopic && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
+          className="b7-modal fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
           onMouseDown={(event) => { if (event.target === event.currentTarget) setShowEditTopic(false); }}
         >
           <form

@@ -1,8 +1,8 @@
 import path from 'node:path';
 import { supabaseAdmin } from '../../../config/supabase.js';
 import { isValidUUID } from '../../../utils/validation.js';
-import { getStudentCourseQuizzes } from '../../b6/services/student-course-quizzes.js';
-import { getAllAttempts } from '../../b6/services/quiz-attempt-service.js';
+import { getStudentCourseQuizzes } from '../../b6/kuis/student-course-quizzes.js';
+import { getAllAttempts } from '../../b6/pengerjaan/quiz-attempt-service.js';
 import { buildCourseQuizGrades, calculateCourseGradeStats } from './course-quiz-grades.js';
 import { getStudentTimelineQuizzes } from './timeline-quizzes.js';
 import { getStudentQuizNotifications, sortNotifications } from '../notifications/quiz-notifications.js';

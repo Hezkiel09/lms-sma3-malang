@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { supabase } from '../src/config/supabase.js';
-import { publishQuizResults } from '../src/modules/b6/controllers/quiz-controller.js';
+import { publishQuizResults } from '../src/modules/b6/kuis/quiz-controller.js';
 
 function mockDatabase(t, attempts, ownsQuiz = true) {
   const quiz = { id: 'quiz', results_published_at: null };

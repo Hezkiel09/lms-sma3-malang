@@ -936,6 +936,7 @@ export default function PresensiGuru() {
         .pg-page textarea,
         .pg-page select {
           font-family: var(--font-sans, 'Roboto', Arial, sans-serif);
+          font-size: 18px;
         }
 
         .pg-page button:focus-visible,
@@ -953,7 +954,7 @@ export default function PresensiGuru() {
 
         .pg-page h1.title {
           color: ${C.navy};
-          font-size: 30px;
+          font-size: 28px;
           font-weight: 800;
           margin-bottom: 8px;
         }
@@ -1016,7 +1017,7 @@ export default function PresensiGuru() {
         }
 
         .pg-jadwal-class {
-          font-size: 20px;
+          font-size: 18px;
           font-weight: 800;
           color: ${C.navy};
         }
@@ -1091,7 +1092,7 @@ export default function PresensiGuru() {
         }
 
         .pg-selected-info h3 {
-          font-size: 20px;
+          font-size: 18px;
           margin: 7px 0;
           color: ${C.navy};
         }
@@ -1113,7 +1114,7 @@ export default function PresensiGuru() {
 
         .pg-student-count strong {
           display: block;
-          font-size: 23px;
+          font-size: 20px;
         }
 
         .pg-student-count span {
@@ -1169,7 +1170,7 @@ export default function PresensiGuru() {
 
         .pg-section-title h2 {
           margin: 0;
-          font-size: 22px;
+          font-size: 20px;
           font-weight: 800;
         }
 
@@ -1425,7 +1426,7 @@ export default function PresensiGuru() {
 
         .pg-empty h3 {
           margin: 5px 0;
-          font-size: 21px;
+          font-size: 18px;
           color: ${C.navy};
         }
 
@@ -1494,7 +1495,7 @@ export default function PresensiGuru() {
         }
 
         .pg-modal h2 {
-          font-size: 25px;
+          font-size: 22px;
           font-weight: 800;
           margin: 22px 0 10px;
           color: ${C.navy};
@@ -1757,7 +1758,7 @@ export default function PresensiGuru() {
               <CalendarDays size={25} />
               <h2 style={{
                 margin: 0,
-                fontSize: 22,
+                fontSize: 20,
                 fontWeight: 800,
               }}>
                 Jadwal Hari Ini

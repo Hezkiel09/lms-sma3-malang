@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Outlet } from 'react-router-dom';
 import AdminSidebar from '../components/layout/AdminSidebar';
 import AdminHeader from '../components/layout/AdminHeader';
+import './admin-typography.css';
 
 export default function AdminLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -12,7 +13,7 @@ export default function AdminLayout() {
       <AdminSidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 
       {/* Main Content Area */}
-      <div className="flex flex-1 flex-col lg:pl-[255px]">
+      <div className="flex min-w-0 flex-1 flex-col lg:pl-[255px]">
         {/* Sticky Header */}
         <AdminHeader onToggleSidebar={() => setSidebarOpen(!sidebarOpen)} />
 

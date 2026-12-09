@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Check, X } from 'lucide-react';
 import BreadcrumbB5 from '../../../components/B5/BreadcrumbB5';
-import { b6ApiFetch } from '../../b6/b6-api';
-import { getQuestionTypeLabel } from '../../b6/b6-utils';
+import { b6ApiFetch } from '../../b6/shared/b6-api';
+import { getQuestionTypeLabel } from '../../b6/shared/b6-utils';
 
 const formatSubmittedAt = (value) => {
   if (!value) return '--';

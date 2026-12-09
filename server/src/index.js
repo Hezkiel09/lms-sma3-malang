@@ -11,19 +11,19 @@ import { Server } from 'socket.io';
 import { supabaseAdmin } from './config/supabase.js';
 import authRouter from './modules/auth/auth.routes.js';
 import b5Routes from './modules/b5/b5.routes.js';
-import bankRouter from './modules/b6/routes/question-bank-routes.js';
-import quizRouter from './modules/b6/routes/quiz-routes.js';
-import importRouter from './modules/b6/routes/question-import-routes.js';
-import optionRouter from './modules/b6/routes/question-options-routes.js';
-import attemptRouter from './modules/b6/routes/quiz-attempt-routes.js';
+import bankRouter from './modules/b6/bank-soal/question-bank-routes.js';
+import quizRouter from './modules/b6/kuis/quiz-routes.js';
+import importRouter from './modules/b6/bank-soal/question-import-routes.js';
+import optionRouter from './modules/b6/bank-soal/question-options-routes.js';
+import attemptRouter from './modules/b6/pengerjaan/quiz-attempt-routes.js';
 import masterRouter from './modules/master/master.routes.js';
-import quizQuestionRouter from './modules/b6/routes/quiz-question-routes.js';
-import studentAnswerRouter from './modules/b6/routes/student-answer-routes.js';
+import quizQuestionRouter from './modules/b6/kuis/quiz-question-routes.js';
+import studentAnswerRouter from './modules/b6/pengerjaan/student-answer-routes.js';
 import { createForumRouter } from './modules/b7/forum/forum-routes.js';
 import { registerForumSockets } from './modules/b7/forum/forum-sockets.js';
 import { createChatRouter } from './modules/b7/chat/chat-routes.js';
 import { registerChatSockets } from './modules/b7/chat/chat-sockets.js';
-import { processExpiredQuizAttempts } from './modules/b6/services/attempt-lifecycle.js';
+import { processExpiredQuizAttempts } from './modules/b6/pengerjaan/attempt-lifecycle.js';
 
 dotenv.config();
 

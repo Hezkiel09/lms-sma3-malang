@@ -1204,7 +1204,7 @@ const styles = `
   .sp-page-header h1 {
     margin: 0 0 9px;
     color: #172338;
-    font-size: 30px;
+    font-size: 28px;
     line-height: 1.2;
     font-weight: 800;
     letter-spacing: -.5px;
@@ -1324,7 +1324,7 @@ const styles = `
   .sp-session-heading h2 {
     margin: 0;
     color: #172338;
-    font-size: 23px;
+    font-size: 20px;
     line-height: 1.35;
     font-weight: 800;
   }
@@ -1566,7 +1566,7 @@ const styles = `
     display: block;
     margin-top: 8px;
     color: var(--stat-color);
-    font-size: 30px;
+    font-size: 28px;
     line-height: 1.15;
     font-weight: 800;
   }
@@ -1586,7 +1586,7 @@ const styles = `
   .sp-table-heading h2 {
     margin: 0 0 7px;
     color: #172338;
-    font-size: 23px;
+    font-size: 20px;
     font-weight: 800;
   }
 
@@ -1836,7 +1836,7 @@ const styles = `
 
   .sp-empty-state strong {
     color: #172338;
-    font-size: 19px;
+    font-size: 18px;
   }
 
   .sp-empty-state span {
@@ -1876,7 +1876,7 @@ const styles = `
   .sp-modal-header h2 {
     margin: 0;
     color: #172338;
-    font-size: 25px;
+    font-size: 22px;
     line-height: 1.3;
     font-weight: 800;
   }
@@ -2067,7 +2067,7 @@ const styles = `
   .sp-confirm-modal h2 {
     margin: 0 0 12px;
     color: #172338;
-    font-size: 25px;
+    font-size: 22px;
     font-weight: 800;
   }
 
@@ -2176,7 +2176,7 @@ const styles = `
 
   .sp-not-found h1 {
     margin: 0 0 9px;
-    font-size: 25px;
+    font-size: 22px;
   }
 
   .sp-not-found p {
@@ -2202,7 +2202,7 @@ const styles = `
     }
 
     .sp-page-header h1 {
-      font-size: 27px;
+      font-size: 24px;
     }
 
     .sp-page-state {
@@ -2241,7 +2241,7 @@ const styles = `
     }
 
     .sp-stat strong {
-      font-size: 27px;
+      font-size: 24px;
     }
 
     .sp-table-heading {
@@ -2273,7 +2273,7 @@ const styles = `
     }
 
     .sp-page-header h1 {
-      font-size: 25px;
+      font-size: 22px;
     }
 
     .sp-page-header p {
@@ -2285,7 +2285,7 @@ const styles = `
     }
 
     .sp-session-heading h2 {
-      font-size: 21px;
+      font-size: 18px;
     }
 
     .sp-session-actions {
@@ -2321,7 +2321,7 @@ const styles = `
 
     .sp-modal-header h2,
     .sp-confirm-modal h2 {
-      font-size: 22px;
+      font-size: 20px;
     }
 
     .sp-modal-actions {

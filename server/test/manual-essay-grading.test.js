@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { supabase } from '../src/config/supabase.js';
-import { gradeManualEssayAnswers } from '../src/modules/b6/services/grading-service.js';
+import { gradeManualEssayAnswers } from '../src/modules/b6/penilaian/grading-service.js';
 
 test('passes every essay score to the database transaction and returns the combined grade', async (t) => {
   let request;

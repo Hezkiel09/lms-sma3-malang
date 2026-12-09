@@ -168,7 +168,10 @@ const styles = `
 .detail-mapel-page small,
 .detail-mapel-page th,
 .detail-mapel-page td,
-.detail-mapel-page button {
+.detail-mapel-page button,
+.detail-mapel-page input,
+.detail-mapel-page textarea,
+.detail-mapel-page select {
   font-size: 18px;
 }
 
@@ -217,7 +220,7 @@ const styles = `
 .detail-mapel-page .dm-heading h1 {
   margin: 0 0 8px;
   color: var(--dark);
-  font-size: 32px;
+  font-size: 28px;
   line-height: 1.3;
 }
 
@@ -274,7 +277,7 @@ const styles = `
 .detail-mapel-page .dm-hero-content h2 {
   margin: 0 0 9px;
   color: var(--dark);
-  font-size: 26px;
+  font-size: 24px;
   overflow-wrap: anywhere;
 }
 
@@ -320,7 +323,7 @@ const styles = `
 
 .detail-mapel-page .dm-attendance-top strong {
   color: var(--navy);
-  font-size: 27px;
+  font-size: 24px;
 }
 
 .detail-mapel-page .dm-progress {
@@ -399,7 +402,7 @@ const styles = `
 .detail-mapel-page .dm-summary-value {
   margin-bottom: 5px;
   color: var(--navy);
-  font-size: 23px;
+  font-size: 20px;
   overflow-wrap: anywhere;
 }
 
@@ -430,7 +433,7 @@ const styles = `
 
 .detail-mapel-page .dm-panel-heading h3 {
   margin: 0 0 7px;
-  font-size: 25px;
+  font-size: 22px;
 }
 
 .detail-mapel-page .dm-panel-heading p {
@@ -637,7 +640,7 @@ const styles = `
 
 .detail-mapel-page .dm-state h2 {
   margin: 0;
-  font-size: 24px;
+  font-size: 22px;
 }
 
 .detail-mapel-page .dm-state p {
@@ -669,7 +672,7 @@ const styles = `
   }
 
   .detail-mapel-page .dm-heading h1 {
-    font-size: 28px;
+    font-size: 26px;
   }
 
   .detail-mapel-page .dm-hero {
@@ -687,7 +690,7 @@ const styles = `
   }
 
   .detail-mapel-page .dm-hero-content h2 {
-    font-size: 23px;
+    font-size: 20px;
   }
 
   .detail-mapel-page .dm-summary {
@@ -700,7 +703,7 @@ const styles = `
   }
 
   .detail-mapel-page .dm-summary-value {
-    font-size: 21px;
+    font-size: 18px;
   }
 
   .detail-mapel-page .dm-panel {
@@ -708,7 +711,7 @@ const styles = `
   }
 
   .detail-mapel-page .dm-panel-heading h3 {
-    font-size: 23px;
+    font-size: 20px;
   }
 
   .detail-mapel-page .dm-attendance {

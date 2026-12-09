@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { formatQuizQuestionForDelivery } from '../src/modules/b6/services/quiz-question-response.js';
+import { formatQuizQuestionForDelivery } from '../src/modules/b6/kuis/quiz-question-response.js';
 
 const makeQuestion = (questionType, correctOptionCount) => ({
   id: 'quiz-question-1',

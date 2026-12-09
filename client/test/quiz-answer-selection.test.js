@@ -3,7 +3,7 @@ import test from 'node:test';
 import {
   getNextSelectedOptionIds,
   normalizeSelectedOptionIds,
-} from '../src/pages/siswa/quiz-answer-selection.js';
+} from '../src/pages/b6/siswa/quiz-answer-selection.js';
 
 test('single-answer questions replace the current answer instead of toggling multiple options', () => {
   const question = { questionType: 'PILIHAN_GANDA', allowMultipleAnswers: false };

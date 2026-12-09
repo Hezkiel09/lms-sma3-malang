@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ClipboardList, Clock3, FileText } from 'lucide-react';
 import { b5Fetch } from '../../../lib/api';
-import { b6ApiFetch } from '../../b6/b6-api';
+import { b6ApiFetch } from '../../b6/shared/b6-api';
+import QuizDescription from '../../b6/shared/QuizDescription';
 import { getPublishedCourseQuizzes } from './courseQuizzes';
 
 const rawApiUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
@@ -93,9 +94,7 @@ export default function TabKuisGuru({ courseId, searchTerm = '' }) {
               </div>
               <div className="min-w-0 flex-1">
                 <h2 style={{ fontSize: 18, fontWeight: 700 }} className="min-w-0 break-words text-[#17242E]">{quiz.title || 'Kuis tanpa judul'}</h2>
-                {quiz.description && (
-                  <p className="mt-1 break-words text-left text-[18px] text-[#71808D]">{quiz.description}</p>
-                )}
+                <QuizDescription description={quiz.description} className="mt-1 text-left text-[18px] text-[#71808D]" />
                 <div style={{ columnGap: 32, rowGap: 8 }} className="mt-2 flex flex-wrap items-center text-[18px] text-[#71808D]">
                   <span style={{ gap: 8 }} className="inline-flex items-center"><FileText aria-hidden="true" size={18} />{Number(quiz.question_count ?? 0)} soal</span>
                   <span style={{ gap: 8 }} className="inline-flex items-center"><Clock3 aria-hidden="true" size={18} />{Number(quiz.duration_minutes) > 0 ? `${quiz.duration_minutes} menit` : 'Durasi —'}</span>

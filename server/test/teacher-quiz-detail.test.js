@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { supabase } from '../src/config/supabase.js';
-import { getAttemptRecapDetail } from '../src/modules/b6/services/quiz-attempt-service.js';
+import { getAttemptRecapDetail } from '../src/modules/b6/pengerjaan/quiz-attempt-service.js';
 
 function mockDetailDatabase(t, teacherId = 'teacher') {
   const data = {

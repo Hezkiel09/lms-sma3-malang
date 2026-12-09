@@ -410,7 +410,7 @@ export default function PresensiManual() {
             border-radius: 17px;
           }
           .pm-loading h2 {
-            font-size: 22px;
+            font-size: 20px;
           }
           .pm-loading p {
             font-size: 18px;
@@ -508,6 +508,7 @@ export default function PresensiManual() {
         .pm-page button,
         .pm-page textarea {
           font-family: var(--font-sans, 'Roboto', Arial, sans-serif);
+          font-size: 18px;
         }
 
         .pm-page button:focus-visible,
@@ -558,7 +559,7 @@ export default function PresensiManual() {
         }
 
         .pm-heading h1 {
-          font-size: 30px;
+          font-size: 28px;
           font-weight: 800;
           margin: 0 0 9px;
           color: ${C.navy};
@@ -657,7 +658,7 @@ export default function PresensiManual() {
         }
 
         .pm-session-topic h3 {
-          font-size: 21px;
+          font-size: 18px;
           margin: 0 0 9px;
         }
 
@@ -711,7 +712,7 @@ export default function PresensiManual() {
         /* SUMMARY */
 
         .pm-summary-heading {
-          font-size: 22px;
+          font-size: 20px;
           font-weight: 800;
           margin: 0 0 16px;
         }
@@ -762,7 +763,7 @@ export default function PresensiManual() {
 
         .pm-summary-card strong {
           display: block;
-          font-size: 29px;
+          font-size: 28px;
           font-weight: 800;
           margin-top: 13px;
         }
@@ -831,7 +832,7 @@ export default function PresensiManual() {
         }
 
         .pm-list-header h2 {
-          font-size: 21px;
+          font-size: 18px;
           margin: 0;
           font-weight: 800;
         }
@@ -963,7 +964,7 @@ export default function PresensiManual() {
         }
 
         .pm-active-heading h2 {
-          font-size: 21px;
+          font-size: 18px;
           font-weight: 800;
           margin: 0;
         }
@@ -979,7 +980,7 @@ export default function PresensiManual() {
         }
 
         .pm-active-name h3 {
-          font-size: 24px;
+          font-size: 22px;
           font-weight: 800;
           margin: 0 0 7px;
           overflow-wrap: anywhere;
@@ -1094,7 +1095,7 @@ export default function PresensiManual() {
 
         .pm-empty h3 {
           color: ${C.navy};
-          font-size: 21px;
+          font-size: 18px;
         }
 
         .pm-empty p {
@@ -1120,7 +1121,7 @@ export default function PresensiManual() {
         }
 
         .pm-save-content h3 {
-          font-size: 21px;
+          font-size: 18px;
           margin: 0 0 8px;
         }
 
@@ -1223,7 +1224,7 @@ export default function PresensiManual() {
           }
 
           .pm-heading h1 {
-            font-size: 26px;
+            font-size: 24px;
           }
 
           .pm-panel {
@@ -1263,7 +1264,7 @@ export default function PresensiManual() {
           }
 
           .pm-summary-card strong {
-            font-size: 25px;
+            font-size: 22px;
           }
 
           .pm-summary-top > span:first-child {

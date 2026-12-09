@@ -8,7 +8,7 @@ import {
   QUESTION_IMPORT_HEADERS,
   parseQuestionWorkbook,
   QuestionImportValidationError,
-} from '../src/modules/b6/services/question-import-service.js';
+} from '../src/modules/b6/bank-soal/question-import-service.js';
 
 const makeWorkbook = (headers, rows) => {
   const workbook = XLSX.utils.book_new();

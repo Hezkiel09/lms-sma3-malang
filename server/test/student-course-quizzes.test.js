@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { getStudentCourseQuizzes } from '../src/modules/b6/services/student-course-quizzes.js';
+import { getStudentCourseQuizzes } from '../src/modules/b6/kuis/student-course-quizzes.js';
 
 const courseId = '12345678-1234-1234-1234-123456789012';
 

@@ -62,6 +62,7 @@ const css = `
 
 .hari-ini button,
 .hari-ini input,
+.hari-ini select,
 .hari-ini textarea {
   font-family: inherit;
   font-size: 18px;
@@ -74,7 +75,7 @@ const css = `
 .hari-ini .title {
   margin: 0 0 7px;
   color: var(--dark);
-  font-size: 30px;
+  font-size: 28px;
   font-weight: 700;
   line-height: 1.3;
 }
@@ -90,6 +91,10 @@ const css = `
 
 .hari-ini .presensi-tabs {
   margin-bottom: 23px;
+}
+
+.hari-ini .tabs .tab {
+  font-size: 18px;
 }
 
 /* KARTU UTAMA */
@@ -124,7 +129,7 @@ const css = `
 .hari-ini .card-head h2 {
   margin: 0 0 5px;
   color: var(--dark);
-  font-size: 21px;
+  font-size: 18px;
   font-weight: 700;
   line-height: 1.45;
   overflow-wrap: anywhere;
@@ -225,7 +230,7 @@ const css = `
 
 .hari-ini .opt b {
   color: var(--dark);
-  font-size: 19px;
+  font-size: 18px;
   font-weight: 700;
 }
 
@@ -381,7 +386,7 @@ const css = `
 
 .hari-ini .res .body b {
   color: var(--dark);
-  font-size: 19px;
+  font-size: 18px;
   font-weight: 700;
 }
 
@@ -416,7 +421,7 @@ const css = `
 .hari-ini .stats-card h3 {
   margin: 0 0 5px;
   color: var(--dark);
-  font-size: 21px;
+  font-size: 18px;
   font-weight: 700;
 }
 
@@ -449,7 +454,7 @@ const css = `
 
 .hari-ini .stat strong {
   color: var(--dark);
-  font-size: 26px;
+  font-size: 24px;
   font-weight: 700;
 }
 
@@ -493,7 +498,7 @@ const css = `
 
 .hari-ini .next .info b {
   color: var(--dark);
-  font-size: 19px;
+  font-size: 18px;
 }
 
 .hari-ini .next .info small {
@@ -541,7 +546,7 @@ const css = `
 .hari-ini .empty h2 {
   margin: 0 0 9px;
   color: var(--dark);
-  font-size: 23px;
+  font-size: 20px;
   font-weight: 700;
 }
 
@@ -588,7 +593,7 @@ const css = `
 
 .hari-ini .banner .txt b {
   color: var(--dark);
-  font-size: 19px;
+  font-size: 18px;
 }
 
 .hari-ini .banner .txt span {
@@ -635,7 +640,7 @@ const css = `
 .hari-ini .dialog h3 {
   margin: 0 0 10px;
   color: var(--dark);
-  font-size: 22px;
+  font-size: 20px;
   font-weight: 700;
 }
 
@@ -678,7 +683,7 @@ const css = `
 
 @media (max-width: 560px) {
   .hari-ini .title {
-    font-size: 26px;
+    font-size: 24px;
   }
 
   .hari-ini .subtitle {
@@ -691,7 +696,7 @@ const css = `
   }
 
   .hari-ini .card-head h2 {
-    font-size: 19px;
+    font-size: 18px;
   }
 
   .hari-ini .opts {
@@ -748,7 +753,7 @@ const css = `
   }
 
   .hari-ini .empty h2 {
-    font-size: 21px;
+    font-size: 18px;
   }
 
   .hari-ini .empty > .btn {
