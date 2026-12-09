@@ -241,9 +241,9 @@ const DetailCourseSiswa = ({ kelasData, onKembali, onKeDashboard, onKeDaftarKela
                     {[
                         { id: 'materi', label: 'Materi' },
                         { id: 'tugas', label: 'Tugas' },
-                        { id: 'nilai', label: 'Nilai' },
                         { id: 'kuis', label: 'Kuis' },
                         { id: 'forum', label: 'Forum Diskusi' },
+                        { id: 'nilai', label: 'Nilai' },
                     ].map((tab) => (
                         <button
                             key={tab.id}

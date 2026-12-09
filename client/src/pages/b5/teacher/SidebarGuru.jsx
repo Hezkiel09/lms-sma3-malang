@@ -20,6 +20,7 @@ const menuGuru = [
   { key: 'bank-soal', label: 'Bank Soal', icon: BookOpen, to: '/b6/bank-soal' },
   { key: 'rekap-nilai', label: 'Rekap Nilai', icon: GraduationCap, to: '/b6/rekap-nilai' },
   { key: 'presensi', label: 'Presensi Siswa', icon: CalendarDays, to: '/guru/presensi' },
+  { key: 'chat', label: 'Chat', icon: MessageCircle, to: '/b7/chat' },
 ];
 
 const SidebarGuru = ({ menuAktif = 'beranda', onPilihMenu }) => {

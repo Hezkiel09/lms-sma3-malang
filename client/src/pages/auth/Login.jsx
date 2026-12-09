@@ -21,6 +21,9 @@ const isPathAllowedForRole = (pathname, role) => {
   if (!pathname || pathname === '/login') return false;
   if (role === 'parent') return pathname.startsWith('/ortu');
   if (pathname.startsWith('/admin')) return role === 'admin';
+  if (pathname === '/b7/forum' || pathname.startsWith('/b7/forum/')) {
+    return false;
+  }
   if (pathname.startsWith('/b7/chat')) return ['admin', 'teacher', 'student', 'parent'].includes(role);
   if (pathname.startsWith('/b7')) return ['admin', 'teacher', 'student'].includes(role);
 

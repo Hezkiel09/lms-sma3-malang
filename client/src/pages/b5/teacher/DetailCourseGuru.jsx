@@ -387,18 +387,6 @@ const DetailCourseGuru = ({ courseId: propCourseId, kelasData, tingkatKelas = '1
                 Kuis
               </button>
               <button
-                onClick={() => {
-                  handleSelectTab('nilai');
-                  setSubHalamanTugas('daftar');
-                }}
-                className={`pb-3 transition cursor-pointer font-bold ${tabAktif === 'nilai'
-                  ? 'text-[#000080] border-b-2 border-[#000080]'
-                  : 'text-[#71808D] hover:text-[#17242E]'
-                  }`}
-              >
-                Nilai
-              </button>
-              <button
                 type="button"
                 onClick={() => {
                   handleSelectTab('forum');
@@ -410,6 +398,18 @@ const DetailCourseGuru = ({ courseId: propCourseId, kelasData, tingkatKelas = '1
                   }`}
               >
                 Forum Diskusi
+              </button>
+              <button
+                onClick={() => {
+                  handleSelectTab('nilai');
+                  setSubHalamanTugas('daftar');
+                }}
+                className={`pb-3 transition cursor-pointer font-bold ${tabAktif === 'nilai'
+                  ? 'text-[#000080] border-b-2 border-[#000080]'
+                  : 'text-[#71808D] hover:text-[#17242E]'
+                  }`}
+              >
+                Nilai
               </button>
             </div>
           </>
