@@ -18,8 +18,8 @@ const menuItems = [
   { name: 'Data Pengguna', path: '/admin/pengguna', icon: Users },
   { name: 'Akademik', path: '/admin/akademik', icon: GraduationCap },
   { name: 'Monitoring', path: '/admin/monitoring', icon: Activity },
-  { name: 'Forum Diskusi', path: '/b7/forum', icon: MessageSquare },
-  { name: 'Pesan', path: '/b7/chat', icon: MessageCircle },
+  { name: 'Forum Diskusi', path: '/admin/forum', icon: MessageSquare },
+  { name: 'Pesan', path: '/admin/chat', icon: MessageCircle },
   { name: 'Laporan', path: '/admin/laporan', icon: FileText },
   { name: 'Profil', path: '/admin/profil', icon: User },
 ];

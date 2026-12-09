@@ -14,6 +14,7 @@ import TopbarSiswa from './TopbarSiswa';
 import TabTugasSiswa from './TabTugasSiswa';
 import TabKuisSiswa from './TabKuisSiswa';
 import TabNilaiSiswa from './TabNilaiSiswa';
+import Forum from '../../b7/Forum';
 import ToastB5 from '../../../components/B5/ToastB5';
 import { sanitizeRichHtml } from '../../../utils/sanitizeHtml';
 import {
@@ -57,14 +58,14 @@ const DetailCourseSiswa = ({ kelasData, onKembali, onKeDashboard, onKeDaftarKela
     const [toast, setToast] = useState({ message: '', type: 'error' });
 
     const [searchParams, setSearchParams] = useSearchParams();
-    const initialTab = ['materi', 'tugas', 'kuis', 'nilai'].includes(searchParams.get('tab'))
+    const initialTab = ['materi', 'tugas', 'kuis', 'nilai', 'forum'].includes(searchParams.get('tab'))
         ? searchParams.get('tab')
         : 'materi';
     const [tabAktif, setTabAktif] = useState(initialTab);
 
     useEffect(() => {
         const urlTab = searchParams.get('tab');
-        if (urlTab && ['materi', 'tugas', 'kuis', 'nilai'].includes(urlTab) && urlTab !== tabAktif) {
+        if (urlTab && ['materi', 'tugas', 'kuis', 'nilai', 'forum'].includes(urlTab) && urlTab !== tabAktif) {
             setTabAktif(urlTab);
         }
     }, [searchParams]);
@@ -121,6 +122,11 @@ const DetailCourseSiswa = ({ kelasData, onKembali, onKeDashboard, onKeDaftarKela
             breadcrumb: "Nilai",
             judul: courseTitle,
             deskripsi: "Daftar nilai dan hasil pengumpulan tugas yang telah dinilai oleh guru."
+        },
+        forum: {
+            breadcrumb: "Forum Diskusi",
+            judul: courseTitle,
+            deskripsi: "Diskusi bersama guru dan siswa di mata pelajaran ini."
         }
     };
 
@@ -179,7 +185,7 @@ const DetailCourseSiswa = ({ kelasData, onKembali, onKeDashboard, onKeDaftarKela
 
     return (
         <div
-            className="flex min-h-screen bg-white text-[#17242E] text-[15px] font-medium w-full"
+            className="flex min-h-screen bg-white text-[#17242E] text-[18px] font-medium w-full"
             style={{ fontFamily: "'Plus Jakarta Sans', 'Inter', system-ui, sans-serif" }}
         >
 
@@ -227,15 +233,16 @@ const DetailCourseSiswa = ({ kelasData, onKembali, onKeDashboard, onKeDaftarKela
                 {/* HEADER COURSE */}
                 <div className="mb-6 w-full">
                     <h1 className="text-[28px] font-bold text-[#17242E]">{kontenAktif.judul}</h1>
-                    <p className="text-[15px] font-medium text-[#71808D] mt-1">{kontenAktif.deskripsi}</p>
+                    <p className="text-[18px] font-medium text-[#71808D] mt-1">{kontenAktif.deskripsi}</p>
                 </div>
 
                 {/* TAB NAVIGASI */}
-                <div className="flex flex-wrap gap-8 border-b border-gray-200 mb-6 text-[15px] font-semibold">
+                <div className="flex flex-wrap gap-8 border-b border-gray-200 mb-6 text-[18px] font-semibold">
                     {[
                         { id: 'materi', label: 'Materi' },
                         { id: 'tugas', label: 'Tugas' },
                         { id: 'kuis', label: 'Kuis' },
+                        { id: 'forum', label: 'Forum Diskusi' },
                         { id: 'nilai', label: 'Nilai' },
                     ].map((tab) => (
                         <button
@@ -250,6 +257,15 @@ const DetailCourseSiswa = ({ kelasData, onKembali, onKeDashboard, onKeDaftarKela
                         </button>
                     ))}
                 </div>
+
+                {tabAktif === 'forum' && (
+                    <Forum
+                        key={courseId}
+                        classId={activeCourseInfo?.class_id || activeCourseInfo?.classId}
+                        courseId={courseId}
+                        subjectId={activeCourseInfo?.subject_id || activeCourseInfo?.subjectId}
+                    />
+                )}
 
                 {/* ISI TAB: MATERI */}
                 {tabAktif === 'materi' && (

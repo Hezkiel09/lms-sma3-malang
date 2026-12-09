@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import {
   NavLink,
@@ -14,7 +13,6 @@ import {
   LayoutDashboard,
   BookOpen,
   CalendarDays,
-  MessageSquare,
   MessageCircle,
   LogOut,
   Menu,
@@ -47,7 +45,7 @@ const FONT = "Roboto, Arial, sans-serif";
 
 const nav = [
   {
-    to: "/b6/beranda",
+    to: "/dashboard",
     label: "Beranda",
     icon: LayoutDashboard,
   },
@@ -65,11 +63,6 @@ const nav = [
     to: "/guru/presensi",
     label: "Presensi Siswa",
     icon: CalendarDays,
-  },
-  {
-    to: "/b7/forum",
-    label: "Forum Diskusi",
-    icon: MessageSquare,
   },
   {
     to: "/b7/chat",

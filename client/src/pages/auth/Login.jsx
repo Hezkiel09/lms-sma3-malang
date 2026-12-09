@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 const schoolImage = '/icon/SMA3.jpeg';
@@ -20,31 +19,32 @@ const roleHome = (role) => {
 
 const isPathAllowedForRole = (pathname, role) => {
   if (!pathname || pathname === '/login') return false;
+  if (role === 'parent') return pathname.startsWith('/ortu');
   if (pathname.startsWith('/admin')) return role === 'admin';
+  if (pathname === '/b7/forum' || pathname.startsWith('/b7/forum/')) {
+    return false;
+  }
   if (pathname.startsWith('/b7/chat')) return ['admin', 'teacher', 'student', 'parent'].includes(role);
   if (pathname.startsWith('/b7')) return ['admin', 'teacher', 'student'].includes(role);
 
   if (
-    pathname.startsWith('/b6') ||
-    pathname.startsWith('/guru') ||
-    pathname === '/dashboard' ||
-    pathname.startsWith('/kelas') ||
-    pathname === '/profil'
-  ) {
-    return role === 'teacher' || role === 'admin';
-  }
+    role === 'teacher' && (
+      pathname.startsWith('/b6') ||
+      pathname.startsWith('/guru') ||
+      pathname === '/dashboard' ||
+      pathname.startsWith('/kelas') ||
+      pathname === '/profil'
+    )
+  ) return true;
 
   if (
-    pathname.startsWith('/siswa') ||
-    pathname === '/dashboard-siswa' ||
-    pathname === '/profil-siswa'
-  ) {
-    return role === 'student' || role === 'admin';
-  }
+    role === 'student' && (
+      pathname.startsWith('/siswa') ||
+      pathname === '/dashboard-siswa' ||
+      pathname === '/profil-siswa'
+    )
+  ) return true;
 
-  if (pathname.startsWith('/ortu')) {
-    return role === 'parent' || role === 'admin';
-  }
   return false;
 };
 
@@ -112,9 +112,11 @@ function LoginForm() {
     const fromPath = location.state?.from?.pathname;
 
     navigate(
-      isPathAllowedForRole(fromPath, user.role)
-        ? fromPath
-        : roleHome(user.role),
+      user.role === 'parent'
+        ? '/ortu'
+        : isPathAllowedForRole(fromPath, user.role)
+          ? fromPath
+          : roleHome(user.role),
       { replace: true },
     );
   }, [isAuthenticated, user, location.state, navigate]);
@@ -135,9 +137,11 @@ function LoginForm() {
       const fromPath = location.state?.from?.pathname;
 
       navigate(
-        isPathAllowedForRole(fromPath, loggedUser.role)
-          ? fromPath
-          : roleHome(loggedUser.role),
+        loggedUser.role === 'parent'
+          ? '/ortu'
+          : isPathAllowedForRole(fromPath, loggedUser.role)
+            ? fromPath
+            : roleHome(loggedUser.role),
         { replace: true },
       );
     } catch (loginError) {

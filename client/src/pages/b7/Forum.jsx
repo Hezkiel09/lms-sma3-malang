@@ -1,14 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import {
-  BookOpen,
   Lock,
-  MessageCircle,
   MessageSquare,
   Pin,
   Plus,
-  School,
-  Search,
   X,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
@@ -19,31 +15,23 @@ import {
   getForums,
 } from '../../services/b7/b7-api';
 
-const CATEGORY_OPTIONS = ['Penting', 'Tanya Soal', 'Materi Diskusi'];
-
-const categoryTone = (category) => {
-  if (category === 'Penting') return 'bg-rose-50 text-rose-700 border-rose-200';
-  if (category === 'Tanya Soal') return 'bg-sky-50 text-sky-700 border-sky-200';
-  return 'bg-indigo-50 text-indigo-700 border-indigo-200';
-};
-
-export default function Forum() {
+export default function Forum({ classId: classIdProp, courseId: courseIdProp, subjectId: subjectIdProp } = {}) {
   const { user } = useAuth();
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
+  const requestedClassId = String(classIdProp || searchParams.get('classId') || '');
+  const courseId = String(courseIdProp || searchParams.get('courseId') || '');
+  const subjectId = String(subjectIdProp || searchParams.get('subjectId') || '');
   const [classes, setClasses] = useState([]);
-  const [classId, setClassId] = useState('');
-  const [subjectId, setSubjectId] = useState('');
-  const [categoryFilter, setCategoryFilter] = useState('');
+  const [fallbackClassId, setFallbackClassId] = useState('');
   const [forums, setForums] = useState([]);
   const [loadedKey, setLoadedKey] = useState('');
-  const [search, setSearch] = useState('');
   const [loadingClasses, setLoadingClasses] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
   // Create modal state
   const [showCreate, setShowCreate] = useState(false);
-  const [createClassId, setCreateClassId] = useState('');
-  const [createSubjectId, setCreateSubjectId] = useState('');
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [isPinned, setIsPinned] = useState(false);
@@ -52,7 +40,7 @@ export default function Forum() {
   const [createStudents, setCreateStudents] = useState([]);
   const [formError, setFormError] = useState('');
 
-  const canCreateForum = ['admin', 'teacher'].includes(user?.role);
+  const canCreateForum = user?.role === 'teacher';
 
   useEffect(() => {
     let active = true;
@@ -61,11 +49,14 @@ export default function Forum() {
         if (!active) return;
         const list = Array.isArray(data) ? data : [];
         setClasses(list);
-        if (list.length > 0) {
-          setClassId((current) => current || list[0].id);
-          setCreateClassId((current) => current || list[0].id);
+        if (requestedClassId) {
+          if (!list.some((item) => String(item.id) === String(requestedClassId))) {
+            setError('Kelas ini tidak tersedia untuk akun Anda.');
+          }
+        } else if (user?.role === 'student' && list.length === 1) {
+          setFallbackClassId(String(list[0].id));
         }
-        setError('');
+        if (!requestedClassId || list.some((item) => String(item.id) === String(requestedClassId))) setError('');
       })
       .catch((err) => {
         if (active) setError(err.message || 'Gagal memuat daftar kelas Forum.');
@@ -74,9 +65,11 @@ export default function Forum() {
         if (active) setLoadingClasses(false);
       });
     return () => { active = false; };
-  }, []);
+  }, [requestedClassId, user?.role]);
 
-  const currentQueryKey = classId ? `${classId}:${subjectId}:${categoryFilter}` : '';
+  const classId = requestedClassId || fallbackClassId;
+
+  const currentQueryKey = classId ? `${classId}:${courseId}:${subjectId}` : '';
 
   useEffect(() => {
     let active = true;
@@ -85,7 +78,7 @@ export default function Forum() {
     getForums({
       classId,
       subjectId: subjectId || undefined,
-      category: categoryFilter || undefined,
+      courseId: courseId || undefined,
     })
       .then((data) => {
         if (!active) return;
@@ -100,40 +93,29 @@ export default function Forum() {
         setError(err.message || 'Gagal memuat forum diskusi.');
       });
     return () => { active = false; };
-  }, [classId, subjectId, categoryFilter, currentQueryKey]);
+  }, [classId, subjectId, courseId, currentQueryKey]);
 
   const selectedClass = useMemo(
     () => classes.find((item) => String(item.id) === String(classId)) || null,
     [classes, classId],
   );
 
-  const createClassObj = useMemo(
-    () => classes.find((item) => String(item.id) === String(createClassId)) || selectedClass || null,
-    [classes, createClassId, selectedClass],
-  );
-
-  const availableSubjects = useMemo(
-    () => selectedClass?.subjects || [],
-    [selectedClass],
-  );
-
   const isLoading = loadingClasses || Boolean(classId && loadedKey !== currentQueryKey);
-
-  const filtered = useMemo(() => {
-    const list = loadedKey === currentQueryKey ? forums : [];
-    const term = search.trim().toLowerCase();
-    if (!term) return list;
-    return list.filter((forum) => (
-      `${forum.title} ${forum.description || ''} ${forum.creatorName} ${forum.subjectName || ''}`
-        .toLowerCase()
-        .includes(term)
-    ));
-  }, [loadedKey, currentQueryKey, forums, search]);
+  const visibleForums = loadedKey === currentQueryKey ? forums : [];
+  const buildForumDetailUrl = (forumId) => {
+    const params = new URLSearchParams();
+    if (classId) params.set('classId', classId);
+    if (courseId) params.set('courseId', courseId);
+    if (subjectId) params.set('subjectId', subjectId);
+    params.set('returnTo', `${location.pathname}${location.search}`);
+    const forumBase = user?.role === 'admin' ? '/admin/forum' : '/b7/forum';
+    return `${forumBase}/${encodeURIComponent(forumId)}?${params.toString()}`;
+  };
 
   useEffect(() => {
-    if (!showCreate || !createClassId || !canCreateForum) return;
+    if (!showCreate || !classId || !canCreateForum) return;
     let active = true;
-    getClassModerators(createClassId)
+    getClassModerators(classId)
       .then((res) => {
         if (!active) return;
         setCreateStudents(Array.isArray(res) ? res : (res?.data || []));
@@ -142,11 +124,9 @@ export default function Forum() {
         if (active) setCreateStudents([]);
       });
     return () => { active = false; };
-  }, [showCreate, createClassId, canCreateForum]);
+  }, [showCreate, classId, canCreateForum]);
 
   const openCreateModal = () => {
-    setCreateClassId(classId || classes[0]?.id || '');
-    setCreateSubjectId(subjectId || '');
     setTitle('');
     setDescription('');
     setIsPinned(false);
@@ -158,8 +138,8 @@ export default function Forum() {
 
   const handleSubmitForum = async (event) => {
     event.preventDefault();
-    if (!createClassId) {
-      setFormError('Pilih kelas tujuan terlebih dahulu.');
+    if (!classId) {
+      setFormError('Forum harus dibuka dari Materi kelas yang dituju.');
       return;
     }
     if (!title.trim()) {
@@ -170,14 +150,10 @@ export default function Forum() {
     setSaving(true);
     setFormError('');
     try {
-      const matchedCourse = (createClassObj?.courses || []).find(
-        (c) => String(c.subjectId) === String(createSubjectId),
-      );
-
       await createForum({
-        classId: createClassId,
-        subjectId: createSubjectId || null,
-        courseId: matchedCourse?.id || null,
+        classId,
+        subjectId: subjectId || null,
+        courseId: courseId || null,
         title: title.trim(),
         description: description.trim(),
         isPinned,
@@ -186,18 +162,13 @@ export default function Forum() {
       });
 
       setShowCreate(false);
-      if (String(createClassId) !== String(classId)) {
-        setClassId(createClassId);
-        setSubjectId('');
-      } else {
-        const refreshed = await getForums({
-          classId,
-          subjectId: subjectId || undefined,
-          category: categoryFilter || undefined,
-        });
-        setForums(Array.isArray(refreshed) ? refreshed : []);
-        setLoadedKey(currentQueryKey);
-      }
+      const refreshed = await getForums({
+        classId,
+        subjectId: subjectId || undefined,
+        courseId: courseId || undefined,
+      });
+      setForums(Array.isArray(refreshed) ? refreshed : []);
+      setLoadedKey(currentQueryKey);
     } catch (err) {
       setFormError(err.message || 'Gagal membuat Forum.');
     } finally {
@@ -216,24 +187,18 @@ export default function Forum() {
             Forum Diskusi
           </h1>
           <p className="mt-1.5 text-sm text-slate-500">
-            Ruang diskusi terproteksi sesuai kelas dan mata pelajaran yang terdaftar pada akun Anda.
+            {selectedClass
+              ? `Forum untuk kelas ${selectedClass.name}${courseId ? ' dan materi yang sedang dibuka' : ''}.`
+              : 'Buka Forum Diskusi dari Materi kelas yang ingin dibahas.'}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <Link
-            to="/b7/chat"
-            className="inline-flex items-center gap-2 rounded-xl border border-indigo-200 bg-white px-4 py-2.5 text-sm font-semibold text-[#131B9C] hover:bg-indigo-50"
-          >
-            <MessageCircle className="h-4 w-4" />
-            <span>Buka Chat</span>
-          </Link>
-
           {canCreateForum && (
             <button
               type="button"
               onClick={openCreateModal}
-              disabled={!classes.length}
+              disabled={!classId || !selectedClass}
               className="inline-flex items-center gap-2 rounded-xl bg-[#131B9C] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#0D1278] disabled:opacity-50 cursor-pointer"
             >
               <Plus className="h-4 w-4" />
@@ -251,7 +216,6 @@ export default function Forum() {
 
       {!loadingClasses && classes.length === 0 ? (
         <section className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center">
-          <School className="mx-auto h-9 w-9 text-[#1D4ED8]" />
           <h2 className="mt-3 text-base font-bold text-slate-800">
             Belum ada kelas yang terhubung dengan akun Anda
           </h2>
@@ -263,84 +227,15 @@ export default function Forum() {
         </section>
       ) : (
         <>
-          <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs space-y-3">
-            <div className="b7-forum-filters grid gap-3 md:grid-cols-[1fr_220px_220px_180px]">
-              <label className="relative block">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                <input
-                  value={search}
-                  onChange={(event) => setSearch(event.target.value)}
-                  placeholder="Cari judul, deskripsi, atau pembuat..."
-                  className="w-full rounded-xl border border-slate-200 py-2.5 pl-10 pr-3 text-sm outline-none focus:border-[#1D4ED8]"
-                />
-              </label>
-
-              <label className="flex items-center gap-2 rounded-xl border border-slate-200 px-3">
-                <School className="h-4 w-4 shrink-0 text-[#1D4ED8]" />
-                <select
-                  value={classId}
-                  onChange={(event) => {
-                    setClassId(event.target.value);
-                    setSubjectId('');
-                  }}
-                  aria-label="Pilih kelas"
-                  className="w-full bg-transparent py-2.5 text-sm font-medium text-slate-700 outline-none"
-                >
-                  {classes.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              <label className="flex items-center gap-2 rounded-xl border border-slate-200 px-3">
-                <BookOpen className="h-4 w-4 shrink-0 text-[#1D4ED8]" />
-                <select
-                  value={subjectId}
-                  onChange={(event) => setSubjectId(event.target.value)}
-                  aria-label="Filter mata pelajaran"
-                  className="w-full bg-transparent py-2.5 text-sm text-slate-700 outline-none"
-                >
-                  <option value="">Semua Mata Pelajaran</option>
-                  {availableSubjects.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              <select
-                value={categoryFilter}
-                onChange={(event) => setCategoryFilter(event.target.value)}
-                aria-label="Filter kategori"
-                className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none focus:border-[#1D4ED8]"
-              >
-                <option value="">Semua Kategori</option>
-                {CATEGORY_OPTIONS.map((cat) => (
-                  <option key={cat} value={cat}>{cat}</option>
-                ))}
-              </select>
-            </div>
-
-            {selectedClass && (
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-xs text-slate-500">
-                <span>
-                  Menampilkan forum untuk kelas <strong className="text-slate-700">{selectedClass.name}</strong>
-                  {selectedClass.level ? ` · Tingkat ${selectedClass.level}` : ''}
-                  {selectedClass.major ? ` · ${selectedClass.major}` : ''}
-                </span>
-                <span>{filtered.length} forum ditemukan</span>
-              </div>
-            )}
-          </section>
-
           {isLoading ? (
             <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center text-sm text-slate-500">
               Memuat forum diskusi kelas...
             </div>
-          ) : filtered.length === 0 ? (
+          ) : !classId ? (
+            <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-500">
+              Forum hanya dapat dibuka dari Materi kelas yang dipilih.
+            </div>
+          ) : visibleForums.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center">
               <MessageSquare className="mx-auto h-8 w-8 text-[#1D4ED8]" />
               <p className="mt-3 font-semibold text-slate-800">Belum ada forum diskusi di kelas ini</p>
@@ -352,23 +247,15 @@ export default function Forum() {
             </div>
           ) : (
             <div className="grid gap-4 md:grid-cols-2">
-              {filtered.map((forum) => (
+              {visibleForums.map((forum) => (
                 <Link
                   key={forum.id}
-                  to={`/b7/forum/${encodeURIComponent(forum.id)}`}
+                  to={buildForumDetailUrl(forum.id)}
+                  state={{ returnTo: `${location.pathname}${location.search}` }}
                   className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-xs transition hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-md"
                 >
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700">
-                        {forum.className}
-                      </span>
-                      <span className="rounded-md bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-[#131B9C]">
-                        {forum.subjectName}
-                      </span>
-                      <span className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${categoryTone(forum.category)}`}>
-                        {forum.category}
-                      </span>
                       {forum.isPinned && (
                         <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700">
                           <Pin className="h-3 w-3" /> Disematkan
@@ -408,15 +295,15 @@ export default function Forum() {
 
       {showCreate && (
         <div
-          className="b7-modal fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4"
           onMouseDown={(event) => { if (event.target === event.currentTarget) setShowCreate(false); }}
         >
-          <form onSubmit={handleSubmitForum} className="b7-create-forum-form w-full max-w-lg space-y-4 rounded-2xl bg-white p-6 shadow-xl">
+          <form onSubmit={handleSubmitForum} className="w-full max-w-lg space-y-4 rounded-2xl bg-white p-6 shadow-xl">
             <div className="flex items-start justify-between border-b border-slate-100 pb-3">
               <div>
                 <h2 className="text-lg font-bold text-slate-900">Buat Forum Diskusi Kelas</h2>
                 <p className="mt-0.5 text-xs text-slate-500">
-                  Hanya siswa dan guru yang terhubung ke kelas terpilih yang dapat mengakses forum ini.
+                  Forum ini terhubung dengan kelas {selectedClass?.name || 'yang dipilih'} dan materi yang sedang dibuka.
                 </p>
               </div>
               <button
@@ -435,37 +322,8 @@ export default function Forum() {
               </div>
             )}
 
-            <div className="grid gap-3 sm:grid-cols-2">
-              <label className="block text-xs font-semibold text-slate-700">
-                Kelas Tujuan <span className="text-rose-500">*</span>
-                <select
-                  required
-                  value={createClassId}
-                  onChange={(event) => {
-                    setCreateClassId(event.target.value);
-                    setCreateSubjectId('');
-                  }}
-                  className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-normal outline-none focus:border-[#1D4ED8]"
-                >
-                  {classes.map((cls) => (
-                    <option key={cls.id} value={cls.id}>{cls.name}</option>
-                  ))}
-                </select>
-              </label>
-
-              <label className="block text-xs font-semibold text-slate-700">
-                Mata Pelajaran (Opsional)
-                <select
-                  value={createSubjectId}
-                  onChange={(event) => setCreateSubjectId(event.target.value)}
-                  className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-normal outline-none focus:border-[#1D4ED8]"
-                >
-                  <option value="">Umum Kelas</option>
-                  {(createClassObj?.subjects || []).map((subj) => (
-                    <option key={subj.id} value={subj.id}>{subj.name}</option>
-                  ))}
-                </select>
-              </label>
+            <div className="rounded-xl bg-slate-50 px-3 py-2.5 text-sm text-slate-600">
+              Kelas: <strong>{selectedClass?.name || 'Materi yang dipilih'}</strong>
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2">

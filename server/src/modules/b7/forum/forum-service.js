@@ -14,16 +14,17 @@ import {
   getUserProfilesByIds,
   getClassesByIds,
   getSubjectsByIds,
+  getTeacherRecord,
 } from '../b7-access.service.js';
 import { containsInappropriateLanguage } from './profanity-filter.js';
+import { isValidUUID } from '../../../utils/validation.js';
 
 const forumTable = () => supabase.schema('public').from('forums');
 const postTable = () => supabase.schema('public').from('forum_posts');
 const reactionTable = () => supabase.schema('public').from('b7_forum_post_reactions');
 
-const FORUM_COLUMNS = 'id, class_id, subject_id, course_id, creator_id, title, description, category, status, is_pinned, is_muted, is_paused, pause_until, discussion_ends_at, remaining_seconds, created_at, updated_at';
+const FORUM_COLUMNS = 'id, class_id, subject_id, course_id, creator_id, title, description, status, is_pinned, is_muted, is_paused, pause_until, discussion_ends_at, remaining_seconds, created_at, updated_at';
 const POST_COLUMNS = 'id, forum_id, user_id, parent_post_id, content, created_at, updated_at';
-const VALID_CATEGORIES = ['Penting', 'Tanya Soal', 'Materi Diskusi'];
 const VALID_STATUSES = ['open', 'closed'];
 
 const getForumRow = async (forumId) => {
@@ -53,6 +54,30 @@ const getPostCountsByForumIds = async (forumIds = []) => {
   return counts;
 };
 
+const assertCourseInClass = async (courseId, classId, user) => {
+  if (!isValidUUID(courseId)) throw b7Error(400, 'Course tidak valid.');
+  const cls = await assertClassAccess(classId, user);
+  const { data: course, error } = await supabase
+    .schema('master')
+    .from('courses')
+    .select('id, class_id, subject_id, teacher_id')
+    .eq('id', courseId)
+    .maybeSingle();
+  if (error) throw error;
+  if (!course || String(course.class_id) !== String(cls.id)) {
+    throw b7Error(400, 'Course tidak sesuai dengan kelas yang dibuka.');
+  }
+
+  if (user.role === 'teacher') {
+    const teacher = await getTeacherRecord(user.id);
+    const isHomeroom = teacher && String(cls.homeroom_teacher_id) === String(teacher.id);
+    if (!isHomeroom && String(course.teacher_id) !== String(teacher?.id)) {
+      throw b7Error(403, 'Anda tidak memiliki akses ke materi course ini.');
+    }
+  }
+  return course;
+};
+
 const formatForum = (forum, creator, cls, subject, postCount = 0) => ({
   id: forum.id,
   classId: forum.class_id || null,
@@ -61,7 +86,6 @@ const formatForum = (forum, creator, cls, subject, postCount = 0) => ({
   createdBy: forum.creator_id,
   title: forum.title,
   description: forum.description || '',
-  category: forum.category || 'Materi Diskusi',
   status: forum.status || 'open',
   isPinned: Boolean(forum.is_pinned),
   isMuted: Boolean(forum.is_muted),
@@ -108,12 +132,20 @@ export const getAccessibleSubjects = async (user) => {
 
 export const listForums = async (user, filters = {}) => {
   requireAllowedRole(user, ['admin', 'teacher', 'student']);
-  const { classId, subjectId, category, status, search } = filters;
+  const { classId, courseId, subjectId, status, search } = filters;
+
+  if (!classId) {
+    throw b7Error(400, 'Kelas wajib ditentukan untuk membuka Forum Diskusi.');
+  }
 
   const accessibleClassIds = await getAccessibleClassIds(user);
   if (classId) {
     await assertClassAccess(classId, user);
   }
+  if (courseId && !classId) {
+    throw b7Error(400, 'Kelas wajib ditentukan bersama course.');
+  }
+  if (courseId) await assertCourseInClass(courseId, classId, user);
   if (accessibleClassIds && !accessibleClassIds.length) {
     return [];
   }
@@ -131,11 +163,13 @@ export const listForums = async (user, filters = {}) => {
     query = query.in('class_id', accessibleClassIds);
   }
 
+  if (courseId) {
+    // Forum umum tingkat kelas tetap terlihat; forum yang terikat course lain tidak.
+    query = query.or(`course_id.is.null,course_id.eq.${courseId}`);
+  }
+
   if (subjectId) {
     query = query.eq('subject_id', subjectId);
-  }
-  if (category && VALID_CATEGORIES.includes(category)) {
-    query = query.eq('category', category);
   }
   if (status && VALID_STATUSES.includes(status)) {
     query = query.eq('status', status);
@@ -183,6 +217,7 @@ export const assertForumAccess = async (forumId, user) => {
       throw b7Error(403, 'Forum ini tidak terhubung dengan kelas yang valid.');
     }
     await assertClassAccess(forum.class_id, user);
+    if (forum.course_id) await assertCourseInClass(forum.course_id, forum.class_id, user);
   }
 
   const [creators, classes, subjects] = await Promise.all([
@@ -215,11 +250,10 @@ export const getForum = async (forumId, user) => {
 };
 
 export const createForum = async (body, user) => {
-  requireAllowedRole(user, ['admin', 'teacher'], 'Hanya guru kelas terkait atau admin yang dapat membuat forum.');
+  requireAllowedRole(user, ['teacher'], 'Hanya guru yang dapat membuat Forum Diskusi.');
 
   const title = String(body?.title || '').trim();
   const description = String(body?.description || '').trim();
-  const category = String(body?.category || 'Materi Diskusi').trim();
   const classId = body?.classId;
   const subjectId = body?.subjectId || null;
   const courseId = body?.courseId || null;
@@ -227,9 +261,6 @@ export const createForum = async (body, user) => {
   if (!title) throw b7Error(400, 'Judul forum wajib diisi.');
   if (title.length > 180) throw b7Error(400, 'Judul forum maksimal 180 karakter.');
   if (description.length > 5000) throw b7Error(400, 'Deskripsi forum maksimal 5000 karakter.');
-  if (!VALID_CATEGORIES.includes(category)) {
-    throw b7Error(400, 'Kategori forum tidak valid.');
-  }
   if (containsInappropriateLanguage(`${title} ${description}`)) {
     throw b7Error(400, 'Judul atau deskripsi forum mengandung kata yang tidak diperbolehkan.');
   }
@@ -240,16 +271,7 @@ export const createForum = async (body, user) => {
   let verifiedCourseId = null;
 
   if (courseId) {
-    const { data: course, error: courseError } = await supabase
-      .schema('master')
-      .from('courses')
-      .select('id, class_id, subject_id, teacher_id')
-      .eq('id', courseId)
-      .maybeSingle();
-    if (courseError) throw courseError;
-    if (!course || String(course.class_id) !== String(cls.id)) {
-      throw b7Error(400, 'Course tidak sesuai dengan kelas yang dipilih.');
-    }
+    const course = await assertCourseInClass(courseId, cls.id, user);
     verifiedCourseId = course.id;
     verifiedSubjectId = course.subject_id;
   } else if (subjectId) {
@@ -277,7 +299,6 @@ export const createForum = async (body, user) => {
       creator_id: user.id,
       title,
       description,
-      category,
       status: 'open',
       is_pinned: Boolean(body?.isPinned),
       discussion_ends_at: discussionEndsAt,
@@ -309,6 +330,7 @@ export const updateForum = async (forumId, body, user) => {
   const existing = await getForumRow(forumId);
 
   await assertForumModeratorAccess(existing.class_id, user);
+  if (existing.course_id) await assertCourseInClass(existing.course_id, existing.class_id, user);
 
   // Never allow client payload to change class_id, creator_id, or subject_id across classes.
   const updates = { updated_at: new Date().toISOString() };
@@ -325,11 +347,6 @@ export const updateForum = async (forumId, body, user) => {
     if (description.length > 5000) throw b7Error(400, 'Deskripsi forum maksimal 5000 karakter.');
     if (containsInappropriateLanguage(description)) throw b7Error(400, 'Deskripsi mengandung kata yang tidak diperbolehkan.');
     updates.description = description;
-  }
-
-  if (Object.hasOwn(body || {}, 'category')) {
-    if (!VALID_CATEGORIES.includes(body.category)) throw b7Error(400, 'Kategori forum tidak valid.');
-    updates.category = body.category;
   }
 
   if (Object.hasOwn(body || {}, 'status')) {
@@ -406,6 +423,7 @@ export const deleteForum = async (forumId, user) => {
   requireAllowedRole(user, ['admin', 'teacher'], 'Hanya guru kelas terkait atau admin yang dapat menghapus forum.');
   const existing = await getForumRow(forumId);
   await assertClassModerationAccess(existing.class_id, user);
+  if (existing.course_id) await assertCourseInClass(existing.course_id, existing.class_id, user);
 
   const { error: postsErr } = await postTable().delete().eq('forum_id', forumId);
   if (postsErr) throw postsErr;
@@ -678,6 +696,7 @@ export const getForumActivity = async (forumId, user) => {
     throw b7Error(400, 'Forum ini tidak terhubung dengan kelas yang valid.');
   }
   await assertClassModerationAccess(forum.class_id, user);
+  if (forum.course_id) await assertCourseInClass(forum.course_id, forum.class_id, user);
 
   const [{ data: students, error: sErr }, { data: posts, error: pErr }] = await Promise.all([
     supabase

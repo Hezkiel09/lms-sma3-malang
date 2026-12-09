@@ -810,14 +810,7 @@ export default function EditSoal() {
 
         </form>
 
-        {/* FOOTER HALAMAN */}
-        <footer className="editsoal-page-footer">
-          <span>▤</span>
-          <p>
-            Lorem ipsum dolor sit amet consectetur. Sapien pellentesque
-            et feugiat quam iaculis vitae hendrerit.
-          </p>
-        </footer>
+        
 
       </main>
 

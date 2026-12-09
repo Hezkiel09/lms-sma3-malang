@@ -125,7 +125,7 @@ function AppRoutes() {
       <Route
         path="/profil"
         element={
-          <ProtectedRoute allowedRoles={['teacher', 'admin']}>
+          <ProtectedRoute allowedRoles={['teacher']}>
             <ProfilGuru onKembali={() => navigate('/dashboard')} />
           </ProtectedRoute>
         }
@@ -133,7 +133,7 @@ function AppRoutes() {
       <Route
         path="/dashboard"
         element={
-          <ProtectedRoute allowedRoles={['teacher', 'admin']}>
+          <ProtectedRoute allowedRoles={['teacher']}>
             <DashboardGuru />
           </ProtectedRoute>
         }
@@ -141,7 +141,7 @@ function AppRoutes() {
       <Route
         path="/dashboard-siswa"
         element={
-          <ProtectedRoute allowedRoles={['student', 'admin']}>
+          <ProtectedRoute allowedRoles={['student']}>
             <DashboardSiswa />
           </ProtectedRoute>
         }
@@ -149,7 +149,7 @@ function AppRoutes() {
       <Route
         path="/profil-siswa"
         element={
-          <ProtectedRoute allowedRoles={['student', 'admin']}>
+          <ProtectedRoute allowedRoles={['student']}>
             <ProfilSiswa onKembali={() => navigate('/dashboard-siswa')} />
           </ProtectedRoute>
         }
@@ -157,7 +157,7 @@ function AppRoutes() {
       <Route
         path="/kelas-saya"
         element={
-          <ProtectedRoute allowedRoles={['student', 'admin']}>
+          <ProtectedRoute allowedRoles={['student']}>
             <DaftarKelasSiswa
               onKembali={() => navigate('/dashboard-siswa')}
               onKeProfil={() => navigate('/profil-siswa')}
@@ -179,7 +179,7 @@ function AppRoutes() {
             key={`kelas-route-${tingkatVal}-${suffix || 'root'}`}
             path={`/kelas${suffix}`}
             element={
-              <ProtectedRoute allowedRoles={['teacher', 'admin']}>
+              <ProtectedRoute allowedRoles={['teacher']}>
                 <DaftarKelas
                   tingkat={tingkatVal}
                   onKembali={() => navigate('/dashboard')}
@@ -201,7 +201,7 @@ function AppRoutes() {
       <Route
         path="/kelas/detail/:courseId"
         element={
-          <ProtectedRoute allowedRoles={['teacher', 'student', 'admin']}>
+          <ProtectedRoute allowedRoles={['teacher', 'student']}>
             <RoleBasedCourseDetail />
           </ProtectedRoute>
         }
@@ -209,7 +209,7 @@ function AppRoutes() {
       <Route
         path="/kelas/detail"
         element={
-          <ProtectedRoute allowedRoles={['teacher', 'student', 'admin']}>
+          <ProtectedRoute allowedRoles={['teacher', 'student']}>
             <RoleBasedCourseDetail />
           </ProtectedRoute>
         }
@@ -217,7 +217,7 @@ function AppRoutes() {
       <Route
         path="/kelas/detail/file/:materialId"
         element={
-          <ProtectedRoute allowedRoles={['teacher', 'student', 'admin']}>
+          <ProtectedRoute allowedRoles={['teacher', 'student']}>
             <RoleBasedFileDetail />
           </ProtectedRoute>
         }
@@ -225,7 +225,7 @@ function AppRoutes() {
       <Route
         path="/kelas/detail/tugas/:assignmentId"
         element={
-          <ProtectedRoute allowedRoles={['teacher', 'student', 'admin']}>
+          <ProtectedRoute allowedRoles={['teacher', 'student']}>
             <RoleBasedAssignmentDetail />
           </ProtectedRoute>
         }
@@ -241,7 +241,7 @@ function AppRoutes() {
       <Route
         path="/kelas/detail/tugas/:assignmentId/kirim"
         element={
-          <ProtectedRoute allowedRoles={['student', 'admin']}>
+          <ProtectedRoute allowedRoles={['student']}>
             <KirimTugasSiswaWrapper />
           </ProtectedRoute>
         }
@@ -249,7 +249,7 @@ function AppRoutes() {
       <Route
         path="/kelas/detail/tugas/:assignmentId/terkirim"
         element={
-          <ProtectedRoute allowedRoles={['student', 'admin']}>
+          <ProtectedRoute allowedRoles={['student']}>
             <StatusTugasSiswaWrapper />
           </ProtectedRoute>
         }
@@ -257,7 +257,7 @@ function AppRoutes() {
       <Route
         path="/kelas/detail/tugas/terkirim"
         element={
-          <ProtectedRoute allowedRoles={['student', 'admin']}>
+          <ProtectedRoute allowedRoles={['student']}>
             <StatusTugasSiswaWrapper />
           </ProtectedRoute>
         }
@@ -265,7 +265,7 @@ function AppRoutes() {
       <Route
         path="/kelas/detail/tugas/:assignmentId/tinjau"
         element={
-          <ProtectedRoute allowedRoles={['teacher', 'admin']}>
+          <ProtectedRoute allowedRoles={['teacher']}>
             <TinjauNilaiGuruWrapper />
           </ProtectedRoute>
         }
@@ -273,7 +273,7 @@ function AppRoutes() {
       <Route
         path="/kelas/detail/tugas/:assignmentId/nilai"
         element={
-          <ProtectedRoute allowedRoles={['teacher', 'admin']}>
+          <ProtectedRoute allowedRoles={['teacher']}>
             <DetailNilaiGuruWrapper />
           </ProtectedRoute>
         }
@@ -281,7 +281,7 @@ function AppRoutes() {
       <Route
         path="/kelas/tugas/edit/:assignmentId"
         element={
-          <ProtectedRoute allowedRoles={['teacher', 'admin']}>
+          <ProtectedRoute allowedRoles={['teacher']}>
             <EditAssignmentGuruWrapper />
           </ProtectedRoute>
         }
@@ -289,7 +289,7 @@ function AppRoutes() {
       <Route
         path="/kelas/kelola/:courseId"
         element={
-          <ProtectedRoute allowedRoles={['teacher', 'admin']}>
+          <ProtectedRoute allowedRoles={['teacher']}>
             <KelolaCourseGuruWrapper />
           </ProtectedRoute>
         }
@@ -297,7 +297,7 @@ function AppRoutes() {
       <Route
         path="/kelas/kelola"
         element={
-          <ProtectedRoute allowedRoles={['teacher', 'admin']}>
+          <ProtectedRoute allowedRoles={['teacher']}>
             <KelolaCourseGuruWrapper />
           </ProtectedRoute>
         }
@@ -319,7 +319,6 @@ function AppRoutes() {
         <Route path="rekap-nilai" element={<RekapHasilPage />} />
         <Route path="asesmen/rekap-hasil" element={<RekapHasilPage />} />
         <Route path="presensi" element={<Navigate to="/guru/presensi" replace />} />
-        
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Route>
 
@@ -375,6 +374,9 @@ function AppRoutes() {
         <Route path="pengguna" element={<PenggunaPage />} />
         <Route path="akademik" element={<AkademikPage />} />
         <Route path="monitoring" element={<MonitoringPage />} />
+        <Route path="forum" element={<Forum />} />
+        <Route path="forum/:topicId" element={<ForumDetail />} />
+        <Route path="chat" element={<ChatPage />} />
         <Route path="laporan" element={<LaporanPage />} />
         <Route path="profil" element={<ProfilPage />} />
         <Route path="siswa" element={<Navigate to="/admin/pengguna" replace />} />

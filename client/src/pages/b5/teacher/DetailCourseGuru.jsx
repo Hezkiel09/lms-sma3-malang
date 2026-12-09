@@ -25,6 +25,7 @@ import EditNilaiGuru from './EditNilaiGuru';
 import DetailTugasGuru from './DetailTugasGuru';
 import SidebarGuru from './SidebarGuru';
 import TopbarGuru from './TopbarGuru';
+import Forum from '../../b7/Forum';
 import { sanitizeRichHtml } from '../../../utils/sanitizeHtml';
 
 const rawApiUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
@@ -61,14 +62,14 @@ const DetailCourseGuru = ({ courseId: propCourseId, kelasData, tingkatKelas = '1
   const [searchParams, setSearchParams] = useSearchParams();
   const location = useLocation();
   const navigate = useNavigate();
-  const initialTab = ['materi', 'tugas', 'kuis', 'nilai'].includes(searchParams.get('tab'))
+  const initialTab = ['materi', 'tugas', 'kuis', 'nilai', 'forum'].includes(searchParams.get('tab'))
     ? searchParams.get('tab')
     : 'materi';
   const [tabAktif, setTabAktif] = useState(initialTab);
 
   useEffect(() => {
     const urlTab = searchParams.get('tab');
-    if (urlTab && ['materi', 'tugas', 'kuis', 'nilai'].includes(urlTab) && urlTab !== tabAktif) {
+    if (urlTab && ['materi', 'tugas', 'kuis', 'nilai', 'forum'].includes(urlTab) && urlTab !== tabAktif) {
       setTabAktif(urlTab);
     }
   }, [searchParams]);
@@ -163,6 +164,11 @@ const DetailCourseGuru = ({ courseId: propCourseId, kelasData, tingkatKelas = '1
       breadcrumb: "Nilai",
       judul: courseTitle,
       deskripsi: "Rekapitulasi dan pengelolaan nilai siswa untuk mata pelajaran ini."
+    },
+    forum: {
+      breadcrumb: "Forum Diskusi",
+      judul: courseTitle,
+      deskripsi: "Diskusi bersama guru dan siswa di mata pelajaran ini."
     }
   };
 
@@ -246,7 +252,7 @@ const DetailCourseGuru = ({ courseId: propCourseId, kelasData, tingkatKelas = '1
 
   return (
     <div
-      className="flex min-h-screen bg-white text-[#17242E] text-[15px] font-bold w-full"
+      className="flex min-h-screen bg-white text-[#17242E] text-[18px] font-bold w-full"
       style={{ fontFamily: "'Plus Jakarta Sans', 'Inter', system-ui, sans-serif" }}
     >
       {toastMessage && (
@@ -324,7 +330,7 @@ const DetailCourseGuru = ({ courseId: propCourseId, kelasData, tingkatKelas = '1
             <div className="flex flex-wrap justify-between items-start gap-4 mb-6 w-full">
               <div>
                 <h1 className="text-[28px] font-bold text-[#17242E]">{kontenAktif.judul}</h1>
-                <p className="text-[15px] font-bold text-[#71808D] mt-1">{kontenAktif.deskripsi}</p>
+                <p className="text-[18px] font-bold text-[#71808D] mt-1">{kontenAktif.deskripsi}</p>
               </div>
 
               {tabAktif === 'materi' && (
@@ -351,7 +357,7 @@ const DetailCourseGuru = ({ courseId: propCourseId, kelasData, tingkatKelas = '1
             </div>
 
             {/* TAB NAVIGASI */}
-            <div className="flex flex-wrap gap-8 border-b border-gray-200 mb-6 text-[16px] font-bold">
+            <div className="flex flex-wrap gap-8 border-b border-gray-200 mb-6 text-[18px] font-bold">
               <button
                 onClick={() => handleSelectTab('materi')}
                 className={`pb-3 transition cursor-pointer font-bold ${tabAktif === 'materi'
@@ -381,6 +387,19 @@ const DetailCourseGuru = ({ courseId: propCourseId, kelasData, tingkatKelas = '1
                 Kuis
               </button>
               <button
+                type="button"
+                onClick={() => {
+                  handleSelectTab('forum');
+                  setSubHalamanTugas('daftar');
+                }}
+                className={`pb-3 transition cursor-pointer font-bold ${tabAktif === 'forum'
+                  ? 'text-[#000080] border-b-2 border-[#000080]'
+                  : 'text-[#71808D] hover:text-[#17242E]'
+                  }`}
+              >
+                Forum Diskusi
+              </button>
+              <button
                 onClick={() => {
                   handleSelectTab('nilai');
                   setSubHalamanTugas('daftar');
@@ -394,6 +413,15 @@ const DetailCourseGuru = ({ courseId: propCourseId, kelasData, tingkatKelas = '1
               </button>
             </div>
           </>
+        )}
+
+        {tabAktif === 'forum' && subHalamanNilai === 'utama' && subHalamanTugas === 'daftar' && (
+          <Forum
+            key={activeCourseId}
+            classId={activeCourseInfo?.class_id || activeCourseInfo?.classId}
+            courseId={activeCourseId}
+            subjectId={activeCourseInfo?.subject_id || activeCourseInfo?.subjectId}
+          />
         )}
 
         {/* ISI TAB: MATERI */}

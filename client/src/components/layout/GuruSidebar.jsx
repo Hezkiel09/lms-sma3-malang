@@ -6,14 +6,13 @@ import {
   GraduationCap,
   CalendarDays,
   MessageCircle,
-  MessageSquare,
   X,
 } from 'lucide-react';
 import logosmanti from '../../assets/Logo.png';
 import SidebarFooter from './SidebarFooter';
 
 const menuItems = [
-  { name: 'Beranda', path: '/b6/beranda', icon: LayoutDashboard },
+  { name: 'Beranda', path: '/dashboard', icon: LayoutDashboard },
   {
     name: 'Bank Soal',
     path: '/b6/bank-soal',
@@ -26,8 +25,7 @@ const menuItems = [
     icon: GraduationCap,
     relatedPaths: ['/b6/rekap-nilai', '/b6/asesmen/rekap-hasil'],
   },
-  { name: 'Presensi Siswa', path: '/b6/presensi', icon: CalendarDays },
-  { name: 'Forum Diskusi', path: '/b7/forum', icon: MessageSquare },
+  { name: 'Presensi Siswa', path: '/guru/presensi', icon: CalendarDays },
   { name: 'Chat', path: '/b7/chat', icon: MessageCircle },
 ];
 

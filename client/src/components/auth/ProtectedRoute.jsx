@@ -3,8 +3,8 @@ import { useAuth } from '../../context/AuthContext';
 
 const roleHome = (role) => {
   if (role === 'admin') return '/admin/dashboard';
-  if (role === 'teacher') return '/b6/bank-soal';
-  if (role === 'student') return '/siswa';
+  if (role === 'teacher') return '/dashboard';
+  if (role === 'student') return '/dashboard-siswa';
   if (role === 'parent') return '/ortu';
   return '/login';
 };
@@ -22,6 +22,12 @@ export default function ProtectedRoute({ children, allowedRoles }) {
   }
 
   if (!isAuthenticated) return <Navigate to="/login" state={{ from: location }} replace />;
+
+  const isB7Route = location.pathname.startsWith('/b7');
+  if (user?.role === 'admin' && !location.pathname.startsWith('/admin') && !isB7Route) {
+    return <Navigate to="/admin/dashboard" replace />;
+  }
+
   if (allowedRoles && !allowedRoles.includes(user?.role)) {
     return <Navigate to={roleHome(user?.role)} replace />;
   }

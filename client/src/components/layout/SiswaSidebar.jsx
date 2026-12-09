@@ -3,7 +3,7 @@ import {
   Home,
   ClipboardList,
   Calendar,
-  MessageSquare,
+  MessageCircle,
   LogOut,
   X,
 } from 'lucide-react';
@@ -11,10 +11,10 @@ import logosmanti from '../../assets/logo smanti.png';
 import { useAuth } from '../../context/AuthContext';
 
 const menuItems = [
-  { name: 'Beranda', path: '/siswa/beranda', icon: Home },
+  { name: 'Beranda', path: '/dashboard-siswa', icon: Home },
   { name: 'Kuis & Asesmen', path: '/siswa/kuis', icon: ClipboardList },
   { name: 'Presensi', path: '/siswa/presensi', icon: Calendar },
-  { name: 'Pesan', path: '/siswa/pesan', icon: MessageSquare },
+  { name: 'Chat', path: '/b7/chat', icon: MessageCircle },
 ];
 
 export default function SiswaSidebar({ isOpen, onClose }) {
