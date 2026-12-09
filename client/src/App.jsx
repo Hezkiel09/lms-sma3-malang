@@ -319,7 +319,6 @@ function AppRoutes() {
         <Route path="rekap-nilai" element={<RekapHasilPage />} />
         <Route path="asesmen/rekap-hasil" element={<RekapHasilPage />} />
         <Route path="presensi" element={<Navigate to="/guru/presensi" replace />} />
-        
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Route>
 

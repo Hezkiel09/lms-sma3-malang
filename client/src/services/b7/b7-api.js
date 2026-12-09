@@ -23,7 +23,6 @@ export const getForums = (params = {}) => {
     if (params.classId) query.set('classId', params.classId);
     if (params.courseId) query.set('courseId', params.courseId);
     if (params.subjectId) query.set('subjectId', params.subjectId);
-    if (params.category) query.set('category', params.category);
     if (params.status) query.set('status', params.status);
     if (params.search) query.set('search', params.search);
   }

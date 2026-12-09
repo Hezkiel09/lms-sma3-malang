@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
   BarChart3,
   Clock,
   Edit3,
   Lock,
-  MessageCircle,
   MessageSquare,
   PauseCircle,
   Pin,
@@ -51,13 +50,24 @@ export default function ForumDetail() {
   const { topicId: forumId } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
+  const [searchParams] = useSearchParams();
+  const classId = searchParams.get('classId') || '';
+  const courseId = searchParams.get('courseId') || '';
+  const subjectId = searchParams.get('subjectId') || '';
   const { user, token } = useAuth();
-  const backToCourse = location.state?.backToCourse;
-  const backUrl = backToCourse
-    || (location.pathname.startsWith('/admin') ? '/admin/forum' : '/b7/forum');
-
   const [forum, setForum] = useState(null);
   const [posts, setPosts] = useState([]);
+  const returnParams = new URLSearchParams();
+  const returnClassId = classId || forum?.classId || '';
+  const returnCourseId = courseId || forum?.courseId || '';
+  if (returnClassId) returnParams.set('classId', returnClassId);
+  if (returnCourseId) returnParams.set('courseId', returnCourseId);
+  if (subjectId) returnParams.set('subjectId', subjectId);
+  const requestedReturnTo = location.state?.returnTo || searchParams.get('returnTo');
+  const scopedForumListUrl = `${user?.role === 'admin' ? '/admin/forum' : '/b7/forum'}${returnParams.size ? `?${returnParams.toString()}` : ''}`;
+  const forumListUrl = requestedReturnTo?.startsWith('/') && !requestedReturnTo.startsWith('//')
+    ? requestedReturnTo
+    : scopedForumListUrl;
   const [replyTarget, setReplyTarget] = useState(null);
   const [content, setContent] = useState('');
   const [editingPostId, setEditingPostId] = useState('');
@@ -155,7 +165,7 @@ export default function ForumDetail() {
       }
     };
     const onForumDeleted = ({ id }) => {
-      if (String(id) === String(forumId)) navigate(backUrl, { replace: true });
+      if (String(id) === String(forumId)) navigate(forumListUrl, { replace: true });
     };
     const onSocketError = ({ message }) => setError(message || 'Koneksi Forum terputus.');
 
@@ -191,7 +201,7 @@ export default function ForumDetail() {
       socket.off('forum:error', onSocketError);
       socket.disconnect();
     };
-  }, [token, forumId, navigate, user?.id, backUrl]);
+  }, [token, forumId, navigate, user?.id, forumListUrl]);
 
   const handleSend = async (event) => {
     event.preventDefault();
@@ -290,7 +300,7 @@ export default function ForumDetail() {
     setModerating(true);
     try {
       await deleteForum(forum.id);
-      navigate(backUrl, { replace: true });
+      navigate(forumListUrl, { replace: true });
     } catch (err) {
       setError(err.message || 'Gagal menghapus forum.');
       setModerating(false);
@@ -313,7 +323,7 @@ export default function ForumDetail() {
         </div>
         <button
           type="button"
-          onClick={() => navigate(backUrl)}
+          onClick={() => navigate(forumListUrl)}
           className="text-sm font-semibold text-[#131B9C] hover:underline"
         >
           Kembali ke Daftar Forum
@@ -326,20 +336,12 @@ export default function ForumDetail() {
     <main className="mx-auto flex max-w-4xl flex-col gap-5 px-4 py-6 sm:px-6 lg:px-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
-          to={backUrl}
-          state={location.state}
+          to={forumListUrl}
           className="inline-flex items-center gap-2 text-sm font-semibold text-[#131B9C] hover:underline"
         >
           <ArrowLeft className="h-4 w-4" /> Daftar forum
         </Link>
 
-        <Link
-          to="/b7/chat"
-          className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#131B9C] hover:bg-indigo-50"
-        >
-          <MessageCircle className="h-3.5 w-3.5" />
-          <span>Chat Kelas / Langsung</span>
-        </Link>
       </div>
 
       {error && (
@@ -357,9 +359,6 @@ export default function ForumDetail() {
               </span>
               <span className="rounded-md bg-blue-50 px-2.5 py-0.5 text-xs font-semibold text-[#131B9C]">
                 {forum.subjectName}
-              </span>
-              <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-800">
-                {forum.category}
               </span>
               {forum.isPinned && (
                 <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-700">
@@ -578,35 +577,39 @@ export default function ForumDetail() {
           <span className="text-sm font-medium text-slate-400">({posts.length})</span>
         </h2>
 
-        {posts.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">
-            Belum ada postingan. Mulai diskusi melalui kolom pesan di bawah.
-          </div>
-        ) : (
-          posts.map((post) => {
+        <div className="space-y-3 rounded-2xl border border-slate-100 bg-slate-50/80 p-4" aria-live="polite">
+          {posts.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">
+              Belum ada postingan. Mulai diskusi melalui kolom pesan di bawah.
+            </div>
+          ) : (
+            posts.map((post) => {
             const parent = post.parentPostId && posts.find((item) => item.id === post.parentPostId);
             const isOwner = String(post.userId) === String(user?.id);
             const isEditing = editingPostId === post.id;
 
             return (
-              <article key={post.id} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+              <article
+                key={post.id}
+                className={`w-fit max-w-[85%] rounded-2xl border bg-white p-4 shadow-xs sm:max-w-[75%] ${
+                  isOwner ? 'ml-auto border-indigo-100' : 'mr-auto border-sky-100'
+                }`}
+              >
                 {parent && (
                   <p className="mb-2 border-l-2 border-[#1D4ED8] pl-2.5 text-xs text-slate-500">
                     Membalas <span className="font-semibold text-slate-700">{parent.senderName}</span>: {parent.content}
                   </p>
                 )}
 
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-sm font-bold text-slate-800">
-                    {post.senderName}
-                    <span className="ml-2 rounded-md bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-[#131B9C]">
-                      {roleLabel(post.senderRole)}
-                    </span>
-                  </p>
+                <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-center">
                   <time className="text-xs text-slate-400">
                     {formatTime(post.createdAt)}
                     {post.updatedAt ? ' (diedit)' : ''}
                   </time>
+                  <p className="text-sm font-bold text-slate-800">{post.senderName}</p>
+                  <span className="rounded-md bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-[#131B9C]">
+                    {roleLabel(post.senderRole)}
+                  </span>
                 </div>
 
                 {isEditing ? (
@@ -616,7 +619,7 @@ export default function ForumDetail() {
                       maxLength={2000}
                       value={editingContent}
                       onChange={(event) => setEditingContent(event.target.value)}
-                      className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#1D4ED8]"
+                      className="w-full rounded-xl border border-slate-200 px-3 py-2 text-base leading-6 outline-none focus:border-[#1D4ED8]"
                     />
                     <div className="flex gap-2">
                       <button
@@ -640,12 +643,16 @@ export default function ForumDetail() {
                     </div>
                   </div>
                 ) : (
-                  <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-slate-700">
+                  <p className={`mt-3 max-w-full whitespace-pre-wrap break-words text-base leading-7 text-slate-800 ${
+                    isOwner
+                      ? 'ml-auto text-right'
+                      : 'text-left'
+                  }`}>
                     {post.content}
                   </p>
                 )}
 
-                <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                <div className={`mt-2.5 flex flex-wrap items-center gap-1.5 ${isOwner ? 'justify-end' : 'justify-start'}`}>
                   {(post.reactions || []).map((r) => (
                     <button
                       key={r.emoji}
@@ -706,7 +713,7 @@ export default function ForumDetail() {
                   </div>
                 </div>
 
-                <div className="mt-3 flex flex-wrap items-center gap-4 border-t border-slate-100 pt-2">
+                <div className={`mt-3 flex flex-wrap items-center gap-4 border-t border-slate-100 pt-2 ${isOwner ? 'justify-end' : 'justify-start'}`}>
                   {forum.status === 'open' && (
                     <button
                       type="button"
@@ -742,24 +749,26 @@ export default function ForumDetail() {
                 </div>
               </article>
             );
-          })
-        )}
+            })
+          )}
+        </div>
       </section>
 
-      {forum.status === 'closed' ? (
-        <div className="rounded-2xl border border-slate-200 bg-slate-100 px-4 py-3 text-center text-sm font-medium text-slate-600">
-          Diskusi ini telah dihentikan oleh guru/moderator. Balasan baru tidak dapat dikirim.
-        </div>
-      ) : (forum.isPaused && !canModerate) ? (
-        <div className="rounded-2xl border border-sky-200 bg-sky-50 px-4 py-3 text-center text-sm font-medium text-sky-800">
-          Diskusi sedang dijeda sementara oleh guru/moderator.
-        </div>
-      ) : (forum.isMuted && !canModerate) ? (
-        <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-center text-sm font-medium text-amber-800">
-          Semua siswa sedang di-mute. Hanya guru dan moderator yang dapat mengirim pesan.
-        </div>
-      ) : (
-        <form onSubmit={handleSend} className="sticky bottom-3 space-y-2 rounded-2xl border border-slate-200 bg-white p-3 shadow-lg">
+      <div className="sticky bottom-3 z-20 mt-auto bg-white/95 pb-2 pt-2 backdrop-blur">
+        {forum.status === 'closed' ? (
+          <div className="rounded-2xl border border-slate-200 bg-slate-100 px-4 py-3 text-center text-sm font-medium text-slate-600">
+            Diskusi ini telah dihentikan oleh guru/moderator. Balasan baru tidak dapat dikirim.
+          </div>
+        ) : (forum.isPaused && !canModerate) ? (
+          <div className="rounded-2xl border border-sky-200 bg-sky-50 px-4 py-3 text-center text-sm font-medium text-sky-800">
+            Diskusi sedang dijeda sementara oleh guru/moderator.
+          </div>
+        ) : (forum.isMuted && !canModerate) ? (
+          <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-center text-sm font-medium text-amber-800">
+            Semua siswa sedang di-mute. Hanya guru dan moderator yang dapat mengirim pesan.
+          </div>
+        ) : (
+        <form onSubmit={handleSend} className="space-y-2 rounded-2xl border border-slate-200 bg-white p-3 shadow-lg">
           {replyTarget && (
             <div className="flex items-center justify-between rounded-lg bg-indigo-50 px-3 py-2 text-xs text-indigo-900">
               <span className="truncate">
@@ -777,12 +786,23 @@ export default function ForumDetail() {
 
           <div className="flex items-end gap-2">
             <textarea
+              id="forum-message-input"
               value={content}
               onChange={(event) => setContent(event.target.value)}
+              onKeyDown={(event) => {
+                if (
+                  event.key === 'Enter'
+                  && !event.shiftKey
+                  && !event.nativeEvent.isComposing
+                ) {
+                  event.preventDefault();
+                  if (!sending && content.trim()) event.currentTarget.form?.requestSubmit();
+                }
+              }}
               maxLength={2000}
               rows={2}
               placeholder="Tulis tanggapan atau pertanyaan Anda..."
-              className="min-h-12 flex-1 resize-y rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#1D4ED8]"
+              className="h-16 min-h-16 max-h-24 flex-1 resize-none overflow-y-auto rounded-xl border border-slate-200 px-3 py-2.5 text-base leading-6 outline-none focus:border-[#1D4ED8]"
             />
             <div className="relative">
               <button
@@ -821,11 +841,12 @@ export default function ForumDetail() {
             </button>
           </div>
         </form>
-      )}
+        )}
+      </div>
 
       {showModerators && (
         <div
-          className="b7-modal fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
           onMouseDown={(event) => { if (event.target === event.currentTarget) setShowModerators(false); }}
         >
           <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl space-y-4">
@@ -904,7 +925,7 @@ export default function ForumDetail() {
 
       {showActivity && (
         <div
-          className="b7-modal fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
           onMouseDown={(event) => { if (event.target === event.currentTarget) setShowActivity(false); }}
         >
           <div className="w-full max-w-2xl rounded-2xl bg-white p-6 shadow-xl space-y-4">
@@ -1020,7 +1041,7 @@ export default function ForumDetail() {
 
       {showEditTopic && (
         <div
-          className="b7-modal fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
           onMouseDown={(event) => { if (event.target === event.currentTarget) setShowEditTopic(false); }}
         >
           <form

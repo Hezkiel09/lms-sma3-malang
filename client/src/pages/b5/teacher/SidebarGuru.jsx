@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../../context/AuthContext';
@@ -8,7 +7,6 @@ import {
   BookOpen,
   GraduationCap,
   CalendarDays,
-  MessageSquare,
   LogOut,
   MessageCircle,
   Menu,
@@ -22,7 +20,6 @@ const menuGuru = [
   { key: 'bank-soal', label: 'Bank Soal', icon: BookOpen, to: '/b6/bank-soal' },
   { key: 'rekap-nilai', label: 'Rekap Nilai', icon: GraduationCap, to: '/b6/rekap-nilai' },
   { key: 'presensi', label: 'Presensi Siswa', icon: CalendarDays, to: '/guru/presensi' },
-  { key: 'forum', label: 'Forum Diskusi', icon: MessageSquare, to: '/b7/forum' },
   { key: 'chat', label: 'Chat', icon: MessageCircle, to: '/b7/chat' },
 ];
 

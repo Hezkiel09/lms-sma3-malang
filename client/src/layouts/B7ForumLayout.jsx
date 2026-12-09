@@ -16,7 +16,7 @@ export default function B7ForumLayout() {
   const [adminSidebarOpen, setAdminSidebarOpen] = useState(false);
 
   const isChatPage = location.pathname.startsWith('/b7/chat');
-  const activeMenu = isChatPage ? 'pesan' : 'forum';
+  const activeMenu = isChatPage ? 'pesan' : 'beranda';
 
   if (user?.role === 'student') {
     return (
@@ -25,7 +25,6 @@ export default function B7ForumLayout() {
           menuAktif={activeMenu}
           onPilihMenu={(menu) => {
             if (menu === 'beranda') navigate('/dashboard-siswa');
-            if (menu === 'forum') navigate('/b7/forum');
             if (menu === 'pesan') navigate('/b7/chat');
           }}
         />
@@ -46,7 +45,6 @@ export default function B7ForumLayout() {
           menuAktif={isChatPage ? 'chat' : 'forum'}
           onPilihMenu={(menu) => {
             if (menu === 'beranda') navigate('/dashboard');
-            if (menu === 'forum') navigate('/b7/forum');
             if (menu === 'pesan') navigate('/b7/chat');
           }}
         />

@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../../context/AuthContext';
@@ -7,7 +6,6 @@ import {
   LayoutDashboard,
   CalendarDays,
   MessageCircle,
-  MessageSquare,
   LogOut,
   Menu,
   X,
@@ -45,8 +43,6 @@ const SidebarSiswa = ({ menuAktif = 'beranda', onPilihMenu }) => {
       }
     } else if (menu === 'presensi') {
       navigate('/siswa/presensi');
-    } else if (menu === 'forum') {
-      navigate('/b7/forum');
     } else if (menu === 'pesan') {
       navigate('/b7/chat');
     }
@@ -149,25 +145,6 @@ const SidebarSiswa = ({ menuAktif = 'beranda', onPilihMenu }) => {
               className={menuAktif === 'presensi' ? 'text-white' : 'text-[#172554] group-hover:text-[#10058F]'}
             />
             <span>Presensi</span>
-          </button>
-
-          {/* Forum Diskusi */}
-          <button
-            type="button"
-            onClick={() => pilihMenu('forum')}
-            style={{ fontSize: 18 }}
-            aria-current={menuAktif === 'forum' ? 'page' : undefined}
-            className={`group flex min-h-[53px] w-full items-center gap-[14px] rounded-[12px] px-[15px] py-3 text-left text-[18px] transition cursor-pointer ${
-              menuAktif === 'forum'
-                ? 'bg-[#10058F] font-bold text-white'
-                : 'font-medium text-[#172554] hover:bg-[#EAF1FF] hover:text-[#10058F]'
-            }`}
-          >
-            <MessageSquare
-              size={22}
-              className={menuAktif === 'forum' ? 'text-white' : 'text-[#172554] group-hover:text-[#10058F]'}
-            />
-            <span>Forum Diskusi</span>
           </button>
 
           {/* Pesan */}

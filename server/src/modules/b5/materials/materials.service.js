@@ -828,7 +828,7 @@ export const deleteMaterialService = async (id) => {
  */
 export const getMaterialsByCourseIdService = async (courseId) => {
   // 1. Periksa keberadaan Course melalui view master.course_details
-  const { data: course, error: courseError } = await supabase
+  const { data: course, error: courseError } = await supabaseAdmin
     .schema('master')
     .from('course_details')
     .select('id')
@@ -846,7 +846,7 @@ export const getMaterialsByCourseIdService = async (courseId) => {
   }
 
   // 2. Ambil seluruh Section dari master.course_sections berdasarkan course_id
-  const { data: sections, error: sectionsError } = await supabase
+  const { data: sections, error: sectionsError } = await supabaseAdmin
     .schema('master')
     .from('course_sections')
     .select('id, title, position')
@@ -874,7 +874,7 @@ export const getMaterialsByCourseIdService = async (courseId) => {
 
   // 4. Ambil semua materi pada Section tersebut dari b5.materials
   // Jangan otomatis mengecualikan status 'draft' (endpoint guru memerlukan draft & published)
-  const { data: materials, error: materialsError } = await supabase
+  const { data: materials, error: materialsError } = await supabaseAdmin
     .schema('b5')
     .from('materials')
     .select(`
