@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { BookOpen, CalendarDays, Download, Search, School, Users } from 'lucide-react';
 import { apiFetch } from '../../lib/api';
 
-const tabs = ['Activity Log', 'Data Akademik', 'Presensi', 'Nilai Siswa', 'Bank Soal'];
+const tabs = ['Activity Log', 'Data Akademik'];
 const roleBadgeClasses = {
   admin: 'bg-violet-100 text-violet-800',
   teacher: 'bg-blue-100 text-blue-800',
@@ -58,6 +58,7 @@ export default function MonitoringPage() {
   const [activitySearch, setActivitySearch] = useState('');
   const [activityRole, setActivityRole] = useState('');
   const [activityAction, setActivityAction] = useState('');
+  const [activityModule, setActivityModule] = useState('');
   const [activityDateFrom, setActivityDateFrom] = useState('');
   const [activityDateTo, setActivityDateTo] = useState('');
   const [activitySort, setActivitySort] = useState('desc');
@@ -69,7 +70,7 @@ export default function MonitoringPage() {
   const [activityError, setActivityError] = useState('');
   const activityDateRangeInvalid = Boolean(activityDateFrom && activityDateTo && activityDateFrom > activityDateTo);
   const hasActivityFilters = Boolean(
-    activitySearch || activityRole || activityAction || activityDateFrom || activityDateTo,
+    activitySearch || activityRole || activityAction || activityModule || activityDateFrom || activityDateTo,
   );
   const hasActivitySettings = hasActivityFilters || activitySort !== 'desc';
 
@@ -77,6 +78,7 @@ export default function MonitoringPage() {
     setActivitySearch('');
     setActivityRole('');
     setActivityAction('');
+    setActivityModule('');
     setActivityDateFrom('');
     setActivityDateTo('');
     setActivitySort('desc');
@@ -124,6 +126,7 @@ export default function MonitoringPage() {
       if (activitySearch.trim()) params.set('search', activitySearch.trim());
       if (activityRole) params.set('role', activityRole);
       if (activityAction) params.set('action', activityAction);
+      if (activityModule) params.set('module', activityModule);
       if (activityDateFrom) params.set('dateFrom', activityDateFrom);
       if (activityDateTo) params.set('dateTo', activityDateTo);
       params.set('sort', activitySort);
@@ -149,7 +152,7 @@ export default function MonitoringPage() {
     };
     loadActivityLog();
     return () => { active = false; };
-  }, [activitySearch, activityRole, activityAction, activityDateFrom, activityDateTo, activityDateRangeInvalid, activitySort, activityPage, activityPageSize, reloadKey]);
+  }, [activitySearch, activityRole, activityAction, activityModule, activityDateFrom, activityDateTo, activityDateRangeInvalid, activitySort, activityPage, activityPageSize, reloadKey]);
 
   const changeActivityFilter = (setter, value) => {
     setter(value);
@@ -273,6 +276,15 @@ export default function MonitoringPage() {
             </select>
             <select aria-label="Filter jenis aktivitas" value={activityAction} onChange={(event) => changeActivityFilter(setActivityAction, event.target.value)} className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-700">
               <option value="">Semua Aktivitas</option><option value="login">Login</option><option value="logout">Logout</option><option value="create">Membuat data</option><option value="update">Mengubah data</option><option value="delete">Menghapus data</option>
+            </select>
+            <select aria-label="Filter modul" value={activityModule} onChange={(event) => changeActivityFilter(setActivityModule, event.target.value)} className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-700">
+              <option value="">Semua Modul</option>
+              <option value="B5">B5 - Materi dan Tugas</option>
+              <option value="B6">B6 - Bank Soal dan Kuis</option>
+              <option value="B7">B7 - Forum dan Chat</option>
+              <option value="B8">B8 - Presensi</option>
+              <option value="Master">Master Admin</option>
+              <option value="authentication">Autentikasi</option>
             </select>
             <label className="flex flex-col gap-1 text-xs font-medium text-slate-500">
               Dari Tanggal

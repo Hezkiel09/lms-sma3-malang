@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import {
   BookOpen,
   Lock,
@@ -27,11 +27,14 @@ const categoryTone = (category) => {
   return 'bg-indigo-50 text-indigo-700 border-indigo-200';
 };
 
-export default function Forum() {
+export default function Forum({ classId: contextClassId = '', courseId: contextCourseId = '', subjectId: contextSubjectId = '' }) {
+  const location = useLocation();
+  const forumBase = location.pathname.startsWith('/admin') ? '/admin/forum' : '/b7/forum';
+
   const { user } = useAuth();
   const [classes, setClasses] = useState([]);
-  const [classId, setClassId] = useState('');
-  const [subjectId, setSubjectId] = useState('');
+  const [classId, setClassId] = useState(contextClassId || '');
+  const [subjectId, setSubjectId] = useState(contextSubjectId || '');
   const [categoryFilter, setCategoryFilter] = useState('');
   const [forums, setForums] = useState([]);
   const [loadedKey, setLoadedKey] = useState('');
@@ -42,8 +45,8 @@ export default function Forum() {
 
   // Create modal state
   const [showCreate, setShowCreate] = useState(false);
-  const [createClassId, setCreateClassId] = useState('');
-  const [createSubjectId, setCreateSubjectId] = useState('');
+  const [createClassId, setCreateClassId] = useState(contextClassId || '');
+  const [createSubjectId, setCreateSubjectId] = useState(contextSubjectId || '');
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [isPinned, setIsPinned] = useState(false);
@@ -61,9 +64,16 @@ export default function Forum() {
         if (!active) return;
         const list = Array.isArray(data) ? data : [];
         setClasses(list);
-        if (list.length > 0) {
+        if (contextClassId) {
+          setClassId(contextClassId);
+          setCreateClassId(contextClassId);
+        } else if (list.length > 0) {
           setClassId((current) => current || list[0].id);
           setCreateClassId((current) => current || list[0].id);
+        }
+        if (contextSubjectId) {
+          setSubjectId(contextSubjectId);
+          setCreateSubjectId(contextSubjectId);
         }
         setError('');
       })
@@ -74,9 +84,11 @@ export default function Forum() {
         if (active) setLoadingClasses(false);
       });
     return () => { active = false; };
-  }, []);
+  }, [contextClassId, contextSubjectId]);
 
-  const currentQueryKey = classId ? `${classId}:${subjectId}:${categoryFilter}` : '';
+  const currentQueryKey = classId
+    ? `${classId}:${subjectId}:${contextCourseId}:${categoryFilter}`
+    : '';
 
   useEffect(() => {
     let active = true;
@@ -84,6 +96,7 @@ export default function Forum() {
 
     getForums({
       classId,
+      courseId: contextCourseId || undefined,
       subjectId: subjectId || undefined,
       category: categoryFilter || undefined,
     })
@@ -100,7 +113,7 @@ export default function Forum() {
         setError(err.message || 'Gagal memuat forum diskusi.');
       });
     return () => { active = false; };
-  }, [classId, subjectId, categoryFilter, currentQueryKey]);
+  }, [classId, subjectId, categoryFilter, contextCourseId, currentQueryKey]);
 
   const selectedClass = useMemo(
     () => classes.find((item) => String(item.id) === String(classId)) || null,
@@ -145,8 +158,8 @@ export default function Forum() {
   }, [showCreate, createClassId, canCreateForum]);
 
   const openCreateModal = () => {
-    setCreateClassId(classId || classes[0]?.id || '');
-    setCreateSubjectId(subjectId || '');
+    setCreateClassId(contextClassId || classId || classes[0]?.id || '');
+    setCreateSubjectId(contextSubjectId || subjectId || '');
     setTitle('');
     setDescription('');
     setIsPinned(false);
@@ -177,7 +190,7 @@ export default function Forum() {
       await createForum({
         classId: createClassId,
         subjectId: createSubjectId || null,
-        courseId: matchedCourse?.id || null,
+        courseId: contextCourseId || matchedCourse?.id || null,
         title: title.trim(),
         description: description.trim(),
         isPinned,
@@ -188,10 +201,11 @@ export default function Forum() {
       setShowCreate(false);
       if (String(createClassId) !== String(classId)) {
         setClassId(createClassId);
-        setSubjectId('');
+        setSubjectId(contextSubjectId || '');
       } else {
         const refreshed = await getForums({
           classId,
+          courseId: contextCourseId || undefined,
           subjectId: subjectId || undefined,
           category: categoryFilter || undefined,
         });
@@ -279,12 +293,13 @@ export default function Forum() {
                 <School className="h-4 w-4 shrink-0 text-[#1D4ED8]" />
                 <select
                   value={classId}
+                  disabled={Boolean(contextCourseId)}
                   onChange={(event) => {
                     setClassId(event.target.value);
                     setSubjectId('');
                   }}
                   aria-label="Pilih kelas"
-                  className="w-full bg-transparent py-2.5 text-sm font-medium text-slate-700 outline-none"
+                  className="w-full bg-transparent py-2.5 text-sm font-medium text-slate-700 outline-none disabled:cursor-not-allowed"
                 >
                   {classes.map((item) => (
                     <option key={item.id} value={item.id}>
@@ -298,15 +313,14 @@ export default function Forum() {
                 <BookOpen className="h-4 w-4 shrink-0 text-[#1D4ED8]" />
                 <select
                   value={subjectId}
+                  disabled={Boolean(contextCourseId)}
                   onChange={(event) => setSubjectId(event.target.value)}
                   aria-label="Filter mata pelajaran"
-                  className="w-full bg-transparent py-2.5 text-sm text-slate-700 outline-none"
+                  className="w-full bg-transparent py-2.5 text-sm text-slate-700 outline-none disabled:cursor-not-allowed"
                 >
                   <option value="">Semua Mata Pelajaran</option>
                   {availableSubjects.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.name}
-                    </option>
+                    <option key={item.id} value={item.id}>{item.name}</option>
                   ))}
                 </select>
               </label>
@@ -355,7 +369,13 @@ export default function Forum() {
               {filtered.map((forum) => (
                 <Link
                   key={forum.id}
-                  to={`/b7/forum/${encodeURIComponent(forum.id)}`}
+                  to={`${forumBase}/${encodeURIComponent(forum.id)}`}
+                  state={contextCourseId ? {
+                    backToCourse: `/kelas/detail/${encodeURIComponent(contextCourseId)}?tab=forum`,
+                    courseId: contextCourseId,
+                    classId: contextClassId,
+                    subjectId: contextSubjectId,
+                  } : undefined}
                   className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-xs transition hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-md"
                 >
                   <div>

@@ -22,6 +22,7 @@ export const getForums = async (req, res) => {
   try {
     const data = await forumService.listForums(req.user, {
       classId: req.query.classId,
+      courseId: req.query.courseId,
       subjectId: req.query.subjectId,
       category: req.query.category,
       status: req.query.status,

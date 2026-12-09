@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
   BarChart3,
@@ -50,7 +50,11 @@ const roleLabel = (role) => ({
 export default function ForumDetail() {
   const { topicId: forumId } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const { user, token } = useAuth();
+  const backToCourse = location.state?.backToCourse;
+  const backUrl = backToCourse
+    || (location.pathname.startsWith('/admin') ? '/admin/forum' : '/b7/forum');
 
   const [forum, setForum] = useState(null);
   const [posts, setPosts] = useState([]);
@@ -151,7 +155,7 @@ export default function ForumDetail() {
       }
     };
     const onForumDeleted = ({ id }) => {
-      if (String(id) === String(forumId)) navigate('/b7/forum', { replace: true });
+      if (String(id) === String(forumId)) navigate(backUrl, { replace: true });
     };
     const onSocketError = ({ message }) => setError(message || 'Koneksi Forum terputus.');
 
@@ -187,7 +191,7 @@ export default function ForumDetail() {
       socket.off('forum:error', onSocketError);
       socket.disconnect();
     };
-  }, [token, forumId, navigate, user?.id]);
+  }, [token, forumId, navigate, user?.id, backUrl]);
 
   const handleSend = async (event) => {
     event.preventDefault();
@@ -286,7 +290,7 @@ export default function ForumDetail() {
     setModerating(true);
     try {
       await deleteForum(forum.id);
-      navigate('/b7/forum', { replace: true });
+      navigate(backUrl, { replace: true });
     } catch (err) {
       setError(err.message || 'Gagal menghapus forum.');
       setModerating(false);
@@ -309,7 +313,7 @@ export default function ForumDetail() {
         </div>
         <button
           type="button"
-          onClick={() => navigate('/b7/forum')}
+          onClick={() => navigate(backUrl)}
           className="text-sm font-semibold text-[#131B9C] hover:underline"
         >
           Kembali ke Daftar Forum
@@ -322,7 +326,8 @@ export default function ForumDetail() {
     <main className="mx-auto flex max-w-4xl flex-col gap-5 px-4 py-6 sm:px-6 lg:px-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
-          to="/b7/forum"
+          to={backUrl}
+          state={location.state}
           className="inline-flex items-center gap-2 text-sm font-semibold text-[#131B9C] hover:underline"
         >
           <ArrowLeft className="h-4 w-4" /> Daftar forum
