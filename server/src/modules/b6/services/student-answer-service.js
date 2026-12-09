@@ -1,5 +1,6 @@
 import { supabase } from '../../../config/supabase.js';
-import { AttemptError } from './quiz-attempt-service.js';
+import { AttemptError, rpcRow, throwAttemptRpcError } from './attempt-error.js';
+import { withAttemptLock } from './attempt-lifecycle.js';
 
 export const saveStudentAnswer = async ({
   student_id,
@@ -7,66 +8,19 @@ export const saveStudentAnswer = async ({
   question_id,
   text_answer,
   option_ids,
-}) => {
-  // The answer row is linked to its student through quiz_attempts; the
-  // student_answers table itself has no student_id column.
-  const { data: attempt, error: attemptError } = await supabase
-    .schema('b6')
-    .from('quiz_attempts')
-    .select('student_id, status')
-    .eq('id', attempt_id)
-    .single();
-
-  if (attemptError?.code === 'PGRST116') throw new AttemptError(404, 'Attempt tidak ditemukan.');
-  if (attemptError) throw attemptError;
-  if (attempt.student_id !== student_id) {
-    throw new AttemptError(403, 'Attempt bukan milik siswa yang sedang login.');
-  }
-  if (attempt.status !== 'SEDANG_MENGERJAKAN') throw new AttemptError(409, 'Jawaban hanya dapat disimpan saat attempt sedang dikerjakan.');
-
-  const answerValues = { attempt_id, question_id };
-  if (text_answer !== undefined) answerValues.text_answer = text_answer;
-
-  const { data: answer, error } = await supabase
-    .schema('b6')
-    .from('student_answers')
-    .upsert(
-      answerValues,
-      { onConflict: 'attempt_id, question_id' },
-    )
-    .select()
-    .single();
-
-  if (error) throw error;
-
-  if (option_ids !== undefined) {
-    const { error: deleteError } = await supabase
-      .schema('b6')
-      .from('student_answer_options')
-      .delete()
-      .eq('student_answer_id', answer.id);
-
-    if (deleteError) throw deleteError;
-
-    if (option_ids.length > 0) {
-      const optionRows = option_ids.map((option_id) => ({
-        student_answer_id: answer.id,
-        option_id,
-      }));
-      const { error: insertError } = await supabase
-        .schema('b6')
-        .from('student_answer_options')
-        .insert(optionRows);
-
-      if (insertError) throw insertError;
-    }
-  }
-
-  return {
-    ...answer,
-    ...(option_ids !== undefined ? { option_ids } : {}),
-  };
-};
+}) => withAttemptLock(attempt_id, async () => {
+  const { data, error } = await supabase.schema('b6').rpc('save_quiz_answer', {
+    p_student_id: student_id,
+    p_attempt_id: attempt_id,
+    p_question_id: question_id,
+    // NULL means leave this field unchanged; an empty array clears options.
+    p_text_answer: text_answer ?? null,
+    p_option_ids: option_ids ?? null,
+  });
+  throwAttemptRpcError(error);
+  const answer = rpcRow(data);
+  return { ...answer, ...(option_ids !== undefined ? { option_ids } : {}) };
+});
 
 export const getAnswersByAttemptId = async (attemptId, studentId) => {
   const { data: attempt, error: attemptError } = await supabase.schema('b6')

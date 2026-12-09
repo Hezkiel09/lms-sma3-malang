@@ -6,6 +6,7 @@ import { useAuth } from '../../context/AuthContext';
 import { isQuizAvailableNow } from '../../lib/quizAvailability';
 import { getNextSelectedOptionIds, normalizeSelectedOptionIds } from './quiz-answer-selection';
 import { navigateToReturn } from '../../lib/returnNavigation';
+import { getClientDeadline, getRemainingQuizSeconds } from './quizTimer';
 
 // ── Helper: format detik → HH:MM:SS ────────────────────────────────────────
 function formatTime(totalSeconds) {
@@ -53,9 +54,11 @@ export default function MengerjakanKuis() {
   const [answers, setAnswers] = useState({});        // { [questionId]: { optionIds: ['...'], textAnswer: '' } }
   const [doubted, setDoubted] = useState({});         // { [questionId]: true }
   const [timeLeft, setTimeLeft] = useState(0);
+  const [deadlineAt, setDeadlineAt] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [apiNotice, setApiNotice] = useState(null);
   const [showFinishConfirmation, setShowFinishConfirmation] = useState(false);
+  const [autoSubmitFailed, setAutoSubmitFailed] = useState(false);
 
   const attemptStartPromises = useRef(new Map());
   const objectiveSaveQueues = useRef(new Map());
@@ -81,10 +84,21 @@ export default function MengerjakanKuis() {
         }
 
         const requestedQuizId = searchParams.get('quizId');
-        const [quizList, courseList] = await Promise.all([
+        const [quizList, courseList, attemptsResponse] = await Promise.all([
           apiFetch('/quizzes'),
           apiFetch('/master/student/courses'),
+          apiFetch('/attempts'),
         ]);
+        const allAttempts = Array.isArray(attemptsResponse) ? attemptsResponse : [];
+        const finishedRequested = requestedQuizId && allAttempts.find((item) => (
+          String(item.quiz_id) === String(requestedQuizId) && item.status === 'SELESAI'
+        ));
+        if (finishedRequested) {
+          if (active) navigate(`/siswa/hasil-akhir?attemptId=${encodeURIComponent(finishedRequested.id)}`, {
+            replace: true, state: { quizCourseId, returnTo: quizReturnTo },
+          });
+          return;
+        }
 
         const enrolledCourses = Array.isArray(courseList) ? courseList : [];
         const courseSubjectMap = new Map(
@@ -110,7 +124,6 @@ export default function MengerjakanKuis() {
           if (!classQuizzes.length) {
             throw new Error('Belum ada kuis yang tersedia untuk kelas dan mata pelajaranmu.');
           }
-          const allAttempts = await apiFetch('/attempts');
           const attemptByQuiz = new Map();
           (Array.isArray(allAttempts) ? allAttempts : []).forEach((item) => {
             if (!attemptByQuiz.has(String(item.quiz_id))) {
@@ -160,8 +173,7 @@ export default function MengerjakanKuis() {
           throw new Error('Ada tipe soal yang belum didukung pada kuis ini. Hubungi guru pengampu.');
         }
 
-        const quizAttempts = await apiFetch(`/attempts?quiz_id=${encodeURIComponent(selectedQuiz.id)}`);
-        const attemptList = Array.isArray(quizAttempts) ? quizAttempts : [];
+        const attemptList = allAttempts.filter((item) => String(item.quiz_id) === String(selectedQuiz.id));
         let attempt = attemptList.find((item) => item.status === 'SEDANG_MENGERJAKAN');
 
         if (!attempt) {
@@ -195,6 +207,14 @@ export default function MengerjakanKuis() {
           throw new Error('Server tidak mengembalikan ID sesi pengerjaan kuis.');
         }
 
+        attempt = await apiFetch(`/attempts/${encodeURIComponent(attempt.id)}`);
+        if (attempt.status === 'SELESAI') {
+          if (active) navigate(`/siswa/hasil-akhir?attemptId=${encodeURIComponent(attempt.id)}`, {
+            replace: true, state: { quizCourseId, returnTo: quizReturnTo },
+          });
+          return;
+        }
+
         const savedAnswers = await apiFetch(
           `/academic/answers/attempt/${encodeURIComponent(attempt.id)}`,
         );
@@ -216,11 +236,8 @@ export default function MengerjakanKuis() {
         });
 
         const subjectName = courseSubjectMap.get(String(selectedQuiz.subject_id)) || '';
-        const startedAt = attempt.started_at ? new Date(attempt.started_at).getTime() : Date.now();
-        const elapsedSeconds = Number.isFinite(startedAt)
-          ? Math.max(0, Math.floor((Date.now() - startedAt) / 1000))
-          : 0;
-        const remainingSeconds = Math.max(0, durationMinutes * 60 - elapsedSeconds);
+        const clientDeadline = getClientDeadline(attempt);
+        const remainingSeconds = getRemainingQuizSeconds(clientDeadline);
 
         if (active) {
           setQuizInfo({
@@ -234,6 +251,7 @@ export default function MengerjakanKuis() {
           setAnswers(restored);
           setCurrentIndex(0);
           setTimeLeft(remainingSeconds);
+          setDeadlineAt(clientDeadline);
         }
       } catch (err) {
         if (active) setLoadError(err.message || 'Gagal memuat sesi kuis.');
@@ -251,10 +269,55 @@ export default function MengerjakanKuis() {
 
   // ── 2. Countdown Timer ───────────────────────────────────────────────────
   useEffect(() => {
-    if (loading || loadError || !attemptId || timeLeft <= 0) return undefined;
-    const interval = setInterval(() => setTimeLeft((t) => Math.max(0, t - 1)), 1000);
-    return () => clearInterval(interval);
-  }, [loading, loadError, attemptId, timeLeft]);
+    if (loading || loadError || !attemptId || deadlineAt === null) return undefined;
+    const syncTimer = () => setTimeLeft(getRemainingQuizSeconds(deadlineAt));
+    const interval = window.setInterval(syncTimer, 500);
+    document.addEventListener('visibilitychange', syncTimer);
+    window.addEventListener('focus', syncTimer);
+    return () => {
+      window.clearInterval(interval);
+      document.removeEventListener('visibilitychange', syncTimer);
+      window.removeEventListener('focus', syncTimer);
+    };
+  }, [loading, loadError, attemptId, deadlineAt]);
+
+  useEffect(() => {
+    if (loading || loadError || !attemptId) return undefined;
+    let active = true;
+    let checking = false;
+    const syncAttempt = async () => {
+      if (checking || submittingRef.current) return;
+      checking = true;
+      try {
+        const latest = await apiFetch(`/attempts/${encodeURIComponent(attemptId)}`);
+        if (!active || submittingRef.current) return;
+        if (latest?.status === 'SELESAI') {
+          navigate(`/siswa/hasil-akhir?attemptId=${encodeURIComponent(attemptId)}`, {
+            replace: true,
+            state: { quizCourseId, returnTo: quizReturnTo, gradingNotice: 'Waktu habis. Jawaban yang berhasil tersimpan telah dikumpulkan.' },
+          });
+        } else if (latest?.status === 'SEDANG_MENGERJAKAN') {
+          setDeadlineAt(getClientDeadline(latest));
+        }
+      } catch {
+        // Timer tetap berjalan; submit akan dicoba ulang saat koneksi kembali.
+      } finally {
+        checking = false;
+      }
+    };
+    const interval = window.setInterval(syncAttempt, 15000);
+    const syncWhenVisible = () => { if (document.visibilityState === 'visible') syncAttempt(); };
+    window.addEventListener('focus', syncAttempt);
+    window.addEventListener('online', syncAttempt);
+    document.addEventListener('visibilitychange', syncWhenVisible);
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+      window.removeEventListener('focus', syncAttempt);
+      window.removeEventListener('online', syncAttempt);
+      document.removeEventListener('visibilitychange', syncWhenVisible);
+    };
+  }, [loading, loadError, attemptId, navigate, quizCourseId, quizReturnTo]);
 
   const saveObjectiveAnswer = useCallback((question, answer) => {
     if (!attemptId || !question || question.questionType === 'ESAI') return Promise.resolve();
@@ -312,6 +375,7 @@ export default function MengerjakanKuis() {
       window.clearTimeout(timer);
       essaySaveTimers.current.delete(questionId);
     }
+    if (timeLeft <= 0 || isSubmitting) return;
     saveEssayAnswer(question, textAnswer)
       .then(() => {
         if (essayDrafts.current.get(questionId) === textAnswer) setApiNotice(null);
@@ -326,7 +390,7 @@ export default function MengerjakanKuis() {
 
   // ── 3. Pemilihan Jawaban (Menyimpan secara Realtime via API) ─────────────
   const selectAnswer = async (opt) => {
-    if (!currentQuestion || isSubmitting) return;
+    if (!currentQuestion || isSubmitting || timeLeft <= 0) return;
     const previousIds = answers[currentQuestion.id]?.optionIds || [];
     const optionIds = getNextSelectedOptionIds(currentQuestion, previousIds, opt.id);
     const nextAnswer = {
@@ -352,7 +416,7 @@ export default function MengerjakanKuis() {
   };
 
   const updateEssayAnswer = (value) => {
-    if (!currentQuestion || isSubmitting) return;
+    if (!currentQuestion || isSubmitting || timeLeft <= 0) return;
     const questionId = String(currentQuestion.id);
     essayDrafts.current.set(questionId, value);
     setAnswers((prev) => ({
@@ -395,7 +459,8 @@ export default function MengerjakanKuis() {
     const durationUsed = Math.max(0, (quizInfo.durationMinutes * 60) - timeLeft);
 
     try {
-      await Promise.all(
+      let expired = deadlineAt !== null && getRemainingQuizSeconds(deadlineAt) === 0;
+      const saveResults = expired ? [] : await Promise.allSettled(
         questions.map((q) => {
           const ans = answers[q.id];
           if (q.questionType === 'ESAI') {
@@ -410,18 +475,18 @@ export default function MengerjakanKuis() {
           return ans ? saveObjectiveAnswer(q, ans) : Promise.resolve();
         }),
       );
+      const failedSave = saveResults.find((result) => result.status === 'rejected');
+      if (failedSave) {
+        expired = deadlineAt !== null && getRemainingQuizSeconds(deadlineAt) === 0;
+        if (!expired) throw failedSave.reason;
+      }
 
       await apiFetch(`/attempts/${encodeURIComponent(attemptId)}`, {
         method: 'PATCH',
         body: JSON.stringify({ status: 'SELESAI' }),
       });
 
-      let gradingNotice = '';
-      try {
-        await apiFetch(`/attempts/${encodeURIComponent(attemptId)}/grade`, { method: 'POST' });
-      } catch (gradeErr) {
-        gradingNotice = `Kuis berhasil dikirim. Nilai otomatis belum tersedia: ${gradeErr.message}`;
-      }
+      const gradingNotice = expired ? 'Waktu habis. Jawaban yang berhasil tersimpan telah dikumpulkan.' : '';
 
       navigate(`/siswa/hasil-akhir?attemptId=${encodeURIComponent(attemptId)}`, {
         replace: true,
@@ -438,20 +503,35 @@ export default function MengerjakanKuis() {
         },
       });
     } catch (err) {
-      setApiNotice(`Kuis gagal dikirim ke server: ${err.message}`);
+      const expired = deadlineAt !== null && getRemainingQuizSeconds(deadlineAt) === 0;
+      setApiNotice(expired
+        ? 'Waktu habis. Menunggu koneksi untuk memastikan hasil kuis; jawaban yang sudah tersimpan diproses oleh server.'
+        : `Kuis gagal dikirim ke server: ${err.message}`);
+      if (expired) setAutoSubmitFailed(true);
       submittingRef.current = false;
       setIsSubmitting(false);
     }
-  }, [answers, attemptId, navigate, questions, quizCourseId, quizReturnTo, quizInfo.durationMinutes, quizInfo.id, quizInfo.title, saveEssayAnswer, saveObjectiveAnswer, timeLeft, totalQuestions]);
+  }, [answers, attemptId, deadlineAt, navigate, questions, quizCourseId, quizReturnTo, quizInfo.durationMinutes, quizInfo.id, quizInfo.title, saveEssayAnswer, saveObjectiveAnswer, timeLeft, totalQuestions]);
 
   // Selesai otomatis saat waktu habis
   useEffect(() => {
-    if (!loading && !loadError && attemptId && timeLeft === 0 && !isSubmitting) {
+    if (!loading && !loadError && attemptId && timeLeft === 0 && !isSubmitting && !autoSubmitFailed) {
       const timeoutId = window.setTimeout(handleFinish, 0);
       return () => window.clearTimeout(timeoutId);
     }
     return undefined;
-  }, [timeLeft, loading, loadError, attemptId, isSubmitting, handleFinish]);
+  }, [timeLeft, loading, loadError, attemptId, isSubmitting, autoSubmitFailed, handleFinish]);
+
+  useEffect(() => {
+    if (!autoSubmitFailed) return undefined;
+    const retry = () => setAutoSubmitFailed(false);
+    const timer = window.setTimeout(retry, 10000);
+    window.addEventListener('online', retry);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('online', retry);
+    };
+  }, [autoSubmitFailed]);
 
   // ── 5. Status Warna Badge Nomor Soal ─────────────────────────────────────
   const getBadgeStyle = (qId, idx) => {
@@ -567,7 +647,7 @@ export default function MengerjakanKuis() {
                 value={answers[currentQuestion.id]?.textAnswer || ''}
                 onChange={(e) => updateEssayAnswer(e.target.value)}
                 onBlur={(e) => saveEssayAnswerNow(currentQuestion, e.target.value)}
-                disabled={isSubmitting}
+                disabled={isSubmitting || timeLeft <= 0}
                 className="w-full rounded-xl border border-slate-200 p-4 text-sm text-slate-800 focus:border-[#000080] focus:outline-none"
                 placeholder="Tulis jawaban esai di sini..."
               />
@@ -581,7 +661,7 @@ export default function MengerjakanKuis() {
                   <button
                     key={opt.id || opt.key}
                     type="button"
-                    disabled={isSubmitting}
+                    disabled={isSubmitting || timeLeft <= 0}
                     onClick={() => selectAnswer(opt)}
                     className={`flex w-full items-start gap-3 rounded-xl border px-4 py-3 text-left text-sm transition-all ${
                       isSelected

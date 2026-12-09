@@ -1,12 +1,9 @@
 import { supabase } from '../../../config/supabase.js';
 import { isQuizWithinAvailabilityWindow } from '../quiz-availability.js';
+import { AttemptError } from './attempt-error.js';
+import { attemptTiming, finalizeAttempt, reconcileStudentAttempts } from './attempt-lifecycle.js';
 
-export class AttemptError extends Error {
-  constructor(statusCode, message) {
-    super(message);
-    this.statusCode = statusCode;
-  }
-}
+export { AttemptError } from './attempt-error.js';
 
 const normalizeQuestionType = (question) =>
   String(question.question_type || question.type || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -84,14 +81,20 @@ const attachQuizMetadataToAttempts = async (attempts) => {
 
   return attempts.map((attempt) => {
     const quiz = quizById.get(String(attempt.quiz_id)) || null;
+    let timing = {};
+    if (attempt.status === 'SEDANG_MENGERJAKAN' && quiz) {
+      try { timing = attemptTiming(attempt, quiz); } catch { /* Sesi yang tidak valid tidak boleh mengganggu daftar lain. */ }
+    }
     return {
       ...hideUnpublishedAttemptResults(attempt, quiz),
       quiz,
+      ...timing,
     };
   });
 };
 
 export const getAllAttempts = async ({ studentId, quizId }) => {
+  await reconcileStudentAttempts(studentId, quizId);
   let query = supabase.schema('b6').from('quiz_attempts').select('*')
     .eq('student_id', studentId).order('started_at', { ascending: false });
   if (quizId) query = query.eq('quiz_id', quizId);
@@ -101,6 +104,7 @@ export const getAllAttempts = async ({ studentId, quizId }) => {
 };
 
 export const getAttemptById = async (id, studentId) => {
+  await finalizeAttempt(id, { studentId, onlyIfExpired: true });
   const { data, error } = await supabase.schema('b6').from('quiz_attempts')
     .select('*').eq('id', id).eq('student_id', studentId).maybeSingle();
   if (error) throw error;
@@ -112,7 +116,7 @@ export const getAttemptById = async (id, studentId) => {
 export const createAttempt = async ({ quizId, studentId }) => {
   const [{ data: quiz, error: quizError }, { data: student, error: studentError }] = await Promise.all([
     supabase.schema('b6').from('quizzes')
-      .select('id, status, class_id, subject_id, start_at, end_at')
+      .select('id, status, class_id, subject_id, duration_minutes, start_at, end_at')
       .eq('id', quizId).maybeSingle(),
     supabase.schema('master').from('students')
       .select('class_id').eq('id', studentId).maybeSingle(),
@@ -139,6 +143,7 @@ export const createAttempt = async ({ quizId, studentId }) => {
   if (courseError) throw courseError;
   if (!course) throw new AttemptError(403, 'Mata pelajaran kuis tidak terdaftar untuk kelas siswa.');
 
+  await reconcileStudentAttempts(studentId, quizId);
   const { data: existingAttempts, error: existingError } = await supabase.schema('b6').from('quiz_attempts')
     .select('*')
     .eq('quiz_id', quizId)
@@ -147,7 +152,7 @@ export const createAttempt = async ({ quizId, studentId }) => {
   if (existingError) throw existingError;
 
   const activeAttempt = (existingAttempts || []).find((item) => item.status === 'SEDANG_MENGERJAKAN');
-  if (activeAttempt) return activeAttempt;
+  if (activeAttempt) return { ...activeAttempt, ...attemptTiming(activeAttempt, quiz) };
 
   const finishedAttempt = (existingAttempts || []).find((item) => item.status === 'SELESAI');
   if (finishedAttempt) {
@@ -158,20 +163,12 @@ export const createAttempt = async ({ quizId, studentId }) => {
     .insert({ quiz_id: quizId, student_id: studentId, status: 'SEDANG_MENGERJAKAN', grading_status: 'BELUM_MULAI' })
     .select().single();
   if (error) throw error;
-  return data;
+  return { ...data, ...attemptTiming(data, quiz) };
 };
 
 export const submitAttempt = async (id, studentId) => {
-  const { data, error } = await supabase.schema('b6').from('quiz_attempts')
-    .update({ status: 'SELESAI', submitted_at: new Date().toISOString() })
-    .eq('id', id).eq('student_id', studentId).eq('status', 'SEDANG_MENGERJAKAN')
-    .select().maybeSingle();
-  if (error) throw error;
-  if (!data) {
-    const current = await getAttemptById(id, studentId);
-    throw new AttemptError(409, current.status === 'SELESAI' ? 'Attempt sudah disubmit.' : 'Attempt tidak dapat disubmit.');
-  }
-  return data;
+  await finalizeAttempt(id, { studentId });
+  return getAttemptById(id, studentId);
 };
 
 const getRecapActor = async (userId) => {

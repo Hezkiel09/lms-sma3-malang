@@ -4,6 +4,7 @@ import {
   gradeManualEssayAnswers,
   GradingError,
 } from '../services/grading-service.js';
+import { withAttemptLock } from '../services/attempt-lifecycle.js';
 
 export const gradeAttemptController = async (req, res) => {
   try {
@@ -65,7 +66,16 @@ export const gradeAttemptController = async (req, res) => {
       }
     }
 
-    const result = await gradeAttempt(attemptId);
+    const result = await withAttemptLock(attemptId, async () => {
+      const { data: latest, error } = await supabase.schema('b6').from('quiz_attempts')
+        .select('id, status, grading_status, total_score, correct_count, incorrect_count')
+        .eq('id', attemptId).maybeSingle();
+      if (error) throw error;
+      if (latest && ['SELESAI_DINILAI', 'MENUNGGU_PENILAIAN_MANUAL'].includes(latest.grading_status)) {
+        return { ...latest, attempt_id: latest.id };
+      }
+      return gradeAttempt(attemptId);
+    });
     return res.status(200).json({ success: true, message: 'Grading berhasil dihitung.', data: result });
   } catch (error) {
     const status = error instanceof GradingError ? error.statusCode : 500;
@@ -130,7 +140,7 @@ export const gradeManualEssayController = async (req, res) => {
       }
     }
 
-    const result = await gradeManualEssayAnswers(req.params.id, req.body?.grades);
+    const result = await withAttemptLock(req.params.id, () => gradeManualEssayAnswers(req.params.id, req.body?.grades));
     return res.status(200).json({
       success: true,
       message: 'Nilai esai berhasil disimpan.',

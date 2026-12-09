@@ -23,6 +23,7 @@ import { createForumRouter } from './modules/b7/forum/forum-routes.js';
 import { registerForumSockets } from './modules/b7/forum/forum-sockets.js';
 import { createChatRouter } from './modules/b7/chat/chat-routes.js';
 import { registerChatSockets } from './modules/b7/chat/chat-sockets.js';
+import { processExpiredQuizAttempts } from './modules/b6/services/attempt-lifecycle.js';
 
 dotenv.config();
 
@@ -96,3 +97,18 @@ setInterval(async () => {
     console.error('[scheduler]', e.message);
   }
 }, 60 * 1000);
+
+let quizSchedulerRunning = false;
+const runQuizScheduler = async () => {
+  if (quizSchedulerRunning) return;
+  quizSchedulerRunning = true;
+  try {
+    await processExpiredQuizAttempts();
+  } catch (error) {
+    console.error('[quiz scheduler]', error.message);
+  } finally {
+    quizSchedulerRunning = false;
+  }
+};
+runQuizScheduler();
+setInterval(runQuizScheduler, 15 * 1000);
