@@ -15,12 +15,6 @@ import {
   getForums,
 } from '../../services/b7/b7-api';
 
-const categoryTone = (category) => {
-  if (category === 'Penting') return 'bg-rose-50 text-rose-700 border-rose-200';
-  if (category === 'Tanya Soal') return 'bg-sky-50 text-sky-700 border-sky-200';
-  return 'bg-indigo-50 text-indigo-700 border-indigo-200';
-};
-
 export default function Forum({ classId: classIdProp, courseId: courseIdProp, subjectId: subjectIdProp } = {}) {
   const { user } = useAuth();
   const location = useLocation();
@@ -109,11 +103,13 @@ export default function Forum({ classId: classIdProp, courseId: courseIdProp, su
   const isLoading = loadingClasses || Boolean(classId && loadedKey !== currentQueryKey);
   const visibleForums = loadedKey === currentQueryKey ? forums : [];
   const buildForumDetailUrl = (forumId) => {
-    const params = new URLSearchParams({ classId });
+    const params = new URLSearchParams();
+    if (classId) params.set('classId', classId);
     if (courseId) params.set('courseId', courseId);
     if (subjectId) params.set('subjectId', subjectId);
     params.set('returnTo', `${location.pathname}${location.search}`);
-    return `/b7/forum/${encodeURIComponent(forumId)}?${params.toString()}`;
+    const forumBase = user?.role === 'admin' ? '/admin/forum' : '/b7/forum';
+    return `${forumBase}/${encodeURIComponent(forumId)}?${params.toString()}`;
   };
 
   useEffect(() => {
@@ -260,15 +256,6 @@ export default function Forum({ classId: classIdProp, courseId: courseIdProp, su
                 >
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700">
-                        {forum.className}
-                      </span>
-                      <span className="rounded-md bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-[#131B9C]">
-                        {forum.subjectName}
-                      </span>
-                      <span className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${categoryTone(forum.category)}`}>
-                        {forum.category}
-                      </span>
                       {forum.isPinned && (
                         <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700">
                           <Pin className="h-3 w-3" /> Disematkan

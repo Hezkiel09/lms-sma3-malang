@@ -10,7 +10,7 @@ export default function AcademicPeriodFields({
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
       <label className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
         Tahun Ajaran
-        <select required value={academicYear || ''} onChange={(event) => onAcademicYearChange(event.target.value)} className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-700 focus:border-[#008994] focus:outline-none">
+        <select required value={academicYear || ''} onChange={(event) => onAcademicYearChange(event.target.value)} className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-700 focus:border-b8-navy focus:outline-none">
           <option value="">-- Pilih Tahun Ajaran --</option>
           {activeYears.map((year) => <option key={year.id} value={year.name}>{year.name}</option>)}
         </select>
@@ -18,7 +18,7 @@ export default function AcademicPeriodFields({
       </label>
       <label className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
         Semester
-        <select required value={semester || 'Ganjil'} onChange={(event) => onSemesterChange(event.target.value)} className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-700 focus:border-[#008994] focus:outline-none">
+        <select required value={semester || 'Ganjil'} onChange={(event) => onSemesterChange(event.target.value)} className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-700 focus:border-b8-navy focus:outline-none">
           <option value="Ganjil">Ganjil</option>
           <option value="Genap">Genap</option>
         </select>

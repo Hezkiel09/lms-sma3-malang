@@ -94,10 +94,10 @@ export default function LaporanPage() {
         {reports.map(({ type, title, description, icon: Icon }) => (
           <article key={type} className="flex flex-col justify-between rounded-2xl border border-slate-100 bg-white p-5 shadow-xs">
             <div className="flex items-start gap-4">
-              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-cyan-50 text-cyan-700"><Icon className="h-5 w-5" /></span>
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-b8-light text-b8-navy"><Icon className="h-5 w-5" /></span>
               <div><h2 className="text-base font-bold text-slate-800">{title}</h2><p className="mt-1 text-sm text-slate-500">{description}</p></div>
             </div>
-            <button type="button" onClick={() => handleDownload(type, title)} disabled={isProcessing} className="mt-5 inline-flex items-center justify-center gap-2 rounded-xl bg-[#008994] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#007682] disabled:cursor-wait disabled:opacity-60">
+            <button type="button" onClick={() => handleDownload(type, title)} disabled={isProcessing} className="mt-5 inline-flex items-center justify-center gap-2 rounded-xl bg-b8-navy px-4 py-2.5 text-sm font-semibold text-white hover:bg-b8-blue disabled:cursor-wait disabled:opacity-60">
               <Download className="h-4 w-4" />{isProcessing ? 'Memproses...' : 'Unduh CSV'}
             </button>
           </article>

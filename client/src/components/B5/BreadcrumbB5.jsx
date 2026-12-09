@@ -45,7 +45,7 @@ const BreadcrumbB5 = ({ items = [], backTo, onBack }) => {
           onClick={handleBackClick}
           title="Kembali"
           aria-label="Kembali"
-          className="p-2.5 rounded-xl bg-[#F8FAFC] border border-[#000080]/15 text-[#71808D] hover:bg-[#E6E6FA] hover:text-[#000080] transition cursor-pointer shadow-2xs shrink-0"
+          className="p-2.5 rounded-xl bg-[#F8FAFC] border border-[#000080]/15 text-[#71808D] hover:bg-b8-light hover:text-[#000080] transition cursor-pointer shadow-2xs shrink-0"
         >
           <ArrowLeft size={18} />
         </button>
@@ -70,6 +70,7 @@ const BreadcrumbB5 = ({ items = [], backTo, onBack }) => {
                 <button
                   type="button"
                   onClick={item.onClick}
+                  style={{ fontSize: 'inherit' }}
                   className="hover:text-[#000080] hover:underline cursor-pointer font-semibold uppercase transition-colors"
                 >
                   {item.label}

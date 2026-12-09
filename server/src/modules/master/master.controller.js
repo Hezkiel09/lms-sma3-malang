@@ -1,6 +1,27 @@
 import * as masterService from './master.service.js';
 import { classifyActivityLogError, getActivityLogService } from './activity-aggregator.service.js';
 
+export const getStudentCourses = async (req, res) => {
+  if (req.user?.role !== 'student') {
+    return res.status(403).json({ success: false, message: 'Endpoint ini khusus untuk siswa.', data: null });
+  }
+  try {
+    const courses = await masterService.getStudentCoursesService(req.user.id);
+    return res.status(200).json({
+      success: true,
+      message: 'Berhasil mengambil course kelas siswa',
+      data: courses,
+    });
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: 'Gagal mengambil course kelas siswa',
+      data: null,
+      error: error.message,
+    });
+  }
+};
+
 //dashboard
 export const getDashboardSummary = async (req, res) => {
   try {
@@ -645,12 +666,17 @@ const isValidAcademicYear = (value) => value === undefined || (
 export const getAllCourses = async (req, res) => {
   try {
     const { search, class_id, semester, academic_year } = req.query;
-    const courses = await masterService.getAllCoursesService({
+    const filters = {
       search,
       class_id,
       semester,
       academic_year,
-    });
+    };
+    if (req.user?.role === 'teacher') {
+      const teacher = await masterService.getTeacherForUserService(req.user.id);
+      filters.teacher_id = teacher.id;
+    }
+    const courses = await masterService.getAllCoursesService(filters);
     return res.status(200).json({
       success: true,
       message: 'Berhasil mengambil data course',

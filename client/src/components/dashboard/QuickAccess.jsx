@@ -19,7 +19,7 @@ export default function QuickAccess() {
               >
                 {action.code}
               </div>
-              <span className="mt-4 text-xs font-semibold text-slate-700 group-hover:text-[#008994] transition-colors">
+              <span className="mt-4 text-xs font-semibold text-slate-700 group-hover:text-b8-navy transition-colors">
                 {action.label}
               </span>
             </Link>

@@ -1,5 +1,6 @@
 import { supabaseAdmin } from '../../../config/supabase.js';
 import { isValidUUID } from '../../../utils/validation.js';
+import { buildTeacherQuizRows, filterTeacherGradeRows } from './quiz-grade-rows.js';
 
 const formatTanggalIndonesia = (dateStr) => {
   if (!dateStr) return '--';
@@ -28,7 +29,7 @@ export const getCourseGradesService = async (courseId, filters = {}) => {
   const { data: course, error: courseError } = await supabaseAdmin
     .schema('master')
     .from('courses')
-    .select('id, class_id')
+    .select('id, class_id, subject_id, teacher_id')
     .eq('id', courseId)
     .maybeSingle();
 
@@ -69,6 +70,35 @@ export const getCourseGradesService = async (courseId, filters = {}) => {
   const assignmentList = assignments || [];
   const studentList = students || [];
   const assignmentIds = assignmentList.map((a) => a.id);
+
+  let quizzes = [];
+  let quizAttempts = [];
+  let quizAnswers = [];
+  if (course.class_id && course.subject_id && course.teacher_id) {
+    const { data, error } = await supabaseAdmin.schema('b6').from('quizzes')
+      .select('id, title, status, end_at, created_at, results_published_at, quiz_questions(question_id, questions(question_type, type))')
+      .eq('class_id', course.class_id)
+      .eq('subject_id', course.subject_id)
+      .eq('teacher_id', course.teacher_id)
+      .order('created_at', { ascending: true });
+    if (error) throw error;
+    quizzes = data || [];
+    if (quizzes.length) {
+      const { data: attempts, error: attemptsError } = await supabaseAdmin.schema('b6').from('quiz_attempts')
+        .select('id, quiz_id, student_id, status, total_score, submitted_at, started_at, grading_status')
+        .in('quiz_id', quizzes.map((quiz) => quiz.id))
+        .order('started_at', { ascending: false });
+      if (attemptsError) throw attemptsError;
+      quizAttempts = attempts || [];
+      const finishedAttemptIds = quizAttempts.filter((attempt) => ['SELESAI', 'COMPLETED', 'SUBMITTED'].includes(attempt.status)).map((attempt) => attempt.id);
+      if (finishedAttemptIds.length) {
+        const { data: answers, error: answersError } = await supabaseAdmin.schema('b6').from('student_answers')
+          .select('attempt_id, question_id, score').in('attempt_id', finishedAttemptIds);
+        if (answersError) throw answersError;
+        quizAnswers = answers || [];
+      }
+    }
+  }
 
   // 4. Ambil seluruh pengumpulan untuk daftar assignment tersebut
   let submissionsList = [];
@@ -114,6 +144,7 @@ export const getCourseGradesService = async (courseId, filters = {}) => {
         id: `${student.id}_${assignment.id}`,
         submission_id: sub?.id || null,
         assignment_id: assignment.id,
+        assessment_id: assignment.id,
         student_id: student.id,
         student_name: student.name,
         student_nis: student.nis || '-',
@@ -131,24 +162,10 @@ export const getCourseGradesService = async (courseId, filters = {}) => {
     }
   }
 
-  // 6. Terapkan filter query parameter
-  const { assignmentId = 'all', jenis = 'all', search = '' } = filters;
-  const searchLower = String(search || '').trim().toLowerCase();
+  allRows.push(...buildTeacherQuizRows(quizzes, studentList, quizAttempts, now, formatTanggalIndonesia, quizAnswers));
 
-  const filteredRows = allRows.filter((row) => {
-    if (assignmentId && assignmentId !== 'all' && row.assignment_id !== assignmentId) {
-      return false;
-    }
-    if (jenis && jenis !== 'all' && row.jenis_asesmen.toUpperCase() !== String(jenis).toUpperCase()) {
-      return false;
-    }
-    if (searchLower) {
-      const matchName = row.student_name.toLowerCase().includes(searchLower);
-      const matchNis = row.student_nis.toLowerCase().includes(searchLower);
-      if (!matchName && !matchNis) return false;
-    }
-    return true;
-  });
+  // 6. Terapkan filter query parameter
+  const filteredRows = filterTeacherGradeRows(allRows, filters);
 
   // 7. Hitung 4 metrik ringkasan dari hasil data yang terfilter
   const scoredRows = filteredRows.filter((r) => r.score !== null && r.score !== undefined);
@@ -164,11 +181,10 @@ export const getCourseGradesService = async (courseId, filters = {}) => {
     (r) => r.status === 'BELUM DINILAI' || r.status === 'TERLAMBAT'
   ).length;
 
-  const assessment_options = assignmentList.map((a) => ({
-    id: a.id,
-    title: a.title,
-    jenis: 'TUGAS',
-  }));
+  const assessment_options = [
+    ...assignmentList.map((a) => ({ id: a.id, title: a.title, jenis: 'TUGAS' })),
+    ...quizzes.map((quiz) => ({ id: quiz.id, title: quiz.title, jenis: 'KUIS' })),
+  ];
 
   return {
     summary: {

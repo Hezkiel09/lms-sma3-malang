@@ -3,7 +3,7 @@ import { BookOpen, GraduationCap, School, Users } from 'lucide-react';
 import { apiFetch } from '../../lib/api';
 
 const cards = [
-  { key: 'total_students', title: 'Total Siswa', subtitle: 'Akun siswa terdaftar', icon: Users, iconBg: 'bg-cyan-50 text-cyan-600' },
+  { key: 'total_students', title: 'Total Siswa', subtitle: 'Akun siswa terdaftar', icon: Users, iconBg: 'bg-b8-light text-b8-navy' },
   { key: 'total_teachers', title: 'Guru Terdaftar', subtitle: 'Akun guru terdaftar', icon: GraduationCap, iconBg: 'bg-blue-50 text-blue-600' },
   { key: 'total_classes', title: 'Total Kelas', subtitle: 'Rombongan belajar', icon: School, iconBg: 'bg-amber-50 text-amber-600' },
   { key: 'total_courses', title: 'Course', subtitle: 'Penugasan kelas dan mapel', icon: BookOpen, iconBg: 'bg-purple-50 text-purple-600' },

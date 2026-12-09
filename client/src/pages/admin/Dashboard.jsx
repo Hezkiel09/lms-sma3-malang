@@ -12,7 +12,7 @@ export default function AdminDashboard() {
   return (
     <div className="mx-auto max-w-7xl space-y-6">
       <header>
-        <p className="text-xs font-semibold uppercase tracking-widest text-[#008994]">Administrasi sekolah</p>
+        <p className="text-xs font-semibold uppercase tracking-widest text-b8-navy">Administrasi sekolah</p>
         <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-800 sm:text-3xl">Dashboard Admin</h1>
         <p className="mt-1 text-sm text-slate-500">Ringkasan data master dan akses cepat untuk pengelolaan LMS.</p>
       </header>
@@ -24,8 +24,8 @@ export default function AdminDashboard() {
         <p className="mt-1 text-xs text-slate-500">Pilih area administrasi yang ingin dibuka.</p>
         <div className="mt-4 grid gap-3 md:grid-cols-3">
           {shortcuts.map(({ label, description, to, icon: Icon }) => (
-            <Link key={to} to={to} className="rounded-xl border border-slate-200 p-4 transition hover:border-[#008994] hover:bg-cyan-50/30">
-              <Icon className="h-5 w-5 text-[#008994]" />
+            <Link key={to} to={to} className="rounded-xl border border-slate-200 p-4 transition hover:border-b8-navy hover:bg-b8-light/30">
+              <Icon className="h-5 w-5 text-b8-navy" />
               <p className="mt-3 text-sm font-semibold text-slate-800">{label}</p>
               <p className="mt-1 text-xs text-slate-500">{description}</p>
             </Link>

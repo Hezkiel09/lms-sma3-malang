@@ -64,7 +64,7 @@ export default function ForumDetail() {
   if (returnCourseId) returnParams.set('courseId', returnCourseId);
   if (subjectId) returnParams.set('subjectId', subjectId);
   const requestedReturnTo = location.state?.returnTo || searchParams.get('returnTo');
-  const scopedForumListUrl = `/b7/forum${returnParams.size ? `?${returnParams.toString()}` : ''}`;
+  const scopedForumListUrl = `${user?.role === 'admin' ? '/admin/forum' : '/b7/forum'}${returnParams.size ? `?${returnParams.toString()}` : ''}`;
   const forumListUrl = requestedReturnTo?.startsWith('/') && !requestedReturnTo.startsWith('//')
     ? requestedReturnTo
     : scopedForumListUrl;
@@ -359,9 +359,6 @@ export default function ForumDetail() {
               </span>
               <span className="rounded-md bg-blue-50 px-2.5 py-0.5 text-xs font-semibold text-[#131B9C]">
                 {forum.subjectName}
-              </span>
-              <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-800">
-                {forum.category}
               </span>
               {forum.isPinned && (
                 <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-700">

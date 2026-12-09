@@ -6,6 +6,8 @@ const AuthContext = createContext(null);
 
 const readSavedToken = () => localStorage.getItem('token')
   || localStorage.getItem('admin_token')
+  || sessionStorage.getItem('token')
+  || sessionStorage.getItem('admin_token')
   || sessionStorage.getItem('b8-token')
   || sessionStorage.getItem('b8-teacher-token')
   || null;
@@ -54,7 +56,12 @@ export function AuthProvider({ children }) {
 
     transientStorage.removeItem('b8-auth-v1');
     if (newUser && newToken) {
-      persistentStorage.setItem('b8-auth-v1', JSON.stringify({ access_token: newToken, user: newUser }));
+      const b8Session = JSON.stringify({ access_token: newToken, user: newUser });
+      persistentStorage.setItem('b8-auth-v1', b8Session);
+      // B8 reads its session from sessionStorage even when "remember me" is enabled.
+      sessionStorage.setItem('b8-auth-v1', b8Session);
+      sessionStorage.setItem('b8-token', newToken);
+      sessionStorage.setItem('b8-teacher-token', newToken);
     }
   };
 
@@ -65,6 +72,9 @@ export function AuthProvider({ children }) {
     localStorage.removeItem('user');
     localStorage.removeItem('admin_token');
     localStorage.removeItem('admin_user');
+    localStorage.removeItem('b8-token');
+    localStorage.removeItem('b8-teacher-token');
+    localStorage.removeItem('b8-auth-v1');
     sessionStorage.removeItem('token');
     sessionStorage.removeItem('user');
     sessionStorage.removeItem('admin_token');
@@ -112,6 +122,12 @@ export function AuthProvider({ children }) {
     return () => { mounted = false; };
   }, []);
 
+    // Logout dari layout B8 (services/auth.js) ikut membersihkan state dan storage milik AuthContext.
+  useEffect(() => {
+    const onB8Logout = () => clearTokens();
+    window.addEventListener('b8-logout', onB8Logout);
+    return () => window.removeEventListener('b8-logout', onB8Logout);
+  }, []);
   /**
    * Login universal untuk semua role:
    * - admin

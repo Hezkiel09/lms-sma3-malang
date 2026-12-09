@@ -16,7 +16,7 @@ export default function ClassTable({
             Informasi kelas, tingkat, jurusan, dan wali kelas terdaftar di SMANTI Connect
           </p>
         </div>
-        <span className="text-xs font-semibold text-[#008994]">
+        <span className="text-xs font-semibold text-b8-navy">
           Total: {classes.length} Kelas
         </span>
       </div>
@@ -71,7 +71,7 @@ export default function ClassTable({
                         <button
                           type="button"
                           onClick={() => onEdit(cls)}
-                          className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-[#008994] transition-colors"
+                          className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-b8-navy transition-colors"
                           title="Edit Kelas"
                         >
                           <Edit2 className="h-4 w-4" />

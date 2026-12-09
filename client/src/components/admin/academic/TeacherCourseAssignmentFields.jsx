@@ -32,7 +32,7 @@ export default function TeacherCourseAssignmentFields({
           <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">Assignment Mengajar</p>
           <p className="mt-1 text-xs text-slate-400">Setiap baris menyimpan satu pasangan kelas dan mata pelajaran.</p>
         </div>
-        {allowMultiple && <button type="button" onClick={addAssignment} className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-teal-200 px-3 py-2 text-xs font-semibold text-[#007682] hover:bg-teal-50">
+        {allowMultiple && <button type="button" onClick={addAssignment} className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-b8-border px-3 py-2 text-xs font-semibold text-b8-blue hover:bg-b8-light">
           <Plus className="h-3.5 w-3.5" /> Tambah Assignment
         </button>}
       </div>
@@ -41,11 +41,11 @@ export default function TeacherCourseAssignmentFields({
         {assignments.map((assignment, index) => (
           <div key={`assignment-${index}`} className="space-y-2">
             <div className="grid grid-cols-[1fr_1fr_auto] items-center gap-2 rounded-xl border border-slate-200 p-2.5">
-              <select required aria-label={`Kelas assignment ${index + 1}`} value={assignment.class_id || ''} onChange={(event) => updateAssignment(index, 'class_id', event.target.value)} className="min-w-0 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 focus:border-[#008994] focus:outline-none">
+              <select required aria-label={`Kelas assignment ${index + 1}`} value={assignment.class_id || ''} onChange={(event) => updateAssignment(index, 'class_id', event.target.value)} className="min-w-0 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 focus:border-b8-navy focus:outline-none">
                 <option value="">-- Pilih Kelas --</option>
                 {classes.map((cls) => <option key={cls.id} value={cls.id}>{cls.name}</option>)}
               </select>
-              <select required aria-label={`Mata pelajaran assignment ${index + 1}`} value={assignment.subject_id || ''} onChange={(event) => updateAssignment(index, 'subject_id', event.target.value)} className="min-w-0 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 focus:border-[#008994] focus:outline-none">
+              <select required aria-label={`Mata pelajaran assignment ${index + 1}`} value={assignment.subject_id || ''} onChange={(event) => updateAssignment(index, 'subject_id', event.target.value)} className="min-w-0 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 focus:border-b8-navy focus:outline-none">
                 <option value="">-- Pilih Mata Pelajaran --</option>
                 {subjects.map((subject) => <option key={subject.id} value={subject.id}>{subject.name}</option>)}
               </select>

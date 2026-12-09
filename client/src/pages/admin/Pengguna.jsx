@@ -5,6 +5,7 @@ import {
   ChevronDown,
 } from 'lucide-react';
 import { apiFetch } from '../../lib/api';
+import { useFeedback } from '../../components/ui/feedback';
 import UserTable from '../../components/admin/users/UserTable';
 import UserPagination from '../../components/admin/users/UserPagination';
 import UserDetailModal from '../../components/admin/users/UserDetailModal';
@@ -17,6 +18,7 @@ import { useAuth } from '../../context/AuthContext';
 
 export default function PenggunaPage() {
   const { user: currentUser } = useAuth();
+  const showFeedback = useFeedback();
   const [activeTab, setActiveTab] = useState('Siswa');
   const tabs = ['Siswa', 'Guru', 'Orang Tua/Wali', 'Admin'];
 
@@ -141,7 +143,7 @@ export default function PenggunaPage() {
       setStudents(Array.isArray(data) ? data : []);
     } catch (error) {
       console.error('Gagal mengambil data siswa:', error);
-      alert(error.message);
+      showFeedback(error.message, 'error');
     } finally {
       setLoadingStudents(false);
     }
@@ -207,7 +209,7 @@ export default function PenggunaPage() {
   const handleSaveStudentEdit = async (e) => {
     if (e) e.preventDefault();
     if (!studentEditForm.name.trim() || !studentEditForm.nis.trim()) {
-      alert('Nama dan NIS wajib diisi!');
+      showFeedback('Nama dan NIS wajib diisi!', 'error');
       return;
     }
 
@@ -229,13 +231,13 @@ export default function PenggunaPage() {
         body: JSON.stringify(studentUpdate),
       });
 
-      alert('Data siswa berhasil diperbarui.');
+      showFeedback('Data siswa berhasil diperbarui.', 'success');
       setShowStudentEditModal(false);
       setSelectedStudent(null);
       await fetchStudents();
     } catch (error) {
       console.error('Gagal memperbarui data siswa:', error);
-      alert(error.message);
+      showFeedback(error.message, 'error');
     } finally {
       setSavingStudentEdit(false);
     }
@@ -254,13 +256,13 @@ export default function PenggunaPage() {
         method: 'DELETE',
       });
 
-      alert('Data siswa berhasil dihapus.');
+      showFeedback('Data siswa berhasil dihapus.', 'success');
       setShowStudentDetailModal(false);
       setSelectedStudent(null);
       await fetchStudents();
     } catch (error) {
       console.error('Gagal menghapus data siswa:', error);
-      alert(error.message);
+      showFeedback(error.message, 'error');
     } finally {
       setDeletingStudent(false);
     }
@@ -301,28 +303,28 @@ export default function PenggunaPage() {
     const classId = studentAddForm.class_id;
 
     if (!cleanName || !cleanNis || !cleanEmail || !password) {
-      alert('Nama, NIS, Email, dan Password wajib diisi!');
+      showFeedback('Nama, NIS, Email, dan Password wajib diisi!', 'error');
       return;
     }
 
     if (cleanNis.length < 5 || cleanNis.length > 10) {
-      alert('NIS harus berupa 5 - 10 digit angka!');
+      showFeedback('NIS harus berupa 5 - 10 digit angka!', 'error');
       return;
     }
 
     const isValidEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
     if (!isValidEmail(cleanEmail)) {
-      alert('Format email tidak valid! Contoh: siswa@sman3malang.sch.id');
+      showFeedback('Format email tidak valid! Contoh: siswa@sman3malang.sch.id', 'error');
       return;
     }
 
     if (password.length < 6 || password.length > 50) {
-      alert('Password harus antara 6 - 50 karakter!');
+      showFeedback('Password harus antara 6 - 50 karakter!', 'error');
       return;
     }
 
     if (!classId) {
-      alert('Silakan pilih kelas terlebih dahulu!');
+      showFeedback('Silakan pilih kelas terlebih dahulu!', 'error');
       return;
     }
 
@@ -340,7 +342,7 @@ export default function PenggunaPage() {
         }),
       });
 
-      alert('Siswa baru berhasil ditambahkan!');
+      showFeedback('Siswa baru berhasil ditambahkan!', 'success');
       setShowStudentAddModal(false);
       setStudentAddForm({
         name: '',
@@ -354,7 +356,7 @@ export default function PenggunaPage() {
       await fetchStudents();
     } catch (error) {
       console.error('Gagal menambahkan siswa:', error);
-      alert(error.message);
+      showFeedback(error.message, 'error');
     } finally {
       setSavingStudentAdd(false);
     }
@@ -408,7 +410,7 @@ export default function PenggunaPage() {
       header: 'NAMA SISWA',
       render: (row) => (
         <div className="flex items-center gap-3">
-          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-cyan-100/70 text-xs font-bold text-cyan-800">
+          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-b8-light/70 text-xs font-bold text-b8-navy">
             {row.name?.charAt(0)?.toUpperCase() || '?'}
           </div>
           <span className="font-bold text-slate-800">{row.name}</span>
@@ -500,7 +502,7 @@ export default function PenggunaPage() {
       setTeachers(Array.isArray(data) ? data : []);
     } catch (error) {
       console.error('Gagal mengambil data guru:', error);
-      alert(error.message);
+      showFeedback(error.message, 'error');
     } finally {
       setLoadingTeachers(false);
     }
@@ -553,7 +555,7 @@ export default function PenggunaPage() {
   const handleSaveTeacherEdit = async (e) => {
     if (e) e.preventDefault();
     if (!teacherEditForm.name.trim() || !teacherEditForm.nip.trim()) {
-      alert('Nama dan NIP wajib diisi!');
+      showFeedback('Nama dan NIP wajib diisi!', 'error');
       return;
     }
 
@@ -623,13 +625,13 @@ export default function PenggunaPage() {
         method: 'DELETE',
       });
 
-      alert('Data guru berhasil dihapus.');
+      showFeedback('Data guru berhasil dihapus.', 'success');
       setShowTeacherDetailModal(false);
       setSelectedTeacher(null);
       await fetchTeachers();
     } catch (error) {
       console.error('Gagal menghapus data guru:', error);
-      alert(error.message);
+      showFeedback(error.message, 'error');
     } finally {
       setDeletingTeacher(false);
     }
@@ -676,23 +678,23 @@ export default function PenggunaPage() {
     const cleanPhone = teacherAddForm.phone.trim();
 
     if (!cleanName || !cleanNip || !cleanEmail || !password) {
-      alert('Nama, NIP, Email, dan Password wajib diisi!');
+      showFeedback('Nama, NIP, Email, dan Password wajib diisi!', 'error');
       return;
     }
 
     if (cleanNip.length < 5 || cleanNip.length > 20) {
-      alert('NIP harus antara 5 - 20 digit angka!');
+      showFeedback('NIP harus antara 5 - 20 digit angka!', 'error');
       return;
     }
 
     const isValidEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
     if (!isValidEmail(cleanEmail)) {
-      alert('Format email tidak valid! Contoh: guru@sman3malang.sch.id');
+      showFeedback('Format email tidak valid! Contoh: guru@sman3malang.sch.id', 'error');
       return;
     }
 
     if (password.length < 6 || password.length > 50) {
-      alert('Password harus antara 6 - 50 karakter!');
+      showFeedback('Password harus antara 6 - 50 karakter!', 'error');
       return;
     }
 
@@ -897,7 +899,7 @@ export default function PenggunaPage() {
       setParents(Array.isArray(data) ? data : []);
     } catch (error) {
       console.error('Gagal mengambil data orang tua:', error);
-      alert(error.message);
+      showFeedback(error.message, 'error');
     } finally {
       setLoadingParents(false);
     }
@@ -933,7 +935,7 @@ export default function PenggunaPage() {
   const handleSaveParentEdit = async (e) => {
     if (e) e.preventDefault();
     if (!parentEditForm.name.trim()) {
-      alert('Nama orang tua/wali wajib diisi!');
+      showFeedback('Nama orang tua/wali wajib diisi!', 'error');
       return;
     }
 
@@ -959,7 +961,7 @@ export default function PenggunaPage() {
       await fetchStudents();
     } catch (error) {
       console.error('Gagal memperbarui data orang tua:', error);
-      alert(error.message);
+      showFeedback(error.message, 'error');
     } finally {
       setSavingParentEdit(false);
     }
@@ -978,14 +980,14 @@ export default function PenggunaPage() {
         method: 'DELETE',
       });
 
-      alert('Data orang tua/wali berhasil dihapus.');
+      showFeedback('Data orang tua/wali berhasil dihapus.', 'success');
       setShowParentDetailModal(false);
       setSelectedParent(null);
       await fetchParents();
       await fetchStudents();
     } catch (error) {
       console.error('Gagal menghapus data orang tua:', error);
-      alert(error.message);
+      showFeedback(error.message, 'error');
     } finally {
       setDeletingParent(false);
     }
@@ -1020,17 +1022,17 @@ export default function PenggunaPage() {
     const cleanPhone = parentAddForm.phone.trim();
 
     if (!cleanName || !cleanNis || !password) {
-      alert('Nama wali, NIS anak, dan Password wajib diisi!');
+      showFeedback('Nama wali, NIS anak, dan Password wajib diisi!', 'error');
       return;
     }
 
     if (cleanNis.length < 5 || cleanNis.length > 10) {
-      alert('NIS anak harus berupa 5 - 10 digit angka!');
+      showFeedback('NIS anak harus berupa 5 - 10 digit angka!', 'error');
       return;
     }
 
     if (password.length < 6 || password.length > 50) {
-      alert('Password harus antara 6 - 50 karakter!');
+      showFeedback('Password harus antara 6 - 50 karakter!', 'error');
       return;
     }
 
@@ -1046,7 +1048,7 @@ export default function PenggunaPage() {
         }),
       });
 
-      alert('Data orang tua/wali baru berhasil ditambahkan!');
+      showFeedback('Data orang tua/wali baru berhasil ditambahkan!', 'success');
       setShowParentAddModal(false);
       setParentAddForm({
         name: '',
@@ -1059,7 +1061,7 @@ export default function PenggunaPage() {
       await fetchStudents();
     } catch (error) {
       console.error('Gagal menambahkan orang tua/wali:', error);
-      alert(error.message);
+      showFeedback(error.message, 'error');
     } finally {
       setSavingParentAdd(false);
     }
@@ -1360,7 +1362,7 @@ export default function PenggunaPage() {
           {activeTab === 'Siswa' && (
             <button
               onClick={handleOpenStudentAdd}
-              className="flex items-center gap-2 rounded-full bg-[#008994] px-5 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-xs hover:bg-[#007682] transition-colors"
+              className="flex items-center gap-2 rounded-full bg-b8-navy px-5 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-xs hover:bg-b8-blue transition-colors"
             >
               <Plus className="h-4 w-4 stroke-[2.5]" />
               <span>Tambah Siswa</span>
@@ -1370,7 +1372,7 @@ export default function PenggunaPage() {
           {activeTab === 'Guru' && (
             <button
               onClick={handleOpenTeacherAdd}
-              className="flex items-center gap-2 rounded-full bg-[#008994] px-5 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-xs hover:bg-[#007682] transition-colors"
+              className="flex items-center gap-2 rounded-full bg-b8-navy px-5 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-xs hover:bg-b8-blue transition-colors"
             >
               <Plus className="h-4 w-4 stroke-[2.5]" />
               <span>Tambah Guru</span>
@@ -1380,7 +1382,7 @@ export default function PenggunaPage() {
           {activeTab === 'Orang Tua/Wali' && (
             <button
               onClick={handleOpenParentAdd}
-              className="flex items-center gap-2 rounded-full bg-[#008994] px-5 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-xs hover:bg-[#007682] transition-colors"
+              className="flex items-center gap-2 rounded-full bg-b8-navy px-5 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-xs hover:bg-b8-blue transition-colors"
             >
               <Plus className="h-4 w-4 stroke-[2.5]" />
               <span>Tambah Wali</span>
@@ -1390,7 +1392,7 @@ export default function PenggunaPage() {
           {activeTab === 'Admin' && (
             <button
               onClick={openAdminCreate}
-              className="flex items-center gap-2 rounded-full bg-[#008994] px-5 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-xs hover:bg-[#007682] transition-colors"
+              className="flex items-center gap-2 rounded-full bg-b8-navy px-5 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-xs hover:bg-b8-blue transition-colors"
             >
               <Plus className="h-4 w-4 stroke-[2.5]" />
               <span>Tambah Admin</span>
@@ -1410,7 +1412,7 @@ export default function PenggunaPage() {
               onClick={() => setActiveTab(tab)}
               className={`whitespace-nowrap rounded-xl px-5 py-2 text-xs sm:text-sm font-semibold transition-all ${
                 activeTab === tab
-                  ? 'bg-[#008994] text-white shadow-xs'
+                  ? 'bg-b8-navy text-white shadow-xs'
                   : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
               }`}
             >
@@ -1465,7 +1467,7 @@ export default function PenggunaPage() {
                     setStudentSearchQuery(e.target.value);
                     setStudentCurrentPage(1);
                   }}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50/50 pl-10 pr-4 py-2 text-xs sm:text-sm text-slate-800 placeholder-slate-400 transition-all focus:border-[#008994] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#008994]/20"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50/50 pl-10 pr-4 py-2 text-xs sm:text-sm text-slate-800 placeholder-slate-400 transition-all focus:border-b8-navy focus:bg-white focus:outline-none focus:ring-2 focus:ring-b8-navy/20"
                 />
               </div>
 
@@ -1478,7 +1480,7 @@ export default function PenggunaPage() {
                       setSelectedClass(e.target.value);
                       setStudentCurrentPage(1);
                     }}
-                    className="appearance-none rounded-xl border border-slate-200 bg-white px-3.5 py-2 pr-9 text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-50 transition-colors focus:outline-none focus:border-[#008994]"
+                    className="appearance-none rounded-xl border border-slate-200 bg-white px-3.5 py-2 pr-9 text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-50 transition-colors focus:outline-none focus:border-b8-navy"
                   >
                     {classOptions.map((kelas) => (
                       <option key={kelas} value={kelas}>
@@ -1560,7 +1562,7 @@ export default function PenggunaPage() {
                     setTeacherSearchQuery(e.target.value);
                     setTeacherCurrentPage(1);
                   }}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50/50 pl-10 pr-4 py-2 text-xs sm:text-sm text-slate-800 placeholder-slate-400 transition-all focus:border-[#008994] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#008994]/20"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50/50 pl-10 pr-4 py-2 text-xs sm:text-sm text-slate-800 placeholder-slate-400 transition-all focus:border-b8-navy focus:bg-white focus:outline-none focus:ring-2 focus:ring-b8-navy/20"
                 />
               </div>
 
@@ -1636,7 +1638,7 @@ export default function PenggunaPage() {
                     setParentSearchQuery(e.target.value);
                     setParentCurrentPage(1);
                   }}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50/50 pl-10 pr-4 py-2 text-xs sm:text-sm text-slate-800 placeholder-slate-400 transition-all focus:border-[#008994] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#008994]/20"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50/50 pl-10 pr-4 py-2 text-xs sm:text-sm text-slate-800 placeholder-slate-400 transition-all focus:border-b8-navy focus:bg-white focus:outline-none focus:ring-2 focus:ring-b8-navy/20"
                 />
               </div>
 
@@ -1698,7 +1700,7 @@ export default function PenggunaPage() {
                   setAdminSearchQuery(event.target.value);
                   setAdminCurrentPage(1);
                 }}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50/50 py-2 pl-10 pr-4 text-xs text-slate-800 placeholder-slate-400 transition-all focus:border-[#008994] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#008994]/20 sm:text-sm"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50/50 py-2 pl-10 pr-4 text-xs text-slate-800 placeholder-slate-400 transition-all focus:border-b8-navy focus:bg-white focus:outline-none focus:ring-2 focus:ring-b8-navy/20 sm:text-sm"
               />
             </div>
             <UserTable
@@ -1767,7 +1769,7 @@ export default function PenggunaPage() {
               setStudentEditForm((prev) => ({ ...prev, name: e.target.value }))
             }
             placeholder="Masukkan nama lengkap siswa"
-            className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-800 placeholder-slate-400 transition-all focus:border-[#008994] focus:outline-none focus:ring-2 focus:ring-[#008994]/20"
+            className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-800 placeholder-slate-400 transition-all focus:border-b8-navy focus:outline-none focus:ring-2 focus:ring-b8-navy/20"
           />
           <p className="mt-1 text-[11px] text-slate-400">Maksimal 100 karakter.</p>
         </div>
@@ -1794,7 +1796,7 @@ export default function PenggunaPage() {
               }))
             }
             placeholder="Masukkan NIS siswa (contoh: 2026101)"
-            className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-800 placeholder-slate-400 transition-all focus:border-[#008994] focus:outline-none focus:ring-2 focus:ring-[#008994]/20"
+            className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-800 placeholder-slate-400 transition-all focus:border-b8-navy focus:outline-none focus:ring-2 focus:ring-b8-navy/20"
           />
           <p className="mt-1 text-[11px] text-slate-400">Hanya angka, antara 5 - 10 digit.</p>
         </div>
@@ -1809,7 +1811,7 @@ export default function PenggunaPage() {
               onChange={(e) =>
                 setStudentEditForm((prev) => ({ ...prev, class_id: e.target.value, course_ids: [] }))
               }
-              className="w-full appearance-none rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 pr-9 text-xs sm:text-sm font-medium text-slate-700 transition-all focus:border-[#008994] focus:outline-none focus:ring-2 focus:ring-[#008994]/20"
+              className="w-full appearance-none rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 pr-9 text-xs sm:text-sm font-medium text-slate-700 transition-all focus:border-b8-navy focus:outline-none focus:ring-2 focus:ring-b8-navy/20"
             >
               <option value="">-- Pilih Kelas (Opsional) --</option>
               {classDropdownList.map((cls) => (
@@ -1841,7 +1843,7 @@ export default function PenggunaPage() {
               onChange={(e) =>
                 setStudentEditForm((prev) => ({ ...prev, parent_id: e.target.value }))
               }
-              className="w-full appearance-none rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 pr-9 text-xs sm:text-sm font-medium text-slate-700 transition-all focus:border-[#008994] focus:outline-none focus:ring-2 focus:ring-[#008994]/20"
+              className="w-full appearance-none rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 pr-9 text-xs sm:text-sm font-medium text-slate-700 transition-all focus:border-b8-navy focus:outline-none focus:ring-2 focus:ring-b8-navy/20"
             >
               <option value="">-- Pilih Orang Tua / Wali (Opsional) --</option>
               {parents.map((parent) => (
@@ -1879,7 +1881,7 @@ export default function PenggunaPage() {
               setStudentAddForm((prev) => ({ ...prev, name: e.target.value }))
             }
             placeholder="Masukkan nama lengkap siswa"
-            className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-800 placeholder-slate-400 transition-all focus:border-[#008994] focus:outline-none focus:ring-2 focus:ring-[#008994]/20"
+            className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-800 placeholder-slate-400 transition-all focus:border-b8-navy focus:outline-none focus:ring-2 focus:ring-b8-navy/20"
           />
           <p className="mt-1 text-[11px] text-slate-400">
             Nama lengkap siswa sesuai dokumen resmi (maks. 100 karakter).
@@ -1908,7 +1910,7 @@ export default function PenggunaPage() {
               }))
             }
             placeholder="Contoh: 2026101"
-            className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-800 placeholder-slate-400 transition-all focus:border-[#008994] focus:outline-none focus:ring-2 focus:ring-[#008994]/20"
+            className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-800 placeholder-slate-400 transition-all focus:border-b8-navy focus:outline-none focus:ring-2 focus:ring-b8-navy/20"
           />
           <p className="mt-1 text-[11px] text-slate-400">
             Hanya angka, antara 5 - 10 digit (contoh: 2026101).
@@ -1928,7 +1930,7 @@ export default function PenggunaPage() {
               setStudentAddForm((prev) => ({ ...prev, email: e.target.value }))
             }
             placeholder="contoh: siswa.nama@sman3malang.sch.id"
-            className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-800 placeholder-slate-400 transition-all focus:border-[#008994] focus:outline-none focus:ring-2 focus:ring-[#008994]/20"
+            className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-800 placeholder-slate-400 transition-all focus:border-b8-navy focus:outline-none focus:ring-2 focus:ring-b8-navy/20"
           />
           <p className="mt-1 text-[11px] text-slate-400">
             Gunakan alamat email aktif siswa (maks. 100 karakter).
@@ -1936,7 +1938,7 @@ export default function PenggunaPage() {
         </div>
 
         <div>
-          <div className="flex items-center justify-between mb-1.5">
+          <div className="mb-1.5 flex flex-wrap items-center justify-between gap-x-2">
             <label className="text-[11px] font-bold uppercase tracking-wide text-slate-500 block">
               Password Akun <span className="text-red-500">*</span>
             </label>
@@ -1954,7 +1956,7 @@ export default function PenggunaPage() {
               setStudentAddForm((prev) => ({ ...prev, password: e.target.value }))
             }
             placeholder="Minimal 6 karakter"
-            className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-800 placeholder-slate-400 transition-all focus:border-[#008994] focus:outline-none focus:ring-2 focus:ring-[#008994]/20"
+            className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-800 placeholder-slate-400 transition-all focus:border-b8-navy focus:outline-none focus:ring-2 focus:ring-b8-navy/20"
           />
           <p className="mt-1 text-[11px] text-slate-400">
             Minimal 6 karakter dan maksimal 50 karakter untuk keamanan akun.
@@ -1972,7 +1974,7 @@ export default function PenggunaPage() {
               onChange={(e) =>
                 setStudentAddForm((prev) => ({ ...prev, class_id: e.target.value, course_ids: [] }))
               }
-              className="w-full appearance-none rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 pr-9 text-xs sm:text-sm font-medium text-slate-700 transition-all focus:border-[#008994] focus:outline-none focus:ring-2 focus:ring-[#008994]/20"
+              className="w-full appearance-none rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 pr-9 text-xs sm:text-sm font-medium text-slate-700 transition-all focus:border-b8-navy focus:outline-none focus:ring-2 focus:ring-b8-navy/20"
             >
               <option value="">-- Pilih Kelas --</option>
               {classDropdownList.map((cls) => (
@@ -2040,7 +2042,7 @@ export default function PenggunaPage() {
               setTeacherEditForm((prev) => ({ ...prev, name: e.target.value }))
             }
             placeholder="Masukkan nama lengkap guru beserta gelar"
-            className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-800 placeholder-slate-400 transition-all focus:border-[#008994] focus:outline-none focus:ring-2 focus:ring-[#008994]/20"
+            className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-800 placeholder-slate-400 transition-all focus:border-b8-navy focus:outline-none focus:ring-2 focus:ring-b8-navy/20"
           />
           <p className="mt-1 text-[11px] text-slate-400">Maksimal 100 karakter.</p>
         </div>
@@ -2067,7 +2069,7 @@ export default function PenggunaPage() {
               }))
             }
             placeholder="Masukkan NIP guru (contoh: 198001012005011001)"
-            className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-800 placeholder-slate-400 transition-all focus:border-[#008994] focus:outline-none focus:ring-2 focus:ring-[#008994]/20"
+            className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-800 placeholder-slate-400 transition-all focus:border-b8-navy focus:outline-none focus:ring-2 focus:ring-b8-navy/20"
           />
           <p className="mt-1 text-[11px] text-slate-400">Hanya angka, antara 5 - 20 digit.</p>
         </div>
@@ -2088,7 +2090,7 @@ export default function PenggunaPage() {
               }))
             }
             placeholder="Contoh: 081234567890"
-            className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-800 placeholder-slate-400 transition-all focus:border-[#008994] focus:outline-none focus:ring-2 focus:ring-[#008994]/20"
+            className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-800 placeholder-slate-400 transition-all focus:border-b8-navy focus:outline-none focus:ring-2 focus:ring-b8-navy/20"
           />
           <p className="mt-1 text-[11px] text-slate-400">Nomor kontak aktif guru (opsional).</p>
         </div>
@@ -2143,7 +2145,7 @@ export default function PenggunaPage() {
               setTeacherAddForm((prev) => ({ ...prev, name: e.target.value }))
             }
             placeholder="Contoh: Budi Santoso, M.Pd"
-            className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-800 placeholder-slate-400 transition-all focus:border-[#008994] focus:outline-none focus:ring-2 focus:ring-[#008994]/20"
+            className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-800 placeholder-slate-400 transition-all focus:border-b8-navy focus:outline-none focus:ring-2 focus:ring-b8-navy/20"
           />
           <p className="mt-1 text-[11px] text-slate-400">
             Nama lengkap beserta gelar akademik guru (maks. 100 karakter).
@@ -2172,7 +2174,7 @@ export default function PenggunaPage() {
               }))
             }
             placeholder="Contoh: 198503152010011002"
-            className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-800 placeholder-slate-400 transition-all focus:border-[#008994] focus:outline-none focus:ring-2 focus:ring-[#008994]/20"
+            className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-800 placeholder-slate-400 transition-all focus:border-b8-navy focus:outline-none focus:ring-2 focus:ring-b8-navy/20"
           />
           <p className="mt-1 text-[11px] text-slate-400">
             Hanya angka, antara 5 - 20 digit.
@@ -2192,7 +2194,7 @@ export default function PenggunaPage() {
               setTeacherAddForm((prev) => ({ ...prev, email: e.target.value }))
             }
             placeholder="contoh: budi.santoso@sman3malang.sch.id"
-            className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-800 placeholder-slate-400 transition-all focus:border-[#008994] focus:outline-none focus:ring-2 focus:ring-[#008994]/20"
+            className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-800 placeholder-slate-400 transition-all focus:border-b8-navy focus:outline-none focus:ring-2 focus:ring-b8-navy/20"
           />
           <p className="mt-1 text-[11px] text-slate-400">
             Email resmi aktif guru untuk login ke sistem SMANTI Connect.
@@ -2200,7 +2202,7 @@ export default function PenggunaPage() {
         </div>
 
         <div>
-          <div className="flex items-center justify-between mb-1.5">
+          <div className="mb-1.5 flex flex-wrap items-center justify-between gap-x-2">
             <label className="text-[11px] font-bold uppercase tracking-wide text-slate-500 block">
               Password Akun <span className="text-red-500">*</span>
             </label>
@@ -2218,7 +2220,7 @@ export default function PenggunaPage() {
               setTeacherAddForm((prev) => ({ ...prev, password: e.target.value }))
             }
             placeholder="Minimal 6 karakter"
-            className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-800 placeholder-slate-400 transition-all focus:border-[#008994] focus:outline-none focus:ring-2 focus:ring-[#008994]/20"
+            className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-800 placeholder-slate-400 transition-all focus:border-b8-navy focus:outline-none focus:ring-2 focus:ring-b8-navy/20"
           />
           <p className="mt-1 text-[11px] text-slate-400">
             Password awal untuk login pertama guru.
@@ -2241,7 +2243,7 @@ export default function PenggunaPage() {
               }))
             }
             placeholder="Contoh: 081234567890 (opsional)"
-            className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-800 placeholder-slate-400 transition-all focus:border-[#008994] focus:outline-none focus:ring-2 focus:ring-[#008994]/20"
+            className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-800 placeholder-slate-400 transition-all focus:border-b8-navy focus:outline-none focus:ring-2 focus:ring-b8-navy/20"
           />
           <p className="mt-1 text-[11px] text-slate-400">
             Nomor WhatsApp/telepon guru untuk keperluan koordinasi sekolah (opsional).
@@ -2319,7 +2321,7 @@ export default function PenggunaPage() {
             value={adminForm.name}
             onChange={(event) => setAdminForm((previous) => ({ ...previous, name: event.target.value }))}
             placeholder="Masukkan nama lengkap"
-            className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-medium text-slate-800 placeholder-slate-400 transition-all focus:border-[#008994] focus:outline-none focus:ring-2 focus:ring-[#008994]/20 sm:text-sm"
+            className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-medium text-slate-800 placeholder-slate-400 transition-all focus:border-b8-navy focus:outline-none focus:ring-2 focus:ring-b8-navy/20 sm:text-sm"
           />
         </div>
         <div>
@@ -2334,7 +2336,7 @@ export default function PenggunaPage() {
             value={adminForm.email}
             onChange={(event) => setAdminForm((previous) => ({ ...previous, email: event.target.value }))}
             placeholder="admin@sman3malang.sch.id"
-            className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-medium text-slate-800 placeholder-slate-400 transition-all focus:border-[#008994] focus:outline-none focus:ring-2 focus:ring-[#008994]/20 sm:text-sm"
+            className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-medium text-slate-800 placeholder-slate-400 transition-all focus:border-b8-navy focus:outline-none focus:ring-2 focus:ring-b8-navy/20 sm:text-sm"
           />
         </div>
         <div>
@@ -2350,7 +2352,7 @@ export default function PenggunaPage() {
             value={adminForm.password}
             onChange={(event) => setAdminForm((previous) => ({ ...previous, password: event.target.value }))}
             placeholder={adminFormMode === 'create' ? '6 - 50 karakter' : 'Kosongkan jika tidak diubah'}
-            className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-medium text-slate-800 placeholder-slate-400 transition-all focus:border-[#008994] focus:outline-none focus:ring-2 focus:ring-[#008994]/20 sm:text-sm"
+            className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-medium text-slate-800 placeholder-slate-400 transition-all focus:border-b8-navy focus:outline-none focus:ring-2 focus:ring-b8-navy/20 sm:text-sm"
           />
         </div>
         <div>
@@ -2366,7 +2368,7 @@ export default function PenggunaPage() {
             value={adminForm.passwordConfirmation}
             onChange={(event) => setAdminForm((previous) => ({ ...previous, passwordConfirmation: event.target.value }))}
             placeholder={adminFormMode === 'create' ? 'Ulangi password' : 'Ulangi password baru jika diisi'}
-            className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-medium text-slate-800 placeholder-slate-400 transition-all focus:border-[#008994] focus:outline-none focus:ring-2 focus:ring-[#008994]/20 sm:text-sm"
+            className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-medium text-slate-800 placeholder-slate-400 transition-all focus:border-b8-navy focus:outline-none focus:ring-2 focus:ring-b8-navy/20 sm:text-sm"
           />
           {adminFormMode === 'edit' && <p className="mt-1 text-[11px] text-slate-400">Kosongkan kedua kolom password untuk mempertahankan password saat ini.</p>}
         </div>
@@ -2395,7 +2397,7 @@ export default function PenggunaPage() {
               setParentEditForm((prev) => ({ ...prev, name: e.target.value }))
             }
             placeholder="Masukkan nama lengkap orang tua/wali"
-            className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-800 placeholder-slate-400 transition-all focus:border-[#008994] focus:outline-none focus:ring-2 focus:ring-[#008994]/20"
+            className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-800 placeholder-slate-400 transition-all focus:border-b8-navy focus:outline-none focus:ring-2 focus:ring-b8-navy/20"
           />
           <p className="mt-1 text-[11px] text-slate-400">Maksimal 100 karakter.</p>
         </div>
@@ -2416,7 +2418,7 @@ export default function PenggunaPage() {
               }))
             }
             placeholder="Contoh: 081234567890"
-            className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-800 placeholder-slate-400 transition-all focus:border-[#008994] focus:outline-none focus:ring-2 focus:ring-[#008994]/20"
+            className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-800 placeholder-slate-400 transition-all focus:border-b8-navy focus:outline-none focus:ring-2 focus:ring-b8-navy/20"
           />
           <p className="mt-1 text-[11px] text-slate-400">Nomor kontak aktif wali murid.</p>
         </div>
@@ -2433,7 +2435,7 @@ export default function PenggunaPage() {
               setParentEditForm((prev) => ({ ...prev, address: e.target.value }))
             }
             placeholder="Masukkan alamat domisili orang tua/wali..."
-            className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-800 placeholder-slate-400 transition-all focus:border-[#008994] focus:outline-none focus:ring-2 focus:ring-[#008994]/20"
+            className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-800 placeholder-slate-400 transition-all focus:border-b8-navy focus:outline-none focus:ring-2 focus:ring-b8-navy/20"
           />
           <p className="mt-1 text-[11px] text-slate-400">Maksimal 200 karakter.</p>
         </div>
@@ -2462,7 +2464,7 @@ export default function PenggunaPage() {
               setParentAddForm((prev) => ({ ...prev, name: e.target.value }))
             }
             placeholder="Contoh: Bpk. Bambang Wahyudi"
-            className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-800 placeholder-slate-400 transition-all focus:border-[#008994] focus:outline-none focus:ring-2 focus:ring-[#008994]/20"
+            className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-800 placeholder-slate-400 transition-all focus:border-b8-navy focus:outline-none focus:ring-2 focus:ring-b8-navy/20"
           />
           <p className="mt-1 text-[11px] text-slate-400">
             Nama lengkap orang tua/wali murid (maks. 100 karakter).
@@ -2491,15 +2493,15 @@ export default function PenggunaPage() {
               }))
             }
             placeholder="Masukkan NIS siswa yang diasuh (contoh: 2026101)"
-            className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-800 placeholder-slate-400 transition-all focus:border-[#008994] focus:outline-none focus:ring-2 focus:ring-[#008994]/20"
+            className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-800 placeholder-slate-400 transition-all focus:border-b8-navy focus:outline-none focus:ring-2 focus:ring-b8-navy/20"
           />
           <p className="mt-1 text-[11px] text-slate-400">
-            Akun login wali otomatis menggunakan email: <span className="text-[#008994] font-semibold">{parentAddForm.nis ? `ortu.${parentAddForm.nis}@sman3malang.sch.id` : 'ortu.[NIS]@sman3malang.sch.id'}</span>
+            Akun login wali otomatis menggunakan email: <span className="text-b8-navy font-semibold">{parentAddForm.nis ? `ortu.${parentAddForm.nis}@sman3malang.sch.id` : 'ortu.[NIS]@sman3malang.sch.id'}</span>
           </p>
         </div>
 
         <div>
-          <div className="flex items-center justify-between mb-1.5">
+          <div className="mb-1.5 flex flex-wrap items-center justify-between gap-x-2">
             <label className="text-[11px] font-bold uppercase tracking-wide text-slate-500 block">
               Password Akun <span className="text-red-500">*</span>
             </label>
@@ -2517,7 +2519,7 @@ export default function PenggunaPage() {
               setParentAddForm((prev) => ({ ...prev, password: e.target.value }))
             }
             placeholder="Minimal 6 karakter"
-            className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-800 placeholder-slate-400 transition-all focus:border-[#008994] focus:outline-none focus:ring-2 focus:ring-[#008994]/20"
+            className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-800 placeholder-slate-400 transition-all focus:border-b8-navy focus:outline-none focus:ring-2 focus:ring-b8-navy/20"
           />
           <p className="mt-1 text-[11px] text-slate-400">
             Password awal untuk login orang tua/wali ke sistem SMANTI Connect.
@@ -2540,7 +2542,7 @@ export default function PenggunaPage() {
               }))
             }
             placeholder="Contoh: 081234567890 (opsional)"
-            className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-800 placeholder-slate-400 transition-all focus:border-[#008994] focus:outline-none focus:ring-2 focus:ring-[#008994]/20"
+            className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-800 placeholder-slate-400 transition-all focus:border-b8-navy focus:outline-none focus:ring-2 focus:ring-b8-navy/20"
           />
           <p className="mt-1 text-[11px] text-slate-400">
             Nomor kontak aktif untuk informasi presensi & nilai anak (opsional).

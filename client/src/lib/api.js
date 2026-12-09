@@ -3,6 +3,8 @@ const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000
 export async function b5Fetch(input, options = {}) {
   const token = localStorage.getItem('token')
     || localStorage.getItem('admin_token')
+    || sessionStorage.getItem('token')
+    || sessionStorage.getItem('admin_token')
     || sessionStorage.getItem('b8-token')
     || sessionStorage.getItem('b8-teacher-token');
   const inputUrl = input instanceof Request ? input.url : input;
@@ -27,11 +29,12 @@ export async function apiFetch(path, options = {}) {
     sessionStorage.getItem('b8-token') ||
     sessionStorage.getItem('b8-teacher-token');
 
+  const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;
   const response = await fetch(`${API_BASE_URL}${path}`, {
     ...options,
     headers: {
       Accept: 'application/json',
-      ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+      ...(options.body && !isFormData ? { 'Content-Type': 'application/json' } : {}),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...options.headers,
     },
@@ -73,6 +76,8 @@ export async function apiFetch(path, options = {}) {
     error.status = response.status;
     error.code = result.code || null;
     error.conflict = result.conflict || null;
+    error.errors = Array.isArray(result.errors) ? result.errors : [];
+    error.data = result.data;
     throw error;
   }
 

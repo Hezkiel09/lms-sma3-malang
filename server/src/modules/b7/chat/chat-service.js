@@ -305,7 +305,10 @@ const listDirectContactsForUser = async (user) => {
       const key = String(s.parent_id);
       const arr = parentChildrenMap.get(key) || [];
       const clsName = classesMap.get(String(s.class_id))?.name || '';
-      arr.push(clsName ? `${s.name} (${clsName})` : s.name);
+      const studentLabel = clsName
+        ? `${s.name} (${clsName}${s.nis ? `, NIS ${s.nis}` : ''})`
+        : `${s.name}${s.nis ? ` (NIS ${s.nis})` : ''}`;
+      arr.push(studentLabel);
       parentChildrenMap.set(key, arr);
     });
 

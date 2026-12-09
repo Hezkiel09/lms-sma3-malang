@@ -153,7 +153,7 @@ const TabTugasGuru = ({ searchTerm = '', courseId = '', courseMeta = null, onKeE
 
         <div className="bg-[#000080] p-6 rounded-3xl shadow-[0_8px_20px_rgba(0,0,128,0.2)] flex flex-col justify-center items-center text-center text-white">
           <h3 className="text-[28px] font-bold mb-1">{totalPerluDinilai}</h3>
-          <p className="text-[15px] font-bold text-[#E6E6FA] uppercase tracking-wider">PERLU DINILAI</p>
+          <p className="text-[15px] font-bold text-b8-light uppercase tracking-wider">PERLU DINILAI</p>
         </div>
 
         <div className="bg-white p-6 rounded-3xl border border-[#000080]/15 shadow-[0_8px_20px_rgba(0,0,128,0.08)] flex flex-col justify-center items-center text-center">
@@ -167,7 +167,7 @@ const TabTugasGuru = ({ searchTerm = '', courseId = '', courseMeta = null, onKeE
         <div className="overflow-x-auto bg-white rounded-2xl border border-[#000080]/15 shadow-2xs">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="bg-[#E6E6FA] text-[15px] font-bold text-[#000080] uppercase border-b border-[#000080]/15">
+              <tr className="bg-b8-light text-[15px] font-bold text-[#000080] uppercase border-b border-[#000080]/15">
                 <th className="py-4 px-5">TUGAS</th>
                 <th className="py-4 px-5">MATA PELAJARAN</th>
                 <th className="py-4 px-5">KELAS</th>
@@ -179,7 +179,7 @@ const TabTugasGuru = ({ searchTerm = '', courseId = '', courseMeta = null, onKeE
             <tbody className="divide-y divide-gray-100 text-[15px] font-bold">
               {filteredDaftarTugas.length > 0 ? (
                 filteredDaftarTugas.map((tugas) => (
-                  <tr key={tugas.id} className="hover:bg-[#E6E6FA]/25 transition">
+                  <tr key={tugas.id} className="hover:bg-b8-light/25 transition">
                     <td className="py-4 px-5">
                       <p
                         onClick={() => {
@@ -195,7 +195,7 @@ const TabTugasGuru = ({ searchTerm = '', courseId = '', courseMeta = null, onKeE
                     </td>
                     <td className="py-4 px-5 text-[#71808D] font-bold">
                       <div className="inline-flex items-center gap-2">
-                        <span className="w-8 h-8 rounded-lg bg-[#E6E6FA] text-[#000080] flex items-center justify-center shrink-0">
+                        <span className="w-8 h-8 rounded-lg bg-b8-light text-[#000080] flex items-center justify-center shrink-0">
                           <FileText size={16} />
                         </span>
                         <span>{tugas.mapel}</span>
@@ -213,7 +213,7 @@ const TabTugasGuru = ({ searchTerm = '', courseId = '', courseMeta = null, onKeE
                         <span className="inline-flex items-center whitespace-nowrap px-3.5 py-1 rounded-full bg-[#E8F8F0] text-[#10B981] text-[15px] font-bold">Aktif</span>
                       )}
                       {tugas.status === 'Dijadwalkan' && (
-                        <span className="inline-flex items-center whitespace-nowrap px-3.5 py-1 rounded-full bg-[#E6E6FA] text-[#000080] text-[15px] font-bold">Dijadwalkan</span>
+                        <span className="inline-flex items-center whitespace-nowrap px-3.5 py-1 rounded-full bg-b8-light text-[#000080] text-[15px] font-bold">Dijadwalkan</span>
                       )}
                       {tugas.status === 'Tutup' && (
                         <span className="inline-flex items-center whitespace-nowrap px-3.5 py-1 rounded-full bg-gray-100 text-[#71808D] text-[15px] font-bold">Tutup</span>
@@ -227,7 +227,7 @@ const TabTugasGuru = ({ searchTerm = '', courseId = '', courseMeta = null, onKeE
                               onKeEditTugas(tugas.id);
                             }
                           }}
-                          className="p-2.5 rounded-xl bg-[#E6E6FA] text-[#000080] hover:bg-[#D8D8F6] transition cursor-pointer"
+                          className="p-2.5 rounded-xl bg-b8-light text-[#000080] hover:bg-b8-border transition cursor-pointer"
                           title="Edit Tugas"
                         >
                           <Pencil size={16} />

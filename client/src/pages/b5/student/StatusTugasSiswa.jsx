@@ -146,7 +146,7 @@ const StatusTugasSiswa = ({
                 }}
             />
 
-            <main className="flex-1 p-7 overflow-y-auto w-full bg-white rounded-tl-[32px] rounded-bl-[32px] shadow-[0_0_30px_rgba(0,136,168,0.12)] border-l border-[#E6E6FA]">
+            <main className="flex-1 p-7 overflow-y-auto w-full bg-white rounded-tl-[32px] rounded-bl-[32px] shadow-[0_0_30px_rgba(0,136,168,0.12)] border-l border-b8-light">
                 <TopbarSiswa
                     searchTerm={searchTerm}
                     onSearchChange={(val) => setSearchTerm(val)}
@@ -212,7 +212,7 @@ const StatusTugasSiswa = ({
                     </div>
 
                     <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-full bg-[#E6E6FA] text-[#000080] flex items-center justify-center font-bold text-[16px] shadow-2xs shrink-0">
+                        <div className="w-10 h-10 rounded-full bg-b8-light text-[#000080] flex items-center justify-center font-bold text-[16px] shadow-2xs shrink-0">
                             {tugas?.guru_nama ? tugas.guru_nama.charAt(0).toUpperCase() : 'G'}
                         </div>
                         <div>
@@ -258,7 +258,7 @@ const StatusTugasSiswa = ({
 
                     <div className="space-y-3">
                         <h2 className="text-[18px] font-bold text-[#17242E]">Instruksi</h2>
-                        <div className="p-5 rounded-2xl bg-[#E6E6FA]/40 border border-[#000080]/15 text-[15px] font-medium text-[#17242E] leading-relaxed">
+                        <div className="p-5 rounded-2xl bg-b8-light/40 border border-[#000080]/15 text-[15px] font-medium text-[#17242E] leading-relaxed">
                             <div
                                 className="b5-rich-html space-y-2 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_li]:my-0.5"
                                 dangerouslySetInnerHTML={{
@@ -274,7 +274,7 @@ const StatusTugasSiswa = ({
                             {tugas.assignment_files.map((file, idx) => (
                                 <div key={file.id || idx} className="flex flex-wrap items-center justify-between gap-3 p-4 bg-gray-50 border border-[#000080]/15 rounded-2xl">
                                     <div className="flex items-center gap-3 min-w-0">
-                                        <div className="p-2.5 bg-[#E6E6FA] text-[#000080] rounded-xl shrink-0">
+                                        <div className="p-2.5 bg-b8-light text-[#000080] rounded-xl shrink-0">
                                             <FileText size={20} />
                                         </div>
                                         <div className="min-w-0">
@@ -302,7 +302,7 @@ const StatusTugasSiswa = ({
 
                     <div className="space-y-3 pt-2 border-t border-gray-100">
                         <h2 className="text-[18px] font-bold text-[#17242E]">Jenis Pengumpulan</h2>
-                        <span className="px-4 py-2 rounded-xl bg-[#E6E6FA] border border-[#000080]/20 text-[#000080] font-semibold text-[15px] inline-flex items-center gap-2">
+                        <span className="px-4 py-2 rounded-xl bg-b8-light border border-[#000080]/20 text-[#000080] font-semibold text-[15px] inline-flex items-center gap-2">
                             <CheckCircle size={16} className="text-[#000080]" /> PDF
                         </span>
                     </div>
@@ -315,7 +315,7 @@ const StatusTugasSiswa = ({
                         <span className={`px-3.5 py-1 border rounded-lg text-[15px] font-semibold flex items-center gap-1.5 ${
                             mySubmission?.is_late
                                 ? 'bg-amber-50 text-amber-800 border-amber-200'
-                                : 'bg-[#E6E6FA] text-[#000080] border-[#000080]/20'
+                                : 'bg-b8-light text-[#000080] border-[#000080]/20'
                         }`}>
                             <CheckCircle size={16} />
                             {mySubmission?.is_late ? 'Terlambat' : 'Terkirim'}
@@ -323,7 +323,7 @@ const StatusTugasSiswa = ({
                     </div>
 
                     <div className="space-y-6">
-                        <div className="p-6 bg-[#E6E6FA]/50 border border-[#000080]/20 rounded-2xl flex items-start gap-4">
+                        <div className="p-6 bg-b8-light/50 border border-[#000080]/20 rounded-2xl flex items-start gap-4">
                             <div className="p-2.5 bg-[#000080] text-white rounded-full mt-0.5 shrink-0">
                                 <CheckCircle size={20} />
                             </div>
@@ -393,7 +393,7 @@ const StatusTugasSiswa = ({
                             {submittedFile ? (
                                 <div className="flex flex-wrap items-center justify-between gap-3 p-4 bg-gray-50 border border-[#000080]/15 rounded-2xl">
                                     <div className="flex items-center gap-3 min-w-0">
-                                        <div className="p-2.5 bg-[#E6E6FA] text-[#000080] rounded-xl shrink-0">
+                                        <div className="p-2.5 bg-b8-light text-[#000080] rounded-xl shrink-0">
                                             <FileText size={20} />
                                         </div>
                                         <div className="min-w-0">
@@ -488,7 +488,7 @@ const StatusTugasSiswa = ({
                                     <button
                                         type="button"
                                         onClick={onKeKirimUlang}
-                                        className="px-4 py-2.5 bg-white border border-[#000080] text-[#000080] hover:bg-[#E6E6FA]/50 rounded-xl text-[15px] font-semibold transition flex items-center gap-2 cursor-pointer shadow-xs"
+                                        className="px-4 py-2.5 bg-white border border-[#000080] text-[#000080] hover:bg-b8-light/50 rounded-xl text-[15px] font-semibold transition flex items-center gap-2 cursor-pointer shadow-xs"
                                     >
                                         <RefreshCw size={15} />
                                         <span>Kirim Ulang Berkas</span>

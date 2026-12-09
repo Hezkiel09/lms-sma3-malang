@@ -1,72 +1,87 @@
+import { useEffect } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import {
-  Home,
+  LayoutDashboard,
   BookOpen,
-  FileText,
-  Calendar,
+  GraduationCap,
+  CalendarDays,
   MessageCircle,
   X,
 } from 'lucide-react';
-import logosmanti from '../../assets/logo smanti.png';
+import logosmanti from '../../assets/Logo.png';
 import SidebarFooter from './SidebarFooter';
 
 const menuItems = [
-  { name: 'Beranda', path: '/b6/beranda', icon: Home },
+  { name: 'Beranda', path: '/b6/beranda', icon: LayoutDashboard },
   {
     name: 'Bank Soal',
     path: '/b6/bank-soal',
     icon: BookOpen,
-    relatedPaths: ['/b6/bank-soal', '/b6/buat-kuis'],
+    relatedPaths: ['/b6/bank-soal', '/b6/lihat-kuis', '/b6/buat-kuis'],
   },
   {
     name: 'Rekap Nilai',
     path: '/b6/rekap-nilai',
-    icon: FileText,
+    icon: GraduationCap,
     relatedPaths: ['/b6/rekap-nilai', '/b6/asesmen/rekap-hasil'],
   },
-  { name: 'Presensi', path: '/b6/presensi', icon: Calendar },
-  { name: 'Pesan', path: '/b7/chat', icon: MessageCircle },
+  { name: 'Presensi Siswa', path: '/b6/presensi', icon: CalendarDays },
+  { name: 'Chat', path: '/b7/chat', icon: MessageCircle },
 ];
 
 export default function GuruSidebar({ isOpen, onClose }) {
   const location = useLocation();
 
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') onClose?.();
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
   return (
     <>
       {/* Mobile backdrop */}
       {isOpen && (
-        <div
-          className="fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-xs lg:hidden"
+        <button
+          type="button"
+          aria-label="Tutup navigasi"
+          className="fixed inset-0 z-40 bg-[rgba(15,23,42,0.45)] lg:hidden"
           onClick={onClose}
         />
       )}
 
       {/* Sidebar container */}
       <aside
-        className={`fixed top-0 bottom-0 left-0 z-50 flex w-64 flex-col border-r border-slate-100 bg-white transition-transform duration-300 ease-in-out lg:translate-x-0 ${
+        id="b6-sidebar-guru"
+        aria-label="Navigasi Guru"
+        style={{ fontFamily: "'Roboto', Arial, sans-serif", fontSize: 18, color: '#172554' }}
+        className={`b6-guru-sidebar fixed inset-y-0 left-0 z-50 flex h-screen w-[min(285px,85vw)] flex-col overflow-y-auto border-r border-[#DFE5F1] bg-white shadow-[4px_0_26px_rgba(23,43,77,0.15)] transition-transform duration-300 ease-in-out lg:w-[255px] lg:translate-x-0 lg:shadow-none ${
           isOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
         {/* Logo / Brand SMANTI Connect */}
-        <div className="flex h-20 items-center justify-between px-6">
-          <div className="flex items-center">
-            <img
-              src={logosmanti}
-              alt="SMANTI Connect"
-              className="h-10 w-auto object-contain"
-            />
-          </div>
+        <div className="flex min-h-[105px] items-center justify-between px-5 py-[22px]">
+          <img
+            src={logosmanti}
+            alt="SMANTI Connect"
+            className="block h-auto w-[155px] max-w-full object-contain"
+          />
           <button
+            type="button"
             onClick={onClose}
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 lg:hidden"
+            aria-label="Tutup sidebar"
+            className="flex items-center justify-center text-[#10058F] lg:hidden"
           >
-            <X className="h-5 w-5" />
+            <X size={24} />
           </button>
         </div>
 
         {/* Menu Navigation */}
-        <div className="flex-1 overflow-y-auto px-4 py-4">
-          <nav className="space-y-1.5">
+        <div className="flex-1 px-[15px] py-[10px]">
+          <nav className="flex flex-col gap-[9px]">
             {menuItems.map((item) => {
               const Icon = item.icon;
               // Check active status
@@ -80,15 +95,17 @@ export default function GuruSidebar({ isOpen, onClose }) {
                   key={item.name}
                   to={item.path}
                   onClick={() => onClose?.()}
-                  className={`flex items-center gap-3.5 rounded-2xl px-4 py-3 text-sm font-semibold transition-all ${
+                  aria-current={isItemActive ? 'page' : undefined}
+                  className={`group flex min-h-[53px] w-full items-center gap-[14px] rounded-[12px] px-[15px] py-3 text-[18px] transition ${
                     isItemActive
-                      ? 'bg-[#e6f4f5] text-[#005b64]'
-                      : 'text-slate-500 hover:bg-slate-50 hover:text-slate-800'
+                      ? 'bg-[#10058F] font-bold text-white'
+                      : 'font-medium text-[#172554] hover:bg-[#EAF1FF] hover:text-[#10058F]'
                   }`}
                 >
                   <Icon
-                    className={`h-5 w-5 ${
-                      isItemActive ? 'text-[#005b64]' : 'text-slate-400'
+                    size={22}
+                    className={`${
+                      isItemActive ? 'text-white' : 'text-[#172554] group-hover:text-[#10058F]'
                     }`}
                   />
                   <span>{item.name}</span>
@@ -98,7 +115,7 @@ export default function GuruSidebar({ isOpen, onClose }) {
           </nav>
         </div>
 
-        <SidebarFooter onClose={onClose} />
+        <SidebarFooter onClose={onClose} logoutFontSize={18} className="mt-auto px-[15px] pb-[25px] pt-[15px]" />
       </aside>
     </>
   );

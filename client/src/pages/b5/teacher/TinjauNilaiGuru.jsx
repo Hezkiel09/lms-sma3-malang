@@ -289,13 +289,13 @@ const TinjauNilaiGuru = ({ studentData, courseId: propCourseId, courseName: prop
         <div className="flex items-center gap-2">
           <button 
             onClick={() => setToast({ message: 'Fitur navigasi antar siswa tersedia saat daftar siswa aktif.', type: 'error' })}
-            className="px-4 py-2 rounded-full border border-[#000080]/20 text-[15px] font-bold text-[#000080] hover:bg-[#E6E6FA] transition flex items-center gap-1.5 cursor-pointer shadow-2xs"
+            className="px-4 py-2 rounded-full border border-[#000080]/20 text-[15px] font-bold text-[#000080] hover:bg-b8-light transition flex items-center gap-1.5 cursor-pointer shadow-2xs"
           >
             <ChevronLeft size={16} /> Sebelumnya
           </button>
           <button 
             onClick={() => setToast({ message: 'Fitur navigasi antar siswa tersedia saat daftar siswa aktif.', type: 'error' })}
-            className="px-4 py-2 rounded-full border border-[#000080]/20 text-[15px] font-bold text-[#000080] hover:bg-[#E6E6FA] transition flex items-center gap-1.5 cursor-pointer shadow-2xs"
+            className="px-4 py-2 rounded-full border border-[#000080]/20 text-[15px] font-bold text-[#000080] hover:bg-b8-light transition flex items-center gap-1.5 cursor-pointer shadow-2xs"
           >
             Berikutnya <ChevronRight size={16} />
           </button>
@@ -319,7 +319,7 @@ const TinjauNilaiGuru = ({ studentData, courseId: propCourseId, courseName: prop
             
             {/* KIRI: AVATAR & DETAIL LENGKAP SISWA */}
             <div className="flex items-start gap-5 min-w-0">
-              <div className="w-14 h-14 rounded-full bg-[#E6E6FA] border border-[#000080]/15 text-[#000080] flex items-center justify-center shrink-0 mt-0.5">
+              <div className="w-14 h-14 rounded-full bg-b8-light border border-[#000080]/15 text-[#000080] flex items-center justify-center shrink-0 mt-0.5">
                 <span className="text-[18px] font-bold">{currentStudent?.name ? currentStudent.name.charAt(0) : 'D'}</span>
               </div>
               
@@ -379,7 +379,7 @@ const TinjauNilaiGuru = ({ studentData, courseId: propCourseId, courseName: prop
                   return (
                     <div
                       key={fileItem.id || idx}
-                      className="flex flex-wrap items-center justify-between gap-3 p-4 bg-[#E6E6FA]/40 border border-[#000080]/15 rounded-2xl"
+                      className="flex flex-wrap items-center justify-between gap-3 p-4 bg-b8-light/40 border border-[#000080]/15 rounded-2xl"
                     >
                       <div className="flex items-center gap-3.5 min-w-0">
                         <div className="p-3 bg-white text-[#000080] rounded-xl shrink-0">
@@ -396,7 +396,7 @@ const TinjauNilaiGuru = ({ studentData, courseId: propCourseId, courseName: prop
                             type="button"
                             disabled={loadingPdfBuffer}
                             onClick={() => handleOpenAnnotator(fUrl, fName)}
-                            className="flex items-center gap-1.5 px-3.5 py-2.5 bg-[#E6E6FA] hover:bg-[#D8D8F6] text-[#000080] border border-[#000080]/20 rounded-xl text-[15px] font-bold transition cursor-pointer disabled:opacity-60"
+                            className="flex items-center gap-1.5 px-3.5 py-2.5 bg-b8-light hover:bg-b8-border text-[#000080] border border-[#000080]/20 rounded-xl text-[15px] font-bold transition cursor-pointer disabled:opacity-60"
                           >
                             {loadingPdfBuffer ? (
                               <Loader2 size={16} className="animate-spin" />
@@ -432,7 +432,7 @@ const TinjauNilaiGuru = ({ studentData, courseId: propCourseId, courseName: prop
                 })}
               </div>
             ) : (
-              <div className="flex flex-wrap items-center justify-between gap-3 p-4 bg-[#E6E6FA]/40 border border-[#000080]/15 rounded-2xl">
+              <div className="flex flex-wrap items-center justify-between gap-3 p-4 bg-b8-light/40 border border-[#000080]/15 rounded-2xl">
                 <div className="flex items-center gap-3.5 min-w-0">
                   <div className="p-3 bg-white text-[#000080] rounded-xl shrink-0">
                     <FileText size={22} />
@@ -448,7 +448,7 @@ const TinjauNilaiGuru = ({ studentData, courseId: propCourseId, courseName: prop
                       type="button"
                       disabled={loadingPdfBuffer}
                       onClick={() => handleOpenAnnotator(currentStudent.fileUrl, currentStudent.fileName)}
-                      className="flex items-center gap-1.5 px-3.5 py-2.5 bg-[#E6E6FA] hover:bg-[#D8D8F6] text-[#000080] border border-[#000080]/20 rounded-xl text-[15px] font-bold transition cursor-pointer disabled:opacity-60"
+                      className="flex items-center gap-1.5 px-3.5 py-2.5 bg-b8-light hover:bg-b8-border text-[#000080] border border-[#000080]/20 rounded-xl text-[15px] font-bold transition cursor-pointer disabled:opacity-60"
                     >
                       {loadingPdfBuffer ? (
                         <Loader2 size={16} className="animate-spin" />
@@ -474,8 +474,8 @@ const TinjauNilaiGuru = ({ studentData, courseId: propCourseId, courseName: prop
           <div className="bg-white p-6 rounded-3xl border border-[#000080]/15 shadow-[0_8px_20px_rgba(0,0,128,0.08)] space-y-4">
             <h3 className="text-[15px] font-bold text-[#71808D] uppercase tracking-wider">Unggah File Koreksi (Opsional)</h3>
             
-            <label className="border-2 border-dashed border-[#000080]/25 hover:border-[#000080] bg-[#E6E6FA]/25 rounded-2xl p-8 flex flex-col items-center justify-center text-center cursor-pointer transition">
-              <div className="w-12 h-12 rounded-full bg-[#E6E6FA] text-[#000080] flex items-center justify-center mb-3">
+            <label className="border-2 border-dashed border-[#000080]/25 hover:border-[#000080] bg-b8-light/25 rounded-2xl p-8 flex flex-col items-center justify-center text-center cursor-pointer transition">
+              <div className="w-12 h-12 rounded-full bg-b8-light text-[#000080] flex items-center justify-center mb-3">
                 <UploadCloud size={24} />
               </div>
               <p className="text-[16px] font-bold text-[#17242E]">Klik untuk mengunggah atau seret dan lepaskan file ke sini</p>
@@ -539,7 +539,7 @@ const TinjauNilaiGuru = ({ studentData, courseId: propCourseId, courseName: prop
                     value={nilai}
                     onChange={(e) => setNilai(e.target.value)}
                     placeholder="00"
-                    className="w-full py-3 px-4 bg-[#E6E6FA]/40 border border-[#000080]/20 rounded-2xl text-center text-[18px] font-bold text-[#000080] focus:outline-none focus:ring-2 focus:ring-[#000080]"
+                    className="w-full py-3 px-4 bg-b8-light/40 border border-[#000080]/20 rounded-2xl text-center text-[18px] font-bold text-[#000080] focus:outline-none focus:ring-2 focus:ring-[#000080]"
                   />
                 </div>
                 <span className="text-[16px] font-bold text-[#71808D]">/ 100</span>
@@ -553,7 +553,7 @@ const TinjauNilaiGuru = ({ studentData, courseId: propCourseId, courseName: prop
                 value={feedback}
                 onChange={(e) => setFeedback(e.target.value)}
                 placeholder="Tambahkan komentar atau umpan balik untuk siswa..."
-                className="w-full p-3.5 bg-[#E6E6FA]/30 border border-[#000080]/15 rounded-2xl text-[16px] font-bold text-[#17242E] focus:outline-none focus:ring-2 focus:ring-[#000080] placeholder-[#71808D] resize-none"
+                className="w-full p-3.5 bg-b8-light/30 border border-[#000080]/15 rounded-2xl text-[16px] font-bold text-[#17242E] focus:outline-none focus:ring-2 focus:ring-[#000080] placeholder-[#71808D] resize-none"
               />
             </div>
 

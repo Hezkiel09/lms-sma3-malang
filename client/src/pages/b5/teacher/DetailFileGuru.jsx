@@ -128,8 +128,8 @@ const DetailFileGuru = ({ materialId, courseId, onKembali, onDelete, onKeProfil,
         throw new Error(errData.message || 'Gagal menghapus materi.');
       }
       setIsDeleteModalOpen(false);
-      if (onDelete) onDelete(material);
-      else if (onKembali) onKembali(material);
+      if (onDelete) onDelete();
+      else if (onKembali) onKembali();
     } catch (err) {
       setErrorToast('Gagal menghapus materi: ' + err.message);
     } finally {
@@ -164,8 +164,8 @@ const DetailFileGuru = ({ materialId, courseId, onKembali, onDelete, onKeProfil,
             if (menu === 'beranda' && onKembali) onKembali();
           }} 
         />
-        <main className="flex-1 p-7 overflow-y-auto w-full bg-white rounded-tl-[32px] rounded-bl-[32px] shadow-[0_0_30px_rgba(0,0,128,0.12)] border-l border-[#E6E6FA]">
-          <button onClick={() => onKembali?.(material)} className="p-2.5 hover:bg-[#E6E6FA] hover:text-[#000080] rounded-xl transition text-[#71808D] mb-4 flex items-center gap-2 cursor-pointer font-bold">
+        <main className="flex-1 p-7 overflow-y-auto w-full bg-white rounded-tl-[32px] rounded-bl-[32px] shadow-[0_0_30px_rgba(0,0,128,0.12)] border-l border-b8-light">
+          <button onClick={onKembali} className="p-2.5 hover:bg-b8-light hover:text-[#000080] rounded-xl transition text-[#71808D] mb-4 flex items-center gap-2 cursor-pointer font-bold">
             <ArrowLeft size={18} /> Kembali
           </button>
           <div className="p-4 bg-red-50 border border-red-200 text-red-600 rounded-2xl text-[15px] font-bold">
@@ -196,7 +196,7 @@ const DetailFileGuru = ({ materialId, courseId, onKembali, onDelete, onKeProfil,
       />
 
       {/* MAIN CONTENT AREA */}
-      <main className="flex-1 p-7 overflow-y-auto w-full bg-white rounded-tl-[32px] rounded-bl-[32px] shadow-[0_0_30px_rgba(0,0,128,0.12)] border-l border-[#E6E6FA]">
+      <main className="flex-1 p-7 overflow-y-auto w-full bg-white rounded-tl-[32px] rounded-bl-[32px] shadow-[0_0_30px_rgba(0,0,128,0.12)] border-l border-b8-light">
         
         {/* TOPBAR GURU */}
         <TopbarGuru 
@@ -231,7 +231,7 @@ const DetailFileGuru = ({ materialId, courseId, onKembali, onDelete, onKeProfil,
           return (
             <BreadcrumbB5
               backTo={materiTabUrl}
-              onBack={() => onKembali?.(material)}
+              onBack={onKembali}
               items={[
                 { label: 'Beranda', to: '/dashboard' },
                 { label: `Kelas ${tingkat}`, to: kelasListUrl },
@@ -339,11 +339,11 @@ const DetailFileGuru = ({ materialId, courseId, onKembali, onDelete, onKeProfil,
                               );
                             }
                             return (
-                              <div className="p-6 bg-[#E6E6FA]/50 border border-[#000080]/15 rounded-2xl flex flex-col items-center justify-center text-center space-y-3">
+                              <div className="p-6 bg-b8-light/50 border border-[#000080]/15 rounded-2xl flex flex-col items-center justify-center text-center space-y-3">
                                 <div className="p-3 bg-white text-[#000080] rounded-2xl shadow-xs">
                                   <ExternalLink size={26} />
                                 </div>
-                                <span className="text-[15px] font-bold uppercase tracking-wider bg-[#E6E6FA] text-[#000080] px-3 py-0.5 rounded border border-[#000080]/15 inline-block">
+                                <span className="text-[15px] font-bold uppercase tracking-wider bg-b8-light text-[#000080] px-3 py-0.5 rounded border border-[#000080]/15 inline-block">
                                   TAUTAN (URL)
                                 </span>
                                 <p className="text-[15px] font-bold text-[#000080] break-all max-w-lg">{fileLink}</p>
@@ -374,7 +374,7 @@ const DetailFileGuru = ({ materialId, courseId, onKembali, onDelete, onKeProfil,
                             />
                           </div>
                         ) : (
-                          <div className="p-6 bg-[#E6E6FA]/50 border border-[#000080]/15 rounded-2xl flex flex-col items-center justify-center text-center space-y-3">
+                          <div className="p-6 bg-b8-light/50 border border-[#000080]/15 rounded-2xl flex flex-col items-center justify-center text-center space-y-3">
                             <div className="p-3 bg-white text-[#000080] rounded-2xl shadow-xs">
                               <FileText size={30} />
                             </div>
@@ -422,7 +422,7 @@ const DetailFileGuru = ({ materialId, courseId, onKembali, onDelete, onKeProfil,
                   const isLink = file.file_type === 'link';
 
                   return (
-                    <div key={file.id} className="flex items-center justify-between p-3.5 bg-[#E6E6FA]/50 border border-[#000080]/15 rounded-2xl">
+                    <div key={file.id} className="flex items-center justify-between p-3.5 bg-b8-light/50 border border-[#000080]/15 rounded-2xl">
                       <div className="flex items-center gap-3 min-w-0">
                         <div className="p-2.5 bg-white text-[#000080] rounded-xl shrink-0">
                           {isLink ? <ExternalLink size={18} /> : <FileText size={18} />}
@@ -482,14 +482,14 @@ const DetailFileGuru = ({ materialId, courseId, onKembali, onDelete, onKeProfil,
 
             {/* CARD DIUNGGAH OLEH */}
             <div className="bg-gradient-to-br from-[#000080] via-[#1D2B9C] to-[#3B4CCA] p-6 rounded-3xl shadow-[0_8px_20px_rgba(0,0,128,0.15)] space-y-3 text-white">
-              <h3 className="text-[15px] font-bold uppercase tracking-wider text-[#E6E6FA]">Diunggah Oleh</h3>
+              <h3 className="text-[15px] font-bold uppercase tracking-wider text-b8-light">Diunggah Oleh</h3>
               <div className="flex items-center gap-3 pt-1">
                 <div className="w-11 h-11 rounded-full bg-white text-[#000080] flex items-center justify-center font-bold text-[16px] shadow-xs shrink-0">
                   {(material?.course?.teacher_name || material?.teacher_name || 'G').charAt(0).toUpperCase()}
                 </div>
                 <div>
                   <p className="text-[16px] font-bold text-white">{material?.course?.teacher_name || material?.teacher_name || '-'}</p>
-                  <p className="text-[15px] text-[#E6E6FA] font-bold">
+                  <p className="text-[15px] text-b8-light font-bold">
                     {(material?.course?.subject_name || material?.subject_name) ? `Guru ${material?.course?.subject_name || material?.subject_name}` : 'Guru Mata Pelajaran'}
                   </p>
                 </div>

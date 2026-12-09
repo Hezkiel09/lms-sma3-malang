@@ -1,5 +1,6 @@
 import { supabaseAdmin } from '../../../config/supabase.js';
 import { isValidUUID } from '../../../utils/validation.js';
+import { getDashboardQuizHistory, getRecentDashboardSubmissions } from './dashboard-quiz-history.js';
 
 /**
  * Service: ambil profil guru beserta akun user institusinya.
@@ -366,8 +367,19 @@ export const getTeacherDashboardService = async (teacherId) => {
     };
   });
 
-  // 7. Format Riwayat Pengumpulan (LIMIT 5)
-  const topSubmissions = submissionList.slice(0, 5);
+  // 7. Gabungkan lima pengumpulan terbaru dari tugas dan kuis milik guru.
+  let riwayatKuis = [];
+  let quizAttempts = [];
+  let jumlahKuisDipublikasi = null;
+  let totalKuis = 0;
+  let quizHistoryError = false;
+  try {
+    ({ riwayatKuis, quizAttempts, jumlahKuisDipublikasi, totalKuis } = await getDashboardQuizHistory(supabaseAdmin, effectiveTeacherId, courseList, now));
+  } catch (error) {
+    console.error('[getTeacherDashboardService] Gagal memuat riwayat kuis:', error);
+    quizHistoryError = true;
+  }
+  const topSubmissions = getRecentDashboardSubmissions(submissionList, quizAttempts);
   const studentIds = [...new Set(topSubmissions.map((s) => s.student_id).filter(Boolean))];
 
   let studentMap = new Map();
@@ -400,8 +412,9 @@ export const getTeacherDashboardService = async (teacherId) => {
         }).replace(':', '.') + ' WIB'
       : '-';
 
+    const score = sub.jenis === 'KUIS' ? sub.total_score : sub.score;
     const statusLabel =
-      sub.score !== null && sub.score !== undefined
+      score !== null && score !== undefined
         ? 'Sudah Dinilai'
         : sub.is_late || sub.status === 'Terlambat'
           ? 'Terlambat'
@@ -410,10 +423,11 @@ export const getTeacherDashboardService = async (teacherId) => {
     return {
       id: sub.id,
       assignment_id: sub.assignment_id,
+      jenis: sub.jenis,
       nama: studentName,
       inisial,
-      kelas: course?.class_name || '-',
-      tugas: asg?.title || 'Tugas',
+      kelas: sub.jenis === 'KUIS' ? sub.class_name : course?.class_name || '-',
+      tugas: sub.jenis === 'KUIS' ? sub.assessment_title : asg?.title || 'Tugas',
       submitted: submittedFormatted,
       status: statusLabel,
     };
@@ -425,11 +439,15 @@ export const getTeacherDashboardService = async (teacherId) => {
       jumlah_mapel: courseList.length,
       jumlah_tugas_aktif,
       persen_tugas_aktif,
+      jumlah_kuis_aktif: jumlahKuisDipublikasi,
+      persen_kuis_aktif: totalKuis > 0 ? Math.round((jumlahKuisDipublikasi / totalKuis) * 100) : 0,
       perlu_dinilai,
       persen_perlu_dinilai,
       total_siswa,
     },
     riwayat_tugas,
+    riwayat_kuis: riwayatKuis,
+    riwayat_kuis_error: quizHistoryError,
     riwayat_pengumpulan,
   };
 };

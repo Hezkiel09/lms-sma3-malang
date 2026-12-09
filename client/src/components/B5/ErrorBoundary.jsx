@@ -37,7 +37,7 @@ class ErrorBoundary extends React.Component {
             <button
               type="button"
               onClick={this.handleReset}
-              className="px-4 py-2 rounded-xl bg-[#054C5A] hover:bg-[#033742] text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+              className="px-4 py-2 rounded-xl bg-b8-navy hover:bg-b8-blue text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
             >
               <RotateCcw size={14} /> Muat Ulang Komponen
             </button>

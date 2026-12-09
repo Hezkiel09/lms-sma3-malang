@@ -200,6 +200,16 @@ export const getStudentTimelineAssignments = async (req, res) => {
   }
 };
 
+export const getStudentTimelineQuizzes = async (req, res) => {
+  try {
+    const data = await studentService.getStudentTimelineQuizzesService(req.user);
+    return res.status(200).json({ success: true, message: 'Timeline kuis siswa berhasil diambil.', data });
+  } catch (error) {
+    console.error('[getStudentTimelineQuizzes] Error:', error);
+    return res.status(error.statusCode || 500).json({ success: false, message: error.message || 'Terjadi kesalahan pada server.' });
+  }
+};
+
 export const getStudentMySubmission = async (req, res) => {
   try {
     const { assignmentId } = req.params;

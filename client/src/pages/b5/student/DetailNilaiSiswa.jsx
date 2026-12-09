@@ -107,7 +107,7 @@ const DetailNilaiSiswa = ({ nilaiId, onKembali, onKeDashboard, onKeProfil, onPil
                 onPilihMenu={(menu) => { if (menu === 'beranda' && onKembali) onKembali(); }}
             />
 
-            <main className="flex-1 p-7 overflow-y-auto w-full bg-white rounded-tl-[32px] rounded-bl-[32px] shadow-[0_0_30px_rgba(0,0,128,0.12)] border-l border-[#E6E6FA]">
+            <main className="flex-1 p-7 overflow-y-auto w-full bg-white rounded-tl-[32px] rounded-bl-[32px] shadow-[0_0_30px_rgba(0,0,128,0.12)] border-l border-b8-light">
                 <TopbarSiswa
                     searchTerm={searchTerm}
                     onSearchChange={(val) => setSearchTerm(val)}
@@ -155,7 +155,7 @@ const DetailNilaiSiswa = ({ nilaiId, onKembali, onKeDashboard, onKeProfil, onPil
                     <div className="lg:col-span-2 bg-white p-8 rounded-3xl border border-[#000080]/15 shadow-[0_8px_20px_rgba(0,0,128,0.08)] flex flex-col justify-between">
                         <div className="flex flex-wrap items-start justify-between gap-4">
                             <div className="flex items-center gap-4">
-                                <div className="w-12 h-12 rounded-full bg-[#E6E6FA] text-[#000080] flex items-center justify-center font-bold text-[18px] shadow-xs shrink-0">
+                                <div className="w-12 h-12 rounded-full bg-b8-light text-[#000080] flex items-center justify-center font-bold text-[18px] shadow-xs shrink-0">
                                     {initials}
                                 </div>
                                 <div>
@@ -191,13 +191,13 @@ const DetailNilaiSiswa = ({ nilaiId, onKembali, onKeDashboard, onKeProfil, onPil
 
                     {/* KARTU KANAN: LINGKARAN NILAI */}
                     <div className="bg-[#000080] p-8 rounded-3xl text-white flex flex-col items-center justify-center text-center shadow-md relative overflow-hidden">
-                        <p className="text-[15px] font-semibold uppercase tracking-wider text-[#E6E6FA] mb-4">NILAI</p>
-                        <div className="w-32 h-32 rounded-full border-4 border-dashed border-[#E6E6FA]/60 flex flex-col items-center justify-center bg-[#000060]/50 shadow-inner">
+                        <p className="text-[15px] font-semibold uppercase tracking-wider text-b8-light mb-4">NILAI</p>
+                        <div className="w-32 h-32 rounded-full border-4 border-dashed border-b8-light/60 flex flex-col items-center justify-center bg-[#000060]/50 shadow-inner">
                             <span className="text-[36px] font-bold tracking-tight">
                                 {isGraded ? detailNilai.nilai : '—'}
                             </span>
                         </div>
-                        <p className="text-[15px] font-medium text-[#E6E6FA] mt-4">KKM: {detailNilai.kkm || 75}</p>
+                        <p className="text-[15px] font-medium text-b8-light mt-4">KKM: {detailNilai.kkm || 75}</p>
                     </div>
 
                 </div>
@@ -210,7 +210,7 @@ const DetailNilaiSiswa = ({ nilaiId, onKembali, onKeDashboard, onKeProfil, onPil
                             {detailNilai.feedbackText && (
                                 <div className="bg-white p-8 rounded-3xl border border-[#000080]/15 shadow-[0_8px_20px_rgba(0,0,128,0.08)] space-y-3 mb-6">
                                     <h3 className="text-[18px] font-bold text-[#17242E]">Umpan Balik Guru</h3>
-                                    <div className="p-5 rounded-2xl bg-[#E6E6FA]/40 border border-[#000080]/15 text-[15px] text-[#17242E] leading-relaxed font-medium">
+                                    <div className="p-5 rounded-2xl bg-b8-light/40 border border-[#000080]/15 text-[15px] text-[#17242E] leading-relaxed font-medium">
                                         {detailNilai.feedbackText}
                                     </div>
                                 </div>
@@ -224,7 +224,7 @@ const DetailNilaiSiswa = ({ nilaiId, onKembali, onKeDashboard, onKeProfil, onPil
                                             <h3 className="text-[18px] font-bold text-[#17242E]">File</h3>
                                             <p className="text-[15px] font-medium text-[#71808D] mt-0.5">Hasil koreksi tinjauan guru</p>
                                         </div>
-                                        <span className="px-3 py-1 bg-[#E6E6FA] text-[#000080] border border-[#000080]/20 rounded-lg text-[15px] font-semibold">
+                                        <span className="px-3 py-1 bg-b8-light text-[#000080] border border-[#000080]/20 rounded-lg text-[15px] font-semibold">
                                             SUDAH KOREKSI
                                         </span>
                                     </div>
@@ -232,7 +232,7 @@ const DetailNilaiSiswa = ({ nilaiId, onKembali, onKeDashboard, onKeProfil, onPil
                                     {detailNilai.correction_files.map((file, idx) => (
                                         <div key={file.id || idx} className="flex flex-wrap items-center justify-between gap-3 p-4 bg-gray-50 border border-[#000080]/15 rounded-2xl">
                                             <div className="flex items-center gap-3 min-w-0">
-                                                <div className="p-2.5 bg-[#E6E6FA] text-[#000080] rounded-xl shrink-0"><FileText size={20} /></div>
+                                                <div className="p-2.5 bg-b8-light text-[#000080] rounded-xl shrink-0"><FileText size={20} /></div>
                                                 <div className="min-w-0">
                                                     <p className="text-[15px] font-semibold text-[#17242E] truncate">{file.file_name}</p>
                                                     <p className="text-[15px] font-medium text-[#71808D]">
@@ -248,7 +248,7 @@ const DetailNilaiSiswa = ({ nilaiId, onKembali, onKeDashboard, onKeProfil, onPil
                                                             type="button"
                                                             disabled={downloadingId === (file.id || file.file_name)}
                                                             onClick={() => handleDownloadFile(file.signed_url || file.file_url, file.file_name, file.id)}
-                                                            className="px-4 py-2 bg-white border border-[#000080]/20 hover:bg-[#E6E6FA]/50 text-[#17242E] font-semibold text-[15px] rounded-xl transition cursor-pointer shadow-2xs flex items-center gap-1.5 disabled:opacity-60 disabled:cursor-not-allowed"
+                                                            className="px-4 py-2 bg-white border border-[#000080]/20 hover:bg-b8-light/50 text-[#17242E] font-semibold text-[15px] rounded-xl transition cursor-pointer shadow-2xs flex items-center gap-1.5 disabled:opacity-60 disabled:cursor-not-allowed"
                                                         >
                                                             {downloadingId === (file.id || file.file_name) ? (
                                                                 <>
@@ -282,13 +282,13 @@ const DetailNilaiSiswa = ({ nilaiId, onKembali, onKeDashboard, onKeProfil, onPil
                                                 <h3 className="text-[18px] font-bold text-[#17242E]">Detail Nilai</h3>
                                                 <p className="text-[15px] font-medium text-[#71808D] mt-0.5">Guru hanya memberikan nilai tanpa umpan balik dan lampiran koreksi.</p>
                                             </div>
-                                            <span className="px-3 py-1 bg-[#E6E6FA] text-[#000080] border border-[#000080]/20 rounded-lg text-[15px] font-semibold">
+                                            <span className="px-3 py-1 bg-b8-light text-[#000080] border border-[#000080]/20 rounded-lg text-[15px] font-semibold">
                                                 NILAI SAJA
                                             </span>
                                         </div>
 
                                         <div className="p-5 rounded-2xl bg-gray-50 border border-[#000080]/15 flex items-center gap-3">
-                                            <div className="p-2.5 bg-[#E6E6FA] text-[#000080] rounded-xl shrink-0"><FileText size={20} /></div>
+                                            <div className="p-2.5 bg-b8-light text-[#000080] rounded-xl shrink-0"><FileText size={20} /></div>
                                             <div>
                                                 <h4 className="text-[16px] font-semibold text-[#17242E]">Nilai akhir telah ditetapkan</h4>
                                                 <p className="text-[15px] font-medium text-[#71808D] mt-0.5">Tidak ada umpan balik maupun file koreksi yang diunggah oleh guru.</p>
@@ -306,13 +306,13 @@ const DetailNilaiSiswa = ({ nilaiId, onKembali, onKeDashboard, onKeProfil, onPil
                                     <h3 className="text-[18px] font-bold text-[#17242E]">Detail Nilai</h3>
                                     <p className="text-[15px] font-medium text-[#71808D] mt-0.5">Guru hanya memberikan nilai tanpa umpan balik dan lampiran koreksi.</p>
                                 </div>
-                                <span className="px-3 py-1 bg-[#E6E6FA] text-[#000080] border border-[#000080]/20 rounded-lg text-[15px] font-semibold">
+                                <span className="px-3 py-1 bg-b8-light text-[#000080] border border-[#000080]/20 rounded-lg text-[15px] font-semibold">
                                     NILAI SAJA
                                 </span>
                             </div>
 
                             <div className="p-5 rounded-2xl bg-gray-50 border border-[#000080]/15 flex items-center gap-3">
-                                <div className="p-2.5 bg-[#E6E6FA] text-[#000080] rounded-xl shrink-0"><FileText size={20} /></div>
+                                <div className="p-2.5 bg-b8-light text-[#000080] rounded-xl shrink-0"><FileText size={20} /></div>
                                 <div>
                                     <h4 className="text-[16px] font-semibold text-[#17242E]">Nilai akhir telah ditetapkan</h4>
                                     <p className="text-[15px] font-medium text-[#71808D] mt-0.5">Tidak ada umpan balik maupun file koreksi yang diunggah oleh guru.</p>

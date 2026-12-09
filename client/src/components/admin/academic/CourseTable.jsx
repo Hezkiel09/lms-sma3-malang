@@ -51,7 +51,7 @@ export default function CourseTable({
                   {/* Nama Course */}
                   <td className="py-4 px-4">
                     <div className="flex items-center gap-3">
-                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-[#008994]">
+                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-b8-light text-b8-navy">
                         <GraduationCap className="h-5 w-5" />
                       </div>
                       <div className="min-w-0">
@@ -106,7 +106,7 @@ export default function CourseTable({
                         <button
                           type="button"
                           onClick={() => onEdit(course)}
-                          className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-[#008994] transition-colors"
+                          className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-b8-navy transition-colors"
                           title="Edit Course"
                         >
                           <Edit2 className="h-4 w-4" />

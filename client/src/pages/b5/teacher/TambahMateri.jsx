@@ -201,7 +201,7 @@ const TambahMateri = ({
         }} 
       />
 
-      <main className="flex-1 p-7 overflow-y-auto w-full bg-white rounded-tl-[32px] rounded-bl-[32px] shadow-[0_0_30px_rgba(0,0,128,0.12)] border-l border-[#E6E6FA]">
+      <main className="flex-1 p-7 overflow-y-auto w-full bg-white rounded-tl-[32px] rounded-bl-[32px] shadow-[0_0_30px_rgba(0,0,128,0.12)] border-l border-b8-light">
         {(() => {
           const activeCourseId = localStorage.getItem('teacher_active_course_id');
           let savedCourseName = '';
@@ -259,7 +259,7 @@ const TambahMateri = ({
               placeholder="Masukkan judul materi..."
               value={judul}
               onChange={(event) => setJudul(event.target.value)}
-              className="w-full px-4 py-3 rounded-2xl border border-[#000080]/15 bg-[#E6E6FA]/40 text-[15px] font-bold text-[#17242E] focus:outline-none focus:ring-1 focus:ring-[#000080] placeholder-[#71808D]"
+              className="w-full px-4 py-3 rounded-2xl border border-[#000080]/15 bg-b8-light/40 text-[15px] font-bold text-[#17242E] focus:outline-none focus:ring-1 focus:ring-[#000080] placeholder-[#71808D]"
               required
             />
           </div>
@@ -279,7 +279,7 @@ const TambahMateri = ({
                   type="button" 
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => document.execCommand('bold', false, null)} 
-                  className="p-2 hover:bg-[#E6E6FA] hover:text-[#000080] rounded-lg cursor-pointer transition" 
+                  className="p-2 hover:bg-b8-light hover:text-[#000080] rounded-lg cursor-pointer transition" 
                   title="Tebal"
                 >
                   <Bold size={16} />
@@ -288,7 +288,7 @@ const TambahMateri = ({
                   type="button" 
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => document.execCommand('italic', false, null)} 
-                  className="p-2 hover:bg-[#E6E6FA] hover:text-[#000080] rounded-lg cursor-pointer transition" 
+                  className="p-2 hover:bg-b8-light hover:text-[#000080] rounded-lg cursor-pointer transition" 
                   title="Miring"
                 >
                   <Italic size={16} />
@@ -297,7 +297,7 @@ const TambahMateri = ({
                   type="button" 
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => document.execCommand('underline', false, null)} 
-                  className="p-2 hover:bg-[#E6E6FA] hover:text-[#000080] rounded-lg cursor-pointer transition" 
+                  className="p-2 hover:bg-b8-light hover:text-[#000080] rounded-lg cursor-pointer transition" 
                   title="Garis Bawah"
                 >
                   <Underline size={16} />
@@ -306,7 +306,7 @@ const TambahMateri = ({
                   type="button"
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={handleInsertBullet}
-                  className="p-2 hover:bg-[#E6E6FA] hover:text-[#000080] rounded-lg cursor-pointer flex items-center gap-1 transition"
+                  className="p-2 hover:bg-b8-light hover:text-[#000080] rounded-lg cursor-pointer flex items-center gap-1 transition"
                   title="Tambah Bullet Point"
                 >
                   <List size={16} /> <span className="text-[15px] font-bold"></span>
@@ -318,7 +318,7 @@ const TambahMateri = ({
                 contentEditable="true"
                 onInput={(e) => setDeskripsi(e.currentTarget.innerHTML || '')}
                 onPaste={(e) => handleCleanRichPaste(e, editorRef.current, setDeskripsi)}
-                className="w-full p-4 text-[15px] font-bold text-[#17242E] focus:outline-none min-h-[120px] bg-[#E6E6FA]/20"
+                className="w-full p-4 text-[15px] font-bold text-[#17242E] focus:outline-none min-h-[120px] bg-b8-light/20"
                 style={{ whiteSpace: 'pre-wrap' }}
               ></div>
 
@@ -362,8 +362,8 @@ const TambahMateri = ({
               onDrop={handleDrop}
               className={`border-2 border-dashed rounded-2xl p-8 text-center transition cursor-pointer flex flex-col items-center justify-center ${
                 isDragging
-                  ? 'border-[#000080] bg-[#E6E6FA]/60'
-                  : 'border-[#000080]/25 bg-[#E6E6FA]/30 hover:bg-[#E6E6FA]/50'
+                  ? 'border-[#000080] bg-b8-light/60'
+                  : 'border-[#000080]/25 bg-b8-light/30 hover:bg-b8-light/50'
               }`}
             >
               <div className="w-12 h-12 rounded-full bg-[#000080]/10 text-[#000080] flex items-center justify-center mb-3">
@@ -384,7 +384,7 @@ const TambahMateri = ({
                 {selectedFiles.map((file, index) => (
                   <div
                     key={`${file.name}-${file.lastModified}-${index}`}
-                    className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#E6E6FA]/50 border border-[#000080]/15"
+                    className="flex items-center justify-between gap-3 p-3 rounded-xl bg-b8-light/50 border border-[#000080]/15"
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <div className="w-9 h-9 rounded-lg bg-white text-[#000080] flex items-center justify-center shrink-0">

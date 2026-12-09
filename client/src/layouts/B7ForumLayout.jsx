@@ -4,7 +4,10 @@ import { Menu } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import SidebarSiswa from '../pages/b5/student/SidebarSiswa';
 import SidebarGuru from '../pages/b5/teacher/SidebarGuru';
+import TopbarGuru from '../pages/b5/teacher/TopbarGuru';
+import TopbarSiswa from '../pages/b5/student/TopbarSiswa';
 import AdminSidebar from '../components/layout/AdminSidebar';
+import './b7-typography.css';
 
 export default function B7ForumLayout() {
   const { user, logout } = useAuth();
@@ -25,9 +28,12 @@ export default function B7ForumLayout() {
             if (menu === 'pesan') navigate('/b7/chat');
           }}
         />
-        <main className="flex-1 w-full overflow-y-auto bg-white lg:rounded-tl-[32px] lg:rounded-bl-[32px] lg:border-l lg:border-[#DDF6F9] lg:shadow-[0_0_30px_rgba(0,136,168,0.12)]">
-          <Outlet />
-        </main>
+        <div className="flex min-w-0 flex-1 flex-col bg-white">
+          <TopbarSiswa standalone showSearch={false} />
+          <main className="b7-academic-content min-w-0 flex-1 overflow-y-auto bg-white lg:rounded-bl-[32px] lg:border-l lg:border-[#DDF6F9] lg:shadow-[0_0_30px_rgba(0,136,168,0.12)]">
+            <Outlet />
+          </main>
+        </div>
       </div>
     );
   }
@@ -36,15 +42,18 @@ export default function B7ForumLayout() {
     return (
       <div className="flex min-h-screen w-full bg-white font-sans text-[#17242E]">
         <SidebarGuru
-          menuAktif={activeMenu}
+          menuAktif={isChatPage ? 'chat' : 'forum'}
           onPilihMenu={(menu) => {
             if (menu === 'beranda') navigate('/dashboard');
             if (menu === 'pesan') navigate('/b7/chat');
           }}
         />
-        <main className="flex-1 w-full overflow-y-auto bg-white lg:rounded-tl-[32px] lg:rounded-bl-[32px] lg:border-l lg:border-indigo-50 lg:shadow-[0_0_30px_rgba(19,27,156,0.08)]">
-          <Outlet />
-        </main>
+        <div className="flex min-w-0 flex-1 flex-col bg-white">
+          <TopbarGuru standalone showSearch={false} showNotifications={false} />
+          <main className="b7-academic-content min-w-0 flex-1 overflow-y-auto bg-white lg:rounded-bl-[32px] lg:border-l lg:border-indigo-50 lg:shadow-[0_0_30px_rgba(19,27,156,0.08)]">
+            <Outlet />
+          </main>
+        </div>
       </div>
     );
   }
@@ -63,11 +72,11 @@ export default function B7ForumLayout() {
             >
               <Menu className="h-5 w-5" />
             </button>
-            <span className="text-sm font-bold text-slate-800">
+            <span className="text-[18px] font-bold text-slate-800">
               {isChatPage ? 'Pesan' : 'Forum Diskusi'}
             </span>
           </div>
-          <main className="flex-1 overflow-y-auto">
+          <main className="b7-academic-content flex-1 overflow-y-auto">
             <Outlet />
           </main>
         </div>

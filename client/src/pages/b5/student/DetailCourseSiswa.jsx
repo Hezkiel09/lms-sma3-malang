@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, useSearchParams } from 'react-router-dom';
+import { useLocation, useParams, useSearchParams } from 'react-router-dom';
 import BreadcrumbB5 from '../../../components/B5/BreadcrumbB5';
 import {
     ChevronDown,
@@ -12,6 +12,7 @@ import {
 import SidebarSiswa from './SidebarSiswa';
 import TopbarSiswa from './TopbarSiswa';
 import TabTugasSiswa from './TabTugasSiswa';
+import TabKuisSiswa from './TabKuisSiswa';
 import TabNilaiSiswa from './TabNilaiSiswa';
 import Forum from '../../b7/Forum';
 import ToastB5 from '../../../components/B5/ToastB5';
@@ -32,6 +33,7 @@ const isLinkMaterial = (materi) =>
 // Pastikan ada onPilihNilai di dalam kurung kurawal parameter ini:
 const DetailCourseSiswa = ({ kelasData, onKembali, onKeDashboard, onKeDaftarKelas, onKeProfil, onPilihMateri, onPilihTugas, onPilihNilai }) => {
     const { courseId: routeCourseId } = useParams();
+    const location = useLocation();
     const courseId = routeCourseId || kelasData?.id || kelasData?.course_id || localStorage.getItem('student_active_course_id') || DEFAULT_COURSE_ID;
 
     useEffect(() => {
@@ -56,21 +58,25 @@ const DetailCourseSiswa = ({ kelasData, onKembali, onKeDashboard, onKeDaftarKela
     const [toast, setToast] = useState({ message: '', type: 'error' });
 
     const [searchParams, setSearchParams] = useSearchParams();
-    const initialTab = ['materi', 'tugas', 'nilai', 'forum'].includes(searchParams.get('tab'))
+    const initialTab = ['materi', 'tugas', 'kuis', 'nilai', 'forum'].includes(searchParams.get('tab'))
         ? searchParams.get('tab')
         : 'materi';
     const [tabAktif, setTabAktif] = useState(initialTab);
 
     useEffect(() => {
         const urlTab = searchParams.get('tab');
-        if (urlTab && ['materi', 'tugas', 'nilai', 'forum'].includes(urlTab) && urlTab !== tabAktif) {
+        if (urlTab && ['materi', 'tugas', 'kuis', 'nilai', 'forum'].includes(urlTab) && urlTab !== tabAktif) {
             setTabAktif(urlTab);
         }
     }, [searchParams]);
 
     const handleSelectTab = (tabId) => {
         setTabAktif(tabId);
-        setSearchParams({ tab: tabId });
+        setSearchParams((current) => {
+            const next = new URLSearchParams(current);
+            next.set('tab', tabId);
+            return next;
+        }, { state: location.state });
     };
     const [keywordPencarian, setKeywordPencarian] = useState('');
     const [openBab, setOpenBab] = useState({});
@@ -107,6 +113,11 @@ const DetailCourseSiswa = ({ kelasData, onKembali, onKeDashboard, onKeDaftarKela
             judul: courseTitle,
             deskripsi: "Daftar tugas dan evaluasi pembelajaran mata pelajaran ini."
         },
+        kuis: {
+            breadcrumb: "Kuis",
+            judul: courseTitle,
+            deskripsi: "Daftar kuis yang telah dipublikasikan untuk mata pelajaran ini."
+        },
         nilai: {
             breadcrumb: "Nilai",
             judul: courseTitle,
@@ -115,7 +126,7 @@ const DetailCourseSiswa = ({ kelasData, onKembali, onKeDashboard, onKeDaftarKela
         forum: {
             breadcrumb: "Forum Diskusi",
             judul: courseTitle,
-            deskripsi: "Diskusi bersama guru dan siswa di kelas ini."
+            deskripsi: "Diskusi bersama guru dan siswa di mata pelajaran ini."
         }
     };
 
@@ -174,7 +185,7 @@ const DetailCourseSiswa = ({ kelasData, onKembali, onKeDashboard, onKeDaftarKela
 
     return (
         <div
-            className="flex min-h-screen bg-white text-[#17242E] text-[15px] font-medium w-full"
+            className="flex min-h-screen bg-white text-[#17242E] text-[18px] font-medium w-full"
             style={{ fontFamily: "'Plus Jakarta Sans', 'Inter', system-ui, sans-serif" }}
         >
 
@@ -189,7 +200,7 @@ const DetailCourseSiswa = ({ kelasData, onKembali, onKeDashboard, onKeDaftarKela
             />
 
             {/* --- MAIN CONTENT AREA --- */}
-            <main className="flex-1 p-7 overflow-y-auto w-full bg-white rounded-tl-[32px] rounded-bl-[32px] shadow-[0_0_30px_rgba(0,0,128,0.12)] border-l border-[#E6E6FA]">
+            <main className="flex-1 p-7 overflow-y-auto w-full bg-white rounded-tl-[32px] rounded-bl-[32px] shadow-[0_0_30px_rgba(0,0,128,0.12)] border-l border-b8-light">
                 <ToastB5
                     message={toast.message}
                     type={toast.type}
@@ -222,15 +233,16 @@ const DetailCourseSiswa = ({ kelasData, onKembali, onKeDashboard, onKeDaftarKela
                 {/* HEADER COURSE */}
                 <div className="mb-6 w-full">
                     <h1 className="text-[28px] font-bold text-[#17242E]">{kontenAktif.judul}</h1>
-                    <p className="text-[15px] font-medium text-[#71808D] mt-1">{kontenAktif.deskripsi}</p>
+                    <p className="text-[18px] font-medium text-[#71808D] mt-1">{kontenAktif.deskripsi}</p>
                 </div>
 
-                {/* TAB NAVIGASI MATERI */}
-                <div className="flex gap-8 border-b border-gray-200 mb-6 text-[15px] font-semibold">
+                {/* TAB NAVIGASI */}
+                <div className="flex flex-wrap gap-8 border-b border-gray-200 mb-6 text-[18px] font-semibold">
                     {[
                         { id: 'materi', label: 'Materi' },
                         { id: 'tugas', label: 'Tugas' },
                         { id: 'nilai', label: 'Nilai' },
+                        { id: 'kuis', label: 'Kuis' },
                         { id: 'forum', label: 'Forum Diskusi' },
                     ].map((tab) => (
                         <button
@@ -248,6 +260,7 @@ const DetailCourseSiswa = ({ kelasData, onKembali, onKeDashboard, onKeDaftarKela
 
                 {tabAktif === 'forum' && (
                     <Forum
+                        key={courseId}
                         classId={activeCourseInfo?.class_id || activeCourseInfo?.classId}
                         courseId={courseId}
                         subjectId={activeCourseInfo?.subject_id || activeCourseInfo?.subjectId}
@@ -283,7 +296,7 @@ const DetailCourseSiswa = ({ kelasData, onKembali, onKeDashboard, onKeDaftarKela
                                         {/* Header Bab Akordeon */}
                                         <div
                                             onClick={() => toggleBab(bab.id)}
-                                            className="p-5 flex justify-between items-center bg-[#F8FAFC] border-b border-gray-100 cursor-pointer hover:bg-[#E6E6FA]/40 transition gap-3"
+                                            className="p-5 flex justify-between items-center bg-[#F8FAFC] border-b border-gray-100 cursor-pointer hover:bg-b8-light/40 transition gap-3"
                                         >
                                             <div className="flex items-center gap-3">
                                                 {openBab[bab.id] ? (
@@ -323,7 +336,7 @@ const DetailCourseSiswa = ({ kelasData, onKembali, onKeDashboard, onKeDaftarKela
                                                     >
                                                         <div className="flex flex-row items-start justify-between gap-4">
                                                             <div className="flex items-start gap-3 flex-1 min-w-0">
-                                                                <div className="w-10 h-10 rounded-xl bg-[#E6E6FA] text-[#000080] flex items-center justify-center shrink-0 mt-0.5">
+                                                                <div className="w-10 h-10 rounded-xl bg-b8-light text-[#000080] flex items-center justify-center shrink-0 mt-0.5">
                                                                     <FileText size={18} />
                                                                 </div>
                                                                 <div className="min-w-0 flex-1">
@@ -384,11 +397,11 @@ const DetailCourseSiswa = ({ kelasData, onKembali, onKeDashboard, onKeDaftarKela
                                                         >
                                                             <div className="flex flex-row items-start justify-between gap-4">
                                                                 <div className="flex items-start gap-3 flex-1 min-w-0">
-                                                                    <div className="w-10 h-10 rounded-xl bg-[#E6E6FA] text-[#000080] flex items-center justify-center shrink-0 mt-0.5">
+                                                                    <div className="w-10 h-10 rounded-xl bg-b8-light text-[#000080] flex items-center justify-center shrink-0 mt-0.5">
                                                                         <ExternalLink size={18} />
                                                                     </div>
                                                                     <div className="min-w-0 flex-1">
-                                                                        <span className="text-[13px] font-semibold uppercase tracking-wider bg-[#E6E6FA] text-[#000080] px-2.5 py-0.5 rounded-lg border border-[#000080]/15 inline-block">
+                                                                        <span className="text-[13px] font-semibold uppercase tracking-wider bg-b8-light text-[#000080] px-2.5 py-0.5 rounded-lg border border-[#000080]/15 inline-block">
                                                                             TAUTAN (URL)
                                                                         </span>
                                                                         <h4 className="font-semibold text-[16px] text-[#17242E] mt-1">
@@ -449,6 +462,10 @@ const DetailCourseSiswa = ({ kelasData, onKembali, onKeDashboard, onKeDaftarKela
                         courseName={courseTitle}
                         onPilihTugas={onPilihTugas}
                     />
+                )}
+
+                {tabAktif === 'kuis' && (
+                    <TabKuisSiswa key={courseId} courseId={courseId} searchTerm={keywordPencarian} />
                 )}
 
                 {tabAktif === 'nilai' && (

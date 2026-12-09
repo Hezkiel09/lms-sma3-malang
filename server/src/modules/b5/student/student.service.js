@@ -1,6 +1,12 @@
 import path from 'node:path';
 import { supabaseAdmin } from '../../../config/supabase.js';
 import { isValidUUID } from '../../../utils/validation.js';
+import { getStudentCourseQuizzes } from '../../b6/kuis/student-course-quizzes.js';
+import { getAllAttempts } from '../../b6/pengerjaan/quiz-attempt-service.js';
+import { buildCourseQuizGrades, calculateCourseGradeStats } from './course-quiz-grades.js';
+import { getStudentTimelineQuizzes } from './timeline-quizzes.js';
+import { getStudentQuizNotifications, sortNotifications } from '../notifications/quiz-notifications.js';
+import { getCourseQuizProgress } from './course-quiz-progress.js';
 
 export const MATERIALS_BUCKET =
   process.env.SUPABASE_STORAGE_BUCKET_MATERIALS || 'materials';
@@ -221,6 +227,7 @@ export const getStudentNotificationsService = async (user) => {
         id: `asg-${asg.id}`,
         text: `${guruName} menambahkan tugas "${asg.title}"`,
         time: asg.created_at ? formatDateTimeIndo(asg.created_at).date : 'Baru saja',
+        event_at: asg.created_at,
         assignmentId: asg.id,
       });
     }
@@ -251,11 +258,20 @@ export const getStudentNotificationsService = async (user) => {
 
       notifications.push({
         id: `grade-${sub.id}`,
+        type: 'grade',
         text: `Guru telah memberikan nilai pada tugas "${asgTitle}"`,
         time: sub.graded_at ? formatDateTimeIndo(sub.graded_at).date : 'Baru saja',
+        event_at: sub.graded_at,
         assignmentId: sub.assignment_id,
+        submission_id: sub.id,
       });
     }
+  }
+
+  try {
+    notifications.push(...await getStudentQuizNotifications(supabaseAdmin, user, studentCourses));
+  } catch (error) {
+    console.error('[getStudentNotificationsService] Gagal memuat notifikasi kuis:', error);
   }
 
   // Fallback notifikasi default jika belum ada
@@ -268,7 +284,7 @@ export const getStudentNotificationsService = async (user) => {
     });
   }
 
-  return notifications;
+  return sortNotifications(notifications);
 };
 
 /**
@@ -278,14 +294,13 @@ export const getStudentNotificationsService = async (user) => {
 export const getStudentCoursesService = async (user) => {
   const studentCourses = await getAccessibleStudentCourses(user);
 
-// Helper modular progres Kuis (siap diisi saat integrasi modul Kuis)
-async function getQuizProgress(_courseId, _studentId) {
+  let quizProgressByCourse;
   try {
-    return { total: 0, completed: 0 };
-  } catch {
-    return { total: 0, completed: 0 };
+    quizProgressByCourse = await getCourseQuizProgress(supabaseAdmin, user, studentCourses);
+  } catch (error) {
+    console.error('[getStudentCoursesService] Gagal memuat progres kuis:', error);
+    quizProgressByCourse = null;
   }
-}
 
 // Helper modular progres Forum (siap diisi saat integrasi modul Forum)
 async function getForumProgress(_courseId, _studentId) {
@@ -324,13 +339,13 @@ async function getForumProgress(_courseId, _studentId) {
 
         if (materialIds.length > 0 && user?.studentId) {
           try {
-            const { count: compMatCount } = await supabaseAdmin
+            const { data: progressRows } = await supabaseAdmin
               .schema('b5')
               .from('material_progress')
-              .select('id', { count: 'exact', head: true })
+              .select('material_id')
               .eq('student_id', user.studentId)
               .in('material_id', materialIds);
-            completedMaterials = compMatCount || 0;
+            completedMaterials = new Set((progressRows || []).map((row) => row.material_id)).size;
           } catch {
             completedMaterials = 0;
           }
@@ -349,30 +364,31 @@ async function getForumProgress(_courseId, _studentId) {
 
       let completedAssignments = 0;
       if (assignmentIds.length > 0 && user?.studentId) {
-        const { count: subCount } = await supabaseAdmin
+        const { data: submissions } = await supabaseAdmin
           .schema('b5')
           .from('submissions')
-          .select('id', { count: 'exact', head: true })
+          .select('assignment_id')
           .eq('student_id', user.studentId)
           .in('assignment_id', assignmentIds);
-        completedAssignments = subCount || 0;
+        completedAssignments = new Set((submissions || []).map((row) => row.assignment_id)).size;
       }
 
       // 4. Hitung progress modular (Materi + Tugas + Kuis + Forum)
-      const [quizProgress, forumProgress] = await Promise.all([
-        getQuizProgress(c.id, user?.studentId),
-        getForumProgress(c.id, user?.studentId),
-      ]);
+      const quizProgress = quizProgressByCourse?.get(c.id);
+      const quizUnavailable = !quizProgressByCourse && String(c.class_id) === String(user.classId)
+        && Boolean(c.subject_id && c.teacher_id);
+      const quizCounts = quizProgress || { total: 0, completed: 0 };
+      const forumProgress = await getForumProgress(c.id, user?.studentId);
 
       const totalItems =
-        materiCount + tugasCount + quizProgress.total + forumProgress.total;
+        materiCount + tugasCount + quizCounts.total + forumProgress.total;
       const completedItems =
         completedMaterials +
         completedAssignments +
-        quizProgress.completed +
+        quizCounts.completed +
         forumProgress.completed;
       const progress =
-        totalItems > 0 ? Math.round((completedItems / totalItems) * 100) : 0;
+        quizUnavailable ? null : totalItems > 0 ? Math.round((completedItems / totalItems) * 100) : 0;
 
       const mapelName = c.subject_name || 'Mata Pelajaran';
       const className = c.class_name || 'X-A';
@@ -386,11 +402,12 @@ async function getForumProgress(_courseId, _studentId) {
         desc: `Pelajari konsep materi, tugas, dan evaluasi pembelajaran ${mapelName}.`,
         materi: materiCount,
         tugas: tugasCount,
+        kuis: quizUnavailable ? null : quizCounts.total,
         tahun: `${c.academic_year || '2026/2027'} • Semester ${c.semester || 'Ganjil'}`,
         guru: c.teacher_name || 'Guru Pengajar',
         progress,
-        total_items: totalItems,
-        completed_items: completedItems,
+        total_items: quizUnavailable ? null : totalItems,
+        completed_items: quizUnavailable ? null : completedItems,
         coverBg: 'bg-[#DDF6F9]',
         class_id: c.class_id,
       };
@@ -1067,6 +1084,7 @@ export const getStudentTimelineAssignmentsService = async (user) => {
 
     return {
       id: asg.id,
+      deadline_iso: asg.deadline,
       judul: asg.title,
       kelas: course ? `${course.subject_name} ${course.class_name}` : 'Matematika X A',
       deadlineStr: isValidDate
@@ -1084,6 +1102,11 @@ export const getStudentTimelineAssignmentsService = async (user) => {
   });
 
   return timeline;
+};
+
+export const getStudentTimelineQuizzesService = async (user) => {
+  const courses = await getAccessibleStudentCourses(user);
+  return getStudentTimelineQuizzes(supabaseAdmin, user, courses);
 };
 
 /**
@@ -1485,7 +1508,7 @@ export const getStudentCourseGradesService = async (courseId, user) => {
   }
 
   // 4. Hitung statistik
-  const totalAsesmen = assignmentList.length;
+  let totalAsesmen = assignmentList.length;
   let totalScore = 0;
   let gradedCount = 0;
   let submittedCount = 0;
@@ -1549,23 +1572,48 @@ export const getStudentCourseGradesService = async (courseId, user) => {
     };
   });
 
-  const rataRata = gradedCount > 0 ? (totalScore / gradedCount).toFixed(2).replace('.', ',') : '0';
-  const rataRataNum = gradedCount > 0 ? Math.round((totalScore / gradedCount) * 10) / 10 : 0;
-  const penyelesaianPercent =
-    totalAsesmen > 0 ? Math.round((submittedCount / totalAsesmen) * 100 * 10) / 10 : 0;
+  // B6 hanya memperbolehkan kuis untuk kelas siswa saat ini; course lain
+  // yang diikuti melalui student_courses tetap menampilkan nilai tugas B5.
+  const { data: course, error: courseError } = await supabaseAdmin
+    .schema('master').from('courses')
+    .select('id, class_id, subject_id, teacher_id')
+    .eq('id', courseId).maybeSingle();
+  if (courseError) throw courseError;
+
+  let hasQuizGrades = false;
+  if (course?.class_id && user.classId && String(course.class_id) === String(user.classId)
+      && course.subject_id && course.teacher_id) {
+    const quizzes = await getStudentCourseQuizzes(supabaseAdmin, user.id, courseId);
+    const attempts = quizzes.length ? await getAllAttempts({ studentId: user.studentId }) : [];
+    const quizGrades = buildCourseQuizGrades(quizzes, attempts, now, (date) => formatDateTimeIndo(date).date);
+    items.push(...quizGrades.items);
+    hasQuizGrades = quizGrades.items.length > 0;
+    totalAsesmen += quizGrades.summary.total;
+    totalScore += quizGrades.summary.scoreTotal;
+    gradedCount += quizGrades.summary.graded;
+    submittedCount += quizGrades.summary.completed;
+    missedCount += quizGrades.summary.missed;
+  }
+
+  // Urutan default tetap mengikuti tenggat, termasuk tenggat kuis.
+  if (hasQuizGrades) {
+    items.sort((a, b) => {
+      const aDate = Date.parse(a.deadline_iso || '');
+      const bDate = Date.parse(b.deadline_iso || '');
+      return (Number.isFinite(bDate) ? bDate : 0) - (Number.isFinite(aDate) ? aDate : 0);
+    });
+  }
 
   return {
     course_id: courseId,
-    stats: {
-      rata_rata: rataRata,
-      rata_rata_num: rataRataNum,
-      penyelesaian: `${penyelesaianPercent}%`,
-      penyelesaian_num: penyelesaianPercent,
-      total_asesmen: totalAsesmen,
-      sudah_dinilai: gradedCount,
-      terlambat: lateCount,
-      terlewat: missedCount,
-    },
+    stats: calculateCourseGradeStats({
+      total: totalAsesmen,
+      scoreTotal: totalScore,
+      graded: gradedCount,
+      completed: submittedCount,
+      late: lateCount,
+      missed: missedCount,
+    }),
     items,
   };
 };

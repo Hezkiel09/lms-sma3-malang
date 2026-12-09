@@ -64,6 +64,7 @@ router.put('/users/admins/:id', authenticateUser, requireAdmin, masterController
 router.delete('/users/admins/:id', authenticateUser, requireAdmin, masterController.deleteAdmin);
 
 // Rute Course
+router.get('/student/courses', authenticateUser, masterController.getStudentCourses);
 router.get('/courses', authenticateUser, masterController.getAllCourses);
 router.post('/courses', authenticateUser, requireAdmin, masterController.createCourse);
 router.put('/courses/:id', authenticateUser, requireAdmin, masterController.updateCourse);

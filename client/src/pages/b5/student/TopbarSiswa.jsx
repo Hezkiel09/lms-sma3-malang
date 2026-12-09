@@ -1,19 +1,21 @@
-import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Bell, Search } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { Bell, Search, ChevronDown } from 'lucide-react';
 import { useAuth } from '../../../context/AuthContext';
 import { getStudentNotifications, getStudentProfile } from './studentApi';
+import { profileReturnState } from '../../../lib/profileNavigation';
 
 const formatTopbarName = (fullName = '', fallback = 'Siswa') => {
   const words = String(fullName || '').split(',')[0].trim().split(/\s+/).filter(Boolean).slice(0, 2).join(' ');
   return words || fallback;
 };
 
-const TopbarSiswa = ({ searchTerm, onSearchChange, placeholder = "Cari informasi...", onKeProfil, onPilihNotif }) => {
+const TopbarSiswa = ({ searchTerm, onSearchChange, placeholder = "Cari informasi...", onPilihNotif, showSearch = true, showNotifications = false, standalone = false, leadingContent }) => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { user } = useAuth();
   const [isOpenNotif, setIsOpenNotif] = useState(false);
-  const [studentName, setStudentName] = useState(() => formatTopbarName(user?.name, 'Siswa'));
+  const [profileName, setProfileName] = useState('');
   const seenStorageKey = `b5_seen_notifs_student_${user?.id || 'default'}`;
   const [seenNotifIds, setSeenNotifIds] = useState(() => {
     try {
@@ -23,12 +25,6 @@ const TopbarSiswa = ({ searchTerm, onSearchChange, placeholder = "Cari informasi
       return [];
     }
   });
-
-  useEffect(() => {
-    if (user?.name) {
-      setStudentName(formatTopbarName(user.name, 'Siswa'));
-    }
-  }, [user?.name]);
 
   // Notifikasi siswa
   const [notifikasiList, setNotifikasiList] = useState([]);
@@ -46,23 +42,27 @@ const TopbarSiswa = ({ searchTerm, onSearchChange, placeholder = "Cari informasi
       }
     };
 
-    // 2. Ambil profil siswa dari API
+    if (showNotifications) fetchNotif();
+  }, [showNotifications, user?.id]);
+
+  useEffect(() => {
+    if (user?.name) return undefined;
+    let active = true;
     const fetchProfile = async () => {
       try {
         const profile = await getStudentProfile();
-        const resolvedName = user?.name || profile?.name;
-        if (resolvedName) {
-          setStudentName(formatTopbarName(resolvedName, 'Siswa'));
+        if (active && profile?.name) {
+          setProfileName(profile.name);
         }
       } catch (err) {
-        console.warn('Gagal memuat profil siswa dari API:', err);
+        if (active) console.warn('Gagal memuat profil siswa dari API:', err);
       }
     };
-
-    fetchNotif();
     fetchProfile();
-  }, []);
+    return () => { active = false; };
+  }, [user?.id, user?.name]);
 
+  const studentName = formatTopbarName(user?.name || profileName, 'Siswa');
   const fotoProfil = null; 
   const inisial = studentName.charAt(0).toUpperCase();
   const unreadCount = notifikasiList.filter((n) => !seenNotifIds.includes(String(n.id))).length;
@@ -90,42 +90,46 @@ const TopbarSiswa = ({ searchTerm, onSearchChange, placeholder = "Cari informasi
 
   return (
     <header
-      className="flex flex-wrap justify-between items-center gap-4 mb-6 w-full relative px-2 pl-12 lg:pl-2 text-[15px] font-medium text-[#17242E]"
-      style={{ fontFamily: "'Plus Jakarta Sans', 'Inter', system-ui, sans-serif" }}
+      className={`relative flex min-h-[79px] flex-wrap items-center gap-3 border-b border-[#DFE5F1] bg-white py-4 pr-4 text-[18px] font-medium text-[#172554] sm:pr-6 lg:min-h-[105px] lg:flex-nowrap lg:gap-[25px] lg:px-[34px] lg:py-[20px] ${standalone ? `${leadingContent ? 'pl-4' : 'pl-14'} lg:pl-[34px]` : '-mx-4 -mt-4 mb-[24px] pl-14 sm:-mx-6 sm:-mt-6 lg:-mx-[28px] lg:-mt-[26px]'}`}
+      style={{ fontFamily: "'Roboto', Arial, sans-serif" }}
     >
       {/* SEARCH BAR */}
-      <div className="relative w-full max-w-md"> 
-        <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-[#000080]" size={18} />
-        <input 
-          type="text" 
+      {leadingContent}
+      {showSearch && <div className="flex h-[53px] w-full min-w-0 flex-1 items-center gap-3 rounded-[14px] border border-[#CBD5E1] bg-white px-[18px] focus-within:border-[#10058F] focus-within:ring-2 focus-within:ring-[#10058F]/15">
+        <Search className="shrink-0 text-[#10058F]" size={22} />
+        <input
+          type="text"
           value={searchTerm}
           onChange={(e) => onSearchChange && onSearchChange(e.target.value)}
-          placeholder={placeholder} 
-          className="w-full pl-11 pr-4 py-2.5 bg-white rounded-full text-[15px] font-medium text-[#17242E] border border-[#000080]/25 shadow-xs focus:outline-none focus:ring-1 focus:ring-[#000080] placeholder-[#71808D]"
+          placeholder={placeholder}
+          style={{ fontSize: 18 }}
+          className="h-full w-full min-w-0 border-none bg-transparent text-[18px] font-medium text-[#172554] outline-none placeholder-[#52627A]"
         />
-      </div>
+      </div>}
 
       {/* RIGHT SECTION: NOTIFIKASI & PROFIL */}
-      <div className="flex items-center gap-4 shrink-0">
+      <div className="ml-auto flex shrink-0 items-center gap-4">
         
         {/* DROPDOWN NOTIFIKASI */}
-        <div className="relative">
+        {showNotifications && <div className="relative">
           <button 
             onClick={handleToggleNotif}
-            className="p-3 bg-[#E6E6FA] rounded-full text-[#000080] relative shadow-xs hover:bg-[#D8D8F6] transition cursor-pointer flex items-center justify-center"
+            className="relative grid h-[48px] w-[48px] place-items-center rounded-full border-[1.5px] border-[#DFE5F1] bg-[#EAF1FF] text-[#10058F] cursor-pointer transition hover:border-[#10058F]"
             title="Lihat notifikasi"
           >
             <Bell size={20} />
             {unreadCount > 0 && (
-              <span className="absolute top-1.5 right-1.5 w-3 h-3 bg-[#000080] rounded-full"></span>
+              <span className="absolute -right-1 -top-1 grid h-[18px] min-w-[18px] place-items-center rounded-full border-2 border-white bg-[#D92D20] px-[5px] text-[11px] font-bold leading-none text-white">
+                {unreadCount}
+              </span>
             )}
           </button>
 
           {isOpenNotif && (
-            <div className="absolute right-0 mt-2 w-96 max-w-[90vw] bg-white border border-[#000080]/20 rounded-2xl shadow-lg p-3 z-50 text-[15px] font-medium">
+            <div className="absolute right-0 mt-2 w-96 max-w-[90vw] bg-white border border-[#DFE5F1] rounded-[17px] shadow-[0_14px_40px_rgba(23,43,77,0.14)] p-3 z-50 text-[18px]">
               <div className="flex items-center justify-between px-2 mb-2 gap-2">
-                <p className="text-[16px] font-bold text-[#17242E]">Notifikasi</p>
-                <span className="text-[15px] bg-[#E6E6FA] text-[#000080] px-2.5 py-0.5 rounded-full font-semibold shrink-0">
+                <p className="text-[18px] font-bold text-[#172554]">Notifikasi</p>
+                <span className="text-[18px] bg-[#EAF1FF] text-[#10058F] px-2.5 py-0.5 rounded-full font-bold shrink-0">
                   {unreadCount > 0 ? `${unreadCount} Baru` : 'Sudah dibaca'}
                 </span>
               </div>
@@ -139,45 +143,41 @@ const TopbarSiswa = ({ searchTerm, onSearchChange, placeholder = "Cari informasi
                         onPilihNotif(notif);
                       }
                     }}
-                    className="p-2.5 hover:bg-[#E6E6FA]/50 rounded-xl transition cursor-pointer border-b border-gray-100 last:border-0"
+                    className="p-2.5 hover:bg-[#EAF1FF] rounded-xl transition cursor-pointer border-b border-[#DFE5F1] last:border-0"
                   >
-                    <p className="text-[15px] font-semibold text-[#17242E] leading-snug">{notif.text}</p>
-                    <p className="text-[15px] font-medium text-[#71808D] mt-1">{notif.time}</p>
+                    <p className="text-[18px] font-bold text-[#172554] leading-snug">{notif.text}</p>
+                    <p className="text-[18px] font-medium text-[#52627A] mt-1">{notif.time}</p>
                   </div>
                 ))}
               </div>
             </div>
           )}
-        </div>
+        </div>}
 
         {/* PROFIL */}
-        <div 
-          onClick={() => {
-            if (onKeProfil) {
-              onKeProfil();
-            } else {
-              navigate('/profil-siswa');
-            }
-          }}
-          className="flex items-center gap-3 cursor-pointer select-none hover:opacity-80 transition"
+        <button
+          type="button"
+          onClick={() => navigate('/profil-siswa', { state: profileReturnState(location) })}
+          className="flex cursor-pointer select-none items-center gap-3 rounded-full border-0 bg-transparent py-[5px] pl-[5px] pr-4 text-left transition hover:bg-[#EAF1FF] focus-visible:outline-2 focus-visible:outline-[#10058F]"
           title="Buka profil siswa"
         >
           {fotoProfil ? (
             <img 
               src={fotoProfil} 
               alt={studentName} 
-              className="w-12 h-12 rounded-full object-cover border border-[#000080]/30"
+              className="h-[48px] w-[48px] rounded-full object-cover border border-[#DFE5F1]"
             />
           ) : (
-            <div className="w-12 h-12 rounded-full bg-[#E6E6FA] border border-[#000080]/30 flex items-center justify-center text-[#000080] font-bold text-[18px] pointer-events-none shrink-0">
+            <div className="h-[48px] w-[48px] rounded-full bg-[#EAF0FA] flex items-center justify-center text-[#172F52] font-bold text-[20px] pointer-events-none shrink-0">
               {inisial}
             </div>
           )}
-          <div className="pointer-events-none">
-            <p className="text-[16px] font-bold text-[#17242E] leading-tight">{studentName}</p>
-            <p className="text-[15px] text-[#71808D] font-medium">Siswa</p>
+          <div className="pointer-events-none hidden min-w-0 flex-col items-start sm:flex">
+            <p className="max-w-[190px] truncate text-[18px] font-bold leading-tight text-[#172554]">{studentName}</p>
+            <p className="text-[18px] font-medium text-[#64748B]">Siswa</p>
           </div>
-        </div>
+          <ChevronDown size={18} className="text-[#10058F] pointer-events-none" />
+        </button>
 
       </div>
     </header>

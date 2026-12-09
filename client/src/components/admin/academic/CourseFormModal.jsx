@@ -34,7 +34,7 @@ export default function CourseFormModal({
           Guru Pengampu <span className="text-red-500">*</span>
         </label>
         <div className="relative">
-          <select required value={form.teacher_id} onChange={(event) => setForm((current) => ({ ...current, teacher_id: event.target.value }))} className="w-full appearance-none rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 pr-9 text-sm font-medium text-slate-700 focus:border-[#008994] focus:outline-none focus:ring-2 focus:ring-[#008994]/20">
+          <select required value={form.teacher_id} onChange={(event) => setForm((current) => ({ ...current, teacher_id: event.target.value }))} className="w-full appearance-none rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 pr-9 text-sm font-medium text-slate-700 focus:border-b8-navy focus:outline-none focus:ring-2 focus:ring-b8-navy/20">
             <option value="">-- Pilih Guru --</option>
             {teachers.map((teacher) => <option key={teacher.id} value={teacher.id}>{teacher.name}{teacher.nip ? ` (NIP: ${teacher.nip})` : ''}</option>)}
           </select>

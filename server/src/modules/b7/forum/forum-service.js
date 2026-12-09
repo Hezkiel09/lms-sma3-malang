@@ -23,9 +23,8 @@ const forumTable = () => supabase.schema('public').from('forums');
 const postTable = () => supabase.schema('public').from('forum_posts');
 const reactionTable = () => supabase.schema('public').from('b7_forum_post_reactions');
 
-const FORUM_COLUMNS = 'id, class_id, subject_id, course_id, creator_id, title, description, category, status, is_pinned, is_muted, is_paused, pause_until, discussion_ends_at, remaining_seconds, created_at, updated_at';
+const FORUM_COLUMNS = 'id, class_id, subject_id, course_id, creator_id, title, description, status, is_pinned, is_muted, is_paused, pause_until, discussion_ends_at, remaining_seconds, created_at, updated_at';
 const POST_COLUMNS = 'id, forum_id, user_id, parent_post_id, content, created_at, updated_at';
-const VALID_CATEGORIES = ['Penting', 'Tanya Soal', 'Materi Diskusi'];
 const VALID_STATUSES = ['open', 'closed'];
 
 const getForumRow = async (forumId) => {
@@ -87,7 +86,6 @@ const formatForum = (forum, creator, cls, subject, postCount = 0) => ({
   createdBy: forum.creator_id,
   title: forum.title,
   description: forum.description || '',
-  category: forum.category || 'Materi Diskusi',
   status: forum.status || 'open',
   isPinned: Boolean(forum.is_pinned),
   isMuted: Boolean(forum.is_muted),
@@ -134,7 +132,7 @@ export const getAccessibleSubjects = async (user) => {
 
 export const listForums = async (user, filters = {}) => {
   requireAllowedRole(user, ['admin', 'teacher', 'student']);
-  const { classId, courseId, subjectId, category, status, search } = filters;
+  const { classId, courseId, subjectId, status, search } = filters;
 
   if (!classId) {
     throw b7Error(400, 'Kelas wajib ditentukan untuk membuka Forum Diskusi.');
@@ -172,9 +170,6 @@ export const listForums = async (user, filters = {}) => {
 
   if (subjectId) {
     query = query.eq('subject_id', subjectId);
-  }
-  if (category && VALID_CATEGORIES.includes(category)) {
-    query = query.eq('category', category);
   }
   if (status && VALID_STATUSES.includes(status)) {
     query = query.eq('status', status);
@@ -259,7 +254,6 @@ export const createForum = async (body, user) => {
 
   const title = String(body?.title || '').trim();
   const description = String(body?.description || '').trim();
-  const category = String(body?.category || 'Materi Diskusi').trim();
   const classId = body?.classId;
   const subjectId = body?.subjectId || null;
   const courseId = body?.courseId || null;
@@ -267,9 +261,6 @@ export const createForum = async (body, user) => {
   if (!title) throw b7Error(400, 'Judul forum wajib diisi.');
   if (title.length > 180) throw b7Error(400, 'Judul forum maksimal 180 karakter.');
   if (description.length > 5000) throw b7Error(400, 'Deskripsi forum maksimal 5000 karakter.');
-  if (!VALID_CATEGORIES.includes(category)) {
-    throw b7Error(400, 'Kategori forum tidak valid.');
-  }
   if (containsInappropriateLanguage(`${title} ${description}`)) {
     throw b7Error(400, 'Judul atau deskripsi forum mengandung kata yang tidak diperbolehkan.');
   }
@@ -308,7 +299,6 @@ export const createForum = async (body, user) => {
       creator_id: user.id,
       title,
       description,
-      category,
       status: 'open',
       is_pinned: Boolean(body?.isPinned),
       discussion_ends_at: discussionEndsAt,
@@ -357,11 +347,6 @@ export const updateForum = async (forumId, body, user) => {
     if (description.length > 5000) throw b7Error(400, 'Deskripsi forum maksimal 5000 karakter.');
     if (containsInappropriateLanguage(description)) throw b7Error(400, 'Deskripsi mengandung kata yang tidak diperbolehkan.');
     updates.description = description;
-  }
-
-  if (Object.hasOwn(body || {}, 'category')) {
-    if (!VALID_CATEGORIES.includes(body.category)) throw b7Error(400, 'Kategori forum tidak valid.');
-    updates.category = body.category;
   }
 
   if (Object.hasOwn(body || {}, 'status')) {

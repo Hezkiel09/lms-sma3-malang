@@ -85,7 +85,7 @@ export const getParentRecord = async (userId) => {
   const { data, error } = await supabase
     .schema('master')
     .from('parents')
-    .select('id, user_id, name, nis')
+    .select('id, user_id, name')
     .eq('user_id', userId)
     .maybeSingle();
   if (error) throw error;

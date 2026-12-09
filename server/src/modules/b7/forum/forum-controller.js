@@ -24,7 +24,6 @@ export const getForums = async (req, res) => {
       classId: req.query.classId,
       courseId: req.query.courseId,
       subjectId: req.query.subjectId,
-      category: req.query.category,
       status: req.query.status,
       search: req.query.search,
     });

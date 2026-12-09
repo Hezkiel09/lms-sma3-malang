@@ -5,6 +5,7 @@ import {
   ChevronDown,
 } from 'lucide-react';
 import { apiFetch } from '../../lib/api';
+import { useFeedback } from '../../components/ui/feedback';
 import UserPagination from '../../components/admin/users/UserPagination';
 import SubjectCardGrid from '../../components/admin/academic/SubjectCardGrid';
 import SubjectFormModal from '../../components/admin/academic/SubjectFormModal';
@@ -18,6 +19,7 @@ import UserFormModal from '../../components/admin/users/UserFormModal';
 import { collectAssignmentPairs, findTeacherAssignmentConflicts, saveTeacherCourseAssignments } from '../../lib/teacherCourseAssignments';
 
 export default function AkademikPage() {
+  const showFeedback = useFeedback();
   const [activeTab, setActiveTab] = useState('Mata Pelajaran');
   const tabs = ['Mata Pelajaran', 'Jadwal Pelajaran', 'Kelas', 'Course', 'Tahun Ajaran'];
 
@@ -166,7 +168,7 @@ export default function AkademikPage() {
       setSubjects(Array.isArray(data) ? data : []);
     } catch (error) {
       console.error('Gagal mengambil data mata pelajaran:', error);
-      alert(error.message);
+      showFeedback(error.message, 'error');
     } finally {
       setLoadingSubjects(false);
     }
@@ -187,7 +189,7 @@ export default function AkademikPage() {
     const cleanName = subjectForm.name.trim();
 
     if (!cleanName) {
-      alert('Nama mata pelajaran wajib diisi!');
+      showFeedback('Nama mata pelajaran wajib diisi!', 'error');
       return;
     }
 
@@ -200,12 +202,12 @@ export default function AkademikPage() {
         }),
       });
 
-      alert('Mata pelajaran berhasil ditambahkan!');
+      showFeedback('Mata pelajaran berhasil ditambahkan!', 'success');
       handleCloseSubjectAdd();
       await fetchSubjects();
     } catch (error) {
       console.error('Gagal menambahkan mata pelajaran:', error);
-      alert(error.message);
+      showFeedback(error.message, 'error');
     } finally {
       setSavingSubject(false);
     }
@@ -229,7 +231,7 @@ export default function AkademikPage() {
     const cleanName = subjectForm.name.trim();
 
     if (!cleanName) {
-      alert('Nama mata pelajaran wajib diisi!');
+      showFeedback('Nama mata pelajaran wajib diisi!', 'error');
       return;
     }
 
@@ -242,12 +244,12 @@ export default function AkademikPage() {
         }),
       });
 
-      alert('Mata pelajaran berhasil diperbarui!');
+      showFeedback('Mata pelajaran berhasil diperbarui!', 'success');
       handleCloseSubjectEdit();
       await fetchSubjects();
     } catch (error) {
       console.error('Gagal memperbarui mata pelajaran:', error);
-      alert(error.message);
+      showFeedback(error.message, 'error');
     } finally {
       setSavingSubject(false);
     }
@@ -266,11 +268,11 @@ export default function AkademikPage() {
         method: 'DELETE',
       });
 
-      alert('Mata pelajaran berhasil dihapus.');
+      showFeedback('Mata pelajaran berhasil dihapus.', 'success');
       await fetchSubjects();
     } catch (error) {
       console.error('Gagal menghapus mata pelajaran:', error);
-      alert(error.message);
+      showFeedback(error.message, 'error');
     } finally {
       setDeletingSubjectId(null);
     }
@@ -322,7 +324,7 @@ export default function AkademikPage() {
       setSchedules(Array.isArray(data) ? data : []);
     } catch (error) {
       console.error('Gagal mengambil data jadwal pelajaran:', error);
-      alert(error.message);
+      showFeedback(error.message, 'error');
     } finally {
       setLoadingSchedules(false);
     }
@@ -349,12 +351,12 @@ export default function AkademikPage() {
     const { class_id, subject_id, teacher_id, day, start_time, end_time } = scheduleForm;
 
     if (!class_id || !subject_id || !teacher_id || !day || !start_time || !end_time) {
-      alert('Kelas, Mata Pelajaran, Guru Pengajar, Hari, Waktu Mulai, dan Waktu Selesai wajib diisi!');
+      showFeedback('Kelas, Mata Pelajaran, Guru Pengajar, Hari, Waktu Mulai, dan Waktu Selesai wajib diisi!', 'error');
       return;
     }
 
     if (start_time >= end_time) {
-      alert('Waktu selesai harus lebih besar dari waktu mulai!');
+      showFeedback('Waktu selesai harus lebih besar dari waktu mulai!', 'error');
       return;
     }
 
@@ -372,12 +374,12 @@ export default function AkademikPage() {
         }),
       });
 
-      alert('Jadwal pelajaran berhasil ditambahkan!');
+      showFeedback('Jadwal pelajaran berhasil ditambahkan!', 'success');
       handleCloseScheduleAdd();
       await fetchSchedules();
     } catch (error) {
       console.error('Gagal menambahkan jadwal pelajaran:', error);
-      alert(error.message);
+      showFeedback(error.message, 'error');
     } finally {
       setSavingSchedule(false);
     }
@@ -406,12 +408,12 @@ export default function AkademikPage() {
     const { class_id, subject_id, teacher_id, day, start_time, end_time } = scheduleForm;
 
     if (!class_id || !subject_id || !teacher_id || !day || !start_time || !end_time) {
-      alert('Kelas, Mata Pelajaran, Guru Pengajar, Hari, Waktu Mulai, dan Waktu Selesai wajib diisi!');
+      showFeedback('Kelas, Mata Pelajaran, Guru Pengajar, Hari, Waktu Mulai, dan Waktu Selesai wajib diisi!', 'error');
       return;
     }
 
     if (start_time >= end_time) {
-      alert('Waktu selesai harus lebih besar dari waktu mulai!');
+      showFeedback('Waktu selesai harus lebih besar dari waktu mulai!', 'error');
       return;
     }
 
@@ -429,12 +431,12 @@ export default function AkademikPage() {
         }),
       });
 
-      alert('Jadwal pelajaran berhasil diperbarui!');
+      showFeedback('Jadwal pelajaran berhasil diperbarui!', 'success');
       handleCloseScheduleEdit();
       await fetchSchedules();
     } catch (error) {
       console.error('Gagal memperbarui jadwal pelajaran:', error);
-      alert(error.message);
+      showFeedback(error.message, 'error');
     } finally {
       setSavingSchedule(false);
     }
@@ -453,11 +455,11 @@ export default function AkademikPage() {
         method: 'DELETE',
       });
 
-      alert('Jadwal pelajaran berhasil dihapus.');
+      showFeedback('Jadwal pelajaran berhasil dihapus.', 'success');
       await fetchSchedules();
     } catch (error) {
       console.error('Gagal menghapus jadwal pelajaran:', error);
-      alert(error.message);
+      showFeedback(error.message, 'error');
     } finally {
       setDeletingScheduleId(null);
     }
@@ -515,7 +517,7 @@ export default function AkademikPage() {
     if (e) e.preventDefault();
     const cleanName = classForm.name.trim();
     if (!cleanName) {
-      alert('Nama kelas wajib diisi!');
+      showFeedback('Nama kelas wajib diisi!', 'error');
       return;
     }
 
@@ -531,12 +533,12 @@ export default function AkademikPage() {
         }),
       });
 
-      alert('Kelas berhasil ditambahkan!');
+      showFeedback('Kelas berhasil ditambahkan!', 'success');
       handleCloseClassAdd();
       await fetchClasses();
     } catch (error) {
       console.error('Gagal menambahkan kelas:', error);
-      alert(error.message);
+      showFeedback(error.message, 'error');
     } finally {
       setSavingClass(false);
     }
@@ -562,7 +564,7 @@ export default function AkademikPage() {
     if (e) e.preventDefault();
     const cleanName = classForm.name.trim();
     if (!cleanName) {
-      alert('Nama kelas wajib diisi!');
+      showFeedback('Nama kelas wajib diisi!', 'error');
       return;
     }
 
@@ -578,12 +580,12 @@ export default function AkademikPage() {
         }),
       });
 
-      alert('Data kelas berhasil diperbarui!');
+      showFeedback('Data kelas berhasil diperbarui!', 'success');
       handleCloseClassEdit();
       await fetchClasses();
     } catch (error) {
       console.error('Gagal memperbarui kelas:', error);
-      alert(error.message);
+      showFeedback(error.message, 'error');
     } finally {
       setSavingClass(false);
     }
@@ -602,11 +604,11 @@ export default function AkademikPage() {
         method: 'DELETE',
       });
 
-      alert('Kelas berhasil dihapus.');
+      showFeedback('Kelas berhasil dihapus.', 'success');
       await fetchClasses();
     } catch (error) {
       console.error('Gagal menghapus kelas:', error);
-      alert(error.message);
+      showFeedback(error.message, 'error');
     } finally {
       setDeletingClassId(null);
     }
@@ -789,11 +791,11 @@ export default function AkademikPage() {
         method: 'DELETE',
       });
 
-      alert('Course berhasil dihapus.');
+      showFeedback('Course berhasil dihapus.', 'success');
       await fetchCourses();
     } catch (error) {
       console.error('Gagal menghapus course:', error);
-      alert(error.message);
+      showFeedback(error.message, 'error');
     } finally {
       setDeletingCourseId(null);
     }
@@ -871,7 +873,7 @@ export default function AkademikPage() {
           {activeTab === 'Mata Pelajaran' && (
             <button
               onClick={handleOpenSubjectAdd}
-              className="flex items-center gap-2 rounded-full bg-[#008994] px-5 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-xs hover:bg-[#007682] transition-colors"
+              className="flex items-center gap-2 rounded-full bg-b8-navy px-5 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-xs hover:bg-b8-blue transition-colors"
             >
               <Plus className="h-4 w-4 stroke-[2.5]" />
               <span>Tambah Mata Pelajaran</span>
@@ -881,7 +883,7 @@ export default function AkademikPage() {
           {activeTab === 'Jadwal Pelajaran' && (
             <button
               onClick={handleOpenScheduleAdd}
-              className="flex items-center gap-2 rounded-full bg-[#008994] px-5 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-xs hover:bg-[#007682] transition-colors"
+              className="flex items-center gap-2 rounded-full bg-b8-navy px-5 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-xs hover:bg-b8-blue transition-colors"
             >
               <Plus className="h-4 w-4 stroke-[2.5]" />
               <span>Tambah Jadwal</span>
@@ -891,7 +893,7 @@ export default function AkademikPage() {
           {activeTab === 'Kelas' && (
             <button
               onClick={handleOpenClassAdd}
-              className="flex items-center gap-2 rounded-full bg-[#008994] px-5 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-xs hover:bg-[#007682] transition-colors"
+              className="flex items-center gap-2 rounded-full bg-b8-navy px-5 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-xs hover:bg-b8-blue transition-colors"
             >
               <Plus className="h-4 w-4 stroke-[2.5]" />
               <span>Tambah Kelas</span>
@@ -902,7 +904,7 @@ export default function AkademikPage() {
             <button
               onClick={handleOpenCourseAdd}
               disabled={loadingCourses}
-              className="flex items-center gap-2 rounded-full bg-[#008994] px-5 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-xs hover:bg-[#007682] transition-colors disabled:opacity-50"
+              className="flex items-center gap-2 rounded-full bg-b8-navy px-5 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-xs hover:bg-b8-blue transition-colors disabled:opacity-50"
             >
               <Plus className="h-4 w-4 stroke-[2.5]" />
               <span>Tambah Course</span>
@@ -912,7 +914,7 @@ export default function AkademikPage() {
           {activeTab === 'Tahun Ajaran' && (
             <button
               onClick={handleOpenAcademicYearAdd}
-              className="flex items-center gap-2 rounded-full bg-[#008994] px-5 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-xs hover:bg-[#007682] transition-colors"
+              className="flex items-center gap-2 rounded-full bg-b8-navy px-5 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-xs hover:bg-b8-blue transition-colors"
             >
               <Plus className="h-4 w-4 stroke-[2.5]" />
               <span>Tambah Tahun Ajaran</span>
@@ -930,7 +932,7 @@ export default function AkademikPage() {
               onClick={() => setActiveTab(tab)}
               className={`whitespace-nowrap rounded-xl px-5 py-2 text-xs sm:text-sm font-semibold transition-all ${
                 activeTab === tab
-                  ? 'bg-[#008994] text-white shadow-xs'
+                  ? 'bg-b8-navy text-white shadow-xs'
                   : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
               }`}
             >
@@ -970,7 +972,7 @@ export default function AkademikPage() {
 
             <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-xs">
               <span className="text-xs text-slate-400 font-medium">Jadwal Terdaftar</span>
-              <div className="mt-2 text-2xl font-bold tracking-tight text-[#008994]">
+              <div className="mt-2 text-2xl font-bold tracking-tight text-b8-navy">
                 {schedules.length}
               </div>
             </div>
@@ -988,7 +990,7 @@ export default function AkademikPage() {
                   setSubjectCurrentPage(1);
                 }}
                 placeholder="Cari nama mata pelajaran..."
-                className="w-full rounded-xl border border-slate-200 bg-slate-50/50 pl-10 pr-4 py-2 text-xs sm:text-sm font-medium text-slate-800 placeholder-slate-400 focus:bg-white focus:border-[#008994] focus:outline-none focus:ring-2 focus:ring-[#008994]/20"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50/50 pl-10 pr-4 py-2 text-xs sm:text-sm font-medium text-slate-800 placeholder-slate-400 focus:bg-white focus:border-b8-navy focus:outline-none focus:ring-2 focus:ring-b8-navy/20"
               />
             </div>
             <span className="text-xs text-slate-400">
@@ -1041,7 +1043,7 @@ export default function AkademikPage() {
                     setScheduleCurrentPage(1);
                   }}
                   placeholder="Cari mata pelajaran, guru pengajar, atau kelas..."
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50/50 pl-10 pr-4 py-2 text-xs sm:text-sm font-medium text-slate-800 placeholder-slate-400 focus:bg-white focus:border-[#008994] focus:outline-none focus:ring-2 focus:ring-[#008994]/20"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50/50 pl-10 pr-4 py-2 text-xs sm:text-sm font-medium text-slate-800 placeholder-slate-400 focus:bg-white focus:border-b8-navy focus:outline-none focus:ring-2 focus:ring-b8-navy/20"
                 />
               </div>
 
@@ -1055,7 +1057,7 @@ export default function AkademikPage() {
                       setSelectedClassFilter(e.target.value);
                       setScheduleCurrentPage(1);
                     }}
-                    className="appearance-none rounded-xl border border-slate-200 bg-white pl-3.5 pr-8 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 focus:border-[#008994] focus:outline-none focus:ring-2 focus:ring-[#008994]/20"
+                    className="appearance-none rounded-xl border border-slate-200 bg-white pl-3.5 pr-8 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 focus:border-b8-navy focus:outline-none focus:ring-2 focus:ring-b8-navy/20"
                   >
                     <option value="Semua Kelas">Semua Kelas</option>
                     {classes.map((cls) => (
@@ -1075,7 +1077,7 @@ export default function AkademikPage() {
                       setSelectedDayFilter(e.target.value);
                       setScheduleCurrentPage(1);
                     }}
-                    className="appearance-none rounded-xl border border-slate-200 bg-white pl-3.5 pr-8 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 focus:border-[#008994] focus:outline-none focus:ring-2 focus:ring-[#008994]/20"
+                    className="appearance-none rounded-xl border border-slate-200 bg-white pl-3.5 pr-8 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 focus:border-b8-navy focus:outline-none focus:ring-2 focus:ring-b8-navy/20"
                   >
                     <option value="Semua Hari">Semua Hari</option>
                     {daysList.map((d) => (
@@ -1152,7 +1154,7 @@ export default function AkademikPage() {
                     setCourseCurrentPage(1);
                   }}
                   placeholder="Cari nama course, mata pelajaran, guru, atau kelas..."
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50/50 pl-10 pr-4 py-2 text-xs sm:text-sm font-medium text-slate-800 placeholder-slate-400 focus:bg-white focus:border-[#008994] focus:outline-none focus:ring-2 focus:ring-[#008994]/20"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50/50 pl-10 pr-4 py-2 text-xs sm:text-sm font-medium text-slate-800 placeholder-slate-400 focus:bg-white focus:border-b8-navy focus:outline-none focus:ring-2 focus:ring-b8-navy/20"
                 />
               </div>
 
@@ -1165,7 +1167,7 @@ export default function AkademikPage() {
                       setSelectedCourseAcademicYearFilter(event.target.value);
                       setCourseCurrentPage(1);
                     }}
-                    className="appearance-none rounded-xl border border-slate-200 bg-white pl-3.5 pr-8 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 focus:border-[#008994] focus:outline-none focus:ring-2 focus:ring-[#008994]/20"
+                    className="appearance-none rounded-xl border border-slate-200 bg-white pl-3.5 pr-8 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 focus:border-b8-navy focus:outline-none focus:ring-2 focus:ring-b8-navy/20"
                   >
                     {academicYears.some((year) => year.is_active) && <option value="__active__">Tahun Ajaran Aktif</option>}
                     <option value="__all__">Semua Tahun Ajaran</option>
@@ -1181,7 +1183,7 @@ export default function AkademikPage() {
                       setSelectedCourseClassFilter(e.target.value);
                       setCourseCurrentPage(1);
                     }}
-                    className="appearance-none rounded-xl border border-slate-200 bg-white pl-3.5 pr-8 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 focus:border-[#008994] focus:outline-none focus:ring-2 focus:ring-[#008994]/20"
+                    className="appearance-none rounded-xl border border-slate-200 bg-white pl-3.5 pr-8 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 focus:border-b8-navy focus:outline-none focus:ring-2 focus:ring-b8-navy/20"
                   >
                     <option value="Semua Kelas">Semua Kelas</option>
                     {classes.map((cls) => (
@@ -1201,7 +1203,7 @@ export default function AkademikPage() {
                       setSelectedCourseSemesterFilter(e.target.value);
                       setCourseCurrentPage(1);
                     }}
-                    className="appearance-none rounded-xl border border-slate-200 bg-white pl-3.5 pr-8 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 focus:border-[#008994] focus:outline-none focus:ring-2 focus:ring-[#008994]/20"
+                    className="appearance-none rounded-xl border border-slate-200 bg-white pl-3.5 pr-8 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 focus:border-b8-navy focus:outline-none focus:ring-2 focus:ring-b8-navy/20"
                   >
                     <option value="Semua Semester">Semua Semester</option>
                     <option value="Ganjil">Ganjil</option>
@@ -1276,7 +1278,7 @@ export default function AkademikPage() {
                       </td>
                       <td className="px-3 py-4">{year.created_at ? new Date(year.created_at).toLocaleDateString('id-ID') : '—'}</td>
                       <td className="px-3 py-4 text-right whitespace-nowrap">
-                        <button type="button" onClick={() => handleOpenAcademicYearEdit(year)} className="mr-3 font-semibold text-[#007682] hover:underline">Edit</button>
+                        <button type="button" onClick={() => handleOpenAcademicYearEdit(year)} className="mr-3 font-semibold text-b8-blue hover:underline">Edit</button>
                         <button type="button" disabled={deletingAcademicYearId === year.id || year.is_active} onClick={() => handleDeleteAcademicYear(year)} className="font-semibold text-rose-600 hover:underline disabled:opacity-50" title={year.is_active ? 'Nonaktifkan atau aktifkan tahun pengganti terlebih dahulu' : undefined}>{deletingAcademicYearId === year.id ? 'Menghapus…' : 'Hapus'}</button>
                       </td>
                     </tr>)}
@@ -1412,7 +1414,7 @@ export default function AkademikPage() {
       >
         <div>
           <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wide text-slate-500">Tahun Ajaran <span className="text-red-500">*</span></label>
-          <input type="text" required maxLength={20} value={academicYearForm.name} onChange={(event) => setAcademicYearForm((current) => ({ ...current, name: event.target.value }))} placeholder="Contoh: 2027/2028" className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-medium text-slate-800 focus:border-[#008994] focus:outline-none" />
+          <input type="text" required maxLength={20} value={academicYearForm.name} onChange={(event) => setAcademicYearForm((current) => ({ ...current, name: event.target.value }))} placeholder="Contoh: 2027/2028" className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-medium text-slate-800 focus:border-b8-navy focus:outline-none" />
           <p className="mt-1 text-[11px] text-slate-400">Maksimal 20 karakter. Nilai yang sama tidak bisa didaftarkan dua kali.</p>
         </div>
         {selectedAcademicYear && <label className="flex items-center gap-2 text-sm font-medium text-slate-700">

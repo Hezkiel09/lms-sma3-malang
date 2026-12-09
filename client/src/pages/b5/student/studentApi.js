@@ -94,6 +94,11 @@ export const getStudentTimelineAssignments = async () => {
   return res.data || [];
 };
 
+export const getStudentTimelineQuizzes = async () => {
+  const res = await studentFetch('/timeline-quizzes');
+  return res.data || [];
+};
+
 // 4. UC-10: Pengumpulan Tugas (Submissions)
 export const getStudentMySubmission = async (assignmentId) => {
   const res = await studentFetch(`/assignments/${assignmentId}/my-submission`);

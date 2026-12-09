@@ -41,13 +41,12 @@ const authOptions = {
   autoRefreshToken: false,
 };
 
-export const supabase = createClient(supabaseUrl, publishableKey, {
-  auth: authOptions,
-});
-
 export const supabaseAdmin = createClient(supabaseUrl, secretKey, {
   auth: authOptions,
 });
+
+// Legacy B6 services use this server-side client for database access.
+export const supabase = supabaseAdmin;
 
 export const createAuthClient = () =>
   createClient(supabaseUrl, publishableKey, { auth: authOptions });
