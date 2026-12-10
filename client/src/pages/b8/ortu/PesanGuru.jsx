@@ -1,4 +1,56 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Search,
+  Send,
+  Info,
+  ArrowLeft,
+  MessageCircle,
+  X
+} from 'lucide-react';
 import ChatPage from '../../b7/Chat';
+
+const initialChats = [
+  {
+    id: 1,
+    name: 'Hendra Wijaya, S.Kom.',
+    role: 'Guru Informatika',
+    initials: 'HW',
+    messages: [
+      {
+        id: 1,
+        sender: 'teacher',
+        text: 'Pak Yusuf, Farhan izin saat pelajaran Informatika kemarin. Materinya bisa dipelajari lewat catatan teman.',
+        time: '14.30'
+      },
+      {
+        id: 2,
+        sender: 'parent',
+        text: 'Baik Pak Hendra, terima kasih informasinya.',
+        time: '19.15'
+      },
+      {
+        id: 3,
+        sender: 'parent',
+        text: 'Halo Pak, saya ingin bertanya mengenai perkembangan Farhan.',
+        time: '14.01'
+      }
+    ]
+  },
+  {
+    id: 2,
+    name: 'Siti Rahmawati, S.Pd.',
+    role: 'Guru Matematika',
+    initials: 'SR',
+    messages: [
+      {
+        id: 1,
+        sender: 'teacher',
+        text: 'Selamat pagi Bapak/Ibu. Saya ingin menyampaikan perkembangan belajar Farhan di kelas.',
+        time: '09.15'
+      }
+    ]
+  }
+];
 
 export default function PesanGuru() {
   return <ChatPage />;

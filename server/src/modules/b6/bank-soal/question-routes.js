@@ -1,7 +1,6 @@
 import { Router } from 'express';
 import multer from 'multer';
 import * as QuestionController from './question-controller.js';
-import { authenticateUser, requireRole } from '../../../middleware/authMiddleware.js';
 
 const router = Router({ mergeParams: true });
 
@@ -61,21 +60,15 @@ router.get('/', QuestionController.getQuestionsByBankId);
 router.post('/manual', QuestionController.createQuestion);
 router.post(
     '/:questionId/image',
-    authenticateUser,
-    requireRole(['teacher', 'admin']),
     handleImageUpload,
     QuestionController.uploadQuestionImage,
 );
 router.delete(
     '/:questionId/image',
-    authenticateUser,
-    requireRole(['teacher', 'admin']),
     QuestionController.deleteQuestionImage,
 );
 router.post(
     '/import',
-    authenticateUser,
-    requireRole(['teacher', 'admin']),
     handleExcelUpload,
     QuestionController.importExcel,
 );

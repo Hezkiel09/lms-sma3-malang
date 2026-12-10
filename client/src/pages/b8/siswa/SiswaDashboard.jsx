@@ -1,6 +1,6 @@
 import { useAuth } from '../../../context/AuthContext';
-import { useNavigate } from 'react-router-dom';
-import { School, User, BookOpen, Calendar, LogOut } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { School, User, BookOpen, Calendar, LogOut, MessageCircle } from 'lucide-react';
 
 export default function SiswaDashboard() {
   const { user, logout } = useAuth();

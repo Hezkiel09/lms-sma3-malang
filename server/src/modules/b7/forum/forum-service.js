@@ -17,6 +17,7 @@ import {
   getTeacherRecord,
 } from '../b7-access.service.js';
 import { containsInappropriateLanguage } from './profanity-filter.js';
+import { resolveForumSubject } from './forum-course-scope.js';
 import { isValidUUID } from '../../../utils/validation.js';
 
 const forumTable = () => supabase.schema('public').from('forums');
@@ -145,7 +146,8 @@ export const listForums = async (user, filters = {}) => {
   if (courseId && !classId) {
     throw b7Error(400, 'Kelas wajib ditentukan bersama course.');
   }
-  if (courseId) await assertCourseInClass(courseId, classId, user);
+  const scopedCourse = courseId ? await assertCourseInClass(courseId, classId, user) : null;
+  const scopedSubjectId = resolveForumSubject(scopedCourse, subjectId);
   if (accessibleClassIds && !accessibleClassIds.length) {
     return [];
   }
@@ -164,12 +166,15 @@ export const listForums = async (user, filters = {}) => {
   }
 
   if (courseId) {
-    // Forum umum tingkat kelas tetap terlihat; forum yang terikat course lain tidak.
-    query = query.or(`course_id.is.null,course_id.eq.${courseId}`);
+    // A legacy forum without course_id is safe to include only when the
+    // course has a subject that can also be used to restrict that forum.
+    query = scopedSubjectId
+      ? query.or(`course_id.eq.${courseId},and(course_id.is.null,subject_id.eq.${scopedSubjectId})`)
+      : query.eq('course_id', courseId);
   }
 
-  if (subjectId) {
-    query = query.eq('subject_id', subjectId);
+  if (scopedSubjectId && !courseId) {
+    query = query.eq('subject_id', scopedSubjectId);
   }
   if (status && VALID_STATUSES.includes(status)) {
     query = query.eq('status', status);
