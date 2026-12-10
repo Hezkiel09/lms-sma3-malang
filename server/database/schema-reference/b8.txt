@@ -1,0 +1,105 @@
+-- WARNING: This schema is for context only and is not meant to be run.
+-- Table order and constraints may not be valid for execution.
+
+CREATE TABLE b8.attendances (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  student_id uuid,
+  schedule_id uuid,
+  date date NOT NULL,
+  status character varying CHECK (status IS NULL OR (status::text = ANY (ARRAY['hadir'::text, 'izin'::text, 'sakit'::text, 'alpha'::text, 'bolos'::text, 'dispensasi'::text]))),
+  notes text,
+  recorded_by uuid,
+  session_id uuid,
+  source character varying CHECK (source IS NULL OR (source::text = ANY (ARRAY['siswa'::text, 'guru'::text]))),
+  recorded_at timestamp with time zone,
+  CONSTRAINT attendances_pkey PRIMARY KEY (id),
+  CONSTRAINT attendances_student_id_fkey FOREIGN KEY (student_id) REFERENCES master.students(id),
+  CONSTRAINT attendances_schedule_id_fkey FOREIGN KEY (schedule_id) REFERENCES master.schedules(id),
+  CONSTRAINT attendances_recorded_by_fkey FOREIGN KEY (recorded_by) REFERENCES master.teachers(id),
+  CONSTRAINT attendances_session_id_fkey FOREIGN KEY (session_id) REFERENCES b8.attendance_sessions(id)
+);
+CREATE TABLE b8.general_grades (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  student_id uuid,
+  subject_id uuid,
+  teacher_id uuid,
+  type character varying CHECK (type IS NULL OR (type::text = ANY (ARRAY['tugas'::text, 'ulangan'::text, 'uts'::text, 'uas'::text, 'lainnya'::text]))),
+  score numeric,
+  date date,
+  CONSTRAINT general_grades_pkey PRIMARY KEY (id),
+  CONSTRAINT general_grades_student_id_fkey FOREIGN KEY (student_id) REFERENCES master.students(id),
+  CONSTRAINT general_grades_subject_id_fkey FOREIGN KEY (subject_id) REFERENCES master.subjects(id),
+  CONSTRAINT general_grades_teacher_id_fkey FOREIGN KEY (teacher_id) REFERENCES master.teachers(id)
+);
+CREATE TABLE b8.parent_teacher_chats (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  teacher_id uuid,
+  parent_id uuid,
+  message text NOT NULL,
+  sender character varying CHECK (sender IS NULL OR (sender::text = ANY (ARRAY['teacher'::text, 'parent'::text]))),
+  created_at timestamp with time zone DEFAULT now(),
+  is_read boolean NOT NULL DEFAULT false,
+  attachment_path text,
+  attachment_name text,
+  attachment_size integer,
+  attachment_type text,
+  CONSTRAINT parent_teacher_chats_pkey PRIMARY KEY (id),
+  CONSTRAINT parent_teacher_chats_teacher_id_fkey FOREIGN KEY (teacher_id) REFERENCES master.teachers(id),
+  CONSTRAINT parent_teacher_chats_parent_id_fkey FOREIGN KEY (parent_id) REFERENCES master.parents(id)
+);
+CREATE TABLE b8.notifications (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  user_id uuid,
+  title character varying,
+  message text,
+  type character varying CHECK (type IS NULL OR (type::text = ANY (ARRAY['presensi'::text, 'nilai'::text, 'chat'::text, 'pengumuman'::text, 'sistem'::text]))),
+  is_read boolean DEFAULT false,
+  created_at timestamp with time zone DEFAULT now(),
+  data jsonb,
+  CONSTRAINT notifications_pkey PRIMARY KEY (id),
+  CONSTRAINT notifications_user_id_fkey FOREIGN KEY (user_id) REFERENCES master.users(id)
+);
+CREATE TABLE b8.reports (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  user_id uuid,
+  type character varying,
+  period character varying,
+  created_at timestamp with time zone DEFAULT now(),
+  subject_id uuid,
+  CONSTRAINT reports_pkey PRIMARY KEY (id),
+  CONSTRAINT reports_user_id_fkey FOREIGN KEY (user_id) REFERENCES master.users(id),
+  CONSTRAINT reports_subject_id_fkey FOREIGN KEY (subject_id) REFERENCES master.subjects(id)
+);
+CREATE TABLE b8.attendance_sessions (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  schedule_id uuid NOT NULL,
+  date date NOT NULL,
+  opened_by uuid,
+  opened_at timestamp with time zone DEFAULT now(),
+  closed_at timestamp with time zone,
+  status character varying NOT NULL DEFAULT 'open'::character varying CHECK (status::text = ANY (ARRAY['open'::text, 'closed'::text])),
+  topic text,
+  learning_outcome text,
+  method text NOT NULL DEFAULT 'siswa'::text CHECK (method = ANY (ARRAY['siswa'::text, 'manual'::text])),
+  notify_on_open boolean NOT NULL DEFAULT true,
+  remind_unfilled boolean NOT NULL DEFAULT true,
+  remind_after_minutes integer NOT NULL DEFAULT 15,
+  notify_on_close boolean NOT NULL DEFAULT true,
+  last_reminded_at timestamp with time zone,
+  last_reminded_count integer,
+  opens_at timestamp with time zone,
+  open_notified_at timestamp with time zone,
+  CONSTRAINT attendance_sessions_pkey PRIMARY KEY (id),
+  CONSTRAINT attendance_sessions_schedule_id_fkey FOREIGN KEY (schedule_id) REFERENCES master.schedules(id),
+  CONSTRAINT attendance_sessions_opened_by_fkey FOREIGN KEY (opened_by) REFERENCES master.teachers(id)
+);
+CREATE TABLE b8.push_subscriptions (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL,
+  endpoint text NOT NULL UNIQUE,
+  p256dh text NOT NULL,
+  auth text NOT NULL,
+  created_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT push_subscriptions_pkey PRIMARY KEY (id),
+  CONSTRAINT push_subscriptions_user_id_fkey FOREIGN KEY (user_id) REFERENCES master.users(id)
+);

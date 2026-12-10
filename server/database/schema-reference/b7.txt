@@ -1,0 +1,52 @@
+-- WARNING: This schema is for context only and is not meant to be run.
+-- Table order and constraints may not be valid for execution.
+
+CREATE TABLE b7.forums (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  subject_id uuid,
+  creator_id uuid,
+  title character varying NOT NULL,
+  created_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT forums_pkey PRIMARY KEY (id),
+  CONSTRAINT forums_subject_id_fkey FOREIGN KEY (subject_id) REFERENCES master.subjects(id),
+  CONSTRAINT forums_creator_id_fkey FOREIGN KEY (creator_id) REFERENCES master.users(id)
+);
+CREATE TABLE b7.forum_posts (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  forum_id uuid,
+  user_id uuid,
+  parent_post_id uuid,
+  content text NOT NULL,
+  status_filter character varying,
+  created_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT forum_posts_pkey PRIMARY KEY (id),
+  CONSTRAINT forum_posts_forum_id_fkey FOREIGN KEY (forum_id) REFERENCES b7.forums(id),
+  CONSTRAINT forum_posts_user_id_fkey FOREIGN KEY (user_id) REFERENCES master.users(id),
+  CONSTRAINT forum_posts_parent_post_id_fkey FOREIGN KEY (parent_post_id) REFERENCES b7.forum_posts(id)
+);
+CREATE TABLE b7.private_messages (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  sender_id uuid,
+  receiver_id uuid,
+  content text NOT NULL,
+  is_read boolean DEFAULT false,
+  status_filter character varying,
+  created_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT private_messages_pkey PRIMARY KEY (id),
+  CONSTRAINT private_messages_sender_id_fkey FOREIGN KEY (sender_id) REFERENCES master.users(id),
+  CONSTRAINT private_messages_receiver_id_fkey FOREIGN KEY (receiver_id) REFERENCES master.users(id)
+);
+CREATE TABLE b7.chatbot_messages (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  user_id uuid,
+  sender character varying CHECK (sender::text = ANY (ARRAY['user'::character varying::text, 'bot'::character varying::text])),
+  content text NOT NULL,
+  created_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT chatbot_messages_pkey PRIMARY KEY (id),
+  CONSTRAINT chatbot_messages_user_id_fkey FOREIGN KEY (user_id) REFERENCES master.users(id)
+);
+CREATE TABLE b7.word_filters (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  word character varying NOT NULL UNIQUE,
+  CONSTRAINT word_filters_pkey PRIMARY KEY (id)
+);

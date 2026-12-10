@@ -1,0 +1,132 @@
+-- WARNING: This schema is for context only and is not meant to be run.
+-- Table order and constraints may not be valid for execution.
+
+CREATE TABLE master.users (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  name character varying NOT NULL,
+  email character varying NOT NULL UNIQUE,
+  role character varying NOT NULL CHECK (role::text = ANY (ARRAY['admin'::character varying::text, 'teacher'::character varying::text, 'student'::character varying::text, 'parent'::character varying::text])),
+  created_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT users_pkey PRIMARY KEY (id),
+  CONSTRAINT fk_master_users_auth FOREIGN KEY (id) REFERENCES auth.users(id)
+);
+CREATE TABLE master.subjects (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  name character varying NOT NULL UNIQUE,
+  CONSTRAINT subjects_pkey PRIMARY KEY (id)
+);
+CREATE TABLE master.teachers (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  user_id uuid UNIQUE,
+  nip character varying UNIQUE,
+  name character varying NOT NULL,
+  phone character varying,
+  CONSTRAINT teachers_pkey PRIMARY KEY (id),
+  CONSTRAINT teachers_user_id_fkey FOREIGN KEY (user_id) REFERENCES master.users(id)
+);
+CREATE TABLE master.parents (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  user_id uuid,
+  name character varying NOT NULL,
+  phone character varying,
+  address text,
+  CONSTRAINT parents_pkey PRIMARY KEY (id),
+  CONSTRAINT parents_user_id_fkey FOREIGN KEY (user_id) REFERENCES master.users(id)
+);
+CREATE TABLE master.classes (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  name character varying NOT NULL UNIQUE,
+  level character varying,
+  major character varying,
+  homeroom_teacher_id uuid,
+  CONSTRAINT classes_pkey PRIMARY KEY (id),
+  CONSTRAINT classes_homeroom_teacher_id_fkey FOREIGN KEY (homeroom_teacher_id) REFERENCES master.teachers(id),
+  CONSTRAINT fk_classes_homeroom_teacher FOREIGN KEY (homeroom_teacher_id) REFERENCES master.teachers(id)
+);
+CREATE TABLE master.students (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  user_id uuid UNIQUE,
+  nis character varying UNIQUE,
+  name character varying NOT NULL,
+  class_id uuid,
+  parent_id uuid,
+  CONSTRAINT students_pkey PRIMARY KEY (id),
+  CONSTRAINT students_user_id_fkey FOREIGN KEY (user_id) REFERENCES master.users(id),
+  CONSTRAINT students_class_id_fkey FOREIGN KEY (class_id) REFERENCES master.classes(id),
+  CONSTRAINT students_parent_id_fkey FOREIGN KEY (parent_id) REFERENCES master.parents(id),
+  CONSTRAINT fk_students_class FOREIGN KEY (class_id) REFERENCES master.classes(id)
+);
+CREATE TABLE master.schedules (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  class_id uuid,
+  subject_id uuid,
+  teacher_id uuid,
+  day character varying,
+  start_time time without time zone,
+  end_time time without time zone,
+  CONSTRAINT schedules_pkey PRIMARY KEY (id),
+  CONSTRAINT schedules_class_id_fkey FOREIGN KEY (class_id) REFERENCES master.classes(id),
+  CONSTRAINT schedules_subject_id_fkey FOREIGN KEY (subject_id) REFERENCES master.subjects(id),
+  CONSTRAINT schedules_teacher_id_fkey FOREIGN KEY (teacher_id) REFERENCES master.teachers(id),
+  CONSTRAINT fk_schedules_class FOREIGN KEY (class_id) REFERENCES master.classes(id),
+  CONSTRAINT fk_schedules_subject FOREIGN KEY (subject_id) REFERENCES master.subjects(id),
+  CONSTRAINT fk_schedules_teacher FOREIGN KEY (teacher_id) REFERENCES master.teachers(id)
+);
+CREATE TABLE master.courses (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  class_id uuid,
+  subject_id uuid,
+  teacher_id uuid,
+  academic_year character varying DEFAULT '2026/2027'::character varying,
+  semester character varying DEFAULT 'Ganjil'::character varying,
+  created_at timestamp with time zone DEFAULT now(),
+  academic_year_id uuid,
+  CONSTRAINT courses_pkey PRIMARY KEY (id),
+  CONSTRAINT courses_class_id_fkey FOREIGN KEY (class_id) REFERENCES master.classes(id),
+  CONSTRAINT courses_subject_id_fkey FOREIGN KEY (subject_id) REFERENCES master.subjects(id),
+  CONSTRAINT courses_teacher_id_fkey FOREIGN KEY (teacher_id) REFERENCES master.teachers(id),
+  CONSTRAINT courses_academic_year_fkey FOREIGN KEY (academic_year) REFERENCES master.academic_years(name),
+  CONSTRAINT courses_academic_year_id_fkey FOREIGN KEY (academic_year_id) REFERENCES master.academic_years(id)
+);
+CREATE TABLE master.course_sections (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  course_id uuid NOT NULL,
+  title character varying NOT NULL CHECK (TRIM(BOTH FROM title) <> ''::text),
+  description text,
+  position integer NOT NULL CHECK ("position" > 0),
+  created_at timestamp with time zone NOT NULL DEFAULT now(),
+  CONSTRAINT course_sections_pkey PRIMARY KEY (id),
+  CONSTRAINT course_sections_course_id_fkey FOREIGN KEY (course_id) REFERENCES master.courses(id)
+);
+CREATE TABLE master.academic_years (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  name text NOT NULL UNIQUE,
+  is_active boolean NOT NULL DEFAULT true,
+  created_at timestamp with time zone NOT NULL DEFAULT now(),
+  updated_at timestamp with time zone NOT NULL DEFAULT now(),
+  CONSTRAINT academic_years_pkey PRIMARY KEY (id)
+);
+CREATE TABLE master.student_courses (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  student_id uuid NOT NULL,
+  course_id uuid NOT NULL,
+  created_at timestamp with time zone NOT NULL DEFAULT now(),
+  CONSTRAINT student_courses_pkey PRIMARY KEY (id),
+  CONSTRAINT student_courses_student_id_fkey FOREIGN KEY (student_id) REFERENCES master.students(id),
+  CONSTRAINT student_courses_course_id_fkey FOREIGN KEY (course_id) REFERENCES master.courses(id)
+);
+CREATE TABLE master.activity_logs (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  user_id uuid,
+  role text,
+  action text NOT NULL,
+  status text NOT NULL DEFAULT 'success'::text,
+  module text NOT NULL,
+  target_type text,
+  target_id uuid,
+  description text,
+  metadata jsonb NOT NULL DEFAULT '{}'::jsonb,
+  created_at timestamp with time zone NOT NULL DEFAULT now(),
+  CONSTRAINT activity_logs_pkey PRIMARY KEY (id),
+  CONSTRAINT activity_logs_user_id_fkey FOREIGN KEY (user_id) REFERENCES master.users(id)
+);
