@@ -902,9 +902,7 @@ const styles = `
 
   .orl-header-inner {
     grid-template-columns: auto minmax(0, 1fr);
-    grid-template-areas:
-      "menu actions"
-      "search search";
+    grid-template-areas: "menu actions";
 
     gap: 12px;
   }
@@ -1242,23 +1240,6 @@ export default function OrtuLayout() {
                 <Menu size={24} />
               )}
             </button>
-
-            {/* SEARCH */}
-
-            <label className="orl-search">
-
-              <Search
-                size={22}
-                strokeWidth={2.2}
-              />
-
-              <input
-                type="search"
-                placeholder="Cari informasi"
-                aria-label="Cari informasi"
-              />
-
-            </label>
 
             {/* NOTIFIKASI DAN PROFIL */}
 

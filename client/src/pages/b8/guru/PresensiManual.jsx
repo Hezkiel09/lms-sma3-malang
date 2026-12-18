@@ -1507,7 +1507,7 @@ export default function PresensiManual() {
 
       <section className="pm-progress-panel">
         <div className="pm-progress-top">
-          <b>Progres Pemanggilan Siswa</b>
+          <b>Progres Presensi Siswa</b>
           <span>
             {called.length} / {students.length} Siswa
           </span>
@@ -1545,9 +1545,6 @@ export default function PresensiManual() {
             <p>
               Pilih nama siswa untuk mengatur status
               kehadirannya.
-              {" "}
-              {called.length} dari {students.length}
-              {" "}siswa sudah dipanggil.
             </p>
           </div>
 
@@ -1596,13 +1593,6 @@ export default function PresensiManual() {
 
                   <div className="pm-student-extra">
                     <StatusBadge status={item.status} />
-
-                    {called.includes(index) && (
-                      <span className="pm-called">
-                        <Check size={16} />
-                        Dipanggil
-                      </span>
-                    )}
                   </div>
                 </div>
               ))

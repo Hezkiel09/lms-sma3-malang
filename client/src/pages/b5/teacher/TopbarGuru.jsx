@@ -6,6 +6,7 @@ import { b5Fetch } from '../../../lib/api.js';
 import { profileReturnState } from '../../../lib/profileNavigation';
 import { getQuizNotificationDestination } from '../quizNotificationNavigation';
 import { returnNavigationState } from '../../../lib/returnNavigation';
+import NotifMenu from '../../../components/NotifMenu';
 
 const rawApiUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
 const API_BASE_URL = rawApiUrl.replace(/\/api\/v1\/?$/, '');
@@ -35,31 +36,24 @@ const TopbarGuru = ({ searchTerm, onSearchChange, placeholder = "Cari informasi.
   const [notificationError, setNotificationError] = useState('');
 
   useEffect(() => {
-    if (!showNotifications) return undefined;
-    const controller = new AbortController();
+    let alive = true;
     const fetchNotifications = async () => {
       try {
-        const response = await b5Fetch(`${API_BASE_URL}/api/v1/b5/notifications`, {
-          signal: controller.signal,
-        });
+        const response = await b5Fetch(`${API_BASE_URL}/api/v1/b5/notifications`, {});
         const json = await response.json();
         if (!response.ok || json.success === false) {
           throw new Error(json.message || `Gagal mengambil notifikasi (HTTP ${response.status}).`);
         }
         if (!Array.isArray(json.data)) throw new Error('Format respons notifikasi tidak valid.');
-        setNotifikasiList(json.data);
-        setNotificationError('');
+        if (alive) setNotifikasiList(json.data);
       } catch (err) {
-        if (controller.signal.aborted) return;
-        setNotifikasiList([]);
-        setNotificationError(err.message || 'Notifikasi gagal dimuat.');
-        console.warn('Gagal memuat notifikasi:', err.message);
+        if (alive) console.warn('Gagal memuat notifikasi:', err.message);
       }
     };
-
     fetchNotifications();
-    return () => controller.abort();
-  }, [user?.id, token, showNotifications]);
+    const t = setInterval(fetchNotifications, 30000);
+    return () => { alive = false; clearInterval(t); };
+  }, [user?.id, token]);
 
   useEffect(() => {
     if (user?.name) return undefined;
@@ -82,24 +76,13 @@ const TopbarGuru = ({ searchTerm, onSearchChange, placeholder = "Cari informasi.
   const inisial = teacherName.charAt(0).toUpperCase();
   const unreadCount = notifikasiList.filter((n) => !seenNotifIds.includes(String(n.id))).length;
 
-  const markAllAsRead = () => {
-    const nextIds = Array.from(new Set([
-      ...seenNotifIds,
-      ...notifikasiList.map((n) => String(n.id)),
-    ]));
+  const markSeen = (ids) => {
+  const nextIds = Array.from(new Set([...seenNotifIds, ...ids.map(String)]));
     setSeenNotifIds(nextIds);
     try {
       localStorage.setItem(seenStorageKey, JSON.stringify(nextIds));
     } catch {
       // ignore storage quota errors
-    }
-  };
-
-  const handleToggleNotif = () => {
-    const nextOpen = !isOpenNotif;
-    setIsOpenNotif(nextOpen);
-    if (nextOpen && notifikasiList.length > 0) {
-      markAllAsRead();
     }
   };
 
@@ -126,56 +109,20 @@ const TopbarGuru = ({ searchTerm, onSearchChange, placeholder = "Cari informasi.
       {/* RIGHT SECTION: NOTIFIKASI & PROFIL */}
       <div className="ml-auto flex shrink-0 items-center gap-4 lg:gap-[14px]">
         
-        {/* DROPDOWN NOTIFIKASI */}
-        {showNotifications && <div className="relative">
-          <button 
-            onClick={handleToggleNotif}
-            className="relative grid h-[47px] w-[47px] place-items-center rounded-full border border-[#DFE5F1] bg-[#EAF1FF] text-[#10058F] cursor-pointer transition hover:border-[#10058F]"
-            title="Lihat notifikasi"
-          >
-            <Bell size={23} />
-            {unreadCount > 0 && (
-              <span className="absolute -right-1 -top-1 grid h-[18px] min-w-[18px] place-items-center rounded-full border-2 border-white bg-[#D92D20] px-[5px] text-[11px] font-bold leading-none text-white">
-                {unreadCount}
-              </span>
-            )}
-          </button>
-
-          {isOpenNotif && (
-            <div className="absolute right-0 mt-2 w-96 max-w-[90vw] bg-white border border-[#DFE5F1] rounded-[17px] shadow-[0_14px_40px_rgba(23,43,77,0.14)] p-3 z-50 text-[18px]">
-              <div className="flex items-center justify-between px-2 mb-2 gap-2">
-                <p className="font-bold text-[#172554]">Notifikasi</p>
-                <span className="text-[18px] bg-[#EAF1FF] text-[#10058F] px-2.5 py-0.5 rounded-full font-bold shrink-0">
-                  {unreadCount > 0 ? `${unreadCount} Baru` : 'Sudah dibaca'}
-                </span>
-              </div>
-              <div className="space-y-1.5 max-h-72 overflow-y-auto">
-                {notificationError ? (
-                  <p className="px-2 py-4 text-sm font-medium text-red-600">{notificationError}</p>
-                ) : notifikasiList.length === 0 ? (
-                  <p className="px-2 py-4 text-sm font-medium text-[#71808D]">Belum ada notifikasi.</p>
-                ) : notifikasiList.map((notif) => (
-                  <div 
-                    key={notif.id} 
-                    onClick={() => {
-                      setIsOpenNotif(false);
-                      const quizDestination = getQuizNotificationDestination(notif);
-                      if (quizDestination) {
-                        navigate(quizDestination.pathname, { state: { ...quizDestination.state, ...returnNavigationState(location) } });
-                      } else if (onPilihNotif && notif.assignmentId) {
-                        onPilihNotif(notif.assignmentId);
-                      }
-                    }}
-                    className="p-2.5 hover:bg-[#EAF1FF] rounded-xl transition cursor-pointer border-b border-[#DFE5F1] last:border-0"
-                  >
-                    <p className="font-bold text-[#172554] leading-snug">{notif.text}</p>
-                    <p className="text-[18px] font-medium text-[#52627A] mt-1">{notif.time}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>}
+        <div className="orl-notif">
+          <NotifMenu
+            extraItems={notifikasiList.map((n) => ({ ...n, read: seenNotifIds.includes(String(n.id)) }))}
+            onExtraSelect={(notif) => {
+              const quizDestination = getQuizNotificationDestination(notif);
+              if (quizDestination) {
+                navigate(quizDestination.pathname, { state: { ...quizDestination.state, ...returnNavigationState(location) } });
+              } else if (onPilihNotif && notif.assignmentId) {
+                onPilihNotif(notif.assignmentId);
+              }
+            }}
+            onExtraRead={markSeen}
+          />
+        </div>
 
         {/* PROFIL */}
         <button

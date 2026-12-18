@@ -1,18 +1,22 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Bell, BellRing, Lock, Radio } from 'lucide-react';
+import { Bell, BellRing, ClipboardList, Lock, MessageCircle, Radio } from 'lucide-react';
 import { presensiSiswaApi as api } from '../services/presensiSiswaApi';
 import { getUser } from '../services/auth';
+import './NotifMenu.css';
 
 const ICON = {
   closed: { icon: Lock, cls: 'closed' },
   open: { icon: Radio, cls: 'open' },
   reminder: { icon: BellRing, cls: 'reminder' },
+  chat: { icon: MessageCircle, cls: 'open' },
+  academic: { icon: ClipboardList, cls: 'open' },
 };
 
 const GROUPS = [
   { key: 'today', label: 'HARI INI' },
   { key: 'earlier', label: 'SEBELUMNYA' },
+  { key: 'academic', label: 'TUGAS & KUIS' },
 ];
 
 const SOURCE_API = import.meta.env.VITE_PRESENSI_SOURCE === 'api';
@@ -25,6 +29,8 @@ function mapNotif(n, role) {
     action = role === 'parent'
       ? { label: 'Lihat riwayat', to: `/ortu/presensi?anak=${d.studentId ?? ''}` }
       : { label: 'Lihat riwayat', to: '/siswa/presensi/riwayat' };
+  } else if (d.action === 'buka_chat') {
+    action = { label: 'Buka pesan', to: role === 'parent' ? '/ortu/pesan' : '/b7/chat' };
   }
   // 'hubungi_guru' sengaja tanpa aksi sampai fitur Pesan ada
   return {
@@ -34,15 +40,20 @@ function mapNotif(n, role) {
     title: n.title,
     body: n.message,
     read: n.is_read,
-    type: n.title?.startsWith('Pengingat') ? 'reminder' : d.action === 'isi_presensi' ? 'open' : 'closed',
+    type: n.type === 'chat'
+      ? 'chat'
+      : n.title?.startsWith('Pengingat') ? 'reminder' : d.action === 'isi_presensi' ? 'open' : 'closed',
     action,
   };
 }
 
-export default function NotifMenu() {
+// extraItems : notifikasi tambahan (mis. tugas/kuis b5) -> [{ id, text, time, read, ... }]
+// onExtraSelect(raw) : dipanggil saat item tambahan diklik
+// onExtraRead(ids) : dipanggil saat item tambahan ditandai dibaca
+export default function NotifMenu({ extraItems = [], onExtraSelect, onExtraRead }) {
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState('all'); // 'all' | 'unread'
-    const role = getUser()?.role;
+  const role = getUser()?.role;
   const [items, setItems] = useState([]);
 
   useEffect(() => {
@@ -73,19 +84,43 @@ export default function NotifMenu() {
     };
   }, []);
 
-  const unread = items.filter((n) => !n.read).length;
-  const shown = tab === 'unread' ? items.filter((n) => !n.read) : items;
+  const extra = extraItems.map((n) => ({
+    id: `x-${n.id}`,
+    rawId: n.id,
+    group: 'academic',
+    time_label: n.time ?? '',
+    title: n.text ?? n.title ?? 'Notifikasi',
+    body: '',
+    read: !!n.read,
+    type: 'academic',
+    action: null,
+    extra: true,
+    raw: n,
+  }));
+  const all = [...items, ...extra];
+  const unread = all.filter((n) => !n.read).length;
+  const shown = tab === 'unread' ? all.filter((n) => !n.read) : all;
 
-  // TODO: panggil endpoint "tandai dibaca" di backend
   const markOne = (id) => {
-    const n = items.find((x) => x.id === id);
+    const n = all.find((x) => x.id === id);
     if (!n || n.read) return;
+    if (n.extra) {
+      onExtraRead?.([n.rawId]);
+      return;
+    }
     setItems((arr) => arr.map((x) => (x.id === id ? { ...x, read: true } : x)));
     if (SOURCE_API) api.markNotificationRead(id).catch(() => {});
   };
   const markAll = () => {
     setItems((arr) => arr.map((x) => ({ ...x, read: true })));
     if (SOURCE_API) api.markAllNotificationsRead().catch(() => {});
+    if (extra.length) onExtraRead?.(extra.map((x) => x.rawId));
+  };
+
+  const selectExtra = (n) => {
+    markOne(n.id);
+    setOpen(false);
+    onExtraSelect?.(n.raw);
   };
 
   const runAction = (e, n) => {
@@ -95,7 +130,6 @@ export default function NotifMenu() {
       navigate(n.action.to);
       setOpen(false);
     }
-    // TODO: "Hubungi guru" nanti diarahkan ke tab Pesan (kelompok lain)
   };
 
   return (
@@ -122,7 +156,7 @@ export default function NotifMenu() {
 
           <div className="nf-tabs">
             <button type="button" className={tab === 'all' ? 'on' : ''} onClick={() => setTab('all')}>
-              Semua {items.length}
+              Semua {all.length}
             </button>
             <button type="button" className={tab === 'unread' ? 'on' : ''} onClick={() => setTab('unread')}>
               Belum dibaca {unread}
@@ -144,14 +178,15 @@ export default function NotifMenu() {
                   <div className="nf-glabel">{label}</div>
                   {rows.map((n) => {
                     const { icon: Icon, cls } = ICON[n.type] ?? ICON.open;
+                    const onRow = () => (n.extra ? selectExtra(n) : markOne(n.id));
                     return (
                       <div
                         key={n.id}
                         className={`nf-item ${n.read ? '' : 'unread'}`}
                         role="button"
                         tabIndex={0}
-                        onClick={() => markOne(n.id)}
-                        onKeyDown={(e) => e.key === 'Enter' && markOne(n.id)}
+                        onClick={onRow}
+                        onKeyDown={(e) => e.key === 'Enter' && onRow()}
                       >
                         <span className={`nf-ico ${cls}`}><Icon size={20} /></span>
                         <div className="nf-body">
@@ -159,7 +194,7 @@ export default function NotifMenu() {
                             <b>{n.title}</b>
                             <small>{n.time_label}</small>
                           </div>
-                          <p>{n.body}</p>
+                          {n.body && <p>{n.body}</p>}
                           {n.action && (
                             <button type="button" className="nf-act" onClick={(e) => runAction(e, n)}>
                               {n.action.label}
