@@ -40,6 +40,19 @@ export const notifyMany = (userIds, { title, message, type, data }) =>
 
 export const notifyUser = ({ userId, ...payload }) => notifyMany([userId], payload);
 
+// Notifikasi chat: satu notifikasi per percakapan selama belum dibaca (pesan terbaru menimpa),
+// supaya lonceng tidak penuh kalau pesan dikirim berturut-turut.
+export async function notifyChatMessage({ userId, conversationId, senderId, senderName, preview }) {
+  const text = String(preview || '').trim();
+  return notifyUser({
+    userId,
+    title: `Pesan baru dari ${senderName}`,
+    message: text.length > 80 ? `${text.slice(0, 80)}…` : text,
+    type: 'chat',
+    data: { action: 'buka_chat', conversationId, senderId },
+  });
+}
+
 // UC-18 / UC-25 / UC-29: daftar notifikasi milik user + jumlah belum dibaca.
 export async function listNotifications(userId, { unread, limit } = {}) {
   const max = Math.min(Math.max(Number(limit) || 50, 1), 100);

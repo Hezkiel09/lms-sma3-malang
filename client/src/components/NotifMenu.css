@@ -1,0 +1,116 @@
+.orl-notif {
+  --orl-navy: #10058F;
+  --orl-dark: #172554;
+  --orl-light: #EAF1FF;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.orl-notif .tb-bell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  border: 1px solid #D5DEEE;
+  border-radius: 50%;
+  background: var(--orl-light);
+  color: var(--orl-navy);
+}
+
+.orl-notif .tb-bell:hover {
+  background: #DFE8FF;
+  border-color: #A9B8E5;
+}
+
+.orl-notif .tb-bell svg {
+  width: 22px;
+  height: 22px;
+  stroke-width: 2.2;
+}
+
+.orl-notif .tb-badge {
+  display: grid;
+  place-items: center;
+  min-width: 23px;
+  min-height: 23px;
+  padding: 2px 5px;
+  border-radius: 999px;
+  border: 2px solid #FFFFFF;
+  background: #BE3333;
+  color: #FFFFFF;
+  font-size: 18px !important;
+  font-weight: 700 !important;
+}
+
+.orl-notif .nf-menu {
+  width: min(430px, calc(100vw - 24px));
+  max-height: min(620px, calc(100dvh - 100px));
+  overflow-y: auto;
+  border: 1px solid #D9E2F2;
+  border-radius: 17px;
+  background: #FFFFFF;
+  box-shadow: 0 16px 38px rgba(23, 37, 84, .13);
+}
+
+.orl-notif .nf-menu :is(p, b, strong, small, span, button, a, label) {
+  font-family: 'Roboto', Arial, sans-serif;
+  font-size: 18px !important;
+  font-weight: 500 !important;
+}
+
+.orl-notif .nf-menu :is(h2, h3, b, strong) {
+  font-weight: 700 !important;
+}
+
+.orl-notif .nf-all,
+.orl-notif .nf-act {
+  color: var(--orl-navy) !important;
+  font-weight: 700 !important;
+}
+
+.orl-notif .nf-tabs button.on {
+  background: var(--orl-navy) !important;
+  border-color: var(--orl-navy) !important;
+  color: #FFFFFF !important;
+  font-weight: 700 !important;
+}
+
+.orl-notif .nf-group.today {
+  background: #F3F6FF;
+}
+
+.orl-notif .nf-ico.open {
+  background: var(--orl-light);
+  color: var(--orl-navy);
+}
+
+.orl-notif .nf-item:hover {
+  background: #F0F4FF;
+}
+
+.orl-notif .nf-dot {
+  background: var(--orl-navy);
+}
+
+@media (max-width: 600px) {
+  .orl-notif .tb-bell {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+.orl-notif .nf-menu {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.orl-notif .nf-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
