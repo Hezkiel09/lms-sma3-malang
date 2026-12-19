@@ -315,7 +315,9 @@ const updateQuestion = async (req, res) => {
 const patchQuestion = async (req, res) => {
     try {
         const { questionId } = req.params;
-        const { options, ...questionFields } = req.body;
+        const { options } = req.body;
+        const allowed = ['question_text', 'question_type', 'default_points', 'scoring_method', 'reference_answer', 'grading_rubric', 'image_url', 'explanation'];
+        const questionFields = Object.fromEntries(Object.entries(req.body).filter(([key]) => allowed.includes(key)));
 
         if (questionFields.question_type !== undefined || questionFields.default_points !== undefined || questionFields.grading_rubric !== undefined) {
             const { data: existingQuestion, error: existingError } = await supabase

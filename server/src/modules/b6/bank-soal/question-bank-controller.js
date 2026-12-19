@@ -1,4 +1,5 @@
 import { supabase } from '../../../config/supabase.js';
+import { teacherIdFor } from '../b6-access.js';
 
 const attachCoursesToBanks = async (banks) => {
     if (!banks.length) return [];
@@ -22,6 +23,7 @@ const attachCoursesToBanks = async (banks) => {
                 id,
                 class_id,
                 subject_id,
+                teacher_id,
                 academic_year,
                 semester,
                 classes:classes!courses_class_id_fkey(id, name, level, major),
@@ -116,7 +118,13 @@ const getAllQuestionBanks = async (req, res) => {
             .select('*');
 
         if (error) throw error;
-        const banksWithCourses = await attachCoursesToBanks(data || []);
+        let banksWithCourses = await attachCoursesToBanks(data || []);
+        if (req.user.role === 'teacher') {
+            const teacherId = await teacherIdFor(req.user);
+            banksWithCourses = banksWithCourses.filter((bank) =>
+                String(bank.teacher_id) === String(teacherId)
+                || bank.courses.some((course) => String(course.teacher_id) === String(teacherId)));
+        }
 
         return res.status(200).json({
             success: true,
@@ -265,6 +273,20 @@ const createQuestionBank = async (req, res) => {
 const updateQuestionBank = async (req, res) => {
     try {
         const { id } = req.params;
+        if (req.user.role === 'teacher') {
+            delete req.body.teacher_id;
+            if (req.body.course_ids !== undefined) {
+                if (!Array.isArray(req.body.course_ids)) return res.status(400).json({ success: false, message: 'course_ids harus berupa daftar.' });
+                const teacherId = await teacherIdFor(req.user);
+                const ids = [...new Set(req.body.course_ids)];
+                if (ids.length) {
+                    const { data: courses, error: courseError } = await supabase.schema('master').from('courses')
+                        .select('id').in('id', ids).eq('teacher_id', teacherId);
+                    if (courseError) throw courseError;
+                    if ((courses || []).length !== ids.length) return res.status(403).json({ success: false, message: 'Course harus diampu guru.' });
+                }
+            }
+        }
         const { 
             name, 
             description, 
@@ -330,7 +352,10 @@ const updateQuestionBank = async (req, res) => {
 const patchQuestionBank = async (req, res) => {
     try {
         const { id } = req.params;
-        const { course_ids, ...updateFields } = req.body;
+        const { course_ids } = req.body;
+        const allowed = ['name', 'description', 'subject_id', 'class_level', 'subject_name', 'topic_name'];
+        if (req.user.role === 'admin') allowed.push('teacher_id');
+        const updateFields = Object.fromEntries(Object.entries(req.body).filter(([key]) => allowed.includes(key)));
         if (course_ids !== undefined && (!Array.isArray(course_ids)
             || course_ids.some((courseId) => typeof courseId !== 'string' || !courseId.trim()))) {
             return res.status(400).json({

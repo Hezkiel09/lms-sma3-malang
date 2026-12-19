@@ -1,6 +1,7 @@
 import { supabase } from '../../../config/supabase.js';
 import { isQuizWithinAvailabilityWindow } from './quiz-availability.js';
 import { formatQuizQuestionForDelivery } from './quiz-question-response.js';
+import { assertQuizAccess } from '../b6-access.js';
 
 const createHttpError = (status, message) => Object.assign(new Error(message), { status });
 
@@ -50,6 +51,8 @@ const assertStudentCanReadQuizQuestions = async (quizId, userId) => {
 export const getQuestionsByQuizId = async (quizId, user = null) => {
   if (user?.role === 'student') {
     await assertStudentCanReadQuizQuestions(quizId, user.id);
+  } else {
+    await assertQuizAccess(user, quizId);
   }
 
   const { data, error } = await supabase

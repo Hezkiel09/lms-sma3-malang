@@ -1,13 +1,14 @@
 import { supabase } from '../../../config/supabase.js';
 import { isQuizWithinAvailabilityWindow } from './quiz-availability.js';
 import { getStudentCourseQuizzes } from './student-course-quizzes.js';
+import { assertQuestionAccess, assertQuizAccess } from '../b6-access.js';
 
 const quizError = (statusCode, message) => Object.assign(new Error(message), { statusCode });
 
-const respondQuizError = (res, error, message) => res.status(error.statusCode || 500).json({
+const respondQuizError = (res, error, message) => res.status(error.statusCode || error.status || 500).json({
     success: false,
     message: error.message || message,
-    error: error.statusCode ? undefined : error.message,
+    error: error.statusCode || error.status ? undefined : error.message,
 });
 
 const getTeacherIdForUser = async (userId) => {
@@ -104,6 +105,7 @@ const validateEssayQuizPoints = async (questions = []) => {
 // 1. Ambil semua kuis
 const getAllQuizzes = async (req, res) => {
     try {
+        if (!['teacher', 'student', 'admin'].includes(req.user.role)) throw quizError(403, 'Akses ditolak.');
         let query = supabase
             .schema('b6')
             .from('quizzes')
@@ -156,6 +158,7 @@ const getCourseQuizzesForStudent = async (req, res) => {
 const getQuizById = async (req, res) => {
     try {
         const { id } = req.params;
+        if (req.user.role !== 'student') await assertQuizAccess(req.user, id);
 
         const { data, error } = await supabase
             .schema('b6')
@@ -255,6 +258,7 @@ const createQuiz = async (req, res) => {
 
         const essayPointsError = await validateEssayQuizPoints(questions || []);
         if (essayPointsError) return res.status(400).json({ success: false, message: essayPointsError });
+        for (const question of questions || []) await assertQuestionAccess(req.user, question.question_id);
 
         // Insert kuis utama
         const { data: newQuiz, error: quizError } = await supabase
@@ -468,29 +472,20 @@ const publishQuizResults = async (req, res) => {
 const deleteQuiz = async (req, res) => {
     try {
         const { id } = req.params;
-
-        // Hapus relasi soal kuis dulu
-        await supabase
-            .schema('b6')
-            .from('quiz_questions')
-            .delete()
-            .eq('quiz_id', id);
-
-        // Hapus kuis
-        const { error } = await supabase
-            .schema('b6')
-            .from('quizzes')
-            .delete()
-            .eq('id', id);
+        const teacherId = await getTeacherIdForUser(req.user.id);
+        const { data, error } = await supabase.schema('b6').rpc('delete_owned_quiz_transactional', {
+            p_quiz_id: id, p_teacher_id: teacherId,
+        });
 
         if (error) throw error;
+        if (!data) throw quizError(404, 'Kuis tidak ditemukan.');
 
         return res.status(200).json({
             success: true,
             message: 'Berhasil menghapus kuis'
         });
     } catch (error) {
-        return res.status(500).json({
+        return res.status(error.statusCode || 500).json({
             success: false,
             message: 'Gagal menghapus kuis',
             error: error.message
@@ -527,6 +522,7 @@ const addQuestionsToQuiz = async (req, res) => {
                 message: 'Daftar soal tidak berisi ID soal yang valid.'
             });
         }
+        for (const question of uniqueQuestions) await assertQuestionAccess(req.user, question.question_id);
 
         const essayPointsError = await validateEssayQuizPoints(uniqueQuestions);
         if (essayPointsError) return res.status(400).json({ success: false, message: essayPointsError });

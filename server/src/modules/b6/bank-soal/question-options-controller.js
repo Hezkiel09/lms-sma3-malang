@@ -106,7 +106,8 @@ export const createOption = async (req, res) => {
 export const updateOption = async (req, res) => {
     try {
         const { id } = req.params;
-        const updateFields = req.body;
+        const allowed = ['option_label', 'option_text', 'is_correct'];
+        const updateFields = Object.fromEntries(Object.entries(req.body).filter(([key]) => allowed.includes(key)));
 
         const { data, error } = await supabase
             .schema('b6')

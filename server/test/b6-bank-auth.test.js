@@ -20,6 +20,10 @@ supabaseAdmin.auth.getUser = async (token) => token === 'invalid'
   : { data: { user: { id: token } }, error: null };
 supabaseAdmin.schema = (schema) => ({
   from(table) {
+    if (schema === 'master' && table === 'teachers') {
+      const query = { select() { return query; }, eq() { return query; }, async maybeSingle() { return { data: { id: 'teacher' }, error: null }; } };
+      return query;
+    }
     if (schema === 'master' && table === 'users') {
       let userId;
       const query = {
@@ -35,6 +39,11 @@ supabaseAdmin.schema = (schema) => ({
         select() { return query; },
         eq() { return query; },
         order() { return query; },
+        async maybeSingle() {
+          if (table === 'question_banks') return { data: { id: 'bank-a', teacher_id: 'teacher' }, error: null };
+          if (table === 'questions') return { data: { id: 'q-a', question_bank_id: 'bank-a' }, error: null };
+          return { data: null, error: null };
+        },
         then(resolve, reject) { return Promise.resolve({ data: [], error: null }).then(resolve, reject); },
       };
       return query;
