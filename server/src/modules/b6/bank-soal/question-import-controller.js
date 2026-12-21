@@ -2,11 +2,13 @@ import { supabase } from '../../../config/supabase.js';
 
 export const getAllImports = async (req, res) => {
     try {
-        const { data, error } = await supabase
+        let query = supabase
             .schema('b6')
             .from('question_imports')
             .select('*')
             .order('created_at', { ascending: false });
+        if (req.b6TeacherId) query = query.eq('teacher_id', req.b6TeacherId);
+        const { data, error } = await query;
 
         if (error) throw error;
 

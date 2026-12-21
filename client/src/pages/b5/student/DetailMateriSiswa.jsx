@@ -313,7 +313,7 @@ const DetailMateriSiswa = ({ materialId, onKembali, onKeDashboard, onKeProfil, o
                                     {material.material_files.map((file) => {
                                         const fileLink = (file.signed_url || file.file_url || '').startsWith('http')
                                             ? (file.signed_url || file.file_url)
-                                            : `http://localhost:5000/${file.file_url}`;
+                                            : '';
 
                                         const isLink = file.file_type === 'link';
                                         const isWordFile = !isLink && (file.file_name.endsWith('.docx') || file.file_name.endsWith('.doc'));
@@ -322,7 +322,9 @@ const DetailMateriSiswa = ({ materialId, onKembali, onKeDashboard, onKeProfil, o
                                             <div key={file.id || 1} className="space-y-3">
                                                 <p className="text-[13px] font-semibold text-[#000080]">{file.file_name}</p>
 
-                                                {isLink ? (
+                                                {!fileLink ? (
+                                                    <p className="text-[15px] text-[#71808D]">File belum dapat diakses. Silakan coba lagi atau hubungi guru.</p>
+                                                ) : isLink ? (
                                                     (() => {
                                                         const youtubeId = extractYouTubeVideoId(fileLink);
                                                         if (youtubeId) {
@@ -420,13 +422,7 @@ const DetailMateriSiswa = ({ materialId, onKembali, onKeDashboard, onKeProfil, o
                                     })}
                                 </div>
                             ) : (
-                                <div className="border border-[#000080]/15 rounded-2xl overflow-hidden bg-gray-50 p-4">
-                                    <iframe
-                                        src="https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf"
-                                        title="Pratinjau PDF"
-                                        className="w-full h-[500px] border-0"
-                                    />
-                                </div>
+                                <p className="text-[15px] text-[#71808D]">Belum ada file materi.</p>
                             )}
                         </div>
                     </div>
@@ -444,7 +440,7 @@ const DetailMateriSiswa = ({ materialId, onKembali, onKeDashboard, onKeProfil, o
                                 material.material_files.map((file) => {
                                     const fileLink = (file.signed_url || file.file_url || '').startsWith('http')
                                         ? (file.signed_url || file.file_url)
-                                        : `http://localhost:5000/${file.file_url}`;
+                                        : '';
                                     const isLink = file.file_type === 'link';
 
                                     return (
@@ -463,6 +459,7 @@ const DetailMateriSiswa = ({ materialId, onKembali, onKeDashboard, onKeProfil, o
                                             {isLink ? (
                                                 <button
                                                     type="button"
+                                                    disabled={!fileLink}
                                                     onClick={() => window.open(fileLink, '_blank', 'noopener,noreferrer')}
                                                     className="p-2.5 bg-[#000080] hover:bg-[#000060] text-white rounded-xl transition cursor-pointer shadow-xs shrink-0 ml-2 inline-flex items-center justify-center"
                                                     title="Buka tautan"
@@ -472,7 +469,7 @@ const DetailMateriSiswa = ({ materialId, onKembali, onKeDashboard, onKeProfil, o
                                             ) : (
                                                 <button
                                                     type="button"
-                                                    disabled={downloadingFile === file.file_name}
+                                                    disabled={!fileLink || downloadingFile === file.file_name}
                                                     onClick={() => handleDownloadFile(fileLink, file.file_name)}
                                                     className="p-2.5 bg-[#000080] hover:bg-[#000060] text-white rounded-xl transition cursor-pointer shadow-xs shrink-0 ml-2 disabled:opacity-60 disabled:cursor-not-allowed inline-flex items-center justify-center"
                                                     title="Unduh file"

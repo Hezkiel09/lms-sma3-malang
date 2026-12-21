@@ -4,7 +4,7 @@ import dotenv from 'dotenv';
 import express from 'express';
 import { supabase } from './config/supabase.js';
 import b8Routes from './modules/b8/b8.routes.js';
-import { dispatchScheduledOpenings } from './modules/b8/attendance.guru.service.js';
+import { dispatchScheduledOpenings, dispatchAutomaticReminders } from './modules/b8/attendance.guru.service.js';
 import { createServer } from 'node:http';
 import { Server } from 'socket.io';
 
@@ -96,6 +96,11 @@ setInterval(async () => {
   } catch (e) {
     console.error('[scheduler]', e.message);
   }
+}, 60 * 1000);
+
+setInterval(async () => {
+  try { await dispatchAutomaticReminders(); }
+  catch (e) { console.error('[scheduler] pengingat presensi:', e.message); }
 }, 60 * 1000);
 
 let quizSchedulerRunning = false;

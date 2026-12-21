@@ -668,26 +668,78 @@ export async function dispatchScheduledOpenings() {
     );
     if (!claimed.length || !s.notify_on_open) continue;
 
-    const found = unwrap(await master().from('schedules').select('*').eq('id', s.schedule_id).maybeSingle());
-    if (!found) continue;
-    const [schedule] = await decorateSchedules([found]);
-    const students = unwrap(await master().from('students').select('user_id').eq('class_id', schedule.class_id));
-    const numbers = await sessionNumbers([schedule]);
-    const t = timeInfo(schedule);
-    const where = `${schedule.class?.name ?? 'Kelas'} · Sesi ${numbers[schedule.id] ?? '-'} (${t.start} - ${t.end})`;
+    try {
+      const found = unwrap(await master().from('schedules').select('*').eq('id', s.schedule_id).maybeSingle());
+      if (!found) throw new Error('Jadwal sesi tidak ditemukan.');
+      if (sessionClock(s, found).state !== 'open') continue;
+      const [schedule] = await decorateSchedules([found]);
+      const students = unwrap(await master().from('students').select('user_id').eq('class_id', schedule.class_id));
+      const numbers = await sessionNumbers([schedule]);
+      const t = timeInfo(schedule);
+      const where = `${schedule.class?.name ?? 'Kelas'} · Sesi ${numbers[schedule.id] ?? '-'} (${t.start} - ${t.end})`;
 
-    notified += await notifyMany(
-      students.map((x) => x.user_id),
-      {
+      const userIds = students.map((x) => x.user_id).filter(Boolean);
+      const sent = await notifyMany(userIds, {
         title: `Presensi ${schedule.subject?.name ?? 'pelajaran'} dibuka`,
-        message:
-          s.method === 'manual'
-            ? `Presensi ${where} sedang berlangsung. Kehadiranmu dicatat oleh guru.`
-            : `Presensi ${where} sedang berlangsung. Isi kehadiranmu sebelum ditutup guru.`,
+        message: s.method === 'manual'
+          ? `Presensi ${where} sedang berlangsung. Kehadiranmu dicatat oleh guru.`
+          : `Presensi ${where} sedang berlangsung. Isi kehadiranmu sebelum ditutup guru.`,
         type: 'presensi',
         data: { action: s.method === 'manual' ? 'lihat_riwayat' : 'isi_presensi', sessionId: s.id },
+      });
+      notified += sent;
+      if (userIds.length && !sent) {
+        throw new Error('Pengiriman notifikasi pembukaan gagal.');
       }
-    );
+    } catch (error) {
+      await b8().from('attendance_sessions').update({ open_notified_at: null })
+        .eq('id', s.id).eq('open_notified_at', nowIso);
+      console.error('[notif] pembukaan terjadwal:', error.message);
+    }
   }
   return { opened: due.length, notified };
+}
+
+// One automatic reminder per session after the teacher's configured interval.
+export function isAutomaticReminderDue(session, schedule, now = new Date()) {
+  const start = Date.parse(session.opens_at || session.opened_at);
+  const minutes = Number(session.remind_after_minutes);
+  return session.status === 'open' && session.method === 'siswa' && session.remind_unfilled === true
+    && !session.auto_reminded_at && session.date === wib(now).date
+    && Number.isFinite(start) && Number.isFinite(minutes) && minutes > 0
+    && now.getTime() >= start + minutes * 60000
+    && Boolean(schedule) && sessionClock(session, schedule, now).state === 'open';
+}
+
+export async function dispatchAutomaticReminders(now = new Date()) {
+  const sessions = unwrap(await b8().from('attendance_sessions').select('*')
+    .eq('status', 'open').eq('method', 'siswa').eq('remind_unfilled', true)
+    .is('auto_reminded_at', null).eq('date', wib(now).date));
+  let notified = 0;
+  for (const session of sessions) {
+    const schedule = unwrap(await master().from('schedules').select('subject_id, end_time').eq('id', session.schedule_id).maybeSingle());
+    if (!isAutomaticReminderDue(session, schedule, now)) continue;
+    const claimedAt = now.toISOString();
+    const claimed = unwrap(await b8().from('attendance_sessions').update({ auto_reminded_at: claimedAt })
+      .eq('id', session.id).eq('status', 'open').is('auto_reminded_at', null).select('id'));
+    if (!claimed.length) continue;
+    try {
+      const pending = unwrap(await b8().from('attendances').select('student_id').eq('session_id', session.id).is('recorded_at', null));
+      const students = await selectByIds(() => master().from('students'), 'id, user_id', pending.map((r) => r.student_id));
+      const userIds = [...new Set(students.map((s) => s.user_id).filter(Boolean))];
+      const subject = schedule.subject_id
+        ? unwrap(await master().from('subjects').select('name').eq('id', schedule.subject_id).maybeSingle()) : null;
+      const sent = await notifyMany(userIds, {
+        title: 'Pengingat: presensi masih terbuka',
+        message: `Presensi ${subject?.name ?? 'pelajaran'} belum kamu isi. Segera isi sebelum ditutup guru.`,
+        type: 'presensi', data: { action: 'isi_presensi', sessionId: session.id },
+      });
+      if (userIds.length && !sent) throw new Error('Pengiriman pengingat gagal.');
+      notified += sent;
+    } catch (error) {
+      await b8().from('attendance_sessions').update({ auto_reminded_at: null }).eq('id', session.id).eq('auto_reminded_at', claimedAt);
+      console.error('[notif] pengingat otomatis:', error.message);
+    }
+  }
+  return { notified };
 }

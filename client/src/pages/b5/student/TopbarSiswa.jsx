@@ -4,6 +4,7 @@ import { Bell, Search, ChevronDown } from 'lucide-react';
 import { useAuth } from '../../../context/AuthContext';
 import { getStudentNotifications, getStudentProfile } from './studentApi';
 import { profileReturnState } from '../../../lib/profileNavigation';
+import NotifMenu from '../../../components/NotifMenu';
 
 const formatTopbarName = (fullName = '', fallback = 'Siswa') => {
   const words = String(fullName || '').split(',')[0].trim().split(/\s+/).filter(Boolean).slice(0, 2).join(' ');
@@ -30,20 +31,19 @@ const TopbarSiswa = ({ searchTerm, onSearchChange, placeholder = "Cari informasi
   const [notifikasiList, setNotifikasiList] = useState([]);
 
   useEffect(() => {
-    // 1. Ambil notifikasi siswa dari API
+    let alive = true;
     const fetchNotif = async () => {
       try {
         const notifs = await getStudentNotifications();
-        if (Array.isArray(notifs) && notifs.length > 0) {
-          setNotifikasiList(notifs);
-        }
+        if (alive && Array.isArray(notifs)) setNotifikasiList(notifs);
       } catch (err) {
         console.warn('Gagal memuat notifikasi siswa dari API:', err);
       }
     };
-
-    if (showNotifications) fetchNotif();
-  }, [showNotifications, user?.id]);
+    fetchNotif();
+    const t = setInterval(fetchNotif, 30000);
+    return () => { alive = false; clearInterval(t); };
+  }, [user?.id]);
 
   useEffect(() => {
     if (user?.name) return undefined;
@@ -67,24 +67,13 @@ const TopbarSiswa = ({ searchTerm, onSearchChange, placeholder = "Cari informasi
   const inisial = studentName.charAt(0).toUpperCase();
   const unreadCount = notifikasiList.filter((n) => !seenNotifIds.includes(String(n.id))).length;
 
-  const markAllAsRead = () => {
-    const nextIds = Array.from(new Set([
-      ...seenNotifIds,
-      ...notifikasiList.map((n) => String(n.id)),
-    ]));
+  const markSeen = (ids) => {
+  const nextIds = Array.from(new Set([...seenNotifIds, ...ids.map(String)]));
     setSeenNotifIds(nextIds);
     try {
       localStorage.setItem(seenStorageKey, JSON.stringify(nextIds));
     } catch {
       // ignore storage quota errors
-    }
-  };
-
-  const handleToggleNotif = () => {
-    const nextOpen = !isOpenNotif;
-    setIsOpenNotif(nextOpen);
-    if (nextOpen && notifikasiList.length > 0) {
-      markAllAsRead();
     }
   };
 
@@ -110,50 +99,13 @@ const TopbarSiswa = ({ searchTerm, onSearchChange, placeholder = "Cari informasi
       {/* RIGHT SECTION: NOTIFIKASI & PROFIL */}
       <div className="ml-auto flex shrink-0 items-center gap-4">
         
-        {/* DROPDOWN NOTIFIKASI */}
-        {showNotifications && <div className="relative">
-          <button 
-            onClick={handleToggleNotif}
-            className="relative grid h-[48px] w-[48px] place-items-center rounded-full border-[1.5px] border-[#DFE5F1] bg-[#EAF1FF] text-[#10058F] cursor-pointer transition hover:border-[#10058F]"
-            title="Lihat notifikasi"
-          >
-            <Bell size={20} />
-            {unreadCount > 0 && (
-              <span className="absolute -right-1 -top-1 grid h-[18px] min-w-[18px] place-items-center rounded-full border-2 border-white bg-[#D92D20] px-[5px] text-[11px] font-bold leading-none text-white">
-                {unreadCount}
-              </span>
-            )}
-          </button>
-
-          {isOpenNotif && (
-            <div className="absolute right-0 mt-2 w-96 max-w-[90vw] bg-white border border-[#DFE5F1] rounded-[17px] shadow-[0_14px_40px_rgba(23,43,77,0.14)] p-3 z-50 text-[18px]">
-              <div className="flex items-center justify-between px-2 mb-2 gap-2">
-                <p className="text-[18px] font-bold text-[#172554]">Notifikasi</p>
-                <span className="text-[18px] bg-[#EAF1FF] text-[#10058F] px-2.5 py-0.5 rounded-full font-bold shrink-0">
-                  {unreadCount > 0 ? `${unreadCount} Baru` : 'Sudah dibaca'}
-                </span>
-              </div>
-              <div className="space-y-1.5 max-h-72 overflow-y-auto">
-                {notifikasiList.map((notif) => (
-                  <div 
-                    key={notif.id} 
-                    onClick={() => {
-                      setIsOpenNotif(false);
-                      if (onPilihNotif) {
-                        onPilihNotif(notif);
-                      }
-                    }}
-                    className="p-2.5 hover:bg-[#EAF1FF] rounded-xl transition cursor-pointer border-b border-[#DFE5F1] last:border-0"
-                  >
-                    <p className="text-[18px] font-bold text-[#172554] leading-snug">{notif.text}</p>
-                    <p className="text-[18px] font-medium text-[#52627A] mt-1">{notif.time}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>}
-
+        <div className="orl-notif">
+          <NotifMenu
+            extraItems={notifikasiList.map((n) => ({ ...n, read: seenNotifIds.includes(String(n.id)) }))}
+            onExtraSelect={(notif) => { if (onPilihNotif) onPilihNotif(notif); }}
+            onExtraRead={markSeen}
+          />
+        </div>
         {/* PROFIL */}
         <button
           type="button"

@@ -13,7 +13,7 @@ router.patch('/:id/publish', authenticateUser, requireRole(['teacher']), quizCon
 router.patch('/:id/publish-results', authenticateUser, requireRole(['teacher']), quizController.publishQuizResults);
 router.put('/:id', authenticateUser, requireRole(['teacher']), quizController.updateQuiz);
 router.patch('/:id', authenticateUser, requireRole(['teacher']), quizController.updateQuiz);
-router.delete('/:id', quizController.deleteQuiz);
+router.delete('/:id', authenticateUser, requireRole(['teacher']), quizController.deleteQuiz);
 
 // Manajemen Soal di dalam Kuis
 router.post('/:id/questions', authenticateUser, requireRole(['teacher']), quizController.addQuestionsToQuiz);

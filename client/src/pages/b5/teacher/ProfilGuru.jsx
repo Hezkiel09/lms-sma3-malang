@@ -134,7 +134,8 @@ const ProfilGuru = ({ onKembali, onLogout }) => {
           </div>
           <button 
             onClick={() => returnFromProfile(navigate, location.state, onKembali || '/dashboard')}
-            className="flex items-center gap-2 px-4 py-2.5 bg-b8-light text-[#000080] rounded-xl text-[15px] font-bold hover:bg-b8-border transition cursor-pointer shrink-0"
+            style={{ fontSize: 17, fontWeight: 600 }}
+            className="flex min-h-11 items-center gap-2 px-5 py-2.5 bg-b8-light text-[#000080] rounded-xl font-semibold hover:bg-b8-border transition cursor-pointer shrink-0"
           >
             <ArrowLeft size={18} /> Kembali
           </button>
@@ -247,7 +248,8 @@ const ProfilGuru = ({ onKembali, onLogout }) => {
                 <button 
                   onClick={handleSimpanProfil}
                   disabled={saving}
-                  className={`px-6 py-2.5 text-white rounded-xl text-[15px] font-bold transition cursor-pointer shadow-xs ${
+                  style={{ fontSize: 17, fontWeight: 600 }}
+                  className={`min-h-11 px-5 py-2.5 text-white rounded-xl font-semibold transition cursor-pointer shadow-xs ${
                     saving ? 'bg-gray-400 cursor-not-allowed' : 'bg-[#000080] hover:bg-[#000060]'
                   }`}
                 >
@@ -265,7 +267,8 @@ const ProfilGuru = ({ onKembali, onLogout }) => {
               <button 
                 type="button"
                 onClick={handleLogout}
-                className="flex items-center gap-2 px-4 py-2.5 bg-[#FFF0F0] text-[#E53935] rounded-xl text-[15px] font-bold hover:bg-red-100 transition cursor-pointer border border-[#E53935]/30 shrink-0"
+                style={{ fontSize: 17, fontWeight: 600 }}
+                className="flex min-h-11 items-center gap-2 px-5 py-2.5 bg-[#FFF0F0] text-[#E53935] rounded-xl font-semibold hover:bg-red-100 transition cursor-pointer border border-[#E53935]/30 shrink-0"
               >
                 <LogOut size={18} /> Keluar Akun
               </button>

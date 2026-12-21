@@ -1,8 +1,13 @@
 import { Router } from 'express';
 import multer from 'multer';
 import * as QuestionController from './question-controller.js';
+import { assertQuestionAccess, protect } from '../b6-access.js';
 
 const router = Router({ mergeParams: true });
+router.use('/:questionId', (req, res, next) => {
+    if (req.params.questionId === 'manual' || req.params.questionId === 'import') return next();
+    return protect((r) => assertQuestionAccess(r.user, r.params.questionId, r.params.bankId))(req, res, next);
+});
 
 const upload = multer({
     storage: multer.memoryStorage(),

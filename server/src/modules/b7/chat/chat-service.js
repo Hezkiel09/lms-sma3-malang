@@ -15,6 +15,7 @@ import {
   getSubjectsByIds,
 } from '../b7-access.service.js';
 import { containsInappropriateLanguage } from '../forum/profanity-filter.js';
+import { notifyChatMessage } from '../../b8/notification.service.js';
 
 const convTable = () => supabase.schema('public').from('b7_chat_conversations');
 const partTable = () => supabase.schema('public').from('b7_chat_participants');
@@ -680,7 +681,7 @@ export const listMessages = async (conversationId, user, { limit = 100 } = {}) =
 };
 
 export const sendMessage = async (conversationId, body, user) => {
-  await assertConversationAccess(conversationId, user);
+  const { conv, partner } = await assertConversationAccess(conversationId, user);
 
   const content = String(body?.content || '').trim();
   if (!content || content.length > 2000) {
@@ -706,6 +707,15 @@ export const sendMessage = async (conversationId, body, user) => {
     markConversationRead(conversationId, user.id),
   ]);
 
+  if (conv.type === 'direct' && partner?.id) {
+    await notifyChatMessage({
+      userId: partner.id,
+      conversationId,
+      senderId: user.id,
+      senderName: user.name || 'Pengguna',
+      preview: content,
+    });
+  }
   return formatMessage(data, user);
 };
 
