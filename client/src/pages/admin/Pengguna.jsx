@@ -377,7 +377,8 @@ export default function PenggunaPage() {
   });
 
   const studentTotalPages = Math.ceil(filteredStudents.length / studentItemsPerPage);
-  const studentStartIndex = (studentCurrentPage - 1) * studentItemsPerPage;
+  const studentPage = Math.min(studentCurrentPage, Math.max(studentTotalPages, 1));
+  const studentStartIndex = (studentPage - 1) * studentItemsPerPage;
   const studentEndIndex = studentStartIndex + studentItemsPerPage;
   const paginatedStudents = filteredStudents.slice(studentStartIndex, studentEndIndex);
 
@@ -790,7 +791,8 @@ export default function PenggunaPage() {
   });
 
   const teacherTotalPages = Math.ceil(filteredTeachers.length / teacherItemsPerPage);
-  const teacherStartIndex = (teacherCurrentPage - 1) * teacherItemsPerPage;
+  const teacherPage = Math.min(teacherCurrentPage, Math.max(teacherTotalPages, 1));
+  const teacherStartIndex = (teacherPage - 1) * teacherItemsPerPage;
   const teacherEndIndex = teacherStartIndex + teacherItemsPerPage;
   const paginatedTeachers = filteredTeachers.slice(teacherStartIndex, teacherEndIndex);
 
@@ -868,6 +870,7 @@ export default function PenggunaPage() {
   // ==========================================
   const [parents, setParents] = useState([]);
   const [loadingParents, setLoadingParents] = useState(false);
+  const [parentLoadError, setParentLoadError] = useState('');
   const [parentSearchQuery, setParentSearchQuery] = useState('');
   const [parentCurrentPage, setParentCurrentPage] = useState(1);
   const [parentItemsPerPage, setParentItemsPerPage] = useState(10);
@@ -895,11 +898,13 @@ export default function PenggunaPage() {
   const fetchParents = async () => {
     try {
       setLoadingParents(true);
+      setParentLoadError('');
       const data = await apiFetch('/master/users/parents');
-      setParents(Array.isArray(data) ? data : []);
+      if (!Array.isArray(data)) throw new Error('Respons data orang tua tidak valid.');
+      setParents(data);
     } catch (error) {
       console.error('Gagal mengambil data orang tua:', error);
-      showFeedback(error.message, 'error');
+      setParentLoadError(error.message || 'Gagal mengambil data orang tua.');
     } finally {
       setLoadingParents(false);
     }
@@ -1085,7 +1090,8 @@ export default function PenggunaPage() {
   });
 
   const parentTotalPages = Math.ceil(filteredParents.length / parentItemsPerPage);
-  const parentStartIndex = (parentCurrentPage - 1) * parentItemsPerPage;
+  const parentPage = Math.min(parentCurrentPage, Math.max(parentTotalPages, 1));
+  const parentStartIndex = (parentPage - 1) * parentItemsPerPage;
   const parentEndIndex = parentStartIndex + parentItemsPerPage;
   const paginatedParents = filteredParents.slice(parentStartIndex, parentEndIndex);
 
@@ -1292,7 +1298,8 @@ export default function PenggunaPage() {
     return (admin.name || '').toLowerCase().includes(keyword) || (admin.email || '').toLowerCase().includes(keyword);
   });
   const adminTotalPages = Math.ceil(filteredAdmins.length / adminItemsPerPage);
-  const adminStartIndex = (adminCurrentPage - 1) * adminItemsPerPage;
+  const adminPage = Math.min(adminCurrentPage, Math.max(adminTotalPages, 1));
+  const adminStartIndex = (adminPage - 1) * adminItemsPerPage;
   const adminEndIndex = adminStartIndex + adminItemsPerPage;
   const paginatedAdmins = filteredAdmins.slice(adminStartIndex, adminEndIndex);
   const adminColumns = [
@@ -1505,7 +1512,7 @@ export default function PenggunaPage() {
 
             {/* Reusable UserPagination */}
             <UserPagination
-              currentPage={studentCurrentPage}
+              currentPage={studentPage}
               totalPages={studentTotalPages}
               totalItems={filteredStudents.length}
               startIndex={studentStartIndex}
@@ -1581,7 +1588,7 @@ export default function PenggunaPage() {
 
             {/* Reusable UserPagination */}
             <UserPagination
-              currentPage={teacherCurrentPage}
+              currentPage={teacherPage}
               totalPages={teacherTotalPages}
               totalItems={filteredTeachers.length}
               startIndex={teacherStartIndex}
@@ -1626,6 +1633,14 @@ export default function PenggunaPage() {
 
           {/* TABLE CONTAINER */}
           <div className="rounded-2xl border border-slate-100 bg-white p-5 sm:p-6 shadow-xs space-y-5">
+            {parentLoadError && (
+              <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-red-700">
+                <span>{parentLoadError}</span>
+                <button type="button" onClick={fetchParents} disabled={loadingParents} className="rounded-lg border border-red-200 bg-white px-3 py-1.5 font-semibold hover:bg-red-100 disabled:opacity-60">
+                  Coba Lagi
+                </button>
+              </div>
+            )}
             {/* Search */}
             <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
               <div className="relative flex-1 max-w-md">
@@ -1651,13 +1666,13 @@ export default function PenggunaPage() {
               columns={parentColumns}
               data={paginatedParents}
               loading={loadingParents}
-              emptyMessage="Data orang tua / wali tidak ditemukan."
+              emptyMessage={parentLoadError ? 'Data orang tua belum dapat dimuat.' : 'Data orang tua / wali tidak ditemukan.'}
               onDetail={handleParentDetail}
             />
 
             {/* Reusable UserPagination */}
             <UserPagination
-              currentPage={parentCurrentPage}
+              currentPage={parentPage}
               totalPages={parentTotalPages}
               totalItems={filteredParents.length}
               startIndex={parentStartIndex}
@@ -1711,7 +1726,7 @@ export default function PenggunaPage() {
               onDetail={handleAdminDetail}
             />
             <UserPagination
-              currentPage={adminCurrentPage}
+              currentPage={adminPage}
               totalPages={adminTotalPages}
               totalItems={filteredAdmins.length}
               startIndex={adminStartIndex}

@@ -664,31 +664,39 @@ export const createTeacherService = async ({ email, password, name, nip, phone }
 
 // --- SISWA ---
 export const getAllStudentsService = async () => {
-  const { data, error } = await supabase
-  .schema('master')
-  .from('students')
-  .select(`
-    *,
-    classes:classes!students_class_id_fkey (
-      id,
-      name,
-      level,
-      major
-    ),
-    parents:parents!students_parent_id_fkey (
-      id,
-      name,
-      phone
-    ),
-    users:users!students_user_id_fkey (
-      email,
-      role
-    )
-  `)
-  .order('name', { ascending: true });
+  const students = [];
+  const pageSize = 500;
+  for (let offset = 0; ; offset += pageSize) {
+    const { data, error } = await supabase
+      .schema('master')
+      .from('students')
+      .select(`
+        *,
+        classes:classes!students_class_id_fkey (
+          id,
+          name,
+          level,
+          major
+        ),
+        parents:parents!students_parent_id_fkey (
+          id,
+          name,
+          phone
+        ),
+        users:users!students_user_id_fkey (
+          email,
+          role
+        )
+      `)
+      .order('name', { ascending: true })
+      .order('id', { ascending: true })
+      .range(offset, offset + pageSize - 1);
 
-  if (error) throw error;
-  return data;
+    if (error) throw error;
+    students.push(...(data || []));
+    if ((data || []).length < pageSize) break;
+  }
+  return students;
 };
 
 export const getStudentCourseAssignmentsService = async (studentId) => {
@@ -1317,59 +1325,75 @@ const deleteAccountProfile = async (table, id, label) => {
 };
 
 export const getAllParentsService = async () => {
-  const { data: accounts, error: accountsError } = await supabase
-    .schema('master').from('users')
-    .select('id, name, email, role, created_at')
-    .eq('role', 'parent')
-    .order('name', { ascending: true });
-
-  if (accountsError) {
-    accountsError.operation = 'select master.users where role=parent';
-    throw accountsError;
+  // PostgREST membatasi jumlah baris per respons dan panjang URL untuk filter in(...).
+  // Ambil akun bertahap, lalu cari profil dalam kelompok kecil.
+  const accounts = [];
+  const pageSize = 500;
+  for (let offset = 0; ; offset += pageSize) {
+    const { data, error } = await supabase.schema('master').from('users')
+      .select('id, name, email, role, created_at')
+      .eq('role', 'parent')
+      .order('name', { ascending: true })
+      .order('id', { ascending: true })
+      .range(offset, offset + pageSize - 1);
+    if (error) {
+      error.operation = 'select master.users where role=parent';
+      throw error;
+    }
+    accounts.push(...(data || []));
+    if ((data || []).length < pageSize) break;
   }
-  if (!accounts?.length) return [];
+  if (!accounts.length) return [];
 
-  const userIds = accounts.map((account) => account.id);
-  const { data: profiles, error } = await supabase
-    .schema('master').from('parents')
-    .select(`
-      id,
-      user_id,
-      name,
-      phone,
-      address,
-      students:students!students_parent_id_fkey (
+  const fetchProfiles = async (userIds) => {
+    const { data: profiles, error } = await supabase
+      .schema('master').from('parents')
+      .select(`
         id,
+        user_id,
         name,
-        nis,
-        classes:classes!students_class_id_fkey (
+        phone,
+        address,
+        students:students!students_parent_id_fkey (
           id,
           name,
-          level,
-          major
+          nis,
+          classes:classes!students_class_id_fkey (
+            id,
+            name,
+            level,
+            major
+          )
         )
-      )
-    `).in('user_id', userIds);
+      `).in('user_id', userIds);
 
-  let parentProfiles = profiles;
-  if (error && ['PGRST200', 'PGRST201'].includes(String(error.code || '').toUpperCase())) {
-    console.warn('[master-parents] Profil relasi tidak tersedia; mencoba query profil dasar:', {
-      endpoint: 'GET /api/v1/master/users/parents',
-      operation: 'select master.parents with related users and students',
-      category: 'FOREIGN_KEY_OR_RELATION_MISMATCH',
-      code: error.code || null,
-      message: error.message || 'No database message',
-    });
-    const fallback = await supabase.schema('master').from('parents')
-      .select('id, user_id, name, phone, address').in('user_id', userIds);
-    if (fallback.error) {
-      fallback.error.operation = 'select master.parents fallback profile fields';
-      throw fallback.error;
+    if (!error) return profiles || [];
+    if (['PGRST200', 'PGRST201'].includes(String(error.code || '').toUpperCase())) {
+      console.warn('[master-parents] Profil relasi tidak tersedia; mencoba query profil dasar:', {
+        endpoint: 'GET /api/v1/master/users/parents',
+        operation: 'select master.parents with related users and students',
+        category: 'FOREIGN_KEY_OR_RELATION_MISMATCH',
+        code: error.code || null,
+        message: error.message || 'No database message',
+      });
+      const fallback = await supabase.schema('master').from('parents')
+        .select('id, user_id, name, phone, address').in('user_id', userIds);
+      if (fallback.error) {
+        fallback.error.operation = 'select master.parents fallback profile fields';
+        throw fallback.error;
+      }
+      return fallback.data || [];
     }
-    parentProfiles = fallback.data;
-  } else if (error) {
     error.operation = 'select master.parents with related users and students';
     throw error;
+  };
+  const userIds = accounts.map((account) => account.id);
+  const chunks = [];
+  for (let offset = 0; offset < userIds.length; offset += 100) chunks.push(userIds.slice(offset, offset + 100));
+  const parentProfiles = [];
+  for (let offset = 0; offset < chunks.length; offset += 4) {
+    const batch = await Promise.all(chunks.slice(offset, offset + 4).map(fetchProfiles));
+    parentProfiles.push(...batch.flat());
   }
   const profileByUserId = new Map((parentProfiles || []).map((profile) => [profile.user_id, profile]));
   return accounts.map((account) => {

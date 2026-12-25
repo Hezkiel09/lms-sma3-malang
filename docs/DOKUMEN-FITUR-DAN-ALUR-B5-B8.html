@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Penjelasan Fitur dan Alur Penggunaan SMANTI Connect</title><style>
+:root{color-scheme:light}*{box-sizing:border-box}body{margin:0;background:#f1f4f9;color:#1e293b;font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}main{max-width:960px;margin:32px auto;padding:52px 64px;background:white;border:1px solid #e1e7f0;border-radius:18px;box-shadow:0 10px 35px #1e293b10}h1,h2,h3{line-height:1.25;color:#111b4a;break-after:avoid}h1{font-size:32px;margin:0 0 18px}h2{font-size:24px;border-bottom:1px solid #dce3f1;padding-bottom:10px;margin:38px 0 18px}h3{font-size:19px;margin:26px 0 10px}p{margin:10px 0 14px}ol,ul{padding-left:26px;margin:10px 0 18px}li{padding-left:4px;margin:5px 0}table{width:100%;border-collapse:collapse;margin:16px 0 20px;break-inside:auto}th,td{border:1px solid #dbe3ef;padding:10px 12px;text-align:left;vertical-align:top}th{background:#eff4fc;color:#111b4a}tr{break-inside:avoid}pre{white-space:pre-wrap;background:#f4f7fc;padding:14px 16px;border-radius:8px;font:14px/1.6 monospace}a{color:#174ab4}hr{border:0;border-top:1px solid #e6ebf2;margin:30px 0}@media(max-width:700px){main{margin:0;padding:26px 20px;border:0;border-radius:0}table{display:block;overflow-x:auto}h1{font-size:26px}}@media print{body{background:white;font-size:11pt}main{max-width:none;margin:0;padding:0;border:0;box-shadow:none}h1{font-size:23pt}h2{font-size:17pt}h3{font-size:13pt}a{color:inherit;text-decoration:none}@page{size:A4;margin:18mm}}
+</style></head><body><main><h1 id="penjelasan-fitur-dan-alur-penggunaan-smanti-connect">Penjelasan Fitur dan Alur Penggunaan SMANTI Connect</h1>
+<p><strong>Ditujukan kepada:</strong> Pihak sekolah, guru, dan pendamping uji coba<br><strong>Cakupan:</strong> Materi dan tugas, kuis, forum dan pesan, serta presensi dan pemantauan orang tua</p>
+<p>Dokumen ini menjelaskan fungsi yang tersedia pada SMANTI Connect beserta langkah penggunaannya. Tujuannya adalah membantu pihak sekolah memahami hubungan antara kegiatan guru, siswa, dan orang tua pada satu aplikasi.</p>
+<p>Penjelasan disusun berdasarkan kode proyek yang tersedia saat penyusunan. Fitur memerlukan akun dan data kelas yang telah disiapkan serta layanan yang berjalan. Pengujian bersama pengguna tetap diperlukan untuk memastikan seluruh langkah bekerja pada alamat website yang diberikan sekolah.</p>
+<h2 id="daftar-isi">Daftar isi</h2>
+<ol>
+<li><a href="#1-gambaran-umum-dan-cara-masuk">Gambaran umum dan cara masuk</a></li>
+<li><a href="#2-b5-materi-tugas-dan-nilai">B5 Materi, tugas, dan nilai</a></li>
+<li><a href="#3-b6-bank-soal-dan-kuis">B6 Bank soal dan kuis</a></li>
+<li><a href="#4-b7-forum-diskusi-dan-pesan">B7 Forum diskusi dan pesan</a></li>
+<li><a href="#5-b8-presensi-dan-pemantauan-orang-tua">B8 Presensi dan pemantauan orang tua</a></li>
+<li><a href="#6-notifikasi-profil-dan-keluar">Notifikasi, profil, dan keluar</a></li>
+<li><a href="#7-contoh-urutan-kegiatan-belajar">Contoh urutan kegiatan belajar</a></li>
+<li><a href="#8-kendala-yang-dapat-dilaporkan">Kendala yang dapat dilaporkan</a></li>
+</ol>
+<hr>
+<h2 id="1-gambaran-umum-dan-cara-masuk">1. Gambaran umum dan cara masuk</h2>
+<h3 id="11-pembagian-fitur">1.1 Pembagian fitur</h3>
+<table><thead><tr><th>Kelompok</th><th>Fitur</th><th>Kegunaan utama</th></tr></thead><tbody>
+<tr><td><strong>B5</strong></td><td>Materi, tugas, kelas, dan nilai</td><td>Guru membagikan bahan dan tugas; siswa mempelajari materi, mengirim tugas, dan melihat hasil.</td></tr>
+<tr><td><strong>B6</strong></td><td>Bank soal dan kuis</td><td>Guru menyusun soal dan kuis; siswa mengerjakan kuis; guru memeriksa dan menerbitkan nilai.</td></tr>
+<tr><td><strong>B7</strong></td><td>Forum diskusi dan pesan</td><td>Pengguna berdiskusi dalam topik dan berkomunikasi melalui percakapan sesuai hak akses.</td></tr>
+<tr><td><strong>B8</strong></td><td>Presensi dan pemantauan orang tua</td><td>Guru mencatat kehadiran, siswa mengisi atau memeriksa presensi, dan orang tua melihat informasi anak yang terhubung.</td></tr>
+</tbody></table>
+<h3 id="12-siapa-yang-menggunakan-sistem">1.2 Siapa yang menggunakan sistem</h3>
+<ul>
+<li><strong>Guru:</strong> mengelola materi, tugas, soal, kuis, nilai, forum, pesan, dan presensi pada kelas yang dapat diaksesnya.</li>
+<li><strong>Siswa:</strong> membuka materi dan tugas, mengerjakan kuis, melihat nilai, berdiskusi, mengirim pesan, serta memeriksa atau mengisi presensi.</li>
+<li><strong>Orang tua/wali:</strong> melihat informasi anak yang terhubung, termasuk presensi dan nilai yang tersedia, serta menggunakan pesan guru yang tersedia di area orang tua.</li>
+<li><strong>Administrator:</strong> menyiapkan akun dan data sekolah seperti guru, siswa, kelas, mata pelajaran, course, dan jadwal. Data ini menentukan apa yang tampil pada akun lain.</li>
+</ul>
+<p>Nama menu dan posisi tombol dapat sedikit berbeda pada layar komputer dan telepon genggam. Beberapa tombol hanya muncul jika pengguna memiliki hak akses atau data yang diperlukan sudah tersedia.</p>
+<h3 id="13-cara-masuk-dan-membuka-mata-pelajaran">1.3 Cara masuk dan membuka mata pelajaran</h3>
+<ol>
+<li>Buka alamat SMANTI Connect yang diberikan oleh pihak sekolah.</li>
+<li>Masukkan identitas akun dan kata sandi yang diberikan administrator. Identitas yang dapat digunakan mengikuti akun yang disiapkan sekolah.</li>
+<li>Pilih tombol untuk masuk. Setelah berhasil, halaman beranda akan tampil sesuai peran akun.</li>
+<li>Pada akun guru atau siswa, buka <strong>Beranda</strong>, pilih kelas yang tersedia, lalu pilih mata pelajaran yang ingin dibuka.</li>
+<li>Pada detail mata pelajaran, pilih tab <strong>Materi</strong>, <strong>Tugas</strong>, <strong>Kuis</strong>, <strong>Forum Diskusi</strong>, atau <strong>Nilai</strong>.</li>
+</ol>
+<p>Jika gagal masuk, periksa kembali identitas dan kata sandi. Jika kelas atau mata pelajaran tidak muncul, minta administrator memeriksa akun, pengampu, kelas, jadwal, dan periode yang aktif. Jangan mengirim kata sandi dalam laporan kendala.</p>
+<hr>
+<h2 id="2-b5-materi-tugas-dan-nilai">2. B5 Materi, tugas, dan nilai</h2>
+<h3 id="21-beranda-dan-ringkasan-pembelajaran">2.1 Beranda dan ringkasan pembelajaran</h3>
+<p><strong>Fungsi:</strong> membantu guru melihat kelas dan kegiatan mengajarnya, termasuk ringkasan serta riwayat tugas, kuis, dan pengumpulan yang tersedia. Beranda siswa menampilkan kelas dan informasi kegiatan belajar yang terkait dengan akunnya.</p>
+<p><strong>Langkah penggunaan guru:</strong></p>
+<ol>
+<li>Masuk menggunakan akun guru dan buka <strong>Beranda</strong>.</li>
+<li>Lihat ringkasan mengajar, daftar kelas, dan riwayat yang tersedia.</li>
+<li>Pilih kelas, lalu pilih mata pelajaran untuk masuk ke halaman detail.</li>
+<li>Gunakan tab pada halaman detail untuk mengelola materi, tugas, kuis, forum, atau nilai.</li>
+</ol>
+<p><strong>Langkah penggunaan siswa:</strong></p>
+<ol>
+<li>Masuk menggunakan akun siswa dan buka <strong>Beranda</strong>.</li>
+<li>Lihat daftar mata pelajaran dan informasi kegiatan yang tersedia.</li>
+<li>Pilih mata pelajaran untuk membuka materi, tugas, kuis, forum, dan nilai pada mata pelajaran tersebut.</li>
+</ol>
+<h3 id="22-bagian-materi-dan-sumber-belajar">2.2 Bagian materi dan sumber belajar</h3>
+<p><strong>Fungsi:</strong> mengelompokkan bahan belajar ke dalam bagian atau <em>section</em>. Setiap bagian dapat memuat materi berupa file atau tautan. Misalnya, bagian “Bab 1” dapat berisi dokumen penjelasan dan tautan video.</p>
+<p><strong>Guru membuat bagian dan menambah materi:</strong></p>
+<ol>
+<li>Dari <strong>Beranda</strong>, pilih kelas dan mata pelajaran.</li>
+<li>Pilih tab <strong>Materi</strong>, lalu klik tombol <strong>Edit</strong> untuk membuka pengelolaan materi.</li>
+<li>Jika bagian materi belum tersedia, pilih <strong>Tambah Bagian / Section</strong> atau <strong>Tambah Bagian Baru</strong>, isi nama bagian, lalu simpan.</li>
+<li>Pada bagian yang sesuai, pilih <strong>Tambah Materi atau Sumber</strong>.</li>
+<li>Pilih jenis materi yang ingin ditambahkan, misalnya file atau tautan.</li>
+<li>Isi judul, deskripsi dan informasi yang diminta. Pilih file atau masukkan tautan sesuai jenisnya.</li>
+<li>Simpan materi dan buka kembali bagiannya untuk memastikan isi serta lampiran sesuai.</li>
+</ol>
+<p><strong>Guru mengubah atau menghapus materi:</strong></p>
+<ol>
+<li>Buka kembali tab <strong>Materi</strong> dan masuk ke mode <strong>Edit</strong>.</li>
+<li>Temukan bagian serta materi atau tautan yang ingin dikelola.</li>
+<li>Gunakan pilihan edit atau menu tindakan yang tersedia pada materi tersebut.</li>
+<li>Simpan perubahan, atau konfirmasi penghapusan bila memang diperlukan.</li>
+</ol>
+<p>Periksa isi sebelum menghapus karena siswa dapat kehilangan akses ke materi tersebut. Untuk file materi, aplikasi membatasi hingga lima file per unggahan dan masing-masing maksimal 5 MB; pengaturan penyimpanan sekolah dapat memberi batas lain.</p>
+<p><strong>Siswa membuka materi:</strong></p>
+<ol>
+<li>Dari <strong>Beranda</strong>, pilih kelas/mata pelajaran, lalu pilih tab <strong>Materi</strong>.</li>
+<li>Buka bagian yang diinginkan dan pilih judul materi.</li>
+<li>Baca penjelasan, buka tautan, atau unduh file yang disediakan guru.</li>
+<li>Gunakan penanda penyelesaian yang tersedia pada materi setelah mempelajarinya.</li>
+</ol>
+<h3 id="23-tugas-dan-pengumpulan">2.3 Tugas dan pengumpulan</h3>
+<p><strong>Fungsi:</strong> guru memberikan instruksi dan tenggat; siswa mengirim berkas jawaban; guru dapat memantau pengumpulan dan menilai.</p>
+<p><strong>Guru membuat tugas:</strong></p>
+<ol>
+<li>Buka kelas dan mata pelajaran, lalu pilih tab <strong>Tugas</strong>.</li>
+<li>Klik <strong>Tambah Tugas</strong>.</li>
+<li>Isi judul, petunjuk, tenggat, dan informasi lain yang diminta pada formulir.</li>
+<li>Tambahkan lampiran jika diperlukan, kemudian simpan atau unggah tugas.</li>
+<li>Buka kembali tugas untuk memeriksa instruksi, batas waktu, dan lampiran.</li>
+</ol>
+<p>Lampiran tugas dibatasi hingga lima file per unggahan, masing-masing maksimal 5 MB, sepanjang pengaturan penyimpanan sekolah mengizinkannya.</p>
+<p><strong>Siswa mengumpulkan tugas:</strong></p>
+<ol>
+<li>Buka mata pelajaran yang sesuai, lalu pilih tab <strong>Tugas</strong>.</li>
+<li>Pilih tugas dan baca seluruh petunjuk serta tenggat yang ditampilkan.</li>
+<li>Buka halaman pengumpulan, pilih berkas jawaban, lalu kirim sesuai petunjuk di layar.</li>
+<li>Pastikan muncul informasi bahwa pengumpulan berhasil, kemudian periksa statusnya di halaman tugas.</li>
+</ol>
+<p>Pengumpulan melalui aplikasi dibatasi hingga dua file, masing-masing maksimal 5 MB; format file harus sesuai ketentuan sistem. <strong>Tandai Selesai</strong> pada daftar tugas merupakan penanda pribadi di browser dan tidak menggantikan langkah mengirim tugas.</p>
+<p><strong>Guru memeriksa dan menilai tugas:</strong></p>
+<ol>
+<li>Buka tab <strong>Tugas</strong> dan pilih tugas yang ingin diperiksa.</li>
+<li>Buka rincian pengumpulan untuk melihat status masing-masing siswa.</li>
+<li>Pilih pengumpulan siswa, buka atau unduh berkasnya, lalu pilih tindakan penilaian yang tersedia.</li>
+<li>Isi nilai dan informasi penilaian. Tambahkan berkas koreksi jika diperlukan dan tersedia pada formulir.</li>
+<li>Simpan, lalu periksa kembali rincian nilai siswa.</li>
+</ol>
+<h3 id="24-rincian-nilai-dan-penyelesaian">2.4 Rincian nilai dan penyelesaian</h3>
+<p><strong>Fungsi:</strong> tab <strong>Nilai</strong> pada mata pelajaran membantu guru dan siswa melihat rincian asesmen. Data tugas dan kuis ditampilkan bersama sesuai akses masing-masing.</p>
+<p><strong>Guru melihat nilai:</strong></p>
+<ol>
+<li>Buka detail mata pelajaran dan pilih tab <strong>Nilai</strong>.</li>
+<li>Pilih <strong>Jenis Asesmen</strong>, misalnya Tugas atau Kuis. Gunakan pilihan asesmen untuk memilih tugas atau kuis tertentu bila diperlukan.</li>
+<li>Cari nama atau NIS siswa jika ingin mempersempit daftar.</li>
+<li>Periksa nilai, status, dan tombol pada kolom detail. Untuk tugas, buka atau nilai pengumpulan; untuk kuis, buka nilai atau nilai esai sesuai tindakan yang tersedia.</li>
+</ol>
+<p><strong>Siswa melihat nilai:</strong></p>
+<ol>
+<li>Buka mata pelajaran dan pilih tab <strong>Nilai</strong>.</li>
+<li>Lihat rincian tugas dan kuis beserta status dan tanggal yang tersedia.</li>
+<li>Pilih tindakan untuk melihat rincian apabila hasil sudah dapat diakses.</li>
+</ol>
+<p>Tulisan seperti <strong>Belum Dinilai</strong>, <strong>Belum Dipublikasikan</strong>, atau <strong>Belum Tuntas</strong> menunjukkan kondisi yang berbeda. Tugas yang terlewat dan kuis yang sudah melewati batas waktunya dapat tercermin pada ringkasan sesuai data yang tersedia. Kuis tanpa batas akhir tidak dihitung terlewat hanya karena belum dikerjakan.</p>
+<h3 id="25-timeline-dan-kalender-siswa">2.5 Timeline dan kalender siswa</h3>
+<p><strong>Fungsi:</strong> membantu siswa melihat jadwal tenggat yang tersedia di beranda.</p>
+<ol>
+<li>Buka <strong>Beranda</strong> siswa.</li>
+<li>Lihat bagian <strong>Timeline Deadline</strong> serta kalender di sebelahnya.</li>
+<li>Pilih tanggal atau kegiatan yang tersedia untuk melihat informasi terkait.</li>
+</ol>
+<p>Tugas dapat tampil sesuai tenggatnya. Untuk kuis, timeline menggunakan kuis yang memiliki jadwal mulai dan selesai yang sesuai; kuis tanpa kedua pengaturan tersebut tidak perlu muncul pada timeline.</p>
+<hr>
+<h2 id="3-b6-bank-soal-dan-kuis">3. B6 Bank soal dan kuis</h2>
+<h3 id="31-gambaran-alur-kuis">3.1 Gambaran alur kuis</h3>
+<p><strong>Fungsi:</strong> memungkinkan guru menyiapkan soal dan kuis berdasarkan kelas serta mata pelajaran, kemudian memeriksa dan membagikan hasilnya.</p>
+<pre>Guru menyiapkan soal → guru membuat dan mempublikasikan kuis
+→ siswa mengerjakan → guru menilai esai jika ada
+→ guru mempublikasikan nilai → siswa melihat hasil</pre>
+<p>Kuis dikelola dari <strong>Bank Soal</strong>. Setelah dipublikasikan, kuis yang sesuai dapat dilihat pada tab <strong>Kuis</strong> di detail mata pelajaran.</p>
+<h3 id="32-menyiapkan-bank-soal-secara-manual">3.2 Menyiapkan bank soal secara manual</h3>
+<ol>
+<li>Pada akun guru, pilih <strong>Bank Soal</strong> di menu.</li>
+<li>Pilih kelas, lalu pilih mata pelajaran yang diampu.</li>
+<li>Buka atau kelola daftar soal pada mata pelajaran tersebut.</li>
+<li>Pilih penambahan soal. Jenis yang tersedia meliputi <strong>Pilihan Ganda</strong>, <strong>Benar / Salah</strong>, dan <strong>Esai</strong>.</li>
+<li>Masukkan pertanyaan, pilihan jawaban atau jawaban acuan, serta poin dan informasi lain sesuai formulir.</li>
+<li>Tandai jawaban benar sesuai kebutuhan soal, lalu simpan. Untuk pilihan ganda, soal dapat memiliki lebih dari satu jawaban benar jika memang diatur demikian.</li>
+<li>Buka kembali soal untuk memastikan isi dan jawabannya benar. Gunakan tindakan edit atau hapus jika diperlukan.</li>
+</ol>
+<p>Untuk soal yang menggunakan gambar, ikuti pilihan unggah gambar yang tersedia. Periksa kembali gambar dapat dibuka sebelum kuis diberikan kepada siswa.</p>
+<h3 id="33-mengimpor-soal-dari-excel">3.3 Mengimpor soal dari Excel</h3>
+<ol>
+<li>Dari halaman soal atau pembuatan kuis, pilih pilihan <strong>Impor Soal</strong> yang tersedia.</li>
+<li>Unduh templat Excel yang disediakan aplikasi.</li>
+<li>Isi lembar yang sesuai dengan jenis soal: pilihan ganda, benar/salah, atau esai. Ikuti kolom dan contoh pada templat.</li>
+<li>Simpan file Excel di perangkat, kemudian unggah melalui halaman impor.</li>
+<li>Jalankan pemeriksaan/validasi dan perhatikan pesan jika ada baris yang perlu diperbaiki.</li>
+<li>Jika sudah sesuai, lanjutkan impor lalu tinjau soal pada bank soal atau kuis.</li>
+</ol>
+<p>Periksa kembali kunci dan poin setelah impor. Jika file ditolak, pastikan menggunakan format yang diminta serta ukuran yang diperbolehkan.</p>
+<h3 id="34-membuat-dan-mempublikasikan-kuis">3.4 Membuat dan mempublikasikan kuis</h3>
+<ol>
+<li>Buka <strong>Bank Soal</strong>, lalu pilih kelas dan mata pelajaran.</li>
+<li>Pilih <strong>Lihat Kuis</strong>, lalu klik <strong>Buat Kuis</strong>.</li>
+<li>Isi judul kuis, deskripsi, KKM, durasi, dan informasi lain yang tersedia.</li>
+<li>Tambahkan pertanyaan melalui pilihan <strong>Ambil dari Bank Soal</strong>, <strong>Tambah Soal</strong>, atau impor yang tersedia pada halaman.</li>
+<li>Periksa soal, urutan, poin, dan pengaturan. Simpan kuis.</li>
+<li>Jika sudah siap untuk siswa, pilih <strong>Publikasikan</strong>.</li>
+<li>Untuk langsung mempublikasikan, waktu mulai dapat dikosongkan. Untuk kuis yang dimulai kemudian, isi waktu mulai dan selesai. Waktu selesai harus setelah waktu mulai.</li>
+</ol>
+<p>Kuis yang belum dipublikasikan masih dikelola guru sebagai draf. Tab <strong>Kuis</strong> pada detail mata pelajaran guru dan siswa menampilkan kuis yang dipublikasikan sesuai kelas dan mata pelajaran. Ketersediaan untuk dikerjakan juga mengikuti jadwal kuis.</p>
+<h3 id="35-siswa-mengerjakan-kuis">3.5 Siswa mengerjakan kuis</h3>
+<ol>
+<li>Masuk menggunakan akun siswa dan buka mata pelajaran yang dimaksud.</li>
+<li>Pilih tab <strong>Kuis</strong> lalu temukan kuis yang tersedia.</li>
+<li>Klik <strong>Kerjakan Kuis</strong> dan baca petunjuknya.</li>
+<li>Jawab setiap soal sesuai jenisnya. Perhatikan sisa waktu selama pengerjaan.</li>
+<li>Periksa jawaban, lalu kirim ketika selesai. Pastikan hasil atau status selesai tampil.</li>
+<li>Setelah selesai, siswa dapat memilih <strong>Lihat Hasil</strong> sesuai status kuis dan publikasi nilainya.</li>
+</ol>
+<p>Sistem memiliki proses pengumpulan otomatis saat waktu habis. Keberhasilannya tetap bergantung pada kondisi aplikasi, koneksi, dan server; selama uji coba, periksa kembali bahwa pengerjaan tercatat. Bila terjadi gangguan, catat nama kuis, waktu, dan pesan yang muncul untuk dilaporkan kepada pengelola.</p>
+<h3 id="36-guru-menilai-esai-dan-mempublikasikan-nilai">3.6 Guru menilai esai dan mempublikasikan nilai</h3>
+<ol>
+<li>Buka kelas dan mata pelajaran, lalu pilih tab <strong>Nilai</strong>.</li>
+<li>Pada jenis asesmen, pilih <strong>Kuis</strong>, kemudian pilih kuis yang ingin diperiksa.</li>
+<li>Cari siswa jika diperlukan. Pilih <strong>Lihat Nilai</strong> untuk memeriksa detail yang tersedia.</li>
+<li>Jika kuis memiliki jawaban esai yang belum dinilai, pilih <strong>Nilai Esai</strong> pada siswa terkait, isi nilai sesuai jawaban, dan simpan.</li>
+<li>Selesaikan penilaian esai untuk semua pengerjaan yang telah selesai dan memerlukan penilaian.</li>
+<li>Jika syaratnya sudah terpenuhi, pilih <strong>Publikasikan Nilai</strong>. Publikasi berlaku untuk hasil siswa yang telah menyelesaikan kuis tersebut.</li>
+<li>Periksa dari akun siswa melalui tab <strong>Kuis</strong> atau <strong>Nilai</strong>. Jika ada pengerjaan selesai setelah publikasi sebelumnya, periksa kembali apakah hasilnya memerlukan penilaian dan publikasi lanjutan.</li>
+</ol>
+<p>Jika tombol publikasi belum muncul, periksa apakah sudah ada siswa yang menyelesaikan kuis dan apakah seluruh esai yang diperlukan telah dinilai. Menu <strong>Rekap Nilai</strong> juga tersedia untuk melihat rekap hasil kuis.</p>
+<hr>
+<h2 id="4-b7-forum-diskusi-dan-pesan">4. B7 Forum diskusi dan pesan</h2>
+<h3 id="41-forum-diskusi-kelas-dan-mata-pelajaran">4.1 Forum diskusi kelas dan mata pelajaran</h3>
+<p><strong>Fungsi:</strong> menyediakan ruang tanya jawab dalam suatu topik, sehingga guru dan siswa dapat mengikuti pembahasan bersama.</p>
+<p><strong>Guru membuka atau membuat forum:</strong></p>
+<ol>
+<li>Pilih <strong>Forum Diskusi</strong> dari menu, atau buka kelas/mata pelajaran lalu pilih tab <strong>Forum Diskusi</strong>.</li>
+<li>Jika diminta, pilih kelas yang ingin digunakan.</li>
+<li>Pilih <strong>Buat Forum</strong>.</li>
+<li>Isi judul topik dan penjelasan atau arahan diskusi.</li>
+<li>Jika diperlukan, pilih moderator siswa, atur timer diskusi, atau sematkan forum pada daftar menggunakan opsi yang tersedia.</li>
+<li>Simpan forum, lalu buka topik untuk memastikan judul dan arahannya sesuai.</li>
+</ol>
+<p><strong>Guru atau siswa mengikuti diskusi:</strong></p>
+<ol>
+<li>Buka daftar forum pada kelas/mata pelajaran yang sesuai.</li>
+<li>Pilih topik untuk membaca isi serta tanggapan yang sudah ada.</li>
+<li>Tulis pertanyaan atau tanggapan pada kolom yang tersedia, lalu kirim.</li>
+<li>Gunakan balasan atau reaksi yang tersedia untuk menanggapi pesan lain. Tindakan edit/hapus mengikuti hak masing-masing pengguna.</li>
+</ol>
+<h3 id="42-mengelola-forum-dan-moderator">4.2 Mengelola forum dan moderator</h3>
+<p>Guru dan moderator yang memiliki hak dapat menggunakan tindakan yang tersedia pada detail forum, misalnya:</p>
+<ul>
+<li><strong>Edit Topik</strong> untuk memperbarui informasi topik.</li>
+<li><strong>Kelola Moderator</strong> untuk menetapkan atau mencabut moderator siswa pada konteks kelas yang didukung.</li>
+<li><strong>Mute Siswa</strong> untuk membatasi siswa mengirim tanggapan sementara sesuai pengaturan forum.</li>
+<li><strong>Jeda Diskusi</strong>, <strong>Lanjutkan Diskusi</strong>, <strong>Hentikan Diskusi</strong>, atau <strong>Buka Diskusi</strong> untuk mengatur jalannya diskusi.</li>
+<li>Melihat <strong>Rekap Keaktifan Siswa</strong> untuk informasi partisipasi yang tersedia pada topik.</li>
+</ul>
+<p>Untuk menggunakan tindakan tersebut, buka forum terlebih dahulu lalu pilih menu/tombol yang sesuai. Pilihan yang terlihat dapat berbeda berdasarkan peran dan keadaan diskusi. Forum yang dijeda atau dihentikan dapat membatasi tanggapan baru.</p>
+<h3 id="43-pesan-dan-chat">4.3 Pesan dan chat</h3>
+<p><strong>Fungsi:</strong> membantu pengguna berkomunikasi melalui percakapan kelas atau percakapan langsung yang tersedia sesuai hubungan akun.</p>
+<ol>
+<li>Pilih <strong>Pesan/Chat</strong> pada menu.</li>
+<li>Pilih percakapan kelas yang tersedia, atau buka daftar kontak dan pilih kontak yang terhubung.</li>
+<li>Ketik pesan pada kolom, lalu pilih <strong>Kirim</strong>.</li>
+<li>Buka kembali percakapan untuk membaca balasan. Gunakan reaksi, edit, atau hapus jika tindakan tersebut tersedia untuk akun dan pesan yang dipilih.</li>
+</ol>
+<p>Jika pesan belum langsung muncul, periksa koneksi lalu muat ulang percakapan. Fitur realtime memerlukan koneksi ke server yang aktif. Orang tua juga memiliki halaman <strong>Pesan Guru</strong> pada area orang tua; daftar lawan bicara bergantung pada hubungan akun yang disiapkan.</p>
+<hr>
+<h2 id="5-b8-presensi-dan-pemantauan-orang-tua">5. B8 Presensi dan pemantauan orang tua</h2>
+<h3 id="51-beranda-presensi-guru">5.1 Beranda presensi guru</h3>
+<p><strong>Fungsi:</strong> menampilkan jadwal dan sesi presensi yang dapat dikelola guru, serta akses ke rekap.</p>
+<ol>
+<li>Pada akun guru, pilih menu <strong>Presensi Siswa</strong> atau <strong>Presensi</strong>.</li>
+<li>Periksa jadwal dan kelas yang tersedia untuk hari yang dipilih.</li>
+<li>Pilih jadwal untuk membuat presensi, atau buka sesi yang sudah ada untuk memeriksa rinciannya.</li>
+<li>Gunakan pilihan <strong>Lihat Rekap</strong> untuk melihat riwayat yang tersedia.</li>
+</ol>
+<p>Jika jadwal tidak muncul, hubungi administrator untuk memeriksa jadwal, kelas, guru, serta tanggalnya.</p>
+<h3 id="52-membuat-sesi-presensi">5.2 Membuat sesi presensi</h3>
+<ol>
+<li>Dari halaman presensi guru, pilih jadwal lalu buka <strong>Buat Presensi</strong>.</li>
+<li>Periksa <strong>Kelas</strong>, <strong>Mata Pelajaran</strong>, <strong>Jadwal Mengajar</strong>, dan <strong>Tanggal Presensi</strong>. Nomor pertemuan ditampilkan sesuai data yang tersedia.</li>
+<li>Isi <strong>Materi Pembelajaran</strong> dan <strong>Sub Capaian Pembelajaran</strong> yang diminta.</li>
+<li>Pilih metode <strong>Diisi Siswa</strong> atau <strong>Manual oleh Guru</strong>.</li>
+<li>Pilih waktu pembukaan: langsung atau <strong>Buka Sesuai Jadwal</strong>.</li>
+<li>Atur pilihan notifikasi saat pembukaan/penutupan dan pengingat siswa yang belum mengisi jika diperlukan. Pengingat siswa tidak berlaku pada metode manual.</li>
+<li>Periksa ringkasan, lalu pilih <strong>Buat dan Buka Presensi</strong>.</li>
+</ol>
+<h3 id="53-presensi-diisi-siswa">5.3 Presensi diisi siswa</h3>
+<p><strong>Langkah guru:</strong></p>
+<ol>
+<li>Buat sesi dengan metode <strong>Diisi Siswa</strong> dan buka sesuai pengaturan.</li>
+<li>Buka detail sesi untuk melihat siswa yang sudah atau belum mengisi.</li>
+<li>Jika diperlukan, gunakan tombol <strong>Ingatkan</strong> untuk siswa yang belum mengisi.</li>
+<li>Periksa atau koreksi status melalui tindakan yang tersedia pada daftar siswa.</li>
+<li>Setelah selesai, pilih <strong>Tutup Presensi</strong> dan konfirmasi.</li>
+</ol>
+<p><strong>Langkah siswa:</strong></p>
+<ol>
+<li>Pilih menu <strong>Presensi</strong> pada akun siswa.</li>
+<li>Buka sesi yang tersedia pada hari tersebut.</li>
+<li>Pilih status yang tersedia sesuai keadaan, isi keterangan bila diperlukan, lalu kirim.</li>
+<li>Pastikan status tercatat. Buka <strong>Riwayat</strong> untuk melihat data presensi yang tersedia.</li>
+</ol>
+<p>Setelah sesi ditutup, siswa tidak dapat mengisi sesi tersebut lagi. Jika ada kesalahan, siswa dapat menghubungi guru untuk pemeriksaan dan koreksi.</p>
+<h3 id="54-presensi-manual-oleh-guru">5.4 Presensi manual oleh guru</h3>
+<ol>
+<li>Buat sesi dengan metode <strong>Manual oleh Guru</strong>.</li>
+<li>Buka halaman <strong>Presensi Manual</strong> dan periksa daftar siswa.</li>
+<li>Status awal pada halaman ditampilkan sebagai <strong>Hadir</strong>. Periksa setiap siswa dan ubah status jika berbeda; pilihan yang tersedia mencakup Hadir, Izin, Sakit, dan status lain yang disediakan sistem.</li>
+<li>Isi catatan bila diperlukan.</li>
+<li>Pilih <strong>Simpan Presensi</strong>, periksa ringkasan, dan konfirmasi penyimpanan.</li>
+<li>Kembali ke detail sesi atau rekap untuk memeriksa hasil.</li>
+</ol>
+<p>Memeriksa seluruh daftar sebelum menyimpan penting karena status awal Hadir bukan pengganti pemeriksaan kehadiran.</p>
+<h3 id="55-pengingat-notifikasi-dan-rekap">5.5 Pengingat, notifikasi, dan rekap</h3>
+<ul>
+<li><strong>Pengingat manual:</strong> dari detail sesi, guru memilih <strong>Ingatkan</strong> untuk siswa yang belum mengisi apabila tindakan tersebut tersedia.</li>
+<li><strong>Pengingat otomatis:</strong> jika diaktifkan saat pembuatan sesi, sistem memproses pengingat setelah interval yang dipilih. Pengiriman bergantung pada server yang aktif dan dapat mengalami jeda.</li>
+<li><strong>Notifikasi pembukaan dan penutupan:</strong> siswa dapat menerima pemberitahuan sesuai pilihan guru. Orang tua dapat menerima pemberitahuan kondisi kehadiran tertentu setelah sesi ditutup, jika akun dan hubungan anak tersedia.</li>
+<li><strong>Rekap presensi:</strong> guru membuka <strong>Rekap Presensi</strong>, memilih filter yang tersedia untuk kelas dan mata pelajaran, lalu meninjau hasil. Gunakan pilihan ekspor CSV jika diperlukan.</li>
+</ul>
+<h3 id="56-pemantauan-oleh-orang-tua">5.6 Pemantauan oleh orang tua</h3>
+<p><strong>Fungsi:</strong> membantu orang tua melihat informasi anak yang terhubung dengan akunnya.</p>
+<ol>
+<li>Masuk menggunakan akun orang tua yang diberikan sekolah.</li>
+<li>Pada beranda orang tua, periksa ringkasan anak, presensi, nilai terbaru, dan pesan yang tersedia.</li>
+<li>Pilih <strong>Presensi</strong> untuk melihat informasi kehadiran dan riwayat yang tersedia.</li>
+<li>Pilih <strong>Nilai</strong> untuk memeriksa ringkasan atau rincian nilai yang tersedia.</li>
+<li>Pilih <strong>Pesan Guru</strong> untuk menggunakan percakapan yang tersedia.</li>
+</ol>
+<p>Informasi yang muncul bergantung pada hubungan akun dan data yang tersedia. Jika anak tidak muncul atau ada kendala memilih anak, hubungi administrator untuk memeriksa hubungan akun serta membantu pengujian fitur tersebut.</p>
+<hr>
+<h2 id="6-notifikasi-profil-dan-keluar">6. Notifikasi, profil, dan keluar</h2>
+<h3 id="61-notifikasi">6.1 Notifikasi</h3>
+<p>Ikon lonceng pada halaman yang menyediakannya menampilkan pemberitahuan untuk akun yang masuk. Isinya dapat mencakup kegiatan tugas/kuis, presensi, atau pesan sesuai penerima dan konfigurasi.</p>
+<ol>
+<li>Klik ikon lonceng.</li>
+<li>Pilih daftar <strong>Semua</strong> atau <strong>Belum dibaca</strong> jika tersedia.</li>
+<li>Baca pemberitahuan dan gunakan tombol tujuan jika tersedia.</li>
+<li>Tandai notifikasi telah dibaca atau gunakan pilihan <strong>Tandai semua dibaca</strong>.</li>
+</ol>
+<p>Notifikasi presensi diperbarui secara berkala dan mungkin tidak muncul tepat pada detik kegiatan terjadi. Apabila tidak muncul, periksa kembali kegiatan dan hubungi pengelola jika masalah berlanjut.</p>
+<h3 id="62-profil-dan-keluar">6.2 Profil dan keluar</h3>
+<ol>
+<li>Pilih nama atau ikon profil di bagian atas halaman.</li>
+<li>Buka halaman profil untuk melihat informasi akun.</li>
+<li>Ubah informasi yang memang dapat diedit pada peran tersebut, lalu simpan.</li>
+<li>Gunakan tombol <strong>Kembali</strong> untuk kembali ke halaman sebelumnya.</li>
+<li>Setelah selesai, gunakan <strong>Keluar Akun</strong> atau tombol keluar pada menu, terutama jika menggunakan perangkat bersama.</li>
+</ol>
+<hr>
+<h2 id="7-contoh-urutan-kegiatan-belajar">7. Contoh urutan kegiatan belajar</h2>
+<p>Berikut contoh penggunaan yang menghubungkan keempat kelompok fitur dalam satu mata pelajaran:</p>
+<ol>
+<li><strong>Persiapan materi:</strong> guru memilih kelas dan mata pelajaran, membuat bagian materi, lalu mengunggah bahan atau menambahkan tautan.</li>
+<li><strong>Penugasan:</strong> guru membuat tugas dan menentukan petunjuk serta tenggat. Siswa membaca tugas dan mengirim berkas.</li>
+<li><strong>Kuis:</strong> guru menyiapkan soal di Bank Soal, membuat kuis, lalu mempublikasikannya. Siswa mengerjakan melalui tab Kuis.</li>
+<li><strong>Diskusi:</strong> guru membuat topik di Forum Diskusi. Siswa membaca arahan dan mengirim pertanyaan atau tanggapan.</li>
+<li><strong>Presensi:</strong> guru membuka sesi presensi. Siswa mengisi presensi atau guru mencatatnya secara manual, kemudian guru memeriksa dan menutup sesi.</li>
+<li><strong>Penilaian:</strong> guru memeriksa tugas dan menilai esai kuis yang tersedia, lalu mempublikasikan nilai kuis. Siswa memeriksa tab Nilai atau hasil kuis.</li>
+<li><strong>Pemantauan:</strong> orang tua melihat informasi anak yang tersedia dan menggunakan pesan guru bila diperlukan.</li>
+</ol>
+<hr>
+<h2 id="8-kendala-yang-dapat-dilaporkan">8. Kendala yang dapat dilaporkan</h2>
+<table><thead><tr><th>Kendala</th><th>Pemeriksaan awal</th></tr></thead><tbody>
+<tr><td>Tidak dapat masuk</td><td>Periksa identitas dan kata sandi. Jika tetap gagal, hubungi administrator.</td></tr>
+<tr><td>Kelas, mata pelajaran, atau jadwal tidak muncul</td><td>Minta administrator memeriksa hubungan akun, pengampu, kelas, jadwal, dan periode aktif.</td></tr>
+<tr><td>File materi/tugas tidak dapat diunggah atau dibuka</td><td>Periksa koneksi, format, ukuran file, dan coba kembali. Catat nama kegiatan jika tetap gagal.</td></tr>
+<tr><td>Kuis tidak muncul atau tidak bisa dimulai</td><td>Periksa kelas dan mata pelajaran, status publikasi, serta waktu mulai dan selesai.</td></tr>
+<tr><td>Nilai kuis belum tersedia</td><td>Periksa apakah siswa selesai mengerjakan, esai sudah dinilai, dan nilai sudah dipublikasikan.</td></tr>
+<tr><td>Forum atau pesan tidak langsung terbarui</td><td>Periksa koneksi dan muat ulang. Laporkan jika tanggapan atau pesan tetap tidak terlihat.</td></tr>
+<tr><td>Presensi atau pengingat tidak muncul</td><td>Periksa jadwal, waktu pembukaan, metode, pengaturan notifikasi, dan akun siswa.</td></tr>
+<tr><td>Anak tidak muncul pada akun orang tua</td><td>Minta administrator memeriksa hubungan akun orang tua dan siswa.</td></tr>
+</tbody></table>
+<p>Saat melapor, sertakan nama halaman, kegiatan, waktu kejadian, langkah yang dilakukan, dan pesan error yang terlihat. Jangan menyertakan kata sandi atau token akun.</p></main></body></html>
